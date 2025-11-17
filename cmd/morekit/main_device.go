@@ -9,7 +9,7 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /* Device by:Leftyer dt:2025-11-01 */

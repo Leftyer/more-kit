@@ -3,6 +3,7 @@ module gitee.com/Leftyer/more-kit
 go 1.25.4
 
 require (
+	github.com/LeftyerPro/more-kit v0.1.0
 	github.com/chai2010/webp v1.4.0
 	github.com/shirou/gopsutil v3.21.11+incompatible
 )

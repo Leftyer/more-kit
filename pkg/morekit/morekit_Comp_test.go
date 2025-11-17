@@ -9,7 +9,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/internal/kitComp"
+	"gitee.com/Leftyer/more-kit/internal/kitComp"
 )
 
 const (

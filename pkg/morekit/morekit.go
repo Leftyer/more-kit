@@ -6,9 +6,9 @@
 package morekit
 
 import (
-	"github.com/LeftyerPro/more-kit/internal/kitComp"
-	"github.com/LeftyerPro/more-kit/internal/kitDevice"
-	"github.com/LeftyerPro/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/internal/kitComp"
+	"gitee.com/Leftyer/more-kit/internal/kitDevice"
+	"gitee.com/Leftyer/more-kit/internal/kitFile"
 	"github.com/shirou/gopsutil/host"
 )
 
