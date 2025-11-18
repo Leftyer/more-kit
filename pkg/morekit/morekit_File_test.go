@@ -62,6 +62,35 @@ func BenchmarkFolderCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderCopy End ==========`)
 }
 
+/* TestUnit-FolderClear by:Leftyer dt:2025-11-01 */
+func TestFolderClear(t *testing.T) {
+	fmt.Println(`========== TestFolderClear Begin ==========`)
+	target := filepath.Join(tmp, "output")
+	fmt.Printf(`TargetPath:=>%s`+"\n", target)
+	if err := FolderClear(target); err != nil {
+		t.Fatal(err)
+	}
+	fmt.Println(`Cleared:=>Success`)
+	fmt.Println(`========== TestFolderClear End ==========`)
+}
+
+/* TestBenchmark-FolderClear by:Leftyer dt:2025-11-01 */
+func BenchmarkFolderClear(b *testing.B) {
+	fmt.Println(`========== BenchmarkFolderClear Begin ==========`)
+	target := filepath.Join(tmp, "benchClear")
+	_ = os.RemoveAll(target)
+	_ = os.MkdirAll(filepath.Join(target, "sub"), 0755)
+	_ = os.WriteFile(filepath.Join(target, "f.txt"), []byte("bench"), 0644)
+
+	for i := 0; b.Loop(); i++ {
+		src := filepath.Join(tmp, "benchClear")
+		dst := filepath.Join(tmp, "benchClear"+string(rune(i)))
+		_ = FolderCopy(src, dst)
+		_ = FolderClear(dst)
+	}
+	fmt.Println(`========== BenchmarkFolderClear End ==========`)
+}
+
 /* TestUnit-FileIsExist by:Leftyer dt:2025-11-01 */
 func TestFileIsExist(t *testing.T) {
 	fmt.Println(`========== TestFileIsExist Begin ==========`)

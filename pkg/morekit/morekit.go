@@ -7,8 +7,10 @@ package morekit
 
 import (
 	"gitee.com/Leftyer/more-kit/internal/kitComp"
+	"gitee.com/Leftyer/more-kit/internal/kitDate"
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/internal/kitUtility"
 	"github.com/shirou/gopsutil/host"
 )
 
@@ -81,7 +83,7 @@ func DeviceGetDefaultIP() string {
 	return kitDevice.GetDefaultIP()
 }
 
-/*---------------  File Area ---------------*/
+/*---------------  Folder Area ---------------*/
 
 /* Folder-IsExist by:Leftyer dt:2025-11-01 */
 func FolderIsExist(path string, isClear int) bool {
@@ -92,6 +94,13 @@ func FolderIsExist(path string, isClear int) bool {
 func FolderCopy(src, dst string) error {
 	return kitFile.CopyFolder(src, dst)
 }
+
+/* Folder-Clear by:Leftyer dt:2025-11-01 */
+func FolderClear(path string) error {
+	return kitFile.ClearFolder(path)
+}
+
+/*---------------  File Area ---------------*/
 
 /* File-IsExist by:Leftyer dt:2025-11-01 */
 func FileIsExist(path string) bool {
@@ -123,4 +132,23 @@ func JsonRead[T any](path string) (T, error) {
 /* Json-Write by:Leftyer dt:2025-11-01 */
 func JsonWrite[T any](path string, obj T) error {
 	return kitFile.WriteJSON(path, obj)
+}
+
+/*---------------  Date Area ---------------*/
+
+/* Date-FormatDay by:Leftyer dt:2025-11-01 */
+func DateFormatDay(d string) string {
+	return kitDate.DateFormatDay(d)
+}
+
+/*---------------  Utility Area ---------------*/
+
+/* Enc-Md5 by:Leftyer dt:2025-11-01 */
+func EncMd5(str string) string {
+	return kitUtility.Md5Str(str)
+}
+
+/* AppData-Path by:Leftyer dt:2025-11-01 */
+func AppDataPath(appName string) (string, error) {
+	return kitUtility.AppDataPath(appName)
 }

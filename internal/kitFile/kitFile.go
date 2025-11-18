@@ -58,6 +58,17 @@ func CopyFolder(src, dst string) error {
 	})
 }
 
+/* Folder-Clear-difine by:Leftyer dt:2025-11-01 */
+func ClearFolder(path string) error {
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return nil
+	}
+	if err := os.RemoveAll(path); err != nil {
+		return err
+	}
+	return os.MkdirAll(path, 0755)
+}
+
 /* File-IsExist-difine by:Leftyer dt:2025-11-01 */
 func IsFileExist(path string) bool {
 	_, err := os.Stat(path)

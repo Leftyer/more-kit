@@ -16,7 +16,7 @@ import (
 /* Folder by:Leftyer dt:2025-11-01 */
 func runFolder(fs *flag.FlagSet) {
 	var (
-		cmd = fs.String("c", "", "sub-command: copy|exist")
+		cmd = fs.String("c", "", "sub-command: copy|exist|clear")
 		src = fs.String("s", "", "source folder")
 		dst = fs.String("d", "", "destination folder (copy only)")
 		clr = fs.Int("clear", 0, "clear if exist (exist only)")
@@ -43,8 +43,19 @@ func runFolder(fs *flag.FlagSet) {
 		yes := morekit.FolderIsExist(*src, *clr)
 		fmt.Println("folder exist:", yes)
 
+	case "clear":
+		if *src == "" {
+			fmt.Println("folder clear: need -s path")
+			os.Exit(1)
+		}
+		if err := morekit.FolderClear(*src); err != nil {
+			fmt.Println("folder clear err:", err)
+			os.Exit(1)
+		}
+		fmt.Println("folder cleared →", *src)
+
 	default:
-		fmt.Println("folder: need -c copy|exist")
+		fmt.Println("folder: need -c copy|exist|clear")
 		os.Exit(1)
 	}
 }

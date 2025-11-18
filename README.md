@@ -70,6 +70,19 @@ _ = morekit.DeviceGetDefaultIP()
 
 
 
+# /*---------------  Folder Area ---------------*/
+
+# Folder exist 0:no clear 1:clear
+_ = morekit.FolderIsExist("/tmp", 0)
+
+# Folder copy
+_ = morekit.FolderCopy("./input", "./output")
+
+# Folder clear
+_ = morekit.FolderClear("./input")
+
+
+
 # /*---------------  File Area ---------------*/
 
 # File exist
@@ -86,16 +99,6 @@ _ = morekit.FileWrite("note.txt", "hello")
 
 
 
-# /*---------------  Folder Area ---------------*/
-
-# Folder exist
-_ = morekit.FolderIsExist("/tmp", 0)
-
-# Folder copy
-_ = morekit.FolderCopy("./input", "./output")
-
-
-
 # /*---------------  Json Area ---------------*/
 
 # Json write
@@ -103,6 +106,23 @@ _ = morekit.JsonWrite("cfg.json", struct{ Host string }{"localhost"})
 
 # Json read
 _, _ = morekit.JsonRead[struct{ Host string }]("cfg.json")
+
+
+
+# /*---------------  Utility Area ---------------*/
+
+# Enc Md5
+_ = morekit.EncMd5("kit")
+
+# AppData Path
+_ = morekit.AppDataPath("kit")
+
+
+
+# /*---------------  Date Area ---------------*/
+
+# Date FormatDay
+_ = morekit.DateFormatDay("2025-11-18T14:23:45Z")
 
 ```
 
