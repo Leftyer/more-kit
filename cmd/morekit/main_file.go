@@ -29,7 +29,7 @@ func runFolder(fs *flag.FlagSet) {
 			fmt.Println("folder copy: need -s src -d dst")
 			os.Exit(1)
 		}
-		if err := morekit.FolderCpoy(*src, *dst); err != nil {
+		if err := morekit.FolderCopy(*src, *dst); err != nil {
 			fmt.Println("folder copy err:", err)
 			os.Exit(1)
 		}
@@ -65,7 +65,7 @@ func runFile(fs *flag.FlagSet) {
 			fmt.Println("file copy: need -s src -d dst")
 			os.Exit(1)
 		}
-		if err := morekit.FileCpoy(*src, *dst); err != nil {
+		if err := morekit.FileCopy(*src, *dst); err != nil {
 			fmt.Println("file copy err:", err)
 			os.Exit(1)
 		}

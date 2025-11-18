@@ -88,8 +88,8 @@ func FolderIsExist(path string, isClear int) bool {
 	return kitFile.IsFolderExist(path, isClear)
 }
 
-/* Folder-Cpoy by:Leftyer dt:2025-11-01 */
-func FolderCpoy(src, dst string) error {
+/* Folder-Copy by:Leftyer dt:2025-11-01 */
+func FolderCopy(src, dst string) error {
 	return kitFile.CopyFolder(src, dst)
 }
 
@@ -98,8 +98,8 @@ func FileIsExist(path string) bool {
 	return kitFile.IsFileExist(path)
 }
 
-/* File-Cpoy by:Leftyer dt:2025-11-01 */
-func FileCpoy(src, dst string) error {
+/* File-Copy by:Leftyer dt:2025-11-01 */
+func FileCopy(src, dst string) error {
 	return kitFile.CopyFile(src, dst)
 }
 
@@ -112,6 +112,8 @@ func FileRead(filePath string) (string, error) {
 func FileWrite(filePath string, content string) error {
 	return kitFile.WriteFile(filePath, content)
 }
+
+/*---------------  Json Area ---------------*/
 
 /* Json-Read by:Leftyer dt:2025-11-01 */
 func JsonRead[T any](path string) (T, error) {

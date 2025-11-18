@@ -37,7 +37,7 @@ func IsFolderExist(path string, isClear int) bool {
 	return true
 }
 
-/* Folder-Cpoy-difine by:Leftyer dt:2025-11-01 */
+/* Folder-Copy-difine by:Leftyer dt:2025-11-01 */
 func CopyFolder(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -64,7 +64,7 @@ func IsFileExist(path string) bool {
 	return err == nil
 }
 
-/* File-Cpoy-difine by:Leftyer dt:2025-11-01 */
+/* File-Copy-difine by:Leftyer dt:2025-11-01 */
 func CopyFile(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
 		return err

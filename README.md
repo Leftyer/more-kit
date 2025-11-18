@@ -1,52 +1,110 @@
- # more-kit 
- A tiny Go kit for lossless image compression (PNG/JPEG -> WebP) and common dev-ops utilities. 
+ <!-- ========================================================= -->
+ <!-------------------------- more-kit --------------------------->
+ <!-- ========================================================= -->
 
- ## Install 
- ```bash 
- go install github.com/LeftyerPro/more-kit/cmd/morekit@latest 
- ``` 
+ # more-kit
+ Less can be more.
 
- ## Quick Start 
- ```bash 
- # version 
- morekit -v 
+ ## Install
+ ```bash
+ go install gitee.com/Leftyer/more-kit@latest
+ ```
 
- # compress 1.png -> 1.webp (lossless) 
- morekit comp -i 1.png -o 1.webp -t 3 
+ ## Quick Start
+```bash
+ # version
+ morekit -v 0.1.5
 
- # device info (defaults to -info) 
- morekit device 
- morekit device -id -name 
- morekit device -cpu -mem -disk 
- morekit device -ips -ip 
- ``` 
 
- ## CLI Reference 
- | Command  | Flags                                                                 | Description                       | 
- |----------|-----------------------------------------------------------------------|-----------------------------------| 
- | device   | -id -name -info -boot -uuid -cpu -cores -mem -disk -ips -macs -ip    | hardware / network info           | 
- | comp     | -i <in> -o <out> -t <1|2|3>                                           | 1=PNG->PNG 2=JPEG->JPEG 3->WebP   | 
- | folder   | -c copy|exist -s <src> [-d <dst>] [-clear 0|1]                        | folder copy or exist check        | 
- | file     | -c copy|exist|read|write -s <src> [-d <dst>] [-t <text>] [-p <path>]  | file utilities                    | 
- | json     | -c read|write -p <path>                                               | read / write json                 | 
+# reference
+import "gitee.com/Leftyer/more-kit/pkg/morekit"
 
- ## Library Usage 
- ```go 
- import "github.com/LeftyerPro/more-kit/pkg/morekit" 
+```
 
- // lossless compress 
- err := morekit.CompImage("in.png", "out.webp", 3) 
+ ## Library Usage
+ ```bash
+# /*---------------  Comp Area ---------------*/
 
- // device info 
- id   := morekit.DeviceGetId() 
- name := morekit.DeviceGetName() 
- info := morekit.DeviceGetInfo() 
- ``` 
+# lossless WebP compression
+_ = morekit.CompImage("photo.png", "photo.webp", 3)
 
- ## Benchmark 
- | Op      | Time      | Mem      | 
- |---------|-----------|----------| 
- | CompImg | ~44 ms/op | ~2 MB/op | 
 
- ## License 
- MIT – see [LICENSE](LICENSE) for details. 
+
+# /*---------------  Device Area ---------------*/
+
+# Platform info
+_ = morekit.DeviceGetInfo()
+
+# Device ID
+_ = morekit.DeviceGetId()
+
+# Device Name
+_ = morekit.DeviceGetName()
+
+# Boot Time
+_ = morekit.DeviceGetBootTime()
+
+# BIOS UUID
+_ = morekit.DeviceGetBIOSUUID()
+
+# CPU Name
+_ = morekit.DeviceGetCPUName()
+
+# CPU Cores
+_ = morekit.DeviceGetCPUCores()
+
+# Memory GB
+_ = morekit.DeviceGetMemoryGB()
+
+# Disk Total GB
+_ = morekit.DeviceGetDiskTotalGB()
+
+# IP List
+_ = morekit.DeviceGetIPList()
+
+# MAC List
+_ = morekit.DeviceGetMACList()
+
+# Default IP
+_ = morekit.DeviceGetDefaultIP()
+
+
+
+# /*---------------  File Area ---------------*/
+
+# File exist
+_ = morekit.FileIsExist("note.txt")
+
+# File copy
+_ = morekit.FileCopy("src.txt", "dst.txt")
+
+# File read
+_, _ = morekit.FileRead("note.txt")
+
+# File write
+_ = morekit.FileWrite("note.txt", "hello")
+
+
+
+# /*---------------  Folder Area ---------------*/
+
+# Folder exist
+_ = morekit.FolderIsExist("/tmp", 0)
+
+# Folder copy
+_ = morekit.FolderCopy("./input", "./output")
+
+
+
+# /*---------------  Json Area ---------------*/
+
+# Json write
+_ = morekit.JsonWrite("cfg.json", struct{ Host string }{"localhost"})
+
+# Json read
+_, _ = morekit.JsonRead[struct{ Host string }]("cfg.json")
+
+```
+
+ ## License
+ MIT – see [LICENSE](LICENSE) for details.
