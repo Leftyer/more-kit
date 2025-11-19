@@ -165,7 +165,10 @@ const (
 /* Database-DBConfig by:Leftyer dt:2025-11-19 */
 type DBConfig = kitdb.DBConfig
 
+/* Database-DBer by:Leftyer dt:2025-11-19 */
+type DBer = kitdb.DBer
+
 /* Database-Core by:Leftyer dt:2025-11-01 */
-func DBCore(acfg kitdb.DBConfig) (kitdb.DBer, error) {
+func DBCore(acfg DBConfig) (DBer, error) {
 	return kitdb.DBCore(acfg)
 }
