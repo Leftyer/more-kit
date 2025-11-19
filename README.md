@@ -124,6 +124,25 @@ _ = morekit.AppDataPath("kit")
 # Date FormatDay
 _ = morekit.DateFormatDay("2025-11-18T14:23:45Z")
 
+
+
+# /*---------------  Database Area ---------------*/
+
+# SQLite Plain
+ cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: ""}
+ db, _ := morekit.DBCore(cfg)
+ defer db.Close()
+
+# SQLite Encryption
+ cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: "123456"}
+ db, _ := morekit.DBCore(cfg)
+ defer db.Close()
+
+# PostgreSQL
+ cfg := kitdb.DBConfig{DBType: kitdb.DBTypePostgreSQL, ConnStr: "host=localhost user=postgres password=123 dbname=test port=5432 sslmode=disable"}
+ db, _ := morekit.DBCore(cfg)
+ defer db.Close()
+
 ```
 
  ## License

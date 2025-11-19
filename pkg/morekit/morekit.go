@@ -11,6 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
 	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"github.com/shirou/gopsutil/host"
 )
 
@@ -151,4 +152,11 @@ func EncMd5(str string) string {
 /* AppData-Path by:Leftyer dt:2025-11-01 */
 func AppDataPath(appName string) (string, error) {
 	return kitUtility.AppDataPath(appName)
+}
+
+/*---------------  Database Area ---------------*/
+
+/* Database-Core by:Leftyer dt:2025-11-01 */
+func DBCore(acfg kitdb.DBConfig) (kitdb.DBer, error) {
+	return kitdb.DBCore(acfg)
 }
