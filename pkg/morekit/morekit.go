@@ -156,6 +156,15 @@ func AppDataPath(appName string) (string, error) {
 
 /*---------------  Database Area ---------------*/
 
+/* DataBase-type-difine by:Leftyer dt:2025-11-01 */
+const (
+	DBTypePostgreSQL = kitdb.DBTypePostgreSQL
+	DBTypeSQLite     = kitdb.DBTypeSQLite
+)
+
+/* Database-DBConfig by:Leftyer dt:2025-11-19 */
+type DBConfig = kitdb.DBConfig
+
 /* Database-Core by:Leftyer dt:2025-11-01 */
 func DBCore(acfg kitdb.DBConfig) (kitdb.DBer, error) {
 	return kitdb.DBCore(acfg)

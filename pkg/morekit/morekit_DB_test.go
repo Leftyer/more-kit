@@ -12,15 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 /* TestUnit-SqliteEnc by:Leftyer dt:2025-11-01 */
 func TestUnitSqliteEnc(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqliteEnc Begin ==========`)
-	cfg := kitdb.DBConfig{
-		DBType:   kitdb.DBTypeSQLite,
+	cfg := DBConfig{
+		DBType:   DBTypeSQLite,
 		DBName:   "more",
 		ConnStr:  `C:\Users\35863\AppData\Roaming\moreCache\data`,
 		Password: `72e2bb13-82cb-4136-add3-8afb35a9158e`,
@@ -40,8 +39,8 @@ func TestUnitSqliteEnc(t *testing.T) {
 /* BenchmarkSqliteEnc by:Leftyer dt:2025-11-01 */
 func BenchmarkSqliteEnc(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqliteEnc Begin ==========`)
-	cfg := kitdb.DBConfig{
-		DBType:   kitdb.DBTypeSQLite,
+	cfg := DBConfig{
+		DBType:   DBTypeSQLite,
 		DBName:   "bench_enc",
 		ConnStr:  b.TempDir(),
 		Password: `72e2bb13-82cb-4136-add3-8afb35a9158e`,
@@ -58,8 +57,8 @@ func BenchmarkSqliteEnc(b *testing.B) {
 /* TestUnit-SqlitePlain by:Leftyer dt:2025-11-01 */
 func TestUnitSqlitePlain(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqlitePlain Begin ==========`)
-	cfg := kitdb.DBConfig{
-		DBType:  kitdb.DBTypeSQLite,
+	cfg := DBConfig{
+		DBType:  DBTypeSQLite,
 		DBName:  "morePro",
 		ConnStr: `F:\SourceCode\MorePro\more-api\data`,
 	}
@@ -78,8 +77,8 @@ func TestUnitSqlitePlain(t *testing.T) {
 /* BenchmarkSqlitePlain by:Leftyer dt:2025-11-01 */
 func BenchmarkSqlitePlain(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqlitePlain Begin ==========`)
-	cfg := kitdb.DBConfig{
-		DBType:  kitdb.DBTypeSQLite,
+	cfg := DBConfig{
+		DBType:  DBTypeSQLite,
 		DBName:  "bench_plain",
 		ConnStr: b.TempDir(),
 	}
@@ -95,8 +94,8 @@ func BenchmarkSqlitePlain(b *testing.B) {
 /* TestUnit-Pgsql by:Leftyer dt:2025-11-01 */
 func TestUnitPgsql(t *testing.T) {
 	fmt.Println(`========== TestUnit-Pgsql Begin ==========`)
-	cfg := kitdb.DBConfig{
-		DBType:  kitdb.DBTypePostgreSQL,
+	cfg := DBConfig{
+		DBType:  DBTypePostgreSQL,
 		ConnStr: `host=192.168.181.132 user=postgres password=Leftyer@24.! dbname=more_pro port=5433 sslmode=disable`,
 	}
 	db, err := DBCore(cfg)
@@ -116,8 +115,8 @@ func TestUnitPgsql(t *testing.T) {
 /* BenchmarkPgsql by:Leftyer dt:2025-11-01 */
 func BenchmarkPgsql(b *testing.B) {
 	fmt.Println(`========== BenchmarkPgsql Begin ==========`)
-	cfg := kitdb.DBConfig{
-		DBType:  kitdb.DBTypePostgreSQL,
+	cfg := DBConfig{
+		DBType:  DBTypePostgreSQL,
 		ConnStr: `host=192.168.181.132 user=postgres password=Leftyer@24.! dbname=more_pro port=5433 sslmode=disable`,
 	}
 	b.ResetTimer()
