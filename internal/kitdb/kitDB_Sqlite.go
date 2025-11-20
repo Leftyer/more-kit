@@ -1,9 +1,9 @@
 /*
- * kitsqlite.go SQLite-define
+ * kitDB_Sqlite.go SQLite-define
  * by:Leftyer
  * dt:2025-11-19
  */
-package kitdb
+package kitDB
 
 import (
 	"context"

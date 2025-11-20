@@ -8,16 +8,9 @@ package morekit
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/internal/kitComp"
-)
-
-var (
-	testPNG  = filepath.Join(`F:\`, `Test`, `input`, `1.png`)
-	testOut  = filepath.Join(`F:\`, `Test`, `output`, `1.png`)
-	fileType = 1
 )
 
 /* TestUnit-CompImg by:Leftyer dt:2025-11-01 */

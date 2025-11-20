@@ -7,11 +7,12 @@ package morekit
 
 import (
 	"gitee.com/Leftyer/more-kit/internal/kitComp"
+	"gitee.com/Leftyer/more-kit/internal/kitDB"
 	"gitee.com/Leftyer/more-kit/internal/kitDate"
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/internal/kitTemplate"
 	"gitee.com/Leftyer/more-kit/internal/kitUtility"
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"github.com/shirou/gopsutil/host"
 )
 
@@ -158,17 +159,27 @@ func AppDataPath(appName string) (string, error) {
 
 /* DataBase-type-difine by:Leftyer dt:2025-11-01 */
 const (
-	DBTypePostgreSQL = kitdb.DBTypePostgreSQL
-	DBTypeSQLite     = kitdb.DBTypeSQLite
+	DBTypePostgreSQL = kitDB.DBTypePostgreSQL
+	DBTypeSQLite     = kitDB.DBTypeSQLite
 )
 
 /* Database-DBConfig by:Leftyer dt:2025-11-19 */
-type DBConfig = kitdb.DBConfig
+type DBConfig = kitDB.DBConfig
 
 /* Database-DBer by:Leftyer dt:2025-11-19 */
-type DBer = kitdb.DBer
+type DBer = kitDB.DBer
 
 /* Database-Core by:Leftyer dt:2025-11-01 */
 func DBCore(acfg DBConfig) (DBer, error) {
-	return kitdb.DBCore(acfg)
+	return kitDB.DBCore(acfg)
+}
+
+/*---------------  Template Area ---------------*/
+
+/* Template-TmplConfig by:Leftyer dt:2025-11-19 */
+type TmplConfig = kitTemplate.TmplConfig
+
+/* Template-TplLoad by:Leftyer dt:2025-11-01 */
+func TplLoad(cfg TmplConfig) error {
+	return kitTemplate.LoadTpl(cfg)
 }

@@ -1,9 +1,9 @@
 /*
- * kitdb.go DataBase-difine
+ * kitDB.go DataBase-difine
  * by:Leftyer
  * dt:2025-11-19
  */
-package kitdb
+package kitDB
 
 import (
 	"context"

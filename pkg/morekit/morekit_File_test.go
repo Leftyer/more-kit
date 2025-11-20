@@ -13,8 +13,6 @@ import (
 	"testing"
 )
 
-var tmp = filepath.Join(`F:\`, `Test`)
-
 /* TestUnit-FolderIsExist by:Leftyer dt:2025-11-01 */
 func TestFolderIsExist(t *testing.T) {
 	fmt.Println(`========== TestFolderIsExist Begin ==========`)
