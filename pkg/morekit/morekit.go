@@ -11,6 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitDate"
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/internal/kitNetwork"
 	"gitee.com/Leftyer/more-kit/internal/kitTemplate"
 	"gitee.com/Leftyer/more-kit/internal/kitUtility"
 	"github.com/shirou/gopsutil/host"
@@ -182,4 +183,16 @@ type TmplConfig = kitTemplate.TmplConfig
 /* Template-TplLoad by:Leftyer dt:2025-11-01 */
 func TplLoad(cfg TmplConfig) error {
 	return kitTemplate.LoadTpl(cfg)
+}
+
+/*---------------  Network Area ---------------*/
+
+/* Network-IsPortActivate by:Leftyer dt:2025-11-21 */
+func NetworkIsPortActivate(port int) bool {
+	return kitNetwork.IsPortActivate(port)
+}
+
+/* Network-GetFreePort by:Leftyer dt:2025-11-21 */
+func NetworkGetFreePort() int {
+	return kitNetwork.GetFreePort()
 }

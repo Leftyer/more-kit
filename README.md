@@ -143,6 +143,16 @@ _ = morekit.DateFormatDay("2025-11-18T14:23:45Z")
  db, _ := morekit.DBCore(cfg)
  defer db.Close()
 
+
+
+# /*---------------  Network Area ---------------*/
+
+# Network IsPortActivate(TCP)
+isOk := morekit.NetworkIsPortActivate(8080)
+
+# Network FreePort(TCP 2000–60000)
+p := morekit.NetworkGetFreePort()
+
 ```
 
  ## License
