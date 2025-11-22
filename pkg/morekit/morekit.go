@@ -164,11 +164,12 @@ const (
 	DBTypeSQLite     = kitDB.DBTypeSQLite
 )
 
-/* Database-DBConfig by:Leftyer dt:2025-11-19 */
-type DBConfig = kitDB.DBConfig
-
-/* Database-DBer by:Leftyer dt:2025-11-19 */
-type DBer = kitDB.DBer
+type (
+	/* Database-DBConfig by:Leftyer dt:2025-11-19 */
+	DBConfig = kitDB.DBConfig
+	/* Database-DBer by:Leftyer dt:2025-11-19 */
+	DBer = kitDB.DBer
+)
 
 /* Database-Core by:Leftyer dt:2025-11-01 */
 func DBCore(acfg DBConfig) (DBer, error) {
