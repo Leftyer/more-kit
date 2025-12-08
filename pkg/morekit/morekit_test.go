@@ -5,7 +5,10 @@
  */
 package morekit
 
-import "path/filepath"
+import (
+	"encoding/gob"
+	"path/filepath"
+)
 
 var (
 	tmp      = filepath.Join(`F:\`, `Test`)
@@ -13,3 +16,12 @@ var (
 	testOut  = filepath.Join(`F:\`, `Test`, `output`, `1.png`)
 	fileType = 1
 )
+
+/* 初始化配置 by:Leftyer dt:2025-03-10 */
+type CfgRe struct {
+	Init float64 `json:"init"`
+}
+
+func init() {
+	gob.Register(CfgRe{})
+}

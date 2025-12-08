@@ -128,13 +128,25 @@ func FileWrite(filePath string, content string) error {
 /*---------------  Json Area ---------------*/
 
 /* Json-Read by:Leftyer dt:2025-11-01 */
-func JsonRead[T any](path string) (T, error) {
+func JsonRead[T any](path string) (*T, error) {
 	return kitFile.ReadJSON[T](path)
 }
 
 /* Json-Write by:Leftyer dt:2025-11-01 */
 func JsonWrite[T any](path string, obj T) error {
 	return kitFile.WriteJSON(path, obj)
+}
+
+/*---------------  Gob Area ---------------*/
+
+/* Gob-Read by:Leftyer dt:2025-11-01 */
+func GobRead[T any](path string) (*T, error) {
+	return kitFile.ReadGob[T](path)
+}
+
+/* Gob-Write by:Leftyer dt:2025-11-01 */
+func GobWrite[T any](path string, obj T) error {
+	return kitFile.WriteGob(path, obj)
 }
 
 /*---------------  Date Area ---------------*/

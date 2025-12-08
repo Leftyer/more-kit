@@ -159,3 +159,45 @@ func runJson(fs *flag.FlagSet) {
 		os.Exit(1)
 	}
 }
+
+/* Gob by:Leftyer dt:2025-12-08 */
+func runGob(fs *flag.FlagSet) {
+	type sample struct {
+		Name string
+		Age  int
+	}
+	var (
+		cmd  = fs.String("c", "", "sub-command: read|write")
+		path = fs.String("p", "", "gob file path")
+	)
+	fs.Parse(os.Args[3:])
+
+	switch *cmd {
+	case "read":
+		if *path == "" {
+			fmt.Println("gob read: need -p path")
+			os.Exit(1)
+		}
+		v, err := morekit.GobRead[sample](*path)
+		if err != nil {
+			fmt.Println("gob read err:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("name=%s age=%d\n", v.Name, v.Age)
+
+	case "write":
+		if *path == "" {
+			fmt.Println("gob write: need -p path")
+			os.Exit(1)
+		}
+		if err := morekit.GobWrite(*path, sample{Name: "Leftyer", Age: 18}); err != nil {
+			fmt.Println("gob write err:", err)
+			os.Exit(1)
+		}
+		fmt.Println("gob written →", *path)
+
+	default:
+		fmt.Println("gob: need -c read|write")
+		os.Exit(1)
+	}
+}

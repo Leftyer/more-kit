@@ -6,6 +6,7 @@
 package kitFile
 
 import (
+	"encoding/gob"
 	"encoding/json"
 	"io"
 	"os"
@@ -110,18 +111,44 @@ func WriteFile(filePath string, content string) error {
 }
 
 /* File-Read-Json-difine by:Leftyer dt:2025-11-01 */
-func ReadJSON[T any](path string) (T, error) {
-	var zero T
+func ReadJSON[T any](path string) (*T, error) {
+
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return zero, err
+		return nil, err
 	}
+	var zero T
 	err = json.Unmarshal(b, &zero)
-	return zero, err
+	return &zero, err
 }
 
 /* File-Write-Json-difine by:Leftyer dt:2025-11-01 */
 func WriteJSON[T any](path string, obj T) error {
 	b, _ := json.MarshalIndent(obj, "", "  ")
 	return os.WriteFile(path, []byte(b), 0644)
+}
+
+/* 读Gob 文件 by:Leftyer dt:2025-03-10 */
+func ReadGob[T any](path string) (*T, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	var t T
+	if err := gob.NewDecoder(f).Decode(&t); err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+/* 写Gob 文件 by:Leftyer dt:2025-03-10 */
+func WriteGob[T any](path string, v T) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return gob.NewEncoder(f).Encode(v)
 }

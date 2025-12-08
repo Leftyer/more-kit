@@ -19,6 +19,7 @@ var cmds = map[string]*flag.FlagSet{
 	"folder":  flag.NewFlagSet("folder", flag.ExitOnError),
 	"file":    flag.NewFlagSet("file", flag.ExitOnError),
 	"json":    flag.NewFlagSet("json", flag.ExitOnError),
+	"gob":     flag.NewFlagSet("gob", flag.ExitOnError),
 	"utility": flag.NewFlagSet("utility", flag.ExitOnError),
 	"date":    flag.NewFlagSet("date", flag.ExitOnError),
 }
@@ -63,6 +64,8 @@ func main() {
 		runFile(cmd)
 	case "json":
 		runJson(cmd)
+	case "gob":
+		runGob(cmd)
 	case "utility":
 		runUtility(cmd)
 	case "date":

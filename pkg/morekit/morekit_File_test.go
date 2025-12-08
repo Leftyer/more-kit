@@ -267,3 +267,33 @@ func BenchmarkJsonWrite(b *testing.B) {
 	}
 	fmt.Println(`========== BenchmarkJsonWrite End ==========`)
 }
+
+/* TestUnit-GobWrite by:Leftyer dt:2025-11-01 */
+func TestGobWrite(t *testing.T) {
+	fmt.Println(`========== TestGobWrite Begin ==========`)
+	f := `C:\Users\35863\Downloads\moreConfig.more`
+	fmt.Printf(`GobWritePath:=>%s`+"\n", f)
+
+	if err := GobWrite(f, CfgRe{Init: 0}); err != nil {
+		t.Fatalf("GobWrite fail: %v", err)
+	}
+	v, err := GobRead[CfgRe](f)
+	if err != nil {
+		t.Fatalf("GobRead fail: %v", err)
+	}
+	fmt.Printf(`GobContent:=>%+v`+"\n", *v)
+	fmt.Println(`========== TestGobWrite End ==========`)
+}
+
+/* TestBenchmark-GobWrite by:Leftyer dt:2025-11-01 */
+func BenchmarkGobWrite(b *testing.B) {
+	fmt.Println(`========== BenchmarkGobWrite Begin ==========`)
+	f := `C:\Users\35863\Downloads\benchWrite.gob`
+	defer os.Remove(f)
+
+	v := CfgRe{Init: 1}
+	for b.Loop() {
+		_ = GobWrite(f, v)
+	}
+	fmt.Println(`========== BenchmarkGobWrite End ==========`)
+}
