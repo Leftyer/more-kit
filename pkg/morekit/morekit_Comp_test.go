@@ -36,3 +36,27 @@ func BenchmarkCompImg(b *testing.B) {
 	}
 	fmt.Println(`========== BenchmarkCompImg End ==========`)
 }
+
+/* TestUnit-CompWebpBr by:Leftyer dt:2025-11-01 */
+func TestCompWebpBr(t *testing.T) {
+	fmt.Println(`========== TestCompWebpBr Begin ==========`)
+	fmt.Printf(`InputPath:=>%s`+"\n", testPDF)
+	fmt.Printf(`OutputPath:=>%s`+"\n", testOut)
+	if err := kitComp.CompWebpBr(kitComp.CompConfig{InputPath: testPDF, OutPutPath: testOut, DPI: 144, Lossless: true, Quality: 95}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(testOut); os.IsNotExist(err) {
+		t.Fatal("output missing")
+	}
+	fmt.Println(`========== TestCompWebpBr End ==========`)
+}
+
+/* TestBenchmark-CompWebpBr by:Leftyer dt:2025-11-01 */
+func BenchmarkCompWebpBr(b *testing.B) {
+	fmt.Println(`========== BenchmarkCompWebpBr Begin ==========`)
+	for b.Loop() {
+		_ = kitComp.CompWebpBr(kitComp.CompConfig{InputPath: testPDF, OutPutPath: testOut, DPI: 144, Lossless: true, Quality: 95})
+		os.Remove(testOut)
+	}
+	fmt.Println(`========== BenchmarkCompWebpBr End ==========`)
+}

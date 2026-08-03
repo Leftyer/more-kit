@@ -1,6 +1,6 @@
 <!-- ========================================================= -->
- <!-------------------------- more-kit --------------------------->
- <!-- ========================================================= -->
+<!-------------------------- more-kit --------------------------->
+<!-- ========================================================= -->
 
  # more-kit
  Less can be more.
@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.1.9
+ morekit -v 0.1.10
 
 
 # reference
@@ -23,10 +23,32 @@ import "gitee.com/Leftyer/more-kit/pkg/morekit"
 
  ## Library Usage
  ```bash
+
 # /*---------------  Comp Area ---------------*/
 
-# lossless WebP compression
-_ = morekit.CompImage("photo.png", "photo.webp", 3)
+# lossless WebP compression (fileType: 1=PNG 2=JPEG 3=WebP)
+_ = morekit.CompImageWith("photo.png", "photo.webp", 3, true, 95, 144, 0, 0)
+
+# lossy WebP compression (quality range: 0-100)
+_ = morekit.CompImageWith("photo.jpg", "photo.webp", 3, false, 80, 144, 0, 0)
+
+# high quality JPEG compression
+_ = morekit.CompImageWith("raw.png", "output.jpg", 2, false, 92, 144, 0, 0)
+
+# maximum compression PNG (best compression level)
+_ = morekit.CompImageWith("icon.png", "icon_min.png", 1, true, 100, 144, 0, 0)
+
+# PDF to lossless WebP (200 DPI, suitable for document scanning)
+_ = morekit.CompWebpBrWith("doc.pdf", "doc.webp", true, 95, 200, 0, 0)
+
+# GIF to lossless WebP (extract first frame only)
+_ = morekit.CompWebpBrWith("anim.gif", "anim.webp", true, 95, 144, 0, 0)
+
+# generate WebP thumbnail (limit max width 1280, max height 720)
+_ = morekit.CompWebpBrWith("bg.jpg", "bg_thumb.webp", false, 85, 144, 1280, 720)
+
+# batch convert images to WebP (lossy, 75 quality, max width 1920)
+_ = morekit.CompWebpBrWith("source.tiff", "output.webp", false, 75, 144, 1920, 0)
 
 
 

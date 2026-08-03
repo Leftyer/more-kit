@@ -29,3 +29,10 @@ func AppDataPath(appName string) (string, error) {
 	full := filepath.Join(base, appName)
 	return full, os.MkdirAll(full, 0755)
 }
+
+/* 响应结构体 by:Leftyer dt:2025-03-10 */
+type APIResult struct {
+	Code    float64 `json:"code"`
+	Message string  `json:"message"`
+	Data    any     `json:"data"`
+}

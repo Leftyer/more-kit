@@ -11,9 +11,11 @@ import (
 )
 
 var (
-	tmp      = filepath.Join(`F:\`, `Test`)
-	testPNG  = filepath.Join(`F:\`, `Test`, `input`, `1.png`)
-	testOut  = filepath.Join(`F:\`, `Test`, `output`, `1.png`)
+	tmp     = filepath.Join(`F:\`, `Test`)
+	testPNG = filepath.Join(`F:\`, `Test`, `input`, `1.png`)
+	testOut = filepath.Join(`F:\`, `Test`, `output`, `1.png`)
+
+	testPDF  = filepath.Join(`F:\`, `Test`, `input`, `1.pdf`)
 	fileType = 1
 )
 
