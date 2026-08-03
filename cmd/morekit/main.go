@@ -12,16 +12,17 @@ import (
 )
 
 var cmds = map[string]*flag.FlagSet{
-	"version": flag.NewFlagSet("version", flag.ExitOnError),
-	"help":    flag.NewFlagSet("help", flag.ExitOnError),
-	"device":  flag.NewFlagSet("device", flag.ExitOnError),
-	"comp":    flag.NewFlagSet("comp", flag.ExitOnError),
-	"folder":  flag.NewFlagSet("folder", flag.ExitOnError),
-	"file":    flag.NewFlagSet("file", flag.ExitOnError),
-	"json":    flag.NewFlagSet("json", flag.ExitOnError),
-	"gob":     flag.NewFlagSet("gob", flag.ExitOnError),
-	"utility": flag.NewFlagSet("utility", flag.ExitOnError),
-	"date":    flag.NewFlagSet("date", flag.ExitOnError),
+	"version":    flag.NewFlagSet("version", flag.ExitOnError),
+	"help":       flag.NewFlagSet("help", flag.ExitOnError),
+	"device":     flag.NewFlagSet("device", flag.ExitOnError),
+	"comp":       flag.NewFlagSet("comp", flag.ExitOnError),
+	"folder":     flag.NewFlagSet("folder", flag.ExitOnError),
+	"file":       flag.NewFlagSet("file", flag.ExitOnError),
+	"json":       flag.NewFlagSet("json", flag.ExitOnError),
+	"gob":        flag.NewFlagSet("gob", flag.ExitOnError),
+	"encryption": flag.NewFlagSet("encryption", flag.ExitOnError),
+	"utility":    flag.NewFlagSet("utility", flag.ExitOnError),
+	"date":       flag.NewFlagSet("date", flag.ExitOnError),
 }
 
 func init() {
@@ -35,10 +36,10 @@ func main() {
 	}
 	first := os.Args[1]
 	switch first {
-	case "-h", "help":
+	case "-h", "-help", "help":
 		runHelp(nil)
 		return
-	case "-v", "version":
+	case "-v", "-version", "version":
 		runVersion(nil)
 		return
 	}
@@ -66,6 +67,8 @@ func main() {
 		runJson(cmd)
 	case "gob":
 		runGob(cmd)
+	case "encryption":
+		runEncryption(cmd)
 	case "utility":
 		runUtility(cmd)
 	case "date":

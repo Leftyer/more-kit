@@ -6,10 +6,13 @@
 package morekit
 
 import (
+	"mime/multipart"
+
 	"gitee.com/Leftyer/more-kit/internal/kitComp"
 	"gitee.com/Leftyer/more-kit/internal/kitDB"
 	"gitee.com/Leftyer/more-kit/internal/kitDate"
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
+	"gitee.com/Leftyer/more-kit/internal/kitEncryption"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
 	"gitee.com/Leftyer/more-kit/internal/kitNetwork"
 	"gitee.com/Leftyer/more-kit/internal/kitTemplate"
@@ -86,23 +89,6 @@ func DeviceGetDefaultIP() string {
 	return kitDevice.GetDefaultIP()
 }
 
-/*---------------  Folder Area ---------------*/
-
-/* Folder-IsExist by:Leftyer dt:2025-11-01 */
-func FolderIsExist(path string, isClear int) bool {
-	return kitFile.IsFolderExist(path, isClear)
-}
-
-/* Folder-Copy by:Leftyer dt:2025-11-01 */
-func FolderCopy(src, dst string) error {
-	return kitFile.CopyFolder(src, dst)
-}
-
-/* Folder-Clear by:Leftyer dt:2025-11-01 */
-func FolderClear(path string) error {
-	return kitFile.ClearFolder(path)
-}
-
 /*---------------  File Area ---------------*/
 
 /* File-IsExist by:Leftyer dt:2025-11-01 */
@@ -123,6 +109,54 @@ func FileRead(filePath string) (string, error) {
 /* File-Write by:Leftyer dt:2025-11-01 */
 func FileWrite(filePath string, content string) error {
 	return kitFile.WriteFile(filePath, content)
+}
+
+/* File-ReadJson by:Leftyer dt:2025-11-01 */
+func FileReadJson[T any](path string) (*T, error) {
+	return kitFile.ReadJSON[T](path)
+}
+
+/* File-WriteJson by:Leftyer dt:2025-11-01 */
+func FileWriteJson[T any](path string, obj T) error {
+	return kitFile.WriteJSON(path, obj)
+}
+
+/* File-ReadGob by:Leftyer dt:2025-11-01 */
+func FileReadGob[T any](path string) (*T, error) {
+	return kitFile.ReadGob[T](path)
+}
+
+/* File-WriteGob by:Leftyer dt:2025-11-01 */
+func FileWriteGob[T any](path string, v T) error {
+	return kitFile.WriteGob(path, v)
+}
+
+/* Folder-IsExist by:Leftyer dt:2025-11-01 */
+func FolderIsExist(path string, isClear int) bool {
+	return kitFile.IsFolderExist(path, isClear)
+}
+
+/* Folder-Copy by:Leftyer dt:2025-11-01 */
+func FolderCopy(src, dst string) error {
+	return kitFile.CopyFolder(src, dst)
+}
+
+/* Folder-Clear by:Leftyer dt:2025-11-01 */
+func FolderClear(path string) error {
+	return kitFile.ClearFolder(path)
+}
+
+/* File-Upload by:Leftyer dt:2025-11-01 */
+func FileUpload(subDir string, file *multipart.FileHeader) (*kitFile.UploadResult, error) {
+	cfg := kitFile.FileConfig{
+		UploadRoot: "./wwwroot/Uploads",
+	}
+	return kitFile.UploadFile(cfg, subDir, file)
+}
+
+/* File-UploadWithConfig by:Leftyer dt:2025-11-01 */
+func FileUploadWithConfig(cfg kitFile.FileConfig, subDir string, file *multipart.FileHeader) (*kitFile.UploadResult, error) {
+	return kitFile.UploadFile(cfg, subDir, file)
 }
 
 /*---------------  Json Area ---------------*/
@@ -157,11 +191,6 @@ func DateFormatDay(d string) string {
 }
 
 /*---------------  Utility Area ---------------*/
-
-/* Enc-Md5 by:Leftyer dt:2025-11-01 */
-func EncMd5(str string) string {
-	return kitUtility.Md5Str(str)
-}
 
 /* AppData-Path by:Leftyer dt:2025-11-01 */
 func AppDataPath(appName string) (string, error) {
@@ -208,4 +237,141 @@ func NetworkIsPortActivate(port int) bool {
 /* Network-GetFreePort by:Leftyer dt:2025-11-21 */
 func NetworkGetFreePort() int {
 	return kitNetwork.GetFreePort()
+}
+
+/*---------------  Encryption Area ---------------*/
+
+/* Encryption-Md5 by:Leftyer dt:2025-11-01 */
+func EncMd5(plaintext string) string {
+	return kitEncryption.Md5Str(plaintext)
+}
+
+/* Encryption-Sha1 by:Leftyer dt:2025-11-01 */
+func EncSha1(plaintext string) string {
+	return kitEncryption.Sha1Str(plaintext)
+}
+
+/* Encryption-Sha256 by:Leftyer dt:2025-11-01 */
+func EncSha256(plaintext string) string {
+	return kitEncryption.Sha256Str(plaintext)
+}
+
+/* Encryption-Sha512 by:Leftyer dt:2025-11-01 */
+func EncSha512(plaintext string) string {
+	return kitEncryption.Sha512Str(plaintext)
+}
+
+/* Encryption-HmacSha256 by:Leftyer dt:2025-11-01 */
+func EncHmacSha256(plaintext, key string) string {
+	return kitEncryption.HmacSha256Str(plaintext, key)
+}
+
+/* Encryption-HmacSha512 by:Leftyer dt:2025-11-01 */
+func EncHmacSha512(plaintext, key string) string {
+	return kitEncryption.HmacSha512Str(plaintext, key)
+}
+
+/* Encryption-AesGcmEncrypt by:Leftyer dt:2025-11-01 */
+func EncAesGcmEncrypt(plaintext, key string) (string, error) {
+	return kitEncryption.AesGcmEncrypt(plaintext, key)
+}
+
+/* Encryption-AesGcmDecrypt by:Leftyer dt:2025-11-01 */
+func EncAesGcmDecrypt(ciphertext, key string) (string, error) {
+	return kitEncryption.AesGcmDecrypt(ciphertext, key)
+}
+
+/* Encryption-AesCbcEncrypt by:Leftyer dt:2025-11-01 */
+func EncAesCbcEncrypt(plaintext, key string) (string, error) {
+	return kitEncryption.AesCbcEncrypt(plaintext, key)
+}
+
+/* Encryption-AesCbcDecrypt by:Leftyer dt:2025-11-01 */
+func EncAesCbcDecrypt(ciphertext, key string) (string, error) {
+	return kitEncryption.AesCbcDecrypt(ciphertext, key)
+}
+
+/* Encryption-DesEncrypt by:Leftyer dt:2025-11-01 */
+func EncDesEncrypt(plaintext, key string) (string, error) {
+	return kitEncryption.DesEncrypt(plaintext, key)
+}
+
+/* Encryption-DesDecrypt by:Leftyer dt:2025-11-01 */
+func EncDesDecrypt(ciphertext, key string) (string, error) {
+	return kitEncryption.DesDecrypt(ciphertext, key)
+}
+
+/* Encryption-Base64Encode by:Leftyer dt:2025-11-01 */
+func EncBase64Encode(plaintext string) string {
+	return kitEncryption.Base64Encode(plaintext)
+}
+
+/* Encryption-Base64Decode by:Leftyer dt:2025-11-01 */
+func EncBase64Decode(ciphertext string) (string, error) {
+	return kitEncryption.Base64Decode(ciphertext)
+}
+
+/* Encryption-Base64UrlEncode by:Leftyer dt:2025-11-01 */
+func EncBase64URLEncode(plaintext string) string {
+	return kitEncryption.Base64URLEncode(plaintext)
+}
+
+/* Encryption-Base64UrlDecode by:Leftyer dt:2025-11-01 */
+func EncBase64URLDecode(ciphertext string) (string, error) {
+	return kitEncryption.Base64URLDecode(ciphertext)
+}
+
+/* Encryption-RsaGenerateKey by:Leftyer dt:2025-11-01 */
+func EncRsaGenerateKey(bits int) (priKey, pubKey string, err error) {
+	return kitEncryption.RsaGenerateKey(bits)
+}
+
+/* Encryption-RsaEncrypt by:Leftyer dt:2025-11-01 */
+func EncRsaEncrypt(plaintext, pubKey string) (string, error) {
+	return kitEncryption.RsaEncrypt(plaintext, pubKey)
+}
+
+/* Encryption-RsaDecrypt by:Leftyer dt:2025-11-01 */
+func EncRsaDecrypt(ciphertext, priKey string) (string, error) {
+	return kitEncryption.RsaDecrypt(ciphertext, priKey)
+}
+
+/* Encryption-RsaSign by:Leftyer dt:2025-11-01 */
+func EncRsaSign(data, priKey string) (string, error) {
+	return kitEncryption.RsaSign(data, priKey)
+}
+
+/* Encryption-RsaVerify by:Leftyer dt:2025-11-01 */
+func EncRsaVerify(data, sign, pubKey string) error {
+	return kitEncryption.RsaVerify(data, sign, pubKey)
+}
+
+/* Encryption-UrlEncode by:Leftyer dt:2025-11-01 */
+func EncUrlEncode(plaintext string) string {
+	return kitEncryption.UrlEncode(plaintext)
+}
+
+/* Encryption-UrlDecode by:Leftyer dt:2025-11-01 */
+func EncUrlDecode(ciphertext string) (string, error) {
+	return kitEncryption.UrlDecode(ciphertext)
+}
+
+/* Encryption-Argon2idHash by:Leftyer dt:2025-11-01 */
+func EncArgon2idHash(password string) (string, error) {
+	return kitEncryption.Argon2idHash(password)
+}
+
+/* Encryption-Argon2idVerify by:Leftyer dt:2025-11-01 */
+func EncArgon2idVerify(password, encodedHash string) (bool, error) {
+	return kitEncryption.Argon2idVerify(password, encodedHash)
+}
+
+/* Encryption-BcryptHash by:Leftyer dt:2025-11-01 */
+func EncBcryptHash(password string) (string, error) {
+	return kitEncryption.BcryptHash(password)
+}
+
+/* Encryption-BcryptVerify by:Leftyer dt:2025-11-01 */
+func EncBcryptVerify(password, hash string) bool {
+	return kitEncryption.BcryptVerify(password, hash)
 }

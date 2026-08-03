@@ -1,4 +1,4 @@
- <!-- ========================================================= -->
+<!-- ========================================================= -->
  <!-------------------------- more-kit --------------------------->
  <!-- ========================================================= -->
 
@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.1.6
+ morekit -v 0.1.9
 
 
 # reference
@@ -81,8 +81,6 @@ _ = morekit.FolderCopy("./input", "./output")
 # Folder clear
 _ = morekit.FolderClear("./input")
 
-
-
 # /*---------------  File Area ---------------*/
 
 # File exist
@@ -97,6 +95,19 @@ _, _ = morekit.FileRead("note.txt")
 # File write
 _ = morekit.FileWrite("note.txt", "hello")
 
+# Gob write
+type CfgRe struct{ Init int }
+_ = morekit.GobWrite("cfg.gob", CfgRe{Init: 1})
+
+# Gob read
+v, _ := morekit.GobRead[CfgRe]("cfg.gob")
+
+# File upload (HTTP multipart)
+cfg := morekit.FileConfig{UploadRoot: "./wwwroot/Uploads"}
+# TempDir 留空时自动使用 ${UploadRoot}/temp
+result, _ := morekit.FileUploadWithConfig(cfg, "images", fileHeader)
+# result.SavedName / result.Size / result.Duration
+
 
 
 # /*---------------  Json Area ---------------*/
@@ -106,6 +117,88 @@ _ = morekit.JsonWrite("cfg.json", struct{ Host string }{"localhost"})
 
 # Json read
 _, _ = morekit.JsonRead[struct{ Host string }]("cfg.json")
+
+
+
+# /*---------------  Encryption Area ---------------*/
+
+# Hash MD5
+_ = morekit.EncMd5("kit")
+
+# Hash SHA1
+_ = morekit.EncSha1("kit")
+
+# Hash SHA256
+_ = morekit.EncSha256("kit")
+
+# Hash SHA512
+_ = morekit.EncSha512("kit")
+
+# HMAC-SHA256
+_ = morekit.EncHmacSha256("kit", "secret")
+
+# HMAC-SHA512
+_ = morekit.EncHmacSha512("kit", "secret")
+
+# AES-GCM encrypt (key must be 16/24/32 bytes)
+ciphertext, _ := morekit.EncAesGcmEncrypt("plaintext", "32-byte-key-here-1234567890ab")
+# AES-GCM decrypt
+plaintext, _ := morekit.EncAesGcmDecrypt(ciphertext, "32-byte-key-here-1234567890ab")
+
+# AES-CBC encrypt (key must be 16/24/32 bytes)
+ciphertext, _ := morekit.EncAesCbcEncrypt("plaintext", "32-byte-key-here-1234567890ab")
+# AES-CBC decrypt
+plaintext, _ := morekit.EncAesCbcDecrypt(ciphertext, "32-byte-key-here-1234567890ab")
+
+# DES encrypt (key must be 8 bytes)
+ciphertext, _ := morekit.EncDesEncrypt("plaintext", "8bytekey")
+# DES decrypt
+plaintext, _ := morekit.EncDesDecrypt(ciphertext, "8bytekey")
+
+# Base64 encode
+_ = morekit.EncBase64Encode("hello")
+
+# Base64 decode
+dec, _ := morekit.EncBase64Decode("aGVsbG8=")
+
+# Base64URL encode
+_ = morekit.EncBase64URLEncode("hello/+=")
+
+# Base64URL decode
+dec, _ := morekit.EncBase64URLDecode("aGVsbG8vKyUzRA==")
+
+# URL encode
+_ = morekit.EncUrlEncode("hello kit?name=左耳&age=18")
+
+# URL decode
+dec, _ := morekit.EncUrlDecode("hello+kit%3Fname%3D%E5%B7%A6%E8%80%B3%26age%3D18")
+
+# RSA generate 2048-bit key pair
+priKey, pubKey, _ := morekit.EncRsaGenerateKey(2048)
+
+# RSA encrypt with public key
+ciphertext, _ := morekit.EncRsaEncrypt("plaintext", pubKey)
+
+# RSA decrypt with private key
+plaintext, _ := morekit.EncRsaDecrypt(ciphertext, priKey)
+
+# RSA sign with private key
+sign, _ := morekit.EncRsaSign("data", priKey)
+
+# RSA verify with public key
+_ = morekit.EncRsaVerify("data", sign, pubKey)
+
+# Argon2id hash password
+hash, _ := morekit.EncArgon2idHash("password")
+
+# Argon2id verify password
+ok, _ := morekit.EncArgon2idVerify("password", hash)
+
+# Bcrypt hash password
+hash, _ := morekit.EncBcryptHash("password")
+
+# Bcrypt verify password
+ok := morekit.EncBcryptVerify("password", hash)
 
 
 
@@ -129,19 +222,19 @@ _ = morekit.DateFormatDay("2025-11-18T14:23:45Z")
 # /*---------------  Database Area ---------------*/
 
 # SQLite Plain
- cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: ""}
- db, _ := morekit.DBCore(cfg)
- defer db.Close()
+cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: ""}
+db, _ := morekit.DBCore(cfg)
+defer db.Close()
 
 # SQLite Encryption
- cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: "123456"}
- db, _ := morekit.DBCore(cfg)
- defer db.Close()
+cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: "123456"}
+db, _ := morekit.DBCore(cfg)
+defer db.Close()
 
 # PostgreSQL
- cfg := kitdb.DBConfig{DBType: kitdb.DBTypePostgreSQL, ConnStr: "host=localhost user=postgres password=123 dbname=test port=5432 sslmode=disable"}
- db, _ := morekit.DBCore(cfg)
- defer db.Close()
+cfg := kitdb.DBConfig{DBType: kitdb.DBTypePostgreSQL, ConnStr: "host=localhost user=postgres password=123 dbname=test port=5432 sslmode=disable"}
+db, _ := morekit.DBCore(cfg)
+defer db.Close()
 
 
 

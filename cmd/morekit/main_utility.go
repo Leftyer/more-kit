@@ -16,21 +16,14 @@ import (
 /* Utility by:Leftyer dt:2025-11-01 */
 func runUtility(fs *flag.FlagSet) {
 	var (
-		cmd     = fs.String("c", "", "sub-command: enc-md5 | appdata-path")
-		str     = fs.String("s", "", "input string (enc-md5 only)")
-		appName = fs.String("n", "", "app name (appdata-path only)")
+		cmd     = fs.String("c", "", "sub-command: appdata-path")
+		appName = fs.String("n", "", "app name (appdata-path)")
 	)
 	fs.Parse(os.Args[3:])
 
 	switch *cmd {
-	case "enc-md5":
-		if *str == "" {
-			fmt.Println("utility enc-md5: need -s string")
-			os.Exit(1)
-		}
-		out := morekit.EncMd5(*str)
-		fmt.Println("md5 →", out)
 
+	/*-------------------- Tool Begin --------------------*/
 	case "appdata-path":
 		if *appName == "" {
 			fmt.Println("utility appdata-path: need -n appName")
@@ -42,9 +35,11 @@ func runUtility(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println("appdata-path →", path)
+	/*-------------------- Tool End --------------------*/
 
 	default:
-		fmt.Println("utility: need -c enc-md5 | appdata-path")
+		fmt.Println(`utility: need -c <cmd>
+  Tool:              appdata-path`)
 		os.Exit(1)
 	}
 }

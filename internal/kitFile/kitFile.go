@@ -6,15 +6,35 @@
 package kitFile
 
 import (
+	"bytes"
 	"encoding/gob"
 	"encoding/json"
+	"fmt"
 	"io"
+	"mime/multipart"
 	"os"
 	"path/filepath"
+	"strconv"
+	"time"
 )
 
 /* File-config-difine by:Leftyer dt:2025-11-01 */
-type FileConfig struct{}
+type FileConfig struct {
+	UploadRoot         string /* 最终存储根目录（必填）*/
+	TempDir            string /* 临时目录：为空时默认用 ${UploadRoot}/temp */
+	MaxSize            int64  /* 最大上传大小（字节，默认15GB）*/
+	SmallFileThreshold int64  /* 小文件阈值（字节，默认10MB）*/
+	UploadMode         int    /* 0:自动 1:强制小文件 2:强制大文件 */
+}
+
+/* Upload-result-difine by:Leftyer dt:2025-11-01 */
+type UploadResult struct {
+	OriginName string  `json:"originName"` /* 原始文件名 */
+	SavedName  string  `json:"savedName"`  /* 服务器保存的文件名 */
+	SavePath   string  `json:"savePath"`   /* 相对UploadRoot的存储路径（含文件名） */
+	Size       int64   `json:"size"`       /* 文件大小（字节） */
+	Duration   float64 `json:"duration"`   /* 上传耗时（毫秒） */
+}
 
 /* Folder-IsExist-difine by:Leftyer dt:2025-11-01 */
 func IsFolderExist(path string, isClear int) bool {
@@ -112,7 +132,6 @@ func WriteFile(filePath string, content string) error {
 
 /* File-Read-Json-difine by:Leftyer dt:2025-11-01 */
 func ReadJSON[T any](path string) (*T, error) {
-
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -151,4 +170,121 @@ func WriteGob[T any](path string, v T) error {
 	}
 	defer f.Close()
 	return gob.NewEncoder(f).Encode(v)
+}
+
+/* UploadFile-difine by:Leftyer dt:2025-11-01 */
+func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*UploadResult, error) {
+	start := time.Now()
+
+	if cfg.UploadRoot == "" {
+		return nil, fmt.Errorf("UploadRoot不能为空")
+	}
+	if cfg.MaxSize == 0 {
+		cfg.MaxSize = 15 << 30
+	}
+	if cfg.SmallFileThreshold == 0 {
+		cfg.SmallFileThreshold = 10 << 20
+	}
+	if cfg.TempDir == "" {
+		cfg.TempDir = filepath.Join(cfg.UploadRoot, "temp")
+	}
+
+	if file.Size > cfg.MaxSize {
+		return nil, fmt.Errorf("文件大小超过限制（最大%d字节）", cfg.MaxSize)
+	}
+
+	uploadPath := filepath.Join(cfg.UploadRoot, subDir)
+	if !IsFolderExist(uploadPath, 0) {
+		return nil, fmt.Errorf("上传目录创建失败")
+	}
+	if !IsFolderExist(cfg.TempDir, 0) {
+		return nil, fmt.Errorf("临时目录创建失败")
+	}
+
+	ext := filepath.Ext(file.Filename)
+	savedName := generateUploadFileName(ext)
+	finalPath := filepath.Join(uploadPath, savedName)
+
+	switch cfg.UploadMode {
+	case 1:
+		if err := uploadSmallFile(file, finalPath); err != nil {
+			return nil, err
+		}
+	case 2:
+		if err := uploadLargeFile(file, cfg.TempDir, finalPath, savedName); err != nil {
+			return nil, err
+		}
+	default:
+		if file.Size <= cfg.SmallFileThreshold {
+			if err := uploadSmallFile(file, finalPath); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := uploadLargeFile(file, cfg.TempDir, finalPath, savedName); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	return &UploadResult{
+		OriginName: file.Filename,
+		SavedName:  savedName,
+		SavePath:   filepath.Join(subDir, savedName),
+		Size:       file.Size,
+		Duration:   float64(time.Since(start).Milliseconds()),
+	}, nil
+}
+
+/* uploadSmallFile-difine by:Leftyer dt:2025-11-01 */
+func uploadSmallFile(file *multipart.FileHeader, dst string) error {
+	src, err := file.Open()
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+
+	buf := new(bytes.Buffer)
+	if _, err := io.Copy(buf, src); err != nil {
+		return err
+	}
+	return os.WriteFile(dst, buf.Bytes(), 0600)
+}
+
+/* uploadLargeFile-difine by:Leftyer dt:2025-11-01 */
+func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName string) error {
+	partPath := filepath.Join(tempDir, fileName+".part")
+
+	tmpFile, err := os.Create(partPath)
+	if err != nil {
+		return err
+	}
+	defer tmpFile.Close()
+
+	src, err := file.Open()
+	if err != nil {
+		os.Remove(partPath)
+		return err
+	}
+	defer src.Close()
+
+	if _, err := io.Copy(tmpFile, src); err != nil {
+		os.Remove(partPath)
+		return err
+	}
+
+	tmpFile.Close()
+
+	if err := os.Rename(partPath, finalPath); err != nil {
+		if err := CopyFile(partPath, finalPath); err != nil {
+			os.Remove(partPath)
+			return err
+		}
+		os.Remove(partPath)
+	}
+	return nil
+}
+
+/* generateUploadFileName-difine by:Leftyer dt:2025-11-01 */
+func generateUploadFileName(ext string) string {
+	return strconv.FormatInt(time.Now().UnixNano(), 36) + ext
 }

@@ -14,48 +14,55 @@ import (
 
 /* Device by:Leftyer dt:2025-11-01 */
 func runDevice(fs *flag.FlagSet) {
-	v := func(name string) bool { return fs.Lookup(name).Value.(flag.Getter).Get().(bool) }
-
-	if fs.NFlag() == 0 {
-		v = func(name string) bool { return name == "info" }
+	// 没有任何 flag 时，默认输出 info
+	noFlag := fs.NFlag() == 0
+	check := func(name string) bool {
+		f := fs.Lookup(name)
+		if f == nil {
+			return false
+		}
+		if noFlag {
+			return name == "info"
+		}
+		return f.Value.(flag.Getter).Get().(bool)
 	}
 
-	if v("id") {
+	if check("id") {
 		fmt.Println("Device ID  :", morekit.DeviceGetId())
 	}
-	if v("name") {
+	if check("name") {
 		fmt.Println("Device Name:", morekit.DeviceGetName())
 	}
-	if v("info") {
+	if check("info") {
 		if info := morekit.DeviceGetInfo(); info != nil {
 			fmt.Printf("%+v\n", *info)
 		}
 	}
-	if v("boot") {
+	if check("boot") {
 		fmt.Println("Boot Time  :", morekit.DeviceGetBootTime())
 	}
-	if v("uuid") {
+	if check("uuid") {
 		fmt.Println("BIOS UUID  :", morekit.DeviceGetBIOSUUID())
 	}
-	if v("cpu") {
+	if check("cpu") {
 		fmt.Println("CPU Model  :", morekit.DeviceGetCPUName())
 	}
-	if v("cores") {
+	if check("cores") {
 		fmt.Println("CPU Cores  :", morekit.DeviceGetCPUCores())
 	}
-	if v("mem") {
+	if check("mem") {
 		fmt.Printf("Memory     : %.2f GB\n", morekit.DeviceGetMemoryGB())
 	}
-	if v("disk") {
+	if check("disk") {
 		fmt.Printf("Disk Total : %.2f GB\n", morekit.DeviceGetDiskTotalGB())
 	}
-	if v("ips") {
+	if check("ips") {
 		fmt.Println("IP List    :", morekit.DeviceGetIPList())
 	}
-	if v("macs") {
+	if check("macs") {
 		fmt.Println("MAC List   :", morekit.DeviceGetMACList())
 	}
-	if v("ip") {
+	if check("ip") {
 		fmt.Println("Default IP :", morekit.DeviceGetDefaultIP())
 	}
 }

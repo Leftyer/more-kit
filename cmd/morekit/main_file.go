@@ -17,9 +17,9 @@ import (
 func runFolder(fs *flag.FlagSet) {
 	var (
 		cmd = fs.String("c", "", "sub-command: copy|exist|clear")
-		src = fs.String("s", "", "source folder")
-		dst = fs.String("d", "", "destination folder (copy only)")
-		clr = fs.Int("clear", 0, "clear if exist (exist only)")
+		src = fs.String("s", "", "source folder path")
+		dst = fs.String("d", "", "destination folder path (copy only)")
+		clr = fs.Int("clear", 0, "auto clear if exist (exist only, 0/1)")
 	)
 	fs.Parse(os.Args[3:])
 
@@ -63,10 +63,15 @@ func runFolder(fs *flag.FlagSet) {
 /* File by:Leftyer dt:2025-11-01 */
 func runFile(fs *flag.FlagSet) {
 	var (
-		cmd  = fs.String("c", "", "sub-command: copy|exist|read|write")
-		src  = fs.String("s", "", "source file")
-		dst  = fs.String("d", "", "destination file (copy/write only)")
+		cmd  = fs.String("c", "", "sub-command: copy|exist|read|write|upload")
+		src  = fs.String("s", "", "source file path")
+		dst  = fs.String("d", "", "destination file path (copy/write only)")
 		text = fs.String("t", "", "text content (write only)")
+		sub  = fs.String("sub", "default", "sub directory name (upload only)")
+		root = fs.String("root", "./wwwroot/Uploads", "upload root directory (upload only)")
+		mode = fs.Int("mode", 0, "upload mode: 0=auto 1=small 2=large (upload only)")
+		max  = fs.Int64("max", 15<<30, "max upload size in bytes (default 15GB, upload only)")
+		thr  = fs.Int64("thr", 10<<20, "small file threshold in bytes (default 10MB, upload only)")
 	)
 	fs.Parse(os.Args[3:])
 
@@ -112,8 +117,30 @@ func runFile(fs *flag.FlagSet) {
 		}
 		fmt.Println("file written →", *dst)
 
+	case "upload":
+		cfg := morekit.FileConfig{
+			UploadRoot:         *root,
+			TempDir:            "", // 自动使用 ${UploadRoot}/temp
+			MaxSize:            *max,
+			SmallFileThreshold: *thr,
+			UploadMode:         *mode,
+		}
+		fmt.Println("========== File Upload Config ==========")
+		fmt.Printf("UploadRoot: %s\n", cfg.UploadRoot)
+		fmt.Printf("SubDir: %s\n", *sub)
+		fmt.Printf("Mode: %d (0=auto 1=small 2=large)\n", cfg.UploadMode)
+		fmt.Printf("MaxSize: %d bytes\n", cfg.MaxSize)
+		fmt.Printf("Threshold: %d bytes\n", cfg.SmallFileThreshold)
+		fmt.Println("=======================================")
+		fmt.Println("Note: This is a library function demo.")
+		fmt.Println("Actual upload requires multipart.FileHeader from HTTP request.")
+		fmt.Println("Example usage in code:")
+		fmt.Println(`  result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)`)
+		fmt.Println(`  if err != nil { log.Fatal(err) }`)
+		fmt.Printf("  fmt.Printf(\"Saved: %%s\\n\", result.SavedName)\n")
+
 	default:
-		fmt.Println("file: need -c copy|exist|read|write")
+		fmt.Println("file: need -c copy|exist|read|write|upload")
 		os.Exit(1)
 	}
 }
