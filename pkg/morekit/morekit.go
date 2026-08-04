@@ -8,7 +8,6 @@ package morekit
 import (
 	"mime/multipart"
 
-	"gitee.com/Leftyer/more-kit/internal/kitComp"
 	"gitee.com/Leftyer/more-kit/internal/kitDB"
 	"gitee.com/Leftyer/more-kit/internal/kitDate"
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
@@ -24,18 +23,6 @@ type (
 	/* Entity-APIResult by:Leftyer dt:2025-11-01 */
 	APIResult = kitUtility.APIResult
 )
-
-/*---------------  Comp Area ---------------*/
-
-/* Comp-ImageWith by:Leftyer dt:2025-11-01 */
-func CompImageWith(input, output string, fileType int, lossless bool, quality float32, dpi, maxWidth, maxHeight int) error {
-	return kitComp.CompImg(kitComp.CompConfig{InputPath: input, OutPutPath: output, FileType: fileType, Lossless: lossless, Quality: quality, DPI: dpi, MaxWidth: maxWidth, MaxHeight: maxHeight})
-}
-
-/* Comp-WebpBrWith by:Leftyer dt:2025-11-01 */
-func CompWebpBrWith(input, output string, lossless bool, quality float32, dpi, maxWidth, maxHeight int) error {
-	return kitComp.CompWebpBr(kitComp.CompConfig{InputPath: input, OutPutPath: output, Lossless: lossless, Quality: quality, DPI: dpi, MaxWidth: maxWidth, MaxHeight: maxHeight})
-}
 
 /*---------------  Device Area ---------------*/
 

@@ -57,8 +57,6 @@ func main() {
 		runHelp(cmd)
 	case "device":
 		runDevice(cmd)
-	case "comp":
-		runComp(cmd)
 	case "folder":
 		runFolder(cmd)
 	case "file":

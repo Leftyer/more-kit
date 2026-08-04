@@ -120,7 +120,6 @@ func runFile(fs *flag.FlagSet) {
 	case "upload":
 		cfg := morekit.FileConfig{
 			UploadRoot:         *root,
-			TempDir:            "", // 自动使用 ${UploadRoot}/temp
 			MaxSize:            *max,
 			SmallFileThreshold: *thr,
 			UploadMode:         *mode,
