@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -123,6 +124,28 @@ func ReadFile(filePath string) (string, error) {
 		return string(data), nil
 	}
 	return "", err
+}
+
+/* File-ReadLarge-difine by:Leftyer dt:2026-08-07 */
+func ReadLargeFile(filePath string) (string, error) {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+
+	buf := make([]byte, 1024*1024)
+	var content strings.Builder
+
+	for {
+		n, err := file.Read(buf)
+		if n == 0 || err == io.EOF {
+			break
+		}
+		content.Write(buf[:n])
+	}
+
+	return content.String(), nil
 }
 
 /* File-Write-difine by:Leftyer dt:2025-11-01 */

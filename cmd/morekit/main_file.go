@@ -63,7 +63,7 @@ func runFolder(fs *flag.FlagSet) {
 /* File by:Leftyer dt:2025-11-01 */
 func runFile(fs *flag.FlagSet) {
 	var (
-		cmd  = fs.String("c", "", "sub-command: copy|exist|read|write|upload")
+		cmd  = fs.String("c", "", "sub-command: copy|exist|read|readlarge|write|upload")
 		src  = fs.String("s", "", "source file path")
 		dst  = fs.String("d", "", "destination file path (copy/write only)")
 		text = fs.String("t", "", "text content (write only)")
@@ -74,10 +74,9 @@ func runFile(fs *flag.FlagSet) {
 		thr  = fs.Int64("thr", 10<<20, "small file threshold in bytes (default 10MB, upload only)")
 	)
 	fs.Parse(os.Args[3:])
-
 	switch *cmd {
 	case "copy":
-		if *src == "" || *dst == "" {
+		if *src == "" {
 			fmt.Println("file copy: need -s src -d dst")
 			os.Exit(1)
 		}
@@ -86,14 +85,12 @@ func runFile(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println("file copied →", *dst)
-
 	case "exist":
 		if *src == "" {
 			fmt.Println("file exist: need -s path")
 			os.Exit(1)
 		}
 		fmt.Println("file exist:", morekit.FileIsExist(*src))
-
 	case "read":
 		if *src == "" {
 			fmt.Println("file read: need -s path")
@@ -105,7 +102,17 @@ func runFile(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Print(s)
-
+	case "readlarge":
+		if *src == "" {
+			fmt.Println("file readlarge: need -s path")
+			os.Exit(1)
+		}
+		s, err := morekit.FileReadLarge(*src)
+		if err != nil {
+			fmt.Println("file readlarge err:", err)
+			os.Exit(1)
+		}
+		fmt.Print(s)
 	case "write":
 		if *dst == "" || *text == "" {
 			fmt.Println("file write: need -d path -t content")
@@ -116,7 +123,6 @@ func runFile(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println("file written →", *dst)
-
 	case "upload":
 		cfg := morekit.FileConfig{
 			UploadRoot:         *root,
@@ -137,9 +143,8 @@ func runFile(fs *flag.FlagSet) {
 		fmt.Println(`  result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)`)
 		fmt.Println(`  if err != nil { log.Fatal(err) }`)
 		fmt.Printf("  fmt.Printf(\"Saved: %%s\\n\", result.SavedName)\n")
-
 	default:
-		fmt.Println("file: need -c copy|exist|read|write|upload")
+		fmt.Println("file: need -c copy|exist|read|readlarge|write|upload")
 		os.Exit(1)
 	}
 }

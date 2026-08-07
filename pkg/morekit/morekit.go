@@ -123,6 +123,11 @@ func FileRead(filePath string) (string, error) {
 	return kitFile.ReadFile(filePath)
 }
 
+/* File-ReadLarge by:Leftyer dt:2026-08-07 */
+func FileReadLarge(path string) (string, error) {
+	return kitFile.ReadLargeFile(path)
+}
+
 /* File-Write by:Leftyer dt:2025-11-01 */
 func FileWrite(filePath string, content string) error {
 	return kitFile.WriteFile(filePath, content)

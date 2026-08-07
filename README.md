@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.1.14
+ morekit -v 0.1.15
 
 
 # reference
@@ -85,6 +85,9 @@ _ = morekit.FileCopy("src.txt", "dst.txt")
 
 # File read
 _, _ = morekit.FileRead("note.txt")
+
+# File Read Large Stream (GB big file low memory)
+_, _ = morekit.FileReadLarge("big-log.txt")
 
 # File write
 _ = morekit.FileWrite("note.txt", "hello")

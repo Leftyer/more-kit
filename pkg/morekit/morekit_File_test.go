@@ -186,6 +186,39 @@ func BenchmarkFileRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileRead End ==========`)
 }
 
+/* TestUnit-FileReadLarge by:Leftyer dt:2026-08-07 */
+func TestFileReadLarge(t *testing.T) {
+	fmt.Println(`========== TestFileReadLarge Begin ==========`)
+	f := filepath.Join(tmp, "large_test.txt")
+	// 写入测试长文本
+	_ = os.WriteFile(f, []byte(`测试大文件分块读取内容
+第一行文本内容
+第二行测试数据
+第三行示例文字
+第四行末尾内容`), 0644)
+	fmt.Printf(`ReadLarge Path:=>%s`+"\n", f)
+	s, err := FileReadLarge(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Printf(`LargeFile Content:\n%s`+"\n", s)
+	fmt.Println(`========== TestFileReadLarge End ==========`)
+}
+
+/* TestBenchmark-FileReadLarge by:Leftyer dt:2026-08-07 */
+func BenchmarkFileReadLarge(b *testing.B) {
+	fmt.Println(`========== BenchmarkFileReadLarge Begin ==========`)
+	f := filepath.Join(tmp, "bench_large.txt")
+	// 构造测试文本
+	buf := make([]byte, 1024*1024)
+	_ = os.WriteFile(f, buf, 0644)
+	defer os.Remove(f)
+	for b.Loop() {
+		_, _ = FileReadLarge(f)
+	}
+	fmt.Println(`========== BenchmarkFileReadLarge End ==========`)
+}
+
 /* TestUnit-FileWrite by:Leftyer dt:2025-11-01 */
 func TestFileWrite(t *testing.T) {
 	fmt.Println(`========== TestFileWrite Begin ==========`)
