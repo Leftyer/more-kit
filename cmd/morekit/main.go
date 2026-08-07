@@ -23,10 +23,12 @@ var cmds = map[string]*flag.FlagSet{
 	"encryption": flag.NewFlagSet("encryption", flag.ExitOnError),
 	"utility":    flag.NewFlagSet("utility", flag.ExitOnError),
 	"date":       flag.NewFlagSet("date", flag.ExitOnError),
+	"mapper":     flag.NewFlagSet("mapper", flag.ExitOnError),
 }
 
 func init() {
 	defineDeviceFlags(cmds["device"])
+	defineMapperFlags(cmds["mapper"])
 }
 
 func main() {
@@ -71,5 +73,7 @@ func main() {
 		runUtility(cmd)
 	case "date":
 		runDate(cmd)
+	case "mapper":
+		runMapper(cmd)
 	}
 }

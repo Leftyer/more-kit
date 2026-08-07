@@ -4,6 +4,7 @@ go 1.26
 
 require (
 	github.com/jackc/pgx/v5 v5.10.0
+	github.com/jinzhu/copier v0.4.0
 	github.com/shirou/gopsutil v3.21.11+incompatible
 	github.com/thinkgos/go-sqlcipher v0.2.1
 	golang.org/x/crypto v0.54.0

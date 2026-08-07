@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.1.11
+ morekit -v 0.1.12
 
 
 # reference
@@ -240,6 +240,15 @@ isOk := morekit.NetworkIsPortActivate(8080)
 # Network FreePort(TCP 2000–60000)
 p := morekit.NetworkGetFreePort()
 
+
+
+# /*---------------  Mapper Area ---------------*/
+type UserDTO struct{ Id string }
+type UserDB struct{ Id string }
+dto := morekit.MapperSingle[UserDB, UserDTO](dbModel)
+
+var dbList []UserDB
+dtoList := morekit.MapperBatch[UserDB, UserDTO](dbList)
 ```
 
  ## License

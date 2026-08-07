@@ -13,6 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
 	"gitee.com/Leftyer/more-kit/internal/kitEncryption"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/internal/kitMapper"
 	"gitee.com/Leftyer/more-kit/internal/kitNetwork"
 	"gitee.com/Leftyer/more-kit/internal/kitTemplate"
 	"gitee.com/Leftyer/more-kit/internal/kitUtility"
@@ -378,4 +379,15 @@ func EncBcryptHash(password string) (string, error) {
 /* Encryption-BcryptVerify by:Leftyer dt:2025-11-01 */
 func EncBcryptVerify(password, hash string) bool {
 	return kitEncryption.BcryptVerify(password, hash)
+}
+
+/*---------------  Mapper Area ---------------*/
+/** MapperSingle 单对象转换 by:Leftyer dt:2026-08-06 */
+func MapperSingle[Src any, Dst any](src Src) Dst {
+	return kitMapper.MapperSingle[Src, Dst](src)
+}
+
+/** MapperBatch 切片批量转换 by:Leftyer dt:2026-08-06 */
+func MapperBatch[Src any, Dst any](src []Src) []Dst {
+	return kitMapper.MapperBatch[Src, Dst](src)
 }
