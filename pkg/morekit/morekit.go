@@ -23,6 +23,18 @@ import (
 type (
 	/* Entity-APIResult by:Leftyer dt:2025-11-01 */
 	APIResult = kitUtility.APIResult
+
+	/* Entity-BaseIdEntity by:Leftyer dt:2025-11-01 */
+	BaseIdEntity = kitUtility.BaseIdEntity
+
+	/* Entity-BasePageEntity by:Leftyer dt:2025-11-01 */
+	BasePageEntity = kitUtility.BasePageEntity
+
+	/* Entity-BaseEntity by:Leftyer dt:2025-11-01 */
+	BaseEntity = kitUtility.BaseEntity
+
+	/* Entity-PageResult by:Leftyer dt:2025-11-01 */
+	PageResult[T any] = kitUtility.PageResult[T]
 )
 
 /*---------------  Device Area ---------------*/
