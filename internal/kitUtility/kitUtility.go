@@ -36,3 +36,30 @@ type APIResult struct {
 	Message string  `json:"message"`
 	Data    any     `json:"data"`
 }
+
+/** Id实体 by:Leftyer dt: 2026-06-29 */
+type BaseIdEntity struct {
+	Id string `db:"id" json:"id"`
+}
+
+/** 分页实体 by:Leftyer dt: 2026-06-29 */
+type BasePageEntity struct {
+	BaseIdEntity
+	Page_Index int `db:"-" json:"-"`
+	Page_Size  int `db:"-" json:"-"`
+}
+
+/** 基类实体 by:Leftyer dt: 2026-06-29 */
+type BaseEntity struct {
+	BasePageEntity
+	CTime     string `db:"ctime" json:"ctime"`
+	UTime     string `db:"utime" json:"utime"`
+	IsDeleted int    `db:"isdeleted" json:"-"`
+	Remark    string `db:"remark" json:"remark"`
+}
+
+/** 分页返回 by:Leftyer dt: 2026-06-29 */
+type PageResult[T any] struct {
+	List  []*T  `json:"list"`
+	Total int64 `json:"total"`
+}
