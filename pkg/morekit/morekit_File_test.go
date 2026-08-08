@@ -226,7 +226,7 @@ func TestFileWrite(t *testing.T) {
 	_ = os.WriteFile(f, []byte("old"), 0644)
 
 	fmt.Printf(`WritePath:=>%s`+"\n", f)
-	if err := FileWrite(f, "Less can be more."); err != nil {
+	if err := FileWrite(f, "Less can be more.", false); err != nil {
 		t.Fatal(err)
 	}
 	s, _ := FileRead(f)
@@ -241,9 +241,31 @@ func BenchmarkFileWrite(b *testing.B) {
 	defer os.Remove(f)
 
 	for b.Loop() {
-		_ = FileWrite(f, "benchmark")
+		_ = FileWrite(f, "benchmark", false)
 	}
 	fmt.Println(`========== BenchmarkFileWrite End ==========`)
+}
+
+/* TestUnit-BuildFileName by:Leftyer dt:2025-11-01 */
+func TestBuildFileName(t *testing.T) {
+	fmt.Println(`========== TestBuildFileName Begin ==========`)
+
+	f1 := BuildFileName(".log")
+	fmt.Printf(`FileName:=>%s`+"\n", f1)
+
+	f2 := BuildFileName(`_debug.log`)
+	fmt.Printf(`FileName:=>%s`+"\n", f2)
+
+	fmt.Println(`========== TestBuildFileName End ==========`)
+}
+
+/* TestBenchmark-BuildFileName by:Leftyer dt:2025-11-01 */
+func BenchmarkBuildFileName(b *testing.B) {
+	fmt.Println(`========== BenchmarkBuildFileName Begin ==========`)
+	for b.Loop() {
+		_ = BuildFileName(`_debug.log`)
+	}
+	fmt.Println(`========== BenchmarkBuildFileName End ==========`)
 }
 
 /* TestUnit-JsonRead by:Leftyer dt:2025-11-01 */

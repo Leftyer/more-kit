@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.1.15
+ morekit -v 0.1.16
 
 
 # reference
@@ -75,6 +75,8 @@ _ = morekit.FolderCopy("./input", "./output")
 # Folder clear
 _ = morekit.FolderClear("./input")
 
+
+
 # /*---------------  File Area ---------------*/
 
 # File exist
@@ -90,7 +92,10 @@ _, _ = morekit.FileRead("note.txt")
 _, _ = morekit.FileReadLarge("big-log.txt")
 
 # File write
-_ = morekit.FileWrite("note.txt", "hello")
+_ = morekit.FileWrite("note.txt", "hello", false)
+
+# File build name
+name := morekit.BuildFileName("_debug.log")
 
 # Gob write
 type CfgRe struct{ Init int }

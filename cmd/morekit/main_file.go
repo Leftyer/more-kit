@@ -63,15 +63,17 @@ func runFolder(fs *flag.FlagSet) {
 /* File by:Leftyer dt:2025-11-01 */
 func runFile(fs *flag.FlagSet) {
 	var (
-		cmd  = fs.String("c", "", "sub-command: copy|exist|read|readlarge|write|upload")
-		src  = fs.String("s", "", "source file path")
-		dst  = fs.String("d", "", "destination file path (copy/write only)")
-		text = fs.String("t", "", "text content (write only)")
-		sub  = fs.String("sub", "default", "sub directory name (upload only)")
-		root = fs.String("root", "./wwwroot/Uploads", "upload root directory (upload only)")
-		mode = fs.Int("mode", 0, "upload mode: 0=auto 1=small 2=large (upload only)")
-		max  = fs.Int64("max", 15<<30, "max upload size in bytes (default 15GB, upload only)")
-		thr  = fs.Int64("thr", 10<<20, "small file threshold in bytes (default 10MB, upload only)")
+		cmd      = fs.String("c", "", "sub-command: copy|exist|read|readlarge|write|upload|buildname")
+		src      = fs.String("s", "", "source file path")
+		dst      = fs.String("d", "", "destination file path (copy/write only)")
+		text     = fs.String("t", "", "text content (write only)")
+		sub      = fs.String("sub", "default", "sub directory name (upload only)")
+		root     = fs.String("root", "./wwwroot/Uploads", "upload root directory (upload only)")
+		mode     = fs.Int("mode", 0, "upload mode: 0=auto 1=small 2=large (upload only)")
+		max      = fs.Int64("max", 15<<30, "max upload size in bytes (default 15GB, upload only)")
+		thr      = fs.Int64("thr", 10<<20, "small file threshold in bytes (default 10MB, upload only)")
+		isAppend = fs.Bool("a", false, "append content if file exists (write only)")
+		ext      = fs.String("ext", "", "file extension (buildname only)")
 	)
 	fs.Parse(os.Args[3:])
 	switch *cmd {
@@ -115,10 +117,10 @@ func runFile(fs *flag.FlagSet) {
 		fmt.Print(s)
 	case "write":
 		if *dst == "" || *text == "" {
-			fmt.Println("file write: need -d path -t content")
+			fmt.Println("file write: need -d path -t content -a isAppend")
 			os.Exit(1)
 		}
-		if err := morekit.FileWrite(*dst, *text); err != nil {
+		if err := morekit.FileWrite(*dst, *text, *isAppend); err != nil {
 			fmt.Println("file write err:", err)
 			os.Exit(1)
 		}
@@ -140,11 +142,18 @@ func runFile(fs *flag.FlagSet) {
 		fmt.Println("Note: This is a library function demo.")
 		fmt.Println("Actual upload requires multipart.FileHeader from HTTP request.")
 		fmt.Println("Example usage in code:")
-		fmt.Println(`  result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)`)
-		fmt.Println(`  if err != nil { log.Fatal(err) }`)
-		fmt.Printf("  fmt.Printf(\"Saved: %%s\\n\", result.SavedName)\n")
+		fmt.Println(` result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)`)
+		fmt.Println(` if err != nil { log.Fatal(err) }`)
+		fmt.Printf(" fmt.Printf(\"Saved: %%s\\n\", result.SavedName)\n")
+	case "buildname":
+		if *ext == "" {
+			fmt.Println("file buildname: need -ext extension")
+			os.Exit(1)
+		}
+		filename := morekit.BuildFileName(*ext)
+		fmt.Println("generated filename:", filename)
 	default:
-		fmt.Println("file: need -c copy|exist|read|readlarge|write|upload")
+		fmt.Println("file: need -c copy|exist|read|readlarge|write|upload|buildname")
 		os.Exit(1)
 	}
 }

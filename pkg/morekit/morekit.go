@@ -129,8 +129,8 @@ func FileReadLarge(path string) (string, error) {
 }
 
 /* File-Write by:Leftyer dt:2025-11-01 */
-func FileWrite(filePath string, content string) error {
-	return kitFile.WriteFile(filePath, content)
+func FileWrite(filePath string, content string, isAppend bool) error {
+	return kitFile.WriteFile(filePath, content, isAppend)
 }
 
 /* File-ReadJson by:Leftyer dt:2025-11-01 */
@@ -179,6 +179,11 @@ func FileUpload(subDir string, file *multipart.FileHeader) (*kitFile.UploadResul
 /* File-UploadWithConfig by:Leftyer dt:2025-11-01 */
 func FileUploadWithConfig(cfg kitFile.FileConfig, subDir string, file *multipart.FileHeader) (*kitFile.UploadResult, error) {
 	return kitFile.UploadFile(cfg, subDir, file)
+}
+
+/* File-BuildFileName by:Leftyer dt:2025-11-01 */
+func BuildFileName(ext string) string {
+	return kitFile.BuildFileName(ext)
 }
 
 /*---------------  Json Area ---------------*/

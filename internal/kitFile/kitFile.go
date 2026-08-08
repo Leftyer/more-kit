@@ -149,7 +149,16 @@ func ReadLargeFile(filePath string) (string, error) {
 }
 
 /* File-Write-difine by:Leftyer dt:2025-11-01 */
-func WriteFile(filePath string, content string) error {
+func WriteFile(filePath string, content string, isAppend bool) error {
+	if isAppend {
+		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		_, err = f.WriteString(content)
+		return err
+	}
 	return os.WriteFile(filePath, []byte(content), 0644)
 }
 
@@ -310,4 +319,10 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 /* generateUploadFileName-difine by:Leftyer dt:2025-11-01 */
 func generateUploadFileName(ext string) string {
 	return strconv.FormatInt(time.Now().UnixNano(), 36) + ext
+}
+
+/* 文件名-difine by:Leftyer dt:2025-11-01 */
+func BuildFileName(ext string) string {
+	dateStr := time.Now().Format("2006_01_02")
+	return dateStr + ext
 }
