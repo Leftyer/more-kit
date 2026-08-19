@@ -45,8 +45,8 @@ type BaseIdEntity struct {
 /** 分页实体 by:Leftyer dt: 2026-06-29 */
 type BasePageEntity struct {
 	BaseIdEntity
-	Page_Index int `db:"-" json:"-"`
-	Page_Size  int `db:"-" json:"-"`
+	Page_Index int `db:"-" json:"pageIndex"`
+	Page_Size  int `db:"-" json:"pageSize"`
 }
 
 /** 基类实体 by:Leftyer dt: 2026-06-29 */
