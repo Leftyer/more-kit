@@ -7,6 +7,7 @@ package morekit
 
 import (
 	"fmt"
+	"runtime"
 	"testing"
 )
 
@@ -248,4 +249,40 @@ func BenchmarkDeviceGetDefaultIP(b *testing.B) {
 		_ = DeviceGetDefaultIP()
 	}
 	fmt.Println(`========== BenchmarkDeviceGetDefaultIP End ==========`)
+}
+
+/* TestUnit-ProcessStart by:Leftyer dt:2025-11-01 */
+func TestProcessStart(t *testing.T) {
+	fmt.Println(`========== ProcessStart Begin ==========`)
+	var exePath string
+	var args []string
+	switch runtime.GOOS {
+	case "windows":
+		exePath = `C:\Windows\System32\timeout.exe`
+		args = []string{"/t", "1"}
+	default:
+		exePath = `/bin/sleep`
+		args = []string{"1"}
+	}
+	if err := ProcessStart(exePath, args, ""); err != nil {
+		t.Fatalf(`ProcessStart failed: %v`, err)
+	}
+	fmt.Println(`ProcessStart:=>OK`)
+	fmt.Println(`========== ProcessStart End ==========`)
+}
+
+/* TestBenchmark-ProcessStart by:Leftyer dt:2025-11-01 */
+func BenchmarkProcessStart(b *testing.B) {
+	fmt.Println(`========== BenchmarkProcessStart Begin ==========`)
+	var exePath string
+	switch runtime.GOOS {
+	case "windows":
+		exePath = `C:\Windows\System32\timeout.exe`
+	default:
+		exePath = `/bin/sleep`
+	}
+	for b.Loop() {
+		_ = ProcessStart(exePath, []string{"0"}, "")
+	}
+	fmt.Println(`========== BenchmarkProcessStart End ==========`)
 }

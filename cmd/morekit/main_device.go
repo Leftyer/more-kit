@@ -14,7 +14,6 @@ import (
 
 /* Device by:Leftyer dt:2025-11-01 */
 func runDevice(fs *flag.FlagSet) {
-	// 没有任何 flag 时，默认输出 info
 	noFlag := fs.NFlag() == 0
 	check := func(name string) bool {
 		f := fs.Lookup(name)
@@ -65,6 +64,24 @@ func runDevice(fs *flag.FlagSet) {
 	if check("ip") {
 		fmt.Println("Default IP :", morekit.DeviceGetDefaultIP())
 	}
+	if check("exe") {
+		exePath := fs.Lookup("exe").Value.(flag.Getter).Get().(string)
+		var args []string
+		var workDir string
+		if f := fs.Lookup("args"); f != nil {
+			if v := f.Value.(flag.Getter).Get().(string); v != "" {
+				args = []string{v}
+			}
+		}
+		if f := fs.Lookup("dir"); f != nil {
+			workDir = f.Value.(flag.Getter).Get().(string)
+		}
+		if err := morekit.ProcessStart(exePath, args, workDir); err != nil {
+			fmt.Printf("Start process failed: %v\n", err)
+		} else {
+			fmt.Printf("Process started: %s %v (workDir=%s)\n", exePath, args, workDir)
+		}
+	}
 }
 
 /* Device-flags by:Leftyer dt:2025-11-01 */
@@ -81,4 +98,7 @@ func defineDeviceFlags(fs *flag.FlagSet) {
 	fs.Bool("ips", false, "get IPv4 list")
 	fs.Bool("macs", false, "get MAC list")
 	fs.Bool("ip", false, "get default outbound IP")
+	fs.String("exe", "", "start external executable")
+	fs.String("args", "", "arguments for external executable")
+	fs.String("dir", "", "working directory for external executable")
 }

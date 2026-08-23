@@ -16,13 +16,13 @@ import (
 /* Encryption by:Leftyer dt:2025-11-01 */
 func runEncryption(fs *flag.FlagSet) {
 	var (
-		cmd     = fs.String("c", "", "sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|enc-hmac-sha512|enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt")
-		str     = fs.String("s", "", "input string")
-		key     = fs.String("k", "", "key (hmac/aes/des/rsa/argon2id-verify/bcrypt-verify)")
-		pubKey  = fs.String("pub", "", "public key pem (rsa-enc/rsa-verify)")
-		priKey  = fs.String("pri", "", "private key pem (rsa-dec/rsa-sign)")
-		sign    = fs.String("sig", "", "signature (rsa-verify)")
-		bits    = fs.Int("b", 2048, "rsa key bits (enc-rsa-gen)")
+		cmd    = fs.String("c", "", "sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|enc-hmac-sha512|enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt")
+		str    = fs.String("s", "", "input string")
+		key    = fs.String("k", "", "key (hmac/aes/des/rsa/argon2id-verify/bcrypt-verify)")
+		pubKey = fs.String("pub", "", "public key pem (rsa-enc/rsa-verify)")
+		priKey = fs.String("pri", "", "private key pem (rsa-dec/rsa-sign)")
+		sign   = fs.String("sig", "", "signature (rsa-verify)")
+		bits   = fs.Int("b", 2048, "rsa key bits (enc-rsa-gen)")
 	)
 	fs.Parse(os.Args[3:])
 

@@ -1,6 +1,6 @@
 module gitee.com/Leftyer/more-kit
 
-go 1.26
+go 1.27
 
 require (
 	github.com/jackc/pgx/v5 v5.10.0

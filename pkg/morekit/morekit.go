@@ -99,6 +99,11 @@ func DeviceGetDefaultIP() string {
 	return kitDevice.GetDefaultIP()
 }
 
+/* Process-Start by:Leftyer dt:2025-11-01 */
+func ProcessStart(exePath string, args []string, workDir string) error {
+	return kitDevice.StartProcess(exePath, args, workDir)
+}
+
 /*---------------  File Area ---------------*/
 
 type (

@@ -6,7 +6,12 @@
 package kitDevice
 
 import (
+	"fmt"
 	"net"
+	"os"
+	"os/exec"
+	"runtime"
+	"syscall"
 	"time"
 
 	"github.com/shirou/gopsutil/cpu"
@@ -132,4 +137,28 @@ func GetDefaultIP() string {
 		}
 	}
 	return ""
+}
+
+/* Device-start external process by:Leftyer dt:2025-11-01 */
+func StartProcess(exePath string, args []string, workDir string) error {
+	if exePath == "" {
+		return fmt.Errorf("executable path is empty")
+	}
+	if _, err := os.Stat(exePath); os.IsNotExist(err) {
+		return fmt.Errorf("executable not found: %s", exePath)
+	}
+	cmd := exec.Command(exePath, args...)
+	if workDir != "" {
+		cmd.Dir = workDir
+	}
+	switch runtime.GOOS {
+	case "windows":
+		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP}
+	default:
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("start process failed: %w", err)
+	}
+	return nil
 }

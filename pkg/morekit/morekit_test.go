@@ -11,12 +11,7 @@ import (
 )
 
 var (
-	tmp     = filepath.Join(`F:\`, `Test`)
-	testPNG = filepath.Join(`F:\`, `Test`, `input`, `1.png`)
-	testOut = filepath.Join(`F:\`, `Test`, `output`, `1.png`)
-
-	testPDF  = filepath.Join(`F:\`, `Test`, `input`, `1.pdf`)
-	fileType = 1
+	tmp = filepath.Join(`F:\`, `Test`)
 )
 
 /* 初始化配置 by:Leftyer dt:2025-03-10 */
