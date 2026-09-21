@@ -3,18 +3,20 @@
  * by:Leftyer
  * dt:2025-11-01
  */
-package morekit
+package unitTest
 
 import (
 	"fmt"
 	"testing"
+
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /* TestUnit-AppDataPath by:Leftyer dt:2025-11-01 */
 func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath Begin ==========`)
 	app := "Test"
-	path, err := AppDataPath(app)
+	path, err := morekit.AppDataPath(app)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +30,27 @@ func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath Begin ==========`)
 	app := "benchApp"
 	for b.Loop() {
-		_, _ = AppDataPath(app)
+		_, _ = morekit.AppDataPath(app)
 	}
 	fmt.Println(`========== BenchmarkAppDataPath End ==========`)
+}
+
+/* TestUnit-CompareVersion by:Leftyer dt:2026-09-21 */
+func TestCompareVersion(t *testing.T) {
+	fmt.Println(`========== TestCompareVersion Begin ==========`)
+	cases := []struct {
+		cur, latest string
+		want        int
+	}{
+		{"1.0.0", "1.0.0", 0},
+		{"1.0.0", "1.0.1", -1},
+		{"1.1.0", "1.0.9", 1},
+		{"1.2", "1.2.3", -1},
+	}
+	for _, c := range cases {
+		if got := morekit.VersionCompare(c.cur, c.latest); got != c.want {
+			t.Fatalf("CompareVersion(%q,%q)=%d want %d", c.cur, c.latest, got, c.want)
+		}
+	}
+	fmt.Println(`========== TestCompareVersion End ==========`)
 }

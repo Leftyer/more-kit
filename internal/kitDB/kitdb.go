@@ -8,6 +8,9 @@ package kitDB
 import (
 	"context"
 	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
 )
 
 /* DataBase-type-difine by:Leftyer dt:2025-11-01 */
@@ -79,4 +82,26 @@ func DBCore(cfg DBConfig) (DBer, error) {
 	default:
 		return nil, fmt.Errorf("unsupported db type: %s", cfg.DBType)
 	}
+}
+
+/* sqlArgRegex 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2026-09-21 */
+var sqlArgRegex = regexp.MustCompile(`\$(\d+)`)
+
+/* DataBase-LogSql by:Leftyer dt:2026-09-21
+ * 将 SQL 中的 $n 占位符替换为实参，生成可执行 SQL 用于日志打印 */
+func LogSql(sql string, args ...any) string {
+	return sqlArgRegex.ReplaceAllStringFunc(sql, func(m string) string {
+		i, _ := strconv.Atoi(m[1:])
+		if i < 1 || i > len(args) {
+			return m
+		}
+		switch v := args[i-1].(type) {
+		case string:
+			return fmt.Sprintf("'%s'", strings.ReplaceAll(v, "'", "''"))
+		case nil:
+			return "NULL"
+		default:
+			return fmt.Sprintf("%v", v)
+		}
+	})
 }

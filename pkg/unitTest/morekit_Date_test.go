@@ -3,11 +3,13 @@
  * by:Leftyer
  * dt:2025-11-01
  */
-package morekit
+package unitTest
 
 import (
 	"fmt"
 	"testing"
+
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /* TestUnit-DateFormatDay by:Leftyer dt:2025-11-01 */
@@ -22,7 +24,7 @@ func TestDateFormatDay(t *testing.T) {
 		{"2025-11", "2025-11"},
 	}
 	for _, c := range cases {
-		got := DateFormatDay(c.in)
+		got := morekit.DateFormatDay(c.in)
 		fmt.Printf(`Input:=>%s Output:=>%s`+"\n", c.in, got)
 		if got != c.want {
 			t.Fatalf("want %q, got %q", c.want, got)
@@ -36,7 +38,7 @@ func BenchmarkDateFormatDay(b *testing.B) {
 	fmt.Println(`========== BenchmarkDateFormatDay Begin ==========`)
 	in := "2025-11-18T15:04:05.999999999Z"
 	for b.Loop() {
-		_ = DateFormatDay(in)
+		_ = morekit.DateFormatDay(in)
 	}
 	fmt.Println(`========== BenchmarkDateFormatDay End ==========`)
 }

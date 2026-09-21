@@ -12,12 +12,11 @@ import (
 
 /* Network-IsPortActivate by:Leftyer dt:2025-11-21 */
 func IsPortActivate(port int) bool {
-	addr := fmt.Sprintf(":%d", port)
-	listener, err := net.Listen("tcp", addr)
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
 		return true
 	}
-	listener.Close()
+	_ = listener.Close()
 	return false
 }
 

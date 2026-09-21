@@ -8,6 +8,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
@@ -26,24 +27,13 @@ type MapperDemoDst struct {
 
 /* Mapper by:Leftyer dt:2026-08-07 */
 func runMapper(fs *flag.FlagSet) {
-	noFlag := fs.NFlag() == 0
-	check := func(name string) bool {
-		f := fs.Lookup(name)
-		if f == nil {
-			return false
-		}
-		if noFlag {
-			return name == "single"
-		}
-		return f.Value.(flag.Getter).Get().(bool)
-	}
-
-	if check("single") {
+	fs.Parse(os.Args[2:])
+	if boolFlag(fs, "single", "single") {
 		src := MapperDemoSrc{ID: "MAP_001", Text: "单对象转换测试", Num: 123}
 		dst := morekit.MapperSingle[MapperDemoSrc, MapperDemoDst](src)
 		fmt.Printf("MapperSingle Result:\n%+v\n", dst)
 	}
-	if check("batch") {
+	if boolFlag(fs, "batch", "single") {
 		srcList := []MapperDemoSrc{
 			{ID: "MAP_001", Text: "批量测试1", Num: 10},
 			{ID: "MAP_002", Text: "批量测试2", Num: 20},

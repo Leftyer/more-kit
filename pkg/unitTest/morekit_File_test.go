@@ -3,7 +3,7 @@
  * by:Leftyer
  * dt:2025-11-01
  */
-package morekit
+package unitTest
 
 import (
 	"fmt"
@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 func init() {
@@ -24,7 +25,7 @@ func init() {
 func TestFolderIsExist(t *testing.T) {
 	fmt.Println(`========== TestFolderIsExist Begin ==========`)
 	fmt.Printf(`FolderPath:=>%s`+"\n", tmp)
-	fmt.Printf(`IsExist:=>%t`+"\n", FolderIsExist(tmp, 0))
+	fmt.Printf(`IsExist:=>%t`+"\n", morekit.FolderIsExist(tmp, 0))
 	fmt.Println(`========== TestFolderIsExist End ==========`)
 }
 
@@ -34,7 +35,7 @@ func BenchmarkFolderIsExist(b *testing.B) {
 	_ = os.MkdirAll(tmp, 0755)
 	defer os.RemoveAll(tmp)
 	for b.Loop() {
-		_ = FolderIsExist(tmp, 0)
+		_ = morekit.FolderIsExist(tmp, 0)
 	}
 	fmt.Println(`========== BenchmarkFolderIsExist End ==========`)
 }
@@ -49,7 +50,7 @@ func TestFolderCopy(t *testing.T) {
 
 	fmt.Printf(`SourcePath:=>%s`+"\n", src)
 	fmt.Printf(`TargetPath:=>%s`+"\n", dst)
-	if err := FolderCopy(src, dst); err != nil {
+	if err := morekit.FolderCopy(src, dst); err != nil {
 		t.Fatal(err)
 	}
 	fmt.Println(`Copied:=>Success`)
@@ -65,7 +66,7 @@ func BenchmarkFolderCopy(b *testing.B) {
 	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte("bench"), 0644)
 
 	for i := 0; b.Loop(); i++ {
-		_ = FolderCopy(src, dst+string(rune(i)))
+		_ = morekit.FolderCopy(src, dst+string(rune(i)))
 	}
 	fmt.Println(`========== BenchmarkFolderCopy End ==========`)
 }
@@ -78,7 +79,7 @@ func TestFolderClear(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(target, "f.txt"), []byte("clear"), 0644)
 
 	fmt.Printf(`TargetPath:=>%s`+"\n", target)
-	if err := FolderClear(target); err != nil {
+	if err := morekit.FolderClear(target); err != nil {
 		t.Fatal(err)
 	}
 	fmt.Println(`Cleared:=>Success`)
@@ -94,8 +95,8 @@ func BenchmarkFolderClear(b *testing.B) {
 	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte("bench"), 0644)
 
 	for b.Loop() {
-		_ = FolderCopy(src, dst)
-		_ = FolderClear(dst)
+		_ = morekit.FolderCopy(src, dst)
+		_ = morekit.FolderClear(dst)
 	}
 	fmt.Println(`========== BenchmarkFolderClear End ==========`)
 }
@@ -107,7 +108,7 @@ func TestFileIsExist(t *testing.T) {
 	_ = os.WriteFile(f, []byte("x"), 0644)
 
 	fmt.Printf(`FilePath:=>%s`+"\n", f)
-	fmt.Printf(`IsExist:=>%t`+"\n", FileIsExist(f))
+	fmt.Printf(`IsExist:=>%t`+"\n", morekit.FileIsExist(f))
 	fmt.Println(`========== TestFileIsExist End ==========`)
 }
 
@@ -119,7 +120,7 @@ func BenchmarkFileIsExist(b *testing.B) {
 	defer os.Remove(f)
 
 	for b.Loop() {
-		_ = FileIsExist(f)
+		_ = morekit.FileIsExist(f)
 	}
 	fmt.Println(`========== BenchmarkFileIsExist End ==========`)
 }
@@ -133,7 +134,7 @@ func TestFileCopy(t *testing.T) {
 
 	fmt.Printf(`SourcePath:=>%s`+"\n", src)
 	fmt.Printf(`TargetPath:=>%s`+"\n", dst)
-	if err := FileCopy(src, dst); err != nil {
+	if err := morekit.FileCopy(src, dst); err != nil {
 		t.Fatal(err)
 	}
 	fmt.Println(`Copied:=>Success`)
@@ -149,7 +150,7 @@ func BenchmarkFileCopy(b *testing.B) {
 	defer os.Remove(src)
 
 	for i := 0; b.Loop(); i++ {
-		_ = FileCopy(src, dst+string(rune(i)))
+		_ = morekit.FileCopy(src, dst+string(rune(i)))
 	}
 	fmt.Println(`========== BenchmarkFileCopy End ==========`)
 }
@@ -161,7 +162,7 @@ func TestFileRead(t *testing.T) {
 	_ = os.WriteFile(f, []byte("line1\nline2"), 0644)
 
 	fmt.Printf(`ReadPath:=>%s`+"\n", f)
-	s, err := FileRead(f)
+	s, err := morekit.FileRead(f)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +182,7 @@ func BenchmarkFileRead(b *testing.B) {
 	defer os.Remove(f)
 
 	for b.Loop() {
-		_, _ = FileRead(f)
+		_, _ = morekit.FileRead(f)
 	}
 	fmt.Println(`========== BenchmarkFileRead End ==========`)
 }
@@ -197,7 +198,7 @@ func TestFileReadLarge(t *testing.T) {
 第三行示例文字
 第四行末尾内容`), 0644)
 	fmt.Printf(`ReadLarge Path:=>%s`+"\n", f)
-	s, err := FileReadLarge(f)
+	s, err := morekit.FileReadLarge(f)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +215,7 @@ func BenchmarkFileReadLarge(b *testing.B) {
 	_ = os.WriteFile(f, buf, 0644)
 	defer os.Remove(f)
 	for b.Loop() {
-		_, _ = FileReadLarge(f)
+		_, _ = morekit.FileReadLarge(f)
 	}
 	fmt.Println(`========== BenchmarkFileReadLarge End ==========`)
 }
@@ -226,10 +227,10 @@ func TestFileWrite(t *testing.T) {
 	_ = os.WriteFile(f, []byte("old"), 0644)
 
 	fmt.Printf(`WritePath:=>%s`+"\n", f)
-	if err := FileWrite(f, "Less can be more.", false); err != nil {
+	if err := morekit.FileWrite(f, "Less can be more.", false); err != nil {
 		t.Fatal(err)
 	}
-	s, _ := FileRead(f)
+	s, _ := morekit.FileRead(f)
 	fmt.Printf(`Content:=>%s`+"\n", s)
 	fmt.Println(`========== TestFileWrite End ==========`)
 }
@@ -241,7 +242,7 @@ func BenchmarkFileWrite(b *testing.B) {
 	defer os.Remove(f)
 
 	for b.Loop() {
-		_ = FileWrite(f, "benchmark", false)
+		_ = morekit.FileWrite(f, "benchmark", false)
 	}
 	fmt.Println(`========== BenchmarkFileWrite End ==========`)
 }
@@ -250,10 +251,10 @@ func BenchmarkFileWrite(b *testing.B) {
 func TestBuildFileName(t *testing.T) {
 	fmt.Println(`========== TestBuildFileName Begin ==========`)
 
-	f1 := BuildFileName(".log")
+	f1 := morekit.BuildFileName(".log")
 	fmt.Printf(`FileName:=>%s`+"\n", f1)
 
-	f2 := BuildFileName(`_debug.log`)
+	f2 := morekit.BuildFileName(`_debug.log`)
 	fmt.Printf(`FileName:=>%s`+"\n", f2)
 
 	fmt.Println(`========== TestBuildFileName End ==========`)
@@ -263,7 +264,7 @@ func TestBuildFileName(t *testing.T) {
 func BenchmarkBuildFileName(b *testing.B) {
 	fmt.Println(`========== BenchmarkBuildFileName Begin ==========`)
 	for b.Loop() {
-		_ = BuildFileName(`_debug.log`)
+		_ = morekit.BuildFileName(`_debug.log`)
 	}
 	fmt.Println(`========== BenchmarkBuildFileName End ==========`)
 }
@@ -279,7 +280,7 @@ func TestJsonRead(t *testing.T) {
 		Name string
 		Age  int
 	}
-	v, err := JsonRead[U](f)
+	v, err := morekit.JsonRead[U](f)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +300,7 @@ func BenchmarkJsonRead(b *testing.B) {
 		Age  int
 	}
 	for b.Loop() {
-		_, _ = JsonRead[U](f)
+		_, _ = morekit.JsonRead[U](f)
 	}
 	fmt.Println(`========== BenchmarkJsonRead End ==========`)
 }
@@ -313,7 +314,7 @@ func TestJsonWrite(t *testing.T) {
 		Name string
 		Age  int
 	}
-	if err := JsonWrite(f, U{Name: "Leftyer", Age: 18}); err != nil {
+	if err := morekit.JsonWrite(f, U{Name: "Leftyer", Age: 18}); err != nil {
 		t.Fatal(err)
 	}
 	fmt.Printf(`JsonWritePath:=>%s`+"\n", f)
@@ -332,7 +333,7 @@ func BenchmarkJsonWrite(b *testing.B) {
 	}
 	v := U{Name: "bench", Age: 99}
 	for b.Loop() {
-		_ = JsonWrite(f, v)
+		_ = morekit.JsonWrite(f, v)
 	}
 	fmt.Println(`========== BenchmarkJsonWrite End ==========`)
 }
@@ -342,7 +343,7 @@ func TestGobWrite(t *testing.T) {
 	fmt.Println(`========== TestGobWrite Begin ==========`)
 	f := filepath.Join(tmp, "test.gob")
 
-	if err := GobWrite(f, CfgRe{Init: 0}); err != nil {
+	if err := morekit.GobWrite(f, CfgRe{Init: 0}); err != nil {
 		t.Fatal(err)
 	}
 	fmt.Printf(`GobWritePath:=>%s`+"\n", f)
@@ -353,9 +354,9 @@ func TestGobWrite(t *testing.T) {
 func TestGobRead(t *testing.T) {
 	fmt.Println(`========== TestGobRead Begin ==========`)
 	f := filepath.Join(tmp, "test.gob")
-	_ = GobWrite(f, CfgRe{Init: 1})
+	_ = morekit.GobWrite(f, CfgRe{Init: 1})
 
-	v, err := GobRead[CfgRe](f)
+	v, err := morekit.GobRead[CfgRe](f)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +372,7 @@ func BenchmarkGobWrite(b *testing.B) {
 
 	v := CfgRe{Init: 1}
 	for b.Loop() {
-		_ = GobWrite(f, v)
+		_ = morekit.GobWrite(f, v)
 	}
 	fmt.Println(`========== BenchmarkGobWrite End ==========`)
 }
@@ -380,11 +381,11 @@ func BenchmarkGobWrite(b *testing.B) {
 func BenchmarkGobRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.gob")
-	_ = GobWrite(f, CfgRe{Init: 1})
+	_ = morekit.GobWrite(f, CfgRe{Init: 1})
 	defer os.Remove(f)
 
 	for b.Loop() {
-		_, _ = GobRead[CfgRe](f)
+		_, _ = morekit.GobRead[CfgRe](f)
 	}
 	fmt.Println(`========== BenchmarkGobRead End ==========`)
 }
@@ -400,7 +401,7 @@ func TestFileUpload(t *testing.T) {
 		Size:     12,
 	}
 
-	res, err := FileUploadWithConfig(cfg, "unit", fake)
+	res, err := morekit.FileUploadWithConfig(cfg, "unit", fake)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -421,7 +422,23 @@ func BenchmarkFileUpload(b *testing.B) {
 	}
 
 	for b.Loop() {
-		_, _ = FileUploadWithConfig(cfg, "bench", fake)
+		_, _ = morekit.FileUploadWithConfig(cfg, "bench", fake)
 	}
 	fmt.Println(`========== BenchmarkFileUpload End ==========`)
+}
+
+/* TestUnit-SafeFileName by:Leftyer dt:2026-09-21 */
+func TestSafeFileName(t *testing.T) {
+	fmt.Println(`========== TestSafeFileName Begin ==========`)
+	cases := map[string]string{
+		`a/b:c*d?e"f<g>h|i`: `a_b_c_d_e_f_g_h_i`,
+		"":                  "export",
+		"正常名字.dfd":          "正常名字.dfd",
+	}
+	for in, want := range cases {
+		if got := morekit.FileSafeName(in); got != want {
+			t.Fatalf("FileSafeName(%q)=%q want %q", in, got, want)
+		}
+	}
+	fmt.Println(`========== TestSafeFileName End ==========`)
 }

@@ -21,7 +21,7 @@ func runFolder(fs *flag.FlagSet) {
 		dst = fs.String("d", "", "destination folder path (copy only)")
 		clr = fs.Int("clear", 0, "auto clear if exist (exist only, 0/1)")
 	)
-	fs.Parse(os.Args[3:])
+	fs.Parse(os.Args[2:])
 
 	switch *cmd {
 	case "copy":
@@ -75,7 +75,7 @@ func runFile(fs *flag.FlagSet) {
 		isAppend = fs.Bool("a", false, "append content if file exists (write only)")
 		ext      = fs.String("ext", "", "file extension (buildname only)")
 	)
-	fs.Parse(os.Args[3:])
+	fs.Parse(os.Args[2:])
 	switch *cmd {
 	case "copy":
 		if *src == "" {
@@ -168,7 +168,7 @@ func runJson(fs *flag.FlagSet) {
 		cmd  = fs.String("c", "", "sub-command: read|write")
 		path = fs.String("p", "", "json file path")
 	)
-	fs.Parse(os.Args[3:])
+	fs.Parse(os.Args[2:])
 
 	switch *cmd {
 	case "read":
@@ -210,7 +210,7 @@ func runGob(fs *flag.FlagSet) {
 		cmd  = fs.String("c", "", "sub-command: read|write")
 		path = fs.String("p", "", "gob file path")
 	)
-	fs.Parse(os.Args[3:])
+	fs.Parse(os.Args[2:])
 
 	switch *cmd {
 	case "read":

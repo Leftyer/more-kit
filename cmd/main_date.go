@@ -19,7 +19,7 @@ func runDate(fs *flag.FlagSet) {
 		cmd = fs.String("c", "", "sub-command: format-day")
 		str = fs.String("s", "", "input date string (format-day only)")
 	)
-	fs.Parse(os.Args[3:])
+	fs.Parse(os.Args[2:])
 
 	switch *cmd {
 	case "format-day":

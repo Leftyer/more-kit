@@ -115,17 +115,17 @@ func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInf
 		if err := rows.Scan(&cid, &name, &typ, &notNull, &def, &pk); err != nil {
 			return nil, err
 		}
-		list = append(list, ColumnInfo{
-			Name:         name,
-			DataType:     typ,
-			UDTName:      typ,
-			IsNullable:   notNull == 0,
-			DefaultValue: &def.String,
-			Position:     cid + 1,
-		})
-		if !def.Valid {
-			list[len(list)-1].DefaultValue = nil
+		ci := ColumnInfo{
+			Name:       name,
+			DataType:   typ,
+			UDTName:    typ,
+			IsNullable: notNull == 0,
+			Position:   cid + 1,
 		}
+		if def.Valid {
+			ci.DefaultValue = &def.String
+		}
+		list = append(list, ci)
 	}
 	return list, rows.Err()
 }

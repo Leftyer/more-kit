@@ -3,11 +3,13 @@
  * by:Leftyer
  * dt:2026-08-07
  */
-package morekit
+package unitTest
 
 import (
 	"fmt"
 	"testing"
+
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 // 测试用结构体
@@ -26,7 +28,7 @@ type TestTarget struct {
 func TestMapperSingle(t *testing.T) {
 	fmt.Println(`========== MapperSingle Begin ==========`)
 	src := TestSource{Id: "t_001", Name: "test", Age: 22}
-	dst := MapperSingle[TestSource, TestTarget](src)
+	dst := morekit.MapperSingle[TestSource, TestTarget](src)
 	if dst.Id != src.Id || dst.Name != src.Name || dst.Age != src.Age {
 		t.Fatal(`MapperSingle 字段复制不匹配`)
 	}
@@ -39,7 +41,7 @@ func BenchmarkMapperSingle(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperSingle Begin ==========`)
 	src := TestSource{Id: "t_001", Name: "bench", Age: 99}
 	for b.Loop() {
-		_ = MapperSingle[TestSource, TestTarget](src)
+		_ = morekit.MapperSingle[TestSource, TestTarget](src)
 	}
 	fmt.Println(`========== BenchmarkMapperSingle End ==========`)
 }
@@ -51,7 +53,7 @@ func TestMapperBatch(t *testing.T) {
 		{Id: "b_001", Name: "batch1", Age: 10},
 		{Id: "b_002", Name: "batch2", Age: 20},
 	}
-	dstList := MapperBatch[TestSource, TestTarget](srcList)
+	dstList := morekit.MapperBatch[TestSource, TestTarget](srcList)
 	if len(dstList) != len(srcList) {
 		t.Fatal(`MapperBatch 数组长度不一致`)
 	}
@@ -68,7 +70,7 @@ func BenchmarkMapperBatch(b *testing.B) {
 		{Id: "b_003", Name: "bench3", Age: 30},
 	}
 	for b.Loop() {
-		_ = MapperBatch[TestSource, TestTarget](srcList)
+		_ = morekit.MapperBatch[TestSource, TestTarget](srcList)
 	}
 	fmt.Println(`========== BenchmarkMapperBatch End ==========`)
 }

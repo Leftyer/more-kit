@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.2.1
+ morekit -v 0.2.2
 
 
 # reference
@@ -98,6 +98,9 @@ _ = morekit.FileWrite("note.txt", "hello", false)
 
 # File build name
 name := morekit.BuildFileName("_debug.log")
+
+# File safe name (replace illegal chars, empty fallback "export")
+_ = morekit.FileSafeName("a/b:c*?.dfd")
 
 # Gob write
 type CfgRe struct{ Init int }
@@ -214,6 +217,9 @@ _ = morekit.EncMd5("kit")
 # AppData Path
 _ = morekit.AppDataPath("kit")
 
+# Version compare (-1=old 0=same 1=new)
+_ = morekit.VersionCompare("1.0.0", "1.0.1")
+
 
 
 # /*---------------  Date Area ---------------*/
@@ -240,6 +246,9 @@ cfg := kitdb.DBConfig{DBType: kitdb.DBTypePostgreSQL, ConnStr: "host=localhost u
 db, _ := morekit.DBCore(cfg)
 defer db.Close()
 
+# SQL log (replace $n placeholder with args for logging)
+_ = morekit.DBLogSql("SELECT * FROM t WHERE id=$1 AND name=$2", 1, "kit")
+
 
 
 # /*---------------  Network Area ---------------*/
@@ -249,6 +258,16 @@ isOk := morekit.NetworkIsPortActivate(8080)
 
 # Network FreePort(TCP 2000–60000)
 p := morekit.NetworkGetFreePort()
+
+
+
+# /*---------------  Encoding Area ---------------*/
+
+# Decode text (auto UTF-8/GBK, strip BOM)
+s, _ := morekit.DecodeText(rawBytes)
+
+# Encode UTF-8 to GBK
+gbk, _ := morekit.EncodeGBK("中文")
 
 
 

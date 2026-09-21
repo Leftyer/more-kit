@@ -11,6 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitDB"
 	"gitee.com/Leftyer/more-kit/internal/kitDate"
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
+	"gitee.com/Leftyer/more-kit/internal/kitEncoding"
 	"gitee.com/Leftyer/more-kit/internal/kitEncryption"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
 	"gitee.com/Leftyer/more-kit/internal/kitMapper"
@@ -191,6 +192,11 @@ func BuildFileName(ext string) string {
 	return kitFile.BuildFileName(ext)
 }
 
+/* File-SafeName by:Leftyer dt:2026-09-21 */
+func FileSafeName(name string) string {
+	return kitFile.SafeFileName(name)
+}
+
 /*---------------  Json Area ---------------*/
 
 /* Json-Read by:Leftyer dt:2025-11-01 */
@@ -229,6 +235,11 @@ func AppDataPath(appName string) (string, error) {
 	return kitUtility.AppDataPath(appName)
 }
 
+/* Version-Compare by:Leftyer dt:2026-09-21 */
+func VersionCompare(cur, latest string) int {
+	return kitUtility.CompareVersion(cur, latest)
+}
+
 /*---------------  Database Area ---------------*/
 
 /* DataBase-type-difine by:Leftyer dt:2025-11-01 */
@@ -247,6 +258,11 @@ type (
 /* Database-Core by:Leftyer dt:2025-11-01 */
 func DBCore(acfg DBConfig) (DBer, error) {
 	return kitDB.DBCore(acfg)
+}
+
+/* Database-LogSql by:Leftyer dt:2026-09-21 */
+func DBLogSql(sql string, args ...any) string {
+	return kitDB.LogSql(sql, args...)
 }
 
 /*---------------  Template Area ---------------*/
@@ -406,6 +422,18 @@ func EncBcryptHash(password string) (string, error) {
 /* Encryption-BcryptVerify by:Leftyer dt:2025-11-01 */
 func EncBcryptVerify(password, hash string) bool {
 	return kitEncryption.BcryptVerify(password, hash)
+}
+
+/*---------------  Encoding Area ---------------*/
+
+/* Encoding-DecodeText by:Leftyer dt:2026-09-21 */
+func DecodeText(raw []byte) (string, error) {
+	return kitEncoding.DecodeText(raw)
+}
+
+/* Encoding-EncodeGBK by:Leftyer dt:2026-09-21 */
+func EncodeGBK(s string) ([]byte, error) {
+	return kitEncoding.EncodeGBK(s)
 }
 
 /*---------------  Mapper Area ---------------*/

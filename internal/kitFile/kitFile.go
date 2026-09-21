@@ -120,10 +120,7 @@ func CopyFile(src, dst string) error {
 /* File-Read-difine by:Leftyer dt:2025-11-01 */
 func ReadFile(filePath string) (string, error) {
 	data, err := os.ReadFile(filePath)
-	if err == nil {
-		return string(data), nil
-	}
-	return "", err
+	return string(data), err
 }
 
 /* File-ReadLarge-difine by:Leftyer dt:2026-08-07 */
@@ -134,18 +131,8 @@ func ReadLargeFile(filePath string) (string, error) {
 	}
 	defer file.Close()
 
-	buf := make([]byte, 1024*1024)
-	var content strings.Builder
-
-	for {
-		n, err := file.Read(buf)
-		if n == 0 || err == io.EOF {
-			break
-		}
-		content.Write(buf[:n])
-	}
-
-	return content.String(), nil
+	data, err := io.ReadAll(file)
+	return string(data), err
 }
 
 /* File-Write-difine by:Leftyer dt:2025-11-01 */
@@ -325,4 +312,13 @@ func generateUploadFileName(ext string) string {
 func BuildFileName(ext string) string {
 	dateStr := time.Now().Format("2006_01_02")
 	return dateStr + ext
+}
+
+/* File-SafeName-difine by:Leftyer dt:2026-09-21 替换文件名非法字符，空名回退 export */
+func SafeFileName(name string) string {
+	name = strings.NewReplacer("/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_").Replace(name)
+	if name == "" {
+		return "export"
+	}
+	return name
 }

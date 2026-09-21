@@ -26,6 +26,20 @@ var cmds = map[string]*flag.FlagSet{
 	"mapper":     flag.NewFlagSet("mapper", flag.ExitOnError),
 }
 
+var handlers = map[string]func(*flag.FlagSet){
+	"version":    runVersion,
+	"help":       runHelp,
+	"device":     runDevice,
+	"folder":     runFolder,
+	"file":       runFile,
+	"json":       runJson,
+	"gob":        runGob,
+	"encryption": runEncryption,
+	"utility":    runUtility,
+	"date":       runDate,
+	"mapper":     runMapper,
+}
+
 func init() {
 	defineDeviceFlags(cmds["device"])
 	defineMapperFlags(cmds["mapper"])
@@ -51,29 +65,27 @@ func main() {
 		fmt.Printf("unknown command: %s\n", first)
 		os.Exit(1)
 	}
-	cmd.Parse(os.Args[2:])
-	switch first {
-	case "version":
-		runVersion(cmd)
-	case "help":
-		runHelp(cmd)
-	case "device":
-		runDevice(cmd)
-	case "folder":
-		runFolder(cmd)
-	case "file":
-		runFile(cmd)
-	case "json":
-		runJson(cmd)
-	case "gob":
-		runGob(cmd)
-	case "encryption":
-		runEncryption(cmd)
-	case "utility":
-		runUtility(cmd)
-	case "date":
-		runDate(cmd)
-	case "mapper":
-		runMapper(cmd)
+	if h, ok := handlers[first]; ok {
+		h(cmd)
 	}
+}
+
+/* boolFlag 读取 bool 型 flag；未指定任何 flag 时回落到 name==def 的默认项 by:Leftyer dt:2026-09-21 */
+func boolFlag(fs *flag.FlagSet, name, def string) bool {
+	f := fs.Lookup(name)
+	if f == nil {
+		return false
+	}
+	if fs.NFlag() == 0 {
+		return name == def
+	}
+	return f.Value.(flag.Getter).Get().(bool)
+}
+
+/* stringFlag 读取 string 型 flag，不存在时返回空串 by:Leftyer dt:2026-09-21 */
+func stringFlag(fs *flag.FlagSet, name string) string {
+	if f := fs.Lookup(name); f != nil {
+		return f.Value.(flag.Getter).Get().(string)
+	}
+	return ""
 }

@@ -3,18 +3,20 @@
  * by:Leftyer
  * dt:2025-11-01
  */
-package morekit
+package unitTest
 
 import (
 	"fmt"
 	"testing"
+
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /* TestUnit-EncMd5 by:Leftyer dt:2025-11-01 */
 func TestEncMd5(t *testing.T) {
 	fmt.Println(`========== TestEncMd5 Begin ==========`)
 	in := "hello,kit"
-	out := EncMd5(in)
+	out := morekit.EncMd5(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
 	if out == "" {
@@ -31,7 +33,7 @@ func BenchmarkEncMd5(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncMd5 Begin ==========`)
 	in := "bench-kit"
 	for b.Loop() {
-		_ = EncMd5(in)
+		_ = morekit.EncMd5(in)
 	}
 	fmt.Println(`========== BenchmarkEncMd5 End ==========`)
 }
@@ -40,7 +42,7 @@ func BenchmarkEncMd5(b *testing.B) {
 func TestEncSha1(t *testing.T) {
 	fmt.Println(`========== TestEncSha1 Begin ==========`)
 	in := "hello,kit"
-	out := EncSha1(in)
+	out := morekit.EncSha1(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
 	if out == "" {
@@ -57,7 +59,7 @@ func BenchmarkEncSha1(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha1 Begin ==========`)
 	in := "bench-kit"
 	for b.Loop() {
-		_ = EncSha1(in)
+		_ = morekit.EncSha1(in)
 	}
 	fmt.Println(`========== BenchmarkEncSha1 End ==========`)
 }
@@ -66,7 +68,7 @@ func BenchmarkEncSha1(b *testing.B) {
 func TestEncSha256(t *testing.T) {
 	fmt.Println(`========== TestEncSha256 Begin ==========`)
 	in := "hello,kit"
-	out := EncSha256(in)
+	out := morekit.EncSha256(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
 	if out == "" {
@@ -83,7 +85,7 @@ func BenchmarkEncSha256(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha256 Begin ==========`)
 	in := "bench-kit"
 	for b.Loop() {
-		_ = EncSha256(in)
+		_ = morekit.EncSha256(in)
 	}
 	fmt.Println(`========== BenchmarkEncSha256 End ==========`)
 }
@@ -92,7 +94,7 @@ func BenchmarkEncSha256(b *testing.B) {
 func TestEncSha512(t *testing.T) {
 	fmt.Println(`========== TestEncSha512 Begin ==========`)
 	in := "hello,kit"
-	out := EncSha512(in)
+	out := morekit.EncSha512(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
 	if out == "" {
@@ -109,7 +111,7 @@ func BenchmarkEncSha512(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha512 Begin ==========`)
 	in := "bench-kit"
 	for b.Loop() {
-		_ = EncSha512(in)
+		_ = morekit.EncSha512(in)
 	}
 	fmt.Println(`========== BenchmarkEncSha512 End ==========`)
 }
@@ -119,7 +121,7 @@ func TestEncHmacSha256(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha256 Begin ==========`)
 	in := "hello,kit"
 	key := "secret-key"
-	out := EncHmacSha256(in, key)
+	out := morekit.EncHmacSha256(in, key)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Key:=>%s`+"\n", key)
 	fmt.Printf(`Output:=>%s`+"\n", out)
@@ -138,7 +140,7 @@ func BenchmarkEncHmacSha256(b *testing.B) {
 	in := "bench-kit"
 	key := "bench-key"
 	for b.Loop() {
-		_ = EncHmacSha256(in, key)
+		_ = morekit.EncHmacSha256(in, key)
 	}
 	fmt.Println(`========== BenchmarkEncHmacSha256 End ==========`)
 }
@@ -148,7 +150,7 @@ func TestEncHmacSha512(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha512 Begin ==========`)
 	in := "hello,kit"
 	key := "secret-key"
-	out := EncHmacSha512(in, key)
+	out := morekit.EncHmacSha512(in, key)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Key:=>%s`+"\n", key)
 	fmt.Printf(`Output:=>%s`+"\n", out)
@@ -167,7 +169,7 @@ func BenchmarkEncHmacSha512(b *testing.B) {
 	in := "bench-kit"
 	key := "bench-key"
 	for b.Loop() {
-		_ = EncHmacSha512(in, key)
+		_ = morekit.EncHmacSha512(in, key)
 	}
 	fmt.Println(`========== BenchmarkEncHmacSha512 End ==========`)
 }
@@ -177,14 +179,14 @@ func TestEncAesGcm(t *testing.T) {
 	fmt.Println(`========== TestEncAesGcm Begin ==========`)
 	in := "hello,kit-aes-gcm"
 	key := "this-is-a-32-byte-key-for-aes-gcm!!"
-	ciphertext, err := EncAesGcmEncrypt(in, key)
+	ciphertext, err := morekit.EncAesGcmEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("aes-gcm encrypt err:%v", err)
 	}
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Key:=>%s`+"\n", key)
 	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
-	plaintext, err := EncAesGcmDecrypt(ciphertext, key)
+	plaintext, err := morekit.EncAesGcmDecrypt(ciphertext, key)
 	if err != nil {
 		t.Fatalf("aes-gcm decrypt err:%v", err)
 	}
@@ -201,7 +203,7 @@ func BenchmarkEncAesGcmEncrypt(b *testing.B) {
 	in := "bench-kit-aes-gcm-data"
 	key := "this-is-a-32-byte-key-for-aes-gcm!!"
 	for b.Loop() {
-		_, _ = EncAesGcmEncrypt(in, key)
+		_, _ = morekit.EncAesGcmEncrypt(in, key)
 	}
 	fmt.Println(`========== BenchmarkEncAesGcmEncrypt End ==========`)
 }
@@ -211,9 +213,9 @@ func BenchmarkEncAesGcmDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmDecrypt Begin ==========`)
 	in := "bench-kit-aes-gcm-data"
 	key := "this-is-a-32-byte-key-for-aes-gcm!!"
-	ciphertext, _ := EncAesGcmEncrypt(in, key)
+	ciphertext, _ := morekit.EncAesGcmEncrypt(in, key)
 	for b.Loop() {
-		_, _ = EncAesGcmDecrypt(ciphertext, key)
+		_, _ = morekit.EncAesGcmDecrypt(ciphertext, key)
 	}
 	fmt.Println(`========== BenchmarkEncAesGcmDecrypt End ==========`)
 }
@@ -223,14 +225,14 @@ func TestEncAesCbc(t *testing.T) {
 	fmt.Println(`========== TestEncAesCbc Begin ==========`)
 	in := "hello,kit-aes-cbc"
 	key := "this-is-a-32-byte-key-for-aes-cbc!!"
-	ciphertext, err := EncAesCbcEncrypt(in, key)
+	ciphertext, err := morekit.EncAesCbcEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("aes-cbc encrypt err:%v", err)
 	}
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Key:=>%s`+"\n", key)
 	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
-	plaintext, err := EncAesCbcDecrypt(ciphertext, key)
+	plaintext, err := morekit.EncAesCbcDecrypt(ciphertext, key)
 	if err != nil {
 		t.Fatalf("aes-cbc decrypt err:%v", err)
 	}
@@ -247,7 +249,7 @@ func BenchmarkEncAesCbcEncrypt(b *testing.B) {
 	in := "bench-kit-aes-cbc-data"
 	key := "this-is-a-32-byte-key-for-aes-cbc!!"
 	for b.Loop() {
-		_, _ = EncAesCbcEncrypt(in, key)
+		_, _ = morekit.EncAesCbcEncrypt(in, key)
 	}
 	fmt.Println(`========== BenchmarkEncAesCbcEncrypt End ==========`)
 }
@@ -257,9 +259,9 @@ func BenchmarkEncAesCbcDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcDecrypt Begin ==========`)
 	in := "bench-kit-aes-cbc-data"
 	key := "this-is-a-32-byte-key-for-aes-cbc!!"
-	ciphertext, _ := EncAesCbcEncrypt(in, key)
+	ciphertext, _ := morekit.EncAesCbcEncrypt(in, key)
 	for b.Loop() {
-		_, _ = EncAesCbcDecrypt(ciphertext, key)
+		_, _ = morekit.EncAesCbcDecrypt(ciphertext, key)
 	}
 	fmt.Println(`========== BenchmarkEncAesCbcDecrypt End ==========`)
 }
@@ -269,14 +271,14 @@ func TestEncDes(t *testing.T) {
 	fmt.Println(`========== TestEncDes Begin ==========`)
 	in := "hello,kit-des"
 	key := "8bytekey"
-	ciphertext, err := EncDesEncrypt(in, key)
+	ciphertext, err := morekit.EncDesEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("des encrypt err:%v", err)
 	}
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Key:=>%s`+"\n", key)
 	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
-	plaintext, err := EncDesDecrypt(ciphertext, key)
+	plaintext, err := morekit.EncDesDecrypt(ciphertext, key)
 	if err != nil {
 		t.Fatalf("des decrypt err:%v", err)
 	}
@@ -293,7 +295,7 @@ func BenchmarkEncDesEncrypt(b *testing.B) {
 	in := "bench-kit-des"
 	key := "8bytekey"
 	for b.Loop() {
-		_, _ = EncDesEncrypt(in, key)
+		_, _ = morekit.EncDesEncrypt(in, key)
 	}
 	fmt.Println(`========== BenchmarkEncDesEncrypt End ==========`)
 }
@@ -303,9 +305,9 @@ func BenchmarkEncDesDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncDesDecrypt Begin ==========`)
 	in := "bench-kit-des"
 	key := "8bytekey"
-	ciphertext, _ := EncDesEncrypt(in, key)
+	ciphertext, _ := morekit.EncDesEncrypt(in, key)
 	for b.Loop() {
-		_, _ = EncDesDecrypt(ciphertext, key)
+		_, _ = morekit.EncDesDecrypt(ciphertext, key)
 	}
 	fmt.Println(`========== BenchmarkEncDesDecrypt End ==========`)
 }
@@ -314,10 +316,10 @@ func BenchmarkEncDesDecrypt(b *testing.B) {
 func TestEncBase64(t *testing.T) {
 	fmt.Println(`========== TestEncBase64 Begin ==========`)
 	in := "hello,kit-base64"
-	out := EncBase64Encode(in)
+	out := morekit.EncBase64Encode(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
-	decoded, err := EncBase64Decode(out)
+	decoded, err := morekit.EncBase64Decode(out)
 	if err != nil {
 		t.Fatalf("base64 decode err:%v", err)
 	}
@@ -333,7 +335,7 @@ func BenchmarkEncBase64Encode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64Encode Begin ==========`)
 	in := "bench-kit-base64-data"
 	for b.Loop() {
-		_ = EncBase64Encode(in)
+		_ = morekit.EncBase64Encode(in)
 	}
 	fmt.Println(`========== BenchmarkEncBase64Encode End ==========`)
 }
@@ -342,9 +344,9 @@ func BenchmarkEncBase64Encode(b *testing.B) {
 func BenchmarkEncBase64Decode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64Decode Begin ==========`)
 	in := "bench-kit-base64-data"
-	encoded := EncBase64Encode(in)
+	encoded := morekit.EncBase64Encode(in)
 	for b.Loop() {
-		_, _ = EncBase64Decode(encoded)
+		_, _ = morekit.EncBase64Decode(encoded)
 	}
 	fmt.Println(`========== BenchmarkEncBase64Decode End ==========`)
 }
@@ -353,10 +355,10 @@ func BenchmarkEncBase64Decode(b *testing.B) {
 func TestEncBase64URL(t *testing.T) {
 	fmt.Println(`========== TestEncBase64URL Begin ==========`)
 	in := "hello,kit-base64-url/+="
-	out := EncBase64URLEncode(in)
+	out := morekit.EncBase64URLEncode(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
-	decoded, err := EncBase64URLDecode(out)
+	decoded, err := morekit.EncBase64URLDecode(out)
 	if err != nil {
 		t.Fatalf("base64url decode err:%v", err)
 	}
@@ -372,7 +374,7 @@ func BenchmarkEncBase64URLEncode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64URLEncode Begin ==========`)
 	in := "bench-kit-base64-url-data/+="
 	for b.Loop() {
-		_ = EncBase64URLEncode(in)
+		_ = morekit.EncBase64URLEncode(in)
 	}
 	fmt.Println(`========== BenchmarkEncBase64URLEncode End ==========`)
 }
@@ -381,9 +383,9 @@ func BenchmarkEncBase64URLEncode(b *testing.B) {
 func BenchmarkEncBase64URLDecode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64URLDecode Begin ==========`)
 	in := "bench-kit-base64-url-data/+="
-	encoded := EncBase64URLEncode(in)
+	encoded := morekit.EncBase64URLEncode(in)
 	for b.Loop() {
-		_, _ = EncBase64URLDecode(encoded)
+		_, _ = morekit.EncBase64URLDecode(encoded)
 	}
 	fmt.Println(`========== BenchmarkEncBase64URLDecode End ==========`)
 }
@@ -391,18 +393,18 @@ func BenchmarkEncBase64URLDecode(b *testing.B) {
 /* TestUnit-EncRsa by:Leftyer dt:2025-11-01 */
 func TestEncRsa(t *testing.T) {
 	fmt.Println(`========== TestEncRsa Begin ==========`)
-	priKey, pubKey, err := EncRsaGenerateKey(2048)
+	priKey, pubKey, err := morekit.EncRsaGenerateKey(2048)
 	if err != nil {
 		t.Fatalf("rsa generate key err:%v", err)
 	}
 	in := "hello,kit-rsa"
-	ciphertext, err := EncRsaEncrypt(in, pubKey)
+	ciphertext, err := morekit.EncRsaEncrypt(in, pubKey)
 	if err != nil {
 		t.Fatalf("rsa encrypt err:%v", err)
 	}
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
-	plaintext, err := EncRsaDecrypt(ciphertext, priKey)
+	plaintext, err := morekit.EncRsaDecrypt(ciphertext, priKey)
 	if err != nil {
 		t.Fatalf("rsa decrypt err:%v", err)
 	}
@@ -410,12 +412,12 @@ func TestEncRsa(t *testing.T) {
 	if plaintext != in {
 		t.Fatal("rsa decrypt mismatch")
 	}
-	sign, err := EncRsaSign(in, priKey)
+	sign, err := morekit.EncRsaSign(in, priKey)
 	if err != nil {
 		t.Fatalf("rsa sign err:%v", err)
 	}
 	fmt.Printf(`Sign:=>%s`+"\n", sign)
-	if err := EncRsaVerify(in, sign, pubKey); err != nil {
+	if err := morekit.EncRsaVerify(in, sign, pubKey); err != nil {
 		t.Fatalf("rsa verify err:%v", err)
 	}
 	fmt.Println(`========== TestEncRsa End ==========`)
@@ -425,7 +427,7 @@ func TestEncRsa(t *testing.T) {
 func BenchmarkEncRsaGenerateKey(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaGenerateKey Begin ==========`)
 	for b.Loop() {
-		_, _, _ = EncRsaGenerateKey(2048)
+		_, _, _ = morekit.EncRsaGenerateKey(2048)
 	}
 	fmt.Println(`========== BenchmarkEncRsaGenerateKey End ==========`)
 }
@@ -433,10 +435,10 @@ func BenchmarkEncRsaGenerateKey(b *testing.B) {
 /* TestBenchmark-EncRsaEncrypt by:Leftyer dt:2025-11-01 */
 func BenchmarkEncRsaEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaEncrypt Begin ==========`)
-	_, pubKey, _ := EncRsaGenerateKey(2048)
+	_, pubKey, _ := morekit.EncRsaGenerateKey(2048)
 	in := "bench-kit-rsa"
 	for b.Loop() {
-		_, _ = EncRsaEncrypt(in, pubKey)
+		_, _ = morekit.EncRsaEncrypt(in, pubKey)
 	}
 	fmt.Println(`========== BenchmarkEncRsaEncrypt End ==========`)
 }
@@ -444,11 +446,11 @@ func BenchmarkEncRsaEncrypt(b *testing.B) {
 /* TestBenchmark-EncRsaDecrypt by:Leftyer dt:2025-11-01 */
 func BenchmarkEncRsaDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaDecrypt Begin ==========`)
-	priKey, pubKey, _ := EncRsaGenerateKey(2048)
+	priKey, pubKey, _ := morekit.EncRsaGenerateKey(2048)
 	in := "bench-kit-rsa"
-	ciphertext, _ := EncRsaEncrypt(in, pubKey)
+	ciphertext, _ := morekit.EncRsaEncrypt(in, pubKey)
 	for b.Loop() {
-		_, _ = EncRsaDecrypt(ciphertext, priKey)
+		_, _ = morekit.EncRsaDecrypt(ciphertext, priKey)
 	}
 	fmt.Println(`========== BenchmarkEncRsaDecrypt End ==========`)
 }
@@ -456,10 +458,10 @@ func BenchmarkEncRsaDecrypt(b *testing.B) {
 /* TestBenchmark-EncRsaSign by:Leftyer dt:2025-11-01 */
 func BenchmarkEncRsaSign(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaSign Begin ==========`)
-	priKey, _, _ := EncRsaGenerateKey(2048)
+	priKey, _, _ := morekit.EncRsaGenerateKey(2048)
 	in := "bench-kit-rsa"
 	for b.Loop() {
-		_, _ = EncRsaSign(in, priKey)
+		_, _ = morekit.EncRsaSign(in, priKey)
 	}
 	fmt.Println(`========== BenchmarkEncRsaSign End ==========`)
 }
@@ -467,11 +469,11 @@ func BenchmarkEncRsaSign(b *testing.B) {
 /* TestBenchmark-EncRsaVerify by:Leftyer dt:2025-11-01 */
 func BenchmarkEncRsaVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaVerify Begin ==========`)
-	priKey, pubKey, _ := EncRsaGenerateKey(2048)
+	priKey, pubKey, _ := morekit.EncRsaGenerateKey(2048)
 	in := "bench-kit-rsa"
-	sign, _ := EncRsaSign(in, priKey)
+	sign, _ := morekit.EncRsaSign(in, priKey)
 	for b.Loop() {
-		_ = EncRsaVerify(in, sign, pubKey)
+		_ = morekit.EncRsaVerify(in, sign, pubKey)
 	}
 	fmt.Println(`========== BenchmarkEncRsaVerify End ==========`)
 }
@@ -480,10 +482,10 @@ func BenchmarkEncRsaVerify(b *testing.B) {
 func TestEncUrl(t *testing.T) {
 	fmt.Println(`========== TestEncUrl Begin ==========`)
 	in := "hello kit?name=左耳&age=18"
-	out := EncUrlEncode(in)
+	out := morekit.EncUrlEncode(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
-	decoded, err := EncUrlDecode(out)
+	decoded, err := morekit.EncUrlDecode(out)
 	if err != nil {
 		t.Fatalf("url decode err:%v", err)
 	}
@@ -499,7 +501,7 @@ func BenchmarkEncUrlEncode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncUrlEncode Begin ==========`)
 	in := "bench kit url encode?param=test&value=123"
 	for b.Loop() {
-		_ = EncUrlEncode(in)
+		_ = morekit.EncUrlEncode(in)
 	}
 	fmt.Println(`========== BenchmarkEncUrlEncode End ==========`)
 }
@@ -508,9 +510,9 @@ func BenchmarkEncUrlEncode(b *testing.B) {
 func BenchmarkEncUrlDecode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncUrlDecode Begin ==========`)
 	in := "bench kit url encode?param=test&value=123"
-	encoded := EncUrlEncode(in)
+	encoded := morekit.EncUrlEncode(in)
 	for b.Loop() {
-		_, _ = EncUrlDecode(encoded)
+		_, _ = morekit.EncUrlDecode(encoded)
 	}
 	fmt.Println(`========== BenchmarkEncUrlDecode End ==========`)
 }
@@ -519,13 +521,13 @@ func BenchmarkEncUrlDecode(b *testing.B) {
 func TestEncArgon2id(t *testing.T) {
 	fmt.Println(`========== TestEncArgon2id Begin ==========`)
 	password := "my-secret-password"
-	hash, err := EncArgon2idHash(password)
+	hash, err := morekit.EncArgon2idHash(password)
 	if err != nil {
 		t.Fatalf("argon2id hash err:%v", err)
 	}
 	fmt.Printf(`Password:=>%s`+"\n", password)
 	fmt.Printf(`Hash:=>%s`+"\n", hash)
-	ok, err := EncArgon2idVerify(password, hash)
+	ok, err := morekit.EncArgon2idVerify(password, hash)
 	if err != nil {
 		t.Fatalf("argon2id verify err:%v", err)
 	}
@@ -540,7 +542,7 @@ func BenchmarkEncArgon2idHash(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncArgon2idHash Begin ==========`)
 	password := "bench-password"
 	for b.Loop() {
-		_, _ = EncArgon2idHash(password)
+		_, _ = morekit.EncArgon2idHash(password)
 	}
 	fmt.Println(`========== BenchmarkEncArgon2idHash End ==========`)
 }
@@ -549,9 +551,9 @@ func BenchmarkEncArgon2idHash(b *testing.B) {
 func BenchmarkEncArgon2idVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncArgon2idVerify Begin ==========`)
 	password := "bench-password"
-	hash, _ := EncArgon2idHash(password)
+	hash, _ := morekit.EncArgon2idHash(password)
 	for b.Loop() {
-		_, _ = EncArgon2idVerify(password, hash)
+		_, _ = morekit.EncArgon2idVerify(password, hash)
 	}
 	fmt.Println(`========== BenchmarkEncArgon2idVerify End ==========`)
 }
@@ -560,13 +562,13 @@ func BenchmarkEncArgon2idVerify(b *testing.B) {
 func TestEncBcrypt(t *testing.T) {
 	fmt.Println(`========== TestEncBcrypt Begin ==========`)
 	password := "my-bcrypt-password"
-	hash, err := EncBcryptHash(password)
+	hash, err := morekit.EncBcryptHash(password)
 	if err != nil {
 		t.Fatalf("bcrypt hash err:%v", err)
 	}
 	fmt.Printf(`Password:=>%s`+"\n", password)
 	fmt.Printf(`Hash:=>%s`+"\n", hash)
-	ok := EncBcryptVerify(password, hash)
+	ok := morekit.EncBcryptVerify(password, hash)
 	if !ok {
 		t.Fatal("bcrypt verify failed")
 	}
@@ -578,7 +580,7 @@ func BenchmarkEncBcryptHash(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBcryptHash Begin ==========`)
 	password := "bench-bcrypt"
 	for b.Loop() {
-		_, _ = EncBcryptHash(password)
+		_, _ = morekit.EncBcryptHash(password)
 	}
 	fmt.Println(`========== BenchmarkEncBcryptHash End ==========`)
 }
@@ -587,9 +589,9 @@ func BenchmarkEncBcryptHash(b *testing.B) {
 func BenchmarkEncBcryptVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBcryptVerify Begin ==========`)
 	password := "bench-bcrypt"
-	hash, _ := EncBcryptHash(password)
+	hash, _ := morekit.EncBcryptHash(password)
 	for b.Loop() {
-		_ = EncBcryptVerify(password, hash)
+		_ = morekit.EncBcryptVerify(password, hash)
 	}
 	fmt.Println(`========== BenchmarkEncBcryptVerify End ==========`)
 }

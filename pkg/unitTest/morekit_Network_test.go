@@ -3,18 +3,20 @@
  * by:Leftyer
  * dt:2025-11-21
  */
-package morekit
+package unitTest
 
 import (
 	"fmt"
 	"testing"
+
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /* TestUnit-NetworkIsPortActivate by:Leftyer dt:2025-11-21 */
 func TestNetworkIsPortActivate(t *testing.T) {
 	fmt.Println(`========== TestNetworkIsPortActivate Begin ==========`)
 	port := 80
-	if !NetworkIsPortActivate(port) {
+	if !morekit.NetworkIsPortActivate(port) {
 		fmt.Printf("Port %d is not in use.\n", port)
 	} else {
 		fmt.Printf("Port %d is already in use.\n", port)
@@ -25,7 +27,7 @@ func TestNetworkIsPortActivate(t *testing.T) {
 /* TestUnit-NetworkGetFreePort by:Leftyer dt:2025-11-21 */
 func TestNetworkGetFreePort(t *testing.T) {
 	fmt.Println(`========== TestNetworkGetFreePort Begin ==========`)
-	p := NetworkGetFreePort()
+	p := morekit.NetworkGetFreePort()
 	if p == 0 {
 		t.Fatal("GetFreePort returned 0")
 	}
@@ -37,7 +39,7 @@ func TestNetworkGetFreePort(t *testing.T) {
 func BenchmarkNetworkGetFreePort(b *testing.B) {
 	fmt.Println(`========== BenchmarkNetworkGetFreePort Begin ==========`)
 	for b.Loop() {
-		_ = NetworkGetFreePort()
+		_ = morekit.NetworkGetFreePort()
 	}
 	fmt.Println(`========== BenchmarkNetworkGetFreePort End ==========`)
 }

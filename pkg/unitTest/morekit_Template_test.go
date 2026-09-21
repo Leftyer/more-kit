@@ -3,13 +3,15 @@
  * by:Leftyer
  * dt:2025-11-01
  */
-package morekit
+package unitTest
 
 import (
 	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /* TestUnit-TplLoad by:Leftyer dt:2025-11-19 */
@@ -23,13 +25,13 @@ func TestTplLoad(t *testing.T) {
 		t.Fatalf("write tpl: %v", err)
 	}
 
-	cfg := TmplConfig{
+	cfg := morekit.TmplConfig{
 		TplPath: tplFile,
 		GenPath: outFile,
 		Meta:    map[string]any{"Name": "World"},
 	}
 
-	if err := TplLoad(cfg); err != nil {
+	if err := morekit.TplLoad(cfg); err != nil {
 		t.Fatalf("TplLoad: %v", err)
 	}
 
@@ -58,7 +60,7 @@ func BenchmarkTplLoad(b *testing.B) {
 		b.Fatalf("write tpl: %v", err)
 	}
 
-	cfg := TmplConfig{
+	cfg := morekit.TmplConfig{
 		TplPath: tplFile,
 		GenPath: outFile,
 		Meta:    map[string]any{"ID": 1},
@@ -66,7 +68,7 @@ func BenchmarkTplLoad(b *testing.B) {
 
 	b.ResetTimer()
 	for b.Loop() {
-		_ = TplLoad(cfg)
+		_ = morekit.TplLoad(cfg)
 	}
 	fmt.Println(`========== BenchmarkTplLoad End ==========`)
 }

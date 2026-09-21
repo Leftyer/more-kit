@@ -25,6 +25,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"net/url"
 	"strings"
@@ -39,11 +40,8 @@ func Md5Str(str string) string {
 	if str == "" {
 		return ""
 	}
-	h := md5.New()
-	if _, err := h.Write([]byte(str)); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(h.Sum(nil))
+	sum := md5.Sum([]byte(str))
+	return hex.EncodeToString(sum[:])
 }
 
 /* ENC-SHA1 by:Leftyer dt:2025-11-01 */
@@ -52,11 +50,8 @@ func Sha1Str(str string) string {
 	if str == "" {
 		return ""
 	}
-	h := sha1.New()
-	if _, err := h.Write([]byte(str)); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(h.Sum(nil))
+	sum := sha1.Sum([]byte(str))
+	return hex.EncodeToString(sum[:])
 }
 
 /* ENC-SHA256 by:Leftyer dt:2025-11-01 */
@@ -65,11 +60,8 @@ func Sha256Str(str string) string {
 	if str == "" {
 		return ""
 	}
-	h := sha256.New()
-	if _, err := h.Write([]byte(str)); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(h.Sum(nil))
+	sum := sha256.Sum256([]byte(str))
+	return hex.EncodeToString(sum[:])
 }
 
 /* ENC-SHA512 by:Leftyer dt:2025-11-01 */
@@ -78,37 +70,30 @@ func Sha512Str(str string) string {
 	if str == "" {
 		return ""
 	}
-	h := sha512.New()
-	if _, err := h.Write([]byte(str)); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(h.Sum(nil))
+	sum := sha512.Sum512([]byte(str))
+	return hex.EncodeToString(sum[:])
 }
 
 /* ENC-HMAC-SHA256 by:Leftyer dt:2025-11-01 */
 /* 场景：API请求签名、JWT签名、Webhook验签、防篡改 */
 func HmacSha256Str(str, key string) string {
-	if str == "" || key == "" {
-		return ""
-	}
-	h := hmac.New(sha256.New, []byte(key))
-	if _, err := h.Write([]byte(str)); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(h.Sum(nil))
+	return hmacHex(sha256.New, str, key)
 }
 
 /* ENC-HMAC-SHA512 by:Leftyer dt:2025-11-01 */
 /* 场景：高安全API签名、金融交易验签 */
 func HmacSha512Str(str, key string) string {
+	return hmacHex(sha512.New, str, key)
+}
+
+/* hmacHex 计算 HMAC 并返回十六进制摘要 by:Leftyer dt:2026-09-21 */
+func hmacHex(newHash func() hash.Hash, str, key string) string {
 	if str == "" || key == "" {
 		return ""
 	}
-	h := hmac.New(sha512.New, []byte(key))
-	if _, err := h.Write([]byte(str)); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(h.Sum(nil))
+	mac := hmac.New(newHash, []byte(key))
+	mac.Write([]byte(str))
+	return hex.EncodeToString(mac.Sum(nil))
 }
 
 /* ENC-AES-GCM-Encrypt by:Leftyer dt:2025-11-01 */
@@ -269,10 +254,7 @@ func Base64Decode(str string) (string, error) {
 		return "", nil
 	}
 	data, err := base64.StdEncoding.DecodeString(str)
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return string(data), err
 }
 
 /* ENC-Base64-URL-Encode by:Leftyer dt:2025-11-01 */
@@ -290,10 +272,7 @@ func Base64URLDecode(str string) (string, error) {
 		return "", nil
 	}
 	data, err := base64.URLEncoding.DecodeString(str)
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return string(data), err
 }
 
 /* ENC-RSA-GenerateKey by:Leftyer dt:2025-11-01 */

@@ -130,11 +130,13 @@ func GetMACList() []string {
 
 /* Device-get Default-IP-difine by:Leftyer dt:2025-11-01 */
 func GetDefaultIP() string {
-	if conn, err := net.Dial("udp", "8.8.8.8:80"); err == nil {
-		defer conn.Close()
-		if addr := conn.LocalAddr().(*net.UDPAddr); addr != nil {
-			return addr.IP.String()
-		}
+	conn, err := net.Dial("udp", "8.8.8.8:80")
+	if err != nil {
+		return ""
+	}
+	defer conn.Close()
+	if addr, ok := conn.LocalAddr().(*net.UDPAddr); ok {
+		return addr.IP.String()
 	}
 	return ""
 }
@@ -151,11 +153,8 @@ func StartProcess(exePath string, args []string, workDir string) error {
 	if workDir != "" {
 		cmd.Dir = workDir
 	}
-	switch runtime.GOOS {
-	case "windows":
+	if runtime.GOOS == "windows" {
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP}
-	default:
-		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start process failed: %w", err)
