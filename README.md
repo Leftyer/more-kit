@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.2.2
+ morekit -v 0.2.3
 
 
 # reference
@@ -250,6 +250,30 @@ defer db.Close()
 _ = morekit.DBLogSql("SELECT * FROM t WHERE id=$1 AND name=$2", 1, "kit")
 
 
+
+# /*---------------  Repository Area ---------------*/
+
+# 定义实体（嵌入 BaseEntity）
+type User struct {
+	morekit.BaseEntity
+	Account string `db:"account" json:"account"`
+}
+
+# 定义 DTO（嵌入实体，追加查询条件与排序字段）
+type UserDto struct {
+	User
+	AccountLike string `db:"-" json:"accountLike,omitempty"`
+	SortField   string `db:"-" json:"sortField,omitempty"`
+	SortType    string `db:"-" json:"sortType,omitempty"`
+}
+
+# 实现条件构建（返回参数并拼接 AND 条件）
+func buildUserWhere(dto UserDto, sb *strings.Builder) ([]any, error) { ... }
+
+# 创建仓储并调用 CRUD
+repo := morekit.BaseRepo[User](db, "sys_user", buildUserWhere)
+user, _ := repo.GetSingle(ctx, dto)
+page, _ := repo.GetPage(ctx, dto)
 
 # /*---------------  Network Area ---------------*/
 

@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -104,4 +105,48 @@ func LogSql(sql string, args ...any) string {
 			return fmt.Sprintf("%v", v)
 		}
 	})
+}
+
+/* DataBase-Placeholders 生成 $1,$2,... 占位符串 by:Leftyer dt:2026-10-13 */
+func Placeholders(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	items := make([]string, n)
+	for i := range items {
+		items[i] = fmt.Sprintf("$%d", i+1)
+	}
+	return strings.Join(items, ",")
+}
+
+/* DataBase-SortedValues 按键排序返回字段名与对应值（稳定构造 INSERT/UPDATE） by:Leftyer dt:2026-10-13 */
+func SortedValues(data map[string]any) ([]string, []any) {
+	fields := make([]string, 0, len(data))
+	for field := range data {
+		fields = append(fields, field)
+	}
+	sort.Strings(fields)
+	values := make([]any, len(fields))
+	for i, field := range fields {
+		values[i] = data[field]
+	}
+	return fields, values
+}
+
+/* DataBase-ColumnType 根据 Go 值推断 SQL 列类型（REAL/INTEGER/TEXT） by:Leftyer dt:2026-10-13 */
+func ColumnType(value any) string {
+	switch v := value.(type) {
+	case string:
+		if v == "number" {
+			return "REAL"
+		}
+		if v == "boolean" {
+			return "INTEGER"
+		}
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+		return "REAL"
+	case bool:
+		return "INTEGER"
+	}
+	return "TEXT"
 }

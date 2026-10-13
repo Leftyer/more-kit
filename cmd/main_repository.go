@@ -1,0 +1,158 @@
+/*
+ * main_repository.go main-difine
+ * by:Leftyer
+ * dt:2026-10-13
+ */
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+
+	"gitee.com/Leftyer/more-kit/pkg/morekit"
+)
+
+// 测试实体（嵌入 BaseEntity）
+type RepoDemoEntity struct {
+	morekit.BaseEntity
+	Name string `db:"name" json:"name"`
+}
+
+// 测试 DTO（嵌入实体，追加查询条件与排序字段）
+type RepoDemoDto struct {
+	RepoDemoEntity
+	NameLike  string `db:"-" json:"nameLike,omitempty"`
+	SortField string `db:"-" json:"sortField,omitempty"`
+	SortType  string `db:"-" json:"sortType,omitempty"`
+}
+
+// 构建查询条件
+func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
+	var (
+		params []any
+		ph     int
+		next   = func() string { ph++; return fmt.Sprintf("$%d", ph) }
+	)
+	if dto.Id != "" {
+		params = append(params, dto.Id)
+		sb.WriteString(` AND t.id = `)
+		sb.WriteString(next())
+	}
+	if dto.NameLike != "" {
+		params = append(params, "%"+dto.NameLike+"%")
+		sb.WriteString(` AND t.name LIKE `)
+		sb.WriteString(next())
+	}
+	return params, nil
+}
+
+/* Repository by:Leftyer dt:2026-10-13 */
+func runRepository(fs *flag.FlagSet) {
+	fs.Parse(os.Args[2:])
+
+	dir, err := os.MkdirTemp("", "morekit_repo")
+	if err != nil {
+		fmt.Println("temp dir err:", err)
+		os.Exit(1)
+	}
+	defer os.RemoveAll(dir)
+
+	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "repo_demo", ConnStr: dir}
+	db, err := morekit.DBCore(cfg)
+	if err != nil {
+		fmt.Println("DBCore err:", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+
+	ctx := context.Background()
+	createSQL := `CREATE TABLE IF NOT EXISTS repo_demo (
+		id TEXT PRIMARY KEY,
+		ctime TEXT,
+		utime TEXT,
+		isdeleted INTEGER,
+		remark TEXT,
+		name TEXT
+	)`
+	if _, err := db.Exec(ctx, createSQL); err != nil {
+		fmt.Println("create table err:", err)
+		os.Exit(1)
+	}
+
+	repo := morekit.BaseRepo[RepoDemoEntity](db, "repo_demo", buildRepoDemoWhere)
+
+	// Add
+	m1 := &RepoDemoEntity{Name: "张三"}
+	if err := repo.Add(ctx, m1); err != nil {
+		fmt.Println("Add err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("Add → id=%s name=%s\n", m1.Id, m1.Name)
+
+	m2 := &RepoDemoEntity{Name: "李四"}
+	if err := repo.Add(ctx, m2); err != nil {
+		fmt.Println("Add err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("Add → id=%s name=%s\n", m2.Id, m2.Name)
+
+	// GetSingle
+	dto := RepoDemoDto{}
+	dto.Id = m1.Id
+	one, err := repo.GetSingle(ctx, dto)
+	if err != nil {
+		fmt.Println("GetSingle err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("GetSingle → %+v\n", *one)
+
+	// GetList
+	list, err := repo.GetList(ctx, RepoDemoDto{NameLike: "张"})
+	if err != nil {
+		fmt.Println("GetList err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("GetList → count=%d\n", len(list))
+
+	// GetPage
+	pageDto := RepoDemoDto{}
+	pageDto.Page_Index = 1
+	pageDto.Page_Size = 10
+	pageDto.SortField = "ctime"
+	pageDto.SortType = "asc"
+	page, err := repo.GetPage(ctx, pageDto)
+	if err != nil {
+		fmt.Println("GetPage err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("GetPage → total=%d list=%d\n", page.Total, len(page.List))
+
+	// Edit
+	m1.Name = "张三(改)"
+	if err := repo.Edit(ctx, m1); err != nil {
+		fmt.Println("Edit err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("Edit → id=%s name=%s\n", m1.Id, m1.Name)
+
+	// GetCount
+	total, err := repo.GetCount(ctx, RepoDemoDto{})
+	if err != nil {
+		fmt.Println("GetCount err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("GetCount → %d\n", total)
+
+	// Remove
+	if err := repo.Remove(ctx, m2.Id); err != nil {
+		fmt.Println("Remove err:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("Remove → id=%s\n", m2.Id)
+
+	total, _ = repo.GetCount(ctx, RepoDemoDto{})
+	fmt.Printf("After Remove GetCount → %d\n", total)
+}

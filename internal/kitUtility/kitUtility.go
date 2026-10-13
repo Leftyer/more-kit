@@ -6,6 +6,7 @@
 package kitUtility
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -87,3 +88,21 @@ func CompareVersion(cur, latest string) int {
 	}
 	return 0
 }
+
+/* Utility-ToString 任意值转字符串（nil→""，Stringer→String()，其余 %v） by:Leftyer dt:2026-10-13 */
+func ToString(v any) string {
+	if v == nil {
+		return ""
+	}
+	switch x := v.(type) {
+	case string:
+		return x
+	case fmt.Stringer:
+		return x.String()
+	default:
+		return fmt.Sprintf("%v", v)
+	}
+}
+
+/* Utility-SqlQuote SQL 字符串值转义并加单引号 by:Leftyer dt:2026-10-13 */
+func SqlQuote(v any) string { return "'" + strings.ReplaceAll(ToString(v), "'", "''") + "'" }

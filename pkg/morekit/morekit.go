@@ -13,12 +13,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitDevice"
 	"gitee.com/Leftyer/more-kit/internal/kitEncoding"
 	"gitee.com/Leftyer/more-kit/internal/kitEncryption"
+	"gitee.com/Leftyer/more-kit/internal/kitExcel"
 	"gitee.com/Leftyer/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/internal/kitGRPC"
 	"gitee.com/Leftyer/more-kit/internal/kitMapper"
 	"gitee.com/Leftyer/more-kit/internal/kitNetwork"
+	"gitee.com/Leftyer/more-kit/internal/kitRepository"
 	"gitee.com/Leftyer/more-kit/internal/kitTemplate"
 	"gitee.com/Leftyer/more-kit/internal/kitUtility"
 	"github.com/shirou/gopsutil/host"
+	excelize "github.com/xuri/excelize/v2"
+	"google.golang.org/grpc"
 )
 
 type (
@@ -197,6 +202,16 @@ func FileSafeName(name string) string {
 	return kitFile.SafeFileName(name)
 }
 
+/* File-CopyBuffered by:Leftyer dt:2026-10-13 1MB缓冲流式复制 */
+func FileCopyBuffered(src, dst string) error {
+	return kitFile.CopyFileBuffered(src, dst)
+}
+
+/* File-Logger by:Leftyer dt:2026-10-13 创建追加写日志函数 */
+func FileLogger(logPath string) func(format string, args ...any) {
+	return kitFile.FileLogger(logPath)
+}
+
 /*---------------  Json Area ---------------*/
 
 /* Json-Read by:Leftyer dt:2025-11-01 */
@@ -240,6 +255,16 @@ func VersionCompare(cur, latest string) int {
 	return kitUtility.CompareVersion(cur, latest)
 }
 
+/* Utility-ToString by:Leftyer dt:2026-10-13 任意值转字符串 */
+func ToString(v any) string {
+	return kitUtility.ToString(v)
+}
+
+/* Utility-SqlQuote by:Leftyer dt:2026-10-13 SQL 值转义加引号 */
+func SqlQuote(v any) string {
+	return kitUtility.SqlQuote(v)
+}
+
 /*---------------  Database Area ---------------*/
 
 /* DataBase-type-difine by:Leftyer dt:2025-11-01 */
@@ -263,6 +288,55 @@ func DBCore(acfg DBConfig) (DBer, error) {
 /* Database-LogSql by:Leftyer dt:2026-09-21 */
 func DBLogSql(sql string, args ...any) string {
 	return kitDB.LogSql(sql, args...)
+}
+
+/* Database-Placeholders by:Leftyer dt:2026-10-13 生成 $1,$2,... 占位符 */
+func DBPlaceholders(n int) string {
+	return kitDB.Placeholders(n)
+}
+
+/* Database-SortedValues by:Leftyer dt:2026-10-13 按键排序返回字段名与值 */
+func DBSortedValues(data map[string]any) ([]string, []any) {
+	return kitDB.SortedValues(data)
+}
+
+/* Database-ColumnType by:Leftyer dt:2026-10-13 按 Go 值推断 SQL 列类型 */
+func DBColumnType(value any) string {
+	return kitDB.ColumnType(value)
+}
+
+/*---------------  Repository Area ---------------*/
+
+type (
+	/* Repository-IBaseRepository by:Leftyer dt:2026-10-13 */
+	IBaseRepository[T any, DTO any] = kitRepository.IBaseRepository[T, DTO]
+	/* Repository-BaseRepository by:Leftyer dt:2026-10-13 */
+	BaseRepository[T any, DTO any] = kitRepository.BaseRepository[T, DTO]
+	/* Repository-WhereBuilder by:Leftyer dt:2026-10-13 */
+	WhereBuilder[DTO any] = kitRepository.WhereBuilder[DTO]
+)
+
+var (
+	/* Repository-ErrRecordNotFound by:Leftyer dt:2026-10-13 */
+	ErrRecordNotFound = kitRepository.ErrRecordNotFound
+	/* Repository-ErrEmptyList by:Leftyer dt:2026-10-13 */
+	ErrEmptyList = kitRepository.ErrEmptyList
+	/* Repository-ErrInvalidID by:Leftyer dt:2026-10-13 */
+	ErrInvalidID = kitRepository.ErrInvalidID
+	/* Repository-ErrEntityBase by:Leftyer dt:2026-10-13 */
+	ErrEntityBase = kitRepository.ErrEntityBase
+	/* Repository-ErrSqlEmpty by:Leftyer dt:2026-10-13 */
+	ErrSqlEmpty = kitRepository.ErrSqlEmpty
+)
+
+/* Repository-BaseRepo by:Leftyer dt:2026-10-13 */
+func BaseRepo[T any, DTO any](db DBer, tableName string, builder WhereBuilder[DTO]) *BaseRepository[T, DTO] {
+	return kitRepository.BaseRepo[T, DTO](db, tableName, builder)
+}
+
+/* Repository-SetLogger by:Leftyer dt:2026-10-13 自定义仓储错误日志输出 */
+func RepositorySetLogger(fn func(format string, args ...any)) {
+	kitRepository.Logger = fn
 }
 
 /*---------------  Template Area ---------------*/
@@ -445,4 +519,48 @@ func MapperSingle[Src any, Dst any](src Src) Dst {
 /** MapperBatch 切片批量转换 by:Leftyer dt:2026-08-06 */
 func MapperBatch[Src any, Dst any](src []Src) []Dst {
 	return kitMapper.MapperBatch[Src, Dst](src)
+}
+
+/*---------------  Excel Area ---------------*/
+
+/* Excel-NewFile by:Leftyer dt:2026-10-13 创建 Excel 并写入表头 */
+func ExcelNewFile(sheet string, header []any) *excelize.File {
+	return kitExcel.NewFile(sheet, header)
+}
+
+/* Excel-SetColWidth by:Leftyer dt:2026-10-13 设置指定列宽 */
+func ExcelSetColWidth(f *excelize.File, sheet string, col, width int) {
+	kitExcel.SetColWidth(f, sheet, col, width)
+}
+
+/* Excel-SetRow by:Leftyer dt:2026-10-13 写入数据行 */
+func ExcelSetRow(f *excelize.File, sheet string, row int, vals []any) error {
+	return kitExcel.SetRow(f, sheet, row, vals)
+}
+
+/* Excel-WriteBytes by:Leftyer dt:2026-10-13 将工作簿序列化为字节 */
+func ExcelWriteBytes(f *excelize.File) ([]byte, error) {
+	return kitExcel.WriteBytes(f)
+}
+
+/* Excel-Build by:Leftyer dt:2026-10-13 根据表头/行/列宽生成 xlsx */
+func ExcelBuild(sheet string, header []any, rows [][]any, widths []int) ([]byte, error) {
+	return kitExcel.Build(sheet, header, rows, widths)
+}
+
+/*---------------  GRPC Area ---------------*/
+
+/* GRPC-CallOptions by:Leftyer dt:2026-10-13 带消息大小限制的调用选项 */
+func GrpcCallOptions(maxMsgSize int) []grpc.CallOption {
+	return kitGRPC.CallOptions(maxMsgSize)
+}
+
+/* GRPC-NewClient by:Leftyer dt:2026-10-13 带大小限制拦截器的 insecure 客户端连接 */
+func GrpcNewClient(target string, maxMsgSize int) (*grpc.ClientConn, error) {
+	return kitGRPC.NewClient(target, maxMsgSize)
+}
+
+/* GRPC-NewServer by:Leftyer dt:2026-10-13 带默认拦截器扩展点的服务端 */
+func GrpcNewServer() *grpc.Server {
+	return kitGRPC.NewServer()
 }

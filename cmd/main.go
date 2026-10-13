@@ -24,6 +24,7 @@ var cmds = map[string]*flag.FlagSet{
 	"utility":    flag.NewFlagSet("utility", flag.ExitOnError),
 	"date":       flag.NewFlagSet("date", flag.ExitOnError),
 	"mapper":     flag.NewFlagSet("mapper", flag.ExitOnError),
+	"repository": flag.NewFlagSet("repository", flag.ExitOnError),
 }
 
 var handlers = map[string]func(*flag.FlagSet){
@@ -38,6 +39,7 @@ var handlers = map[string]func(*flag.FlagSet){
 	"utility":    runUtility,
 	"date":       runDate,
 	"mapper":     runMapper,
+	"repository": runRepository,
 }
 
 func init() {

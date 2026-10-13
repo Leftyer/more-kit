@@ -10,7 +10,7 @@ import (
 	"fmt"
 )
 
-const version = "0.2.2"
+const version = "0.2.3"
 
 /* Version by:Leftyer dt:2025-11-01 */
 func runVersion(fs *flag.FlagSet) {
@@ -42,6 +42,7 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println("  encryption  encryption / hash / encoding tools")
 	fmt.Println("  utility     utility tools (appdata-path)")
 	fmt.Println("  date        date utilities")
+	fmt.Println("  repository  generic repository CRUD demo")
 	fmt.Println()
 	fmt.Println("device flags:")
 	fmt.Println("  -id          device HostID")
@@ -124,4 +125,5 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println("  morekit encryption -c enc-arg2id -s 'mypassword'")
 	fmt.Println("  morekit utility  -c appdata-path -n MyApp")
 	fmt.Println("  morekit date     -c format-day -s '2025-11-18T14:23:45Z'")
+	fmt.Println("  morekit repository")
 }

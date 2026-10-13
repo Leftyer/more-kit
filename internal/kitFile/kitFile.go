@@ -75,7 +75,7 @@ func CopyFolder(src, dst string) error {
 		case info.IsDir():
 			return os.MkdirAll(target, info.Mode())
 		default:
-			return CopyFile(path, target)
+			return CopyFileBuffered(path, target)
 		}
 	})
 }
@@ -114,6 +114,28 @@ func CopyFile(src, dst string) error {
 	}
 	_, err = io.Copy(d, s)
 	d.Close()
+	return err
+}
+
+/* File-CopyBuffered-difine by:Leftyer dt:2026-10-13 1MB缓冲流式复制 */
+func CopyFileBuffered(src, dst string) error {
+	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+		return err
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	buf := make([]byte, 1024*1024)
+	_, err = io.CopyBuffer(out, in, buf)
 	return err
 }
 
@@ -321,4 +343,14 @@ func SafeFileName(name string) string {
 		return "export"
 	}
 	return name
+}
+
+/* File-Logger-difine by:Leftyer dt:2026-10-13 创建追加写日志函数（每次自动换行，写入失败 panic） */
+func FileLogger(logPath string) func(format string, args ...any) {
+	return func(format string, args ...any) {
+		msg := fmt.Sprintf(format, args...)
+		if err := WriteFile(logPath, msg+"\n", true); err != nil {
+			panic(err)
+		}
+	}
 }
