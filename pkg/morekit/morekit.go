@@ -7,6 +7,7 @@ package morekit
 
 import (
 	"mime/multipart"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitDB"
 	"gitee.com/Leftyer/more-kit/internal/kitDate"
@@ -337,6 +338,11 @@ func BaseRepo[T any, DTO any](db DBer, tableName string, builder WhereBuilder[DT
 /* Repository-SetLogger by:Leftyer dt:2026-10-13 自定义仓储错误日志输出 */
 func RepositorySetLogger(fn func(format string, args ...any)) {
 	kitRepository.Logger = fn
+}
+
+/* Repository-BuildWhere by:Leftyer dt:2026-10-13 通用查询条件拼接：id / idIn / ctime 区间 */
+func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb *strings.Builder) []any {
+	return kitRepository.BuildWhere(id, idIn, beginCTime, endCTime, sb)
 }
 
 /*---------------  Template Area ---------------*/

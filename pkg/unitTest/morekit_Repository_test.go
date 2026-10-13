@@ -148,6 +148,30 @@ func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository End ==========`)
 }
 
+/* TestUnit-BuildWhere by:Leftyer dt:2026-10-13 */
+func TestBuildWhere(t *testing.T) {
+	var sb strings.Builder
+	params := morekit.BuildWhere("id1", []string{"a", "b"}, "2026-01-01", "2026-01-31", &sb)
+	if want := ` AND t.id = $1 AND t.id IN ($2, $3) AND t.ctime BETWEEN $4 AND $5`; sb.String() != want {
+		t.Fatalf("BuildWhere sql=%q want %q", sb.String(), want)
+	}
+	if len(params) != 5 || params[0] != "id1" || params[1] != "a" || params[2] != "b" || params[3] != "2026-01-01" || params[4] != "2026-01-31" {
+		t.Fatalf("BuildWhere params=%v", params)
+	}
+
+	sb.Reset()
+	params = morekit.BuildWhere("", nil, "2026-02-01", "", &sb)
+	if want := ` AND t.ctime >= $1`; sb.String() != want || len(params) != 1 || params[0] != "2026-02-01" {
+		t.Fatalf("BuildWhere begin-only sql=%q params=%v", sb.String(), params)
+	}
+
+	sb.Reset()
+	params = morekit.BuildWhere("", nil, "", "2026-02-28", &sb)
+	if want := ` AND t.ctime <= $1`; sb.String() != want || len(params) != 1 || params[0] != "2026-02-28" {
+		t.Fatalf("BuildWhere end-only sql=%q params=%v", sb.String(), params)
+	}
+}
+
 /* BenchmarkRepository by:Leftyer dt:2026-10-13 */
 func BenchmarkRepository(b *testing.B) {
 	fmt.Println(`========== BenchmarkRepository Begin ==========`)

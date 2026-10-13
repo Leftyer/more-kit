@@ -59,6 +59,13 @@ type BaseEntity struct {
 	UTime     string `db:"utime" json:"utime"`
 	IsDeleted int    `db:"isdeleted" json:"-"`
 	Remark    string `db:"remark" json:"remark"`
+
+	/* Query */
+	IdIn       []string `db:"-" json:"idIn,omitempty"`
+	BeginCTime string   `db:"-" json:"beginCTime,omitempty"`
+	EndCTime   string   `db:"-" json:"endCTime,omitempty"`
+	SortField  string   `db:"-" json:"sortField,omitempty"`
+	SortType   string   `db:"-" json:"sortType,omitempty"`
 }
 
 /** 分页返回 by:Leftyer dt: 2026-06-29 */

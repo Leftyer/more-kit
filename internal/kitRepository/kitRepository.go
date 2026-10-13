@@ -264,6 +264,49 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	return nil
 }
 
+/* 构建查询条件 by:Leftyer dt:2026-10-13 */
+func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb *strings.Builder) []any {
+	var (
+		params []any
+		ph     int
+		next   = func() string { ph++; return fmt.Sprintf("$%d", ph) }
+	)
+	if id != "" {
+		params = append(params, id)
+		sb.WriteString(` AND t.id = `)
+		sb.WriteString(next())
+	}
+	if len(idIn) > 0 {
+		placeholders := make([]string, len(idIn))
+		for i := range idIn {
+			placeholders[i] = next()
+			params = append(params, idIn[i])
+		}
+		sb.WriteString(` AND t.id IN (`)
+		sb.WriteString(strings.Join(placeholders, `, `))
+		sb.WriteString(`)`)
+	}
+	if beginCTime != "" && endCTime != "" {
+		params = append(params, beginCTime, endCTime)
+		sb.WriteString(` AND t.ctime BETWEEN `)
+		sb.WriteString(next())
+		sb.WriteString(` AND `)
+		sb.WriteString(next())
+	} else {
+		if beginCTime != "" {
+			params = append(params, beginCTime)
+			sb.WriteString(` AND t.ctime >= `)
+			sb.WriteString(next())
+		}
+		if endCTime != "" {
+			params = append(params, endCTime)
+			sb.WriteString(` AND t.ctime <= `)
+			sb.WriteString(next())
+		}
+	}
+	return params
+}
+
 // -----------------------------------------------------------------------------
 // 内部函数
 // -----------------------------------------------------------------------------
