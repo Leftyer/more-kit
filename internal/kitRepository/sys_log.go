@@ -1,20 +1,23 @@
-/* kitRepositorySysLog.go 日志仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysLog.go Audit-Log Repository (runtime operator enrichment, write-once read-many)
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"context"
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitMapper"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitmapper"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity model: persisted audit-log row (operator stored as raw user-id string) by:Leftyer dt:2026-10-14 */
 type SysLog struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	LogTitle       string `db:"logtitle" json:"logTitle"`
 	LogDescription string `db:"logdescription" json:"logDescription"`
 	Operator       string `db:"operator" json:"operator"`
@@ -22,7 +25,7 @@ type SysLog struct {
 	LogType        int    `db:"logtype" json:"logType"`
 }
 
-/** Dto模型 */
+/** DTO: query filters + hydrated OperatorInfo (populated post-query, never persisted) by:Leftyer dt:2026-10-14 */
 type SysLogDto struct {
 	SysLog
 	CtimeStart   string     `db:"-" json:"ctimeStart,omitempty"`
@@ -34,34 +37,35 @@ type SysLogDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
 type SysLogQuery struct {
 	SysLogDto
 }
 
-/** 日志仓储接口 */
+/** ISysLogRepo: audit-log repository contract by:Leftyer dt:2026-10-14 */
 type ISysLogRepo interface {
 	IBaseRepository[SysLog, SysLogDto]
 }
 
-/** 仓储实现结构体 */
+/** sysLogRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysLogRepo struct {
 	*BaseRepository[SysLog, SysLogDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func SysLogRepo(db kitDB.DBer) ISysLogRepo {
+/** Constructor: instantiate a typed SysLog repository by:Leftyer dt:2026-10-14 */
+func SysLogRepo(db kitdb.DBer) ISysLogRepo {
 	base := BaseRepo[SysLog](db, "sys_log", buildSysLogWhere)
 	return &sysLogRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildSysLogWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
 	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
 
+	/* Keyword cross-search: logtitle fuzzy + operator accountno sub-query (legacy inline SQL, do not lift to app-layer yet) by:Leftyer dt:2026-10-14 */
 	if dto.Keyword != "" {
 		params = append(params, "%"+dto.Keyword+"%", "%"+dto.Keyword+"%")
 		sb.WriteString(` AND (t.logtitle LIKE `)
@@ -115,7 +119,7 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/** 联表信息 */
+/* SysLogEnrichInfo: batch-hydrate operator display info from sys_user AFTER list query. ids are NOT deduped yet (known legacy, see enrichOperatorInfo draft) by:Leftyer dt:2026-10-14 */
 func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 	if len(list) <= 0 {
 		return
@@ -136,7 +140,7 @@ func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 	}
 	m := make(map[string]SysUserDto, len(users))
 	for _, u := range users {
-		m[u.Id] = kitMapper.MapperSingle[*SysUser, SysUserDto](u)
+		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
 	}
 	for _, v := range list {
 		if u, ok := m[v.Operator]; ok {

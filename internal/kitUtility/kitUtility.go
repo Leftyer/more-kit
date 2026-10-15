@@ -1,9 +1,9 @@
 /*
- * kitUtility.go Utility-difine
+ * kitutility.go Cross-cutting utilities, base entities, and pagination contracts
  * by:Leftyer
  * dt:2025-11-01
  */
-package kitUtility
+package kitutility
 
 import (
 	"fmt"
@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-/* AppData-Path by:Leftyer dt:2025-03-10 */
+/* AppDataPath: OS-aware config-dir resolver (Win:AppData / Darwin:Library/AS / Linux:XDG or ~/.config) by:Leftyer dt:2025-03-10 */
 func AppDataPath(appName string) (string, error) {
 	var base string
 	switch runtime.GOOS {
@@ -33,26 +33,34 @@ func AppDataPath(appName string) (string, error) {
 	return full, os.MkdirAll(full, 0755)
 }
 
-/* 响应结构体 by:Leftyer dt:2025-03-10 */
+/* APIResult: legacy wire envelope. NOTE: Code is float64 for historical reasons, do not widen. by:Leftyer dt:2025-03-10 */
 type APIResult struct {
 	Code    float64 `json:"code"`
 	Message string  `json:"message"`
 	Data    any     `json:"data"`
 }
 
-/** Id实体 by:Leftyer dt: 2026-06-29 */
+/* Fail: shorthand error APIResult (Code:0 convention) by:Leftyer dt:2026-10-15 */
+func Fail(message string) APIResult {
+	return APIResult{Code: 0, Message: message}
+}
+
+/** BaseIdEntity: identity root for ALL persisted entities (consumed by 22 repo files) by:Leftyer dt:2026-06-29 */
 type BaseIdEntity struct {
 	Id string `db:"id" json:"id"`
 }
 
-/** 分页实体 by:Leftyer dt: 2026-06-29 */
+/** BasePageEntity: pagination carrier, NOT a db column (db:"-") by:Leftyer dt:2026-06-29 */
 type BasePageEntity struct {
 	BaseIdEntity
 	Page_Index int `db:"-" json:"pageIndex,omitempty"`
 	Page_Size  int `db:"-" json:"pageSize,omitempty"`
 }
 
-/** 基类实体 by:Leftyer dt: 2026-06-29 */
+/** BaseEntity: full audit+query-hydrate base. Inherited by every Sys* struct.
+ * IsDeleted is json-hidden (never leak soft-delete to wire).
+ * IdIn/BeginCTime/EndCTime/SortField/SortType are the SOURCE of BuildWhere() params.
+ * by:Leftyer dt:2026-06-29 */
 type BaseEntity struct {
 	BasePageEntity
 	CTime     string `db:"ctime" json:"ctime"`
@@ -60,7 +68,7 @@ type BaseEntity struct {
 	IsDeleted int    `db:"isdeleted" json:"-"`
 	Remark    string `db:"remark" json:"remark"`
 
-	/* Query */
+	/* --- Query-only hydrate slots (never persisted) --- */
 	IdIn       []string `db:"-" json:"idIn,omitempty"`
 	BeginCTime string   `db:"-" json:"beginCTime,omitempty"`
 	EndCTime   string   `db:"-" json:"endCTime,omitempty"`
@@ -68,17 +76,16 @@ type BaseEntity struct {
 	SortType   string   `db:"-" json:"sortType,omitempty"`
 }
 
-/** 分页返回 by:Leftyer dt: 2026-06-29 */
+/** PageResult[T]: generic paginated response wrapper (List is pointer-slice, Total from COUNT(*)) by:Leftyer dt:2026-06-29 */
 type PageResult[T any] struct {
 	List  []*T  `json:"list"`
 	Total int64 `json:"total"`
 }
 
-/* Utility-CompareVersion by:Leftyer dt:2026-09-21
- * 版本号比较：-1=cur 较旧 0=相同 1=cur 较新，缺省段按 0 处理 */
+/* CompareVersion: semver-lite comparator. -1=cur older, 0=equal, 1=cur newer. Missing trailing segments treated as 0. by:Leftyer dt:2026-09-21 */
 func CompareVersion(cur, latest string) int {
 	cp, lp := strings.Split(cur, "."), strings.Split(latest, ".")
-	for i := 0; i < len(cp) || i < len(lp); i++ {
+	for i := range max(len(cp), len(lp)) {
 		cn, ln := 0, 0
 		if i < len(cp) {
 			cn, _ = strconv.Atoi(cp[i])
@@ -96,7 +103,7 @@ func CompareVersion(cur, latest string) int {
 	return 0
 }
 
-/* Utility-ToString 任意值转字符串（nil→""，Stringer→String()，其余 %v） by:Leftyer dt:2026-10-13 */
+/* ToString: nil-safe any->string. Stringer impls honored, fallthrough to %v. by:Leftyer dt:2026-10-13 */
 func ToString(v any) string {
 	if v == nil {
 		return ""
@@ -111,5 +118,7 @@ func ToString(v any) string {
 	}
 }
 
-/* Utility-SqlQuote SQL 字符串值转义并加单引号 by:Leftyer dt:2026-10-13 */
+/* SqlQuote: LEGACY string escaper. SUPERSEDED by $N parameterized queries in repo layer.
+ * Kept for runHelp/seed scripts only. DO NOT use in new WHERE builders.
+ * by:Leftyer dt:2026-10-13 */
 func SqlQuote(v any) string { return "'" + strings.ReplaceAll(ToString(v), "'", "''") + "'" }

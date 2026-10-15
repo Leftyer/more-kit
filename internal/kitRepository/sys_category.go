@@ -1,18 +1,21 @@
-/* kitRepositorySysCategory.go 分类仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysCategory.go Category Dictionary Repository (adjacency-list tree under sys_category)
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 by:Leftyer */
+/** Entity model: single category node in the parentid adjacency tree by:Leftyer dt:2026-10-14 */
 type SysCategory struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	Title          string `db:"title" json:"title"`
 	Icon           string `db:"icon" json:"icon"`
 	Tag            string `db:"tag" json:"tag"`
@@ -22,7 +25,7 @@ type SysCategory struct {
 	ParentId       string `db:"parentid" json:"parentId"`
 }
 
-/** Dto模型 by:Leftyer */
+/** DTO: fuzzy-search payloads and IN-list filters for categorytype by:Leftyer dt:2026-10-14 */
 type SysCategoryDto struct {
 	SysCategory
 	TitleLike      string `db:"-" json:"titleLike,omitempty"`
@@ -30,31 +33,31 @@ type SysCategoryDto struct {
 	CategoryTypeIn []int  `db:"-" json:"categoryTypeIn,omitempty"`
 }
 
-/** Query模型 by:Leftyer */
+/** Query wrapper: carries RBAC visibility hints (Roles/OrgId); NOT yet applied in buildSysCategoryWhere by:Leftyer dt:2026-10-14 */
 type SysCategoryQuery struct {
 	SysCategoryDto
 	Roles []string `db:"-" json:"roles,omitempty"`
 	OrgId string   `db:"-" json:"orgId,omitempty"`
 }
 
-/** 分类仓储接口 by:Leftyer */
+/** ISysCategoryRepo: category dictionary repository contract by:Leftyer dt:2026-10-14 */
 type ISysCategoryRepo interface {
 	IBaseRepository[SysCategory, SysCategoryDto]
 }
 
-/** 仓储实现结构体 by:Leftyer */
+/** sysCategoryRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysCategoryRepo struct {
 	*BaseRepository[SysCategory, SysCategoryDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 by:Leftyer */
-func SysCategoryRepo(db kitDB.DBer) ISysCategoryRepo {
+/** Constructor: instantiate a typed SysCategory repository by:Leftyer dt:2026-10-14 */
+func SysCategoryRepo(db kitdb.DBer) ISysCategoryRepo {
 	base := BaseRepo[SysCategory](db, "sys_category", buildSysCategoryWhere)
 	return &sysCategoryRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 by:Leftyer */
+/** buildSysCategoryWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -80,6 +83,7 @@ func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, erro
 		sb.WriteString(` AND t.tag = `)
 		sb.WriteString(next())
 	}
+	/* OR-group for fuzzy search: (1=0 OR title LIKE .. OR tag LIKE ..); mirrors SysAction pattern by:Leftyer dt:2026-10-14 */
 	if dto.TitleLike != "" || dto.TagLike != "" {
 		sb.WriteString(` AND (1=0 `)
 	}

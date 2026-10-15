@@ -5,7 +5,7 @@ before:
     - go mod tidy
 
 builds:
-  - main: ./cmd/morekit
+  - main: ./cmd
     binary: morekit
     goos:
       - windows

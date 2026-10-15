@@ -7,14 +7,20 @@ package unitTest
 
 import (
 	"encoding/gob"
+	"os"
 	"path/filepath"
 )
 
-var (
-	tmp = filepath.Join(`F:\`, `Test`)
-)
+/* tmp 统一使用系统临时目录，避免硬编码盘符路径 by:Leftyer dt:2026-10-15 */
+var tmp = func() string {
+	dir, err := os.MkdirTemp("", "morekit-test-")
+	if err != nil {
+		panic(err)
+	}
+	return filepath.Clean(dir)
+}()
 
-/* 初始化配置 by:Leftyer dt:2025-03-10 */
+/* initConfig by:Leftyer dt:2025-03-10 */
 type CfgRe struct {
 	Init float64 `json:"init"`
 }

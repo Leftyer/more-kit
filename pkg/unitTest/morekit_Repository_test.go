@@ -1,8 +1,4 @@
-/*
- * morekit_Repository_test.go Test-define
- * by:Leftyer
- * dt:2026-10-13
- */
+/* morekit_Repository_test.go : generic BaseRepository + BuildWhere harness (legacy 10-13 snapshot) by:Leftyer dt:2026-10-13 */
 package unitTest
 
 import (
@@ -14,13 +10,13 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-// 测试实体
+/* repoTestEntity : minimal test model embedding BaseEntity by:Leftyer dt:2026-10-13 */
 type repoTestEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-// 测试 DTO
+/* repoTestDto : query DTO; NameLike/SortField/SortType are non-DB projection dims by:Leftyer dt:2026-10-13 */
 type repoTestDto struct {
 	repoTestEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -28,7 +24,12 @@ type repoTestDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-// 构建查询条件
+/*
+ * buildRepoTestWhere :
+ * Id exact match + NameLike ILIKE-equivalent ($N placeholder, sqlite dialect).
+ * ph counter closure; no sort injection here (SortField handled by repo layer).
+ * by:Leftyer dt:2026-10-13
+ */
 func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -48,11 +49,12 @@ func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-// 建临时 SQLite 仓储
+/* newRepoTest : temp sqlite dir, bootstrap repo_test table, return typed BaseRepository by:Leftyer dt:2026-10-13 */
 func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestDto] {
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "repo_test", ConnStr: t.TempDir()}
 	db, err := morekit.DBCore(cfg)
 	if err != nil {
+		skipIfNoCGO(t, err)
 		t.Fatalf("DBCore init fail: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
@@ -71,13 +73,13 @@ func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestD
 	return morekit.BaseRepo[repoTestEntity](db, "repo_test", buildRepoTestWhere)
 }
 
-/* TestUnit-Repository by:Leftyer dt:2026-10-13 */
+/* TestRepository : full lifecycle Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2026-10-13 */
 func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository Begin ==========`)
 	repo := newRepoTest(t)
 	ctx := context.Background()
 
-	// Add
+	/* Add */
 	m1 := &repoTestEntity{Name: "张三"}
 	if err := repo.Add(ctx, m1); err != nil {
 		t.Fatalf("Add fail: %v", err)
@@ -90,12 +92,12 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("Add fail: %v", err)
 	}
 
-	// GetCount
+	/* GetCount */
 	if total, err := repo.GetCount(ctx, repoTestDto{}); err != nil || total != 2 {
 		t.Fatalf("GetCount=%d err=%v want 2", total, err)
 	}
 
-	// GetSingle
+	/* GetSingle */
 	dto := repoTestDto{}
 	dto.Id = m1.Id
 	one, err := repo.GetSingle(ctx, dto)
@@ -106,7 +108,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("GetSingle name=%q want 张三", one.Name)
 	}
 
-	// GetList
+	/* GetList : NameLike filters to m1 only */
 	list, err := repo.GetList(ctx, repoTestDto{NameLike: "张"})
 	if err != nil {
 		t.Fatalf("GetList fail: %v", err)
@@ -115,7 +117,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("GetList len=%d want 1", len(list))
 	}
 
-	// GetPage
+	/* GetPage */
 	pageDto := repoTestDto{}
 	pageDto.Page_Index = 1
 	pageDto.Page_Size = 10
@@ -127,7 +129,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("GetPage total=%d len=%d want 2/2", page.Total, len(page.List))
 	}
 
-	// Edit
+	/* Edit : rename m1 */
 	m1.Name = "张三改"
 	if err := repo.Edit(ctx, m1); err != nil {
 		t.Fatalf("Edit fail: %v", err)
@@ -137,7 +139,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("Edit 后 name=%q want 张三改", one.Name)
 	}
 
-	// Remove
+	/* Remove : drop m2, expect count=1 */
 	if err := repo.Remove(ctx, m2.Id); err != nil {
 		t.Fatalf("Remove fail: %v", err)
 	}
@@ -148,7 +150,14 @@ func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository End ==========`)
 }
 
-/* TestUnit-BuildWhere by:Leftyer dt:2026-10-13 */
+/*
+ * TestBuildWhere :
+ * case1: id + IN + BETWEEN (full sql)
+ * case2: begin-only ctime >=
+ * case3: end-only ctime <=
+ * placeholder numbering resets per sb; sb.Reset() between cases.
+ * by:Leftyer dt:2026-10-13
+ */
 func TestBuildWhere(t *testing.T) {
 	var sb strings.Builder
 	params := morekit.BuildWhere("id1", []string{"a", "b"}, "2026-01-01", "2026-01-31", &sb)
@@ -172,7 +181,12 @@ func TestBuildWhere(t *testing.T) {
 	}
 }
 
-/* BenchmarkRepository by:Leftyer dt:2026-10-13 */
+/*
+ * BenchmarkRepository :
+ * legacy: DBCore err swallowed via _ (same v1.1 debt as 9-table bench).
+ * b.Loop() requires Go1.24 toolchain. Table DDL inlined, no schema harness reuse.
+ * by:Leftyer dt:2026-10-13
+ */
 func BenchmarkRepository(b *testing.B) {
 	fmt.Println(`========== BenchmarkRepository Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "repo_bench", ConnStr: b.TempDir()}

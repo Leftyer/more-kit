@@ -1,9 +1,9 @@
 /*
- * kitTemplate.go Template-difine
+ * kittemplate.go Template-difine
  * by:Leftyer
  * dt:2025-11-01
  */
-package kitTemplate
+package kittemplate
 
 import (
 	"bytes"

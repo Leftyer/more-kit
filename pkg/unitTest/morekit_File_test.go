@@ -6,6 +6,7 @@
 package unitTest
 
 import (
+	"bytes"
 	"fmt"
 	"mime/multipart"
 	"os"
@@ -13,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitFile"
+	"gitee.com/Leftyer/more-kit/internal/kitfile"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -390,16 +391,40 @@ func BenchmarkGobRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobRead End ==========`)
 }
 
+/* newFormFile 构造真实 multipart 表单，返回可用的 FileHeader（手工构造的 FileHeader 没有底层数据无法 Open） by:Leftyer dt:2026-10-15 */
+func newFormFile(t *testing.T, field, filename string, content []byte) *multipart.FileHeader {
+	t.Helper()
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	fw, err := w.CreateFormFile(field, filename)
+	if err != nil {
+		t.Fatalf("create form file: %v", err)
+	}
+	if _, err := fw.Write(content); err != nil {
+		t.Fatalf("write form file: %v", err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatalf("close writer: %v", err)
+	}
+	form, err := multipart.NewReader(&buf, w.Boundary()).ReadForm(10 << 20)
+	if err != nil {
+		t.Fatalf("read form: %v", err)
+	}
+	t.Cleanup(func() { form.RemoveAll() })
+	fhs := form.File[field]
+	if len(fhs) == 0 {
+		t.Fatal("form 中未找到文件字段")
+	}
+	return fhs[0]
+}
+
 /* TestUnit-FileUpload by:Leftyer dt:2025-11-01 */
 func TestFileUpload(t *testing.T) {
 	fmt.Println(`========== TestFileUpload Begin ==========`)
 	uploadRoot := filepath.Join(tmp, "Uploads")
-	cfg := kitFile.FileConfig{UploadRoot: uploadRoot}
+	cfg := kitfile.FileConfig{UploadRoot: uploadRoot}
 
-	fake := &multipart.FileHeader{
-		Filename: "upload.txt",
-		Size:     12,
-	}
+	fake := newFormFile(t, "file", "upload.txt", []byte("hello-upload"))
 
 	res, err := morekit.FileUploadWithConfig(cfg, "unit", fake)
 	if err != nil {
@@ -414,7 +439,7 @@ func TestFileUpload(t *testing.T) {
 func BenchmarkFileUpload(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileUpload Begin ==========`)
 	uploadRoot := filepath.Join(tmp, "Uploads")
-	cfg := kitFile.FileConfig{UploadRoot: uploadRoot}
+	cfg := kitfile.FileConfig{UploadRoot: uploadRoot}
 
 	fake := &multipart.FileHeader{
 		Filename: "bench.txt",

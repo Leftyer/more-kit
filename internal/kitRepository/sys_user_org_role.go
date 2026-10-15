@@ -1,26 +1,29 @@
-/* kitRepositorySysUserOrgRole.go 用户-组织-角色关联仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysUserOrgRole.go Triadic Assignment Repository (user × org × role) + cross-repo EnrichInfo
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"context"
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitMapper"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitmapper"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity: one membership row binding exactly one user to one org with one role by:Leftyer dt:2026-10-14 */
 type SysUserOrgRole struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	UserId string `db:"userid" json:"userId"`
 	OrgId  string `db:"orgid" json:"orgId"`
 	RoleId string `db:"roleid" json:"roleId"`
 }
 
-/** Dto模型 */
+/** DTO: 3-way IN-lists + hydrated view-models. UserInfo/RoleInfo/OrgInfo populated ONLY by EnrichInfo (not SQL) by:Leftyer dt:2026-10-14 */
 type SysUserOrgRoleDto struct {
 	SysUserOrgRole
 	UserIdIn []string   `db:"-" json:"userIdIn,omitempty"`
@@ -31,29 +34,29 @@ type SysUserOrgRoleDto struct {
 	OrgInfo  SysOrgDto  `db:"-" json:"orgInfo"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
 type SysUserOrgRoleQuery struct {
 	SysUserOrgRoleDto
 }
 
-/** 用户-组织-角色关联仓储接口 */
+/** ISysUserOrgRoleRepo: triadic membership repository contract by:Leftyer dt:2026-10-14 */
 type ISysUserOrgRoleRepo interface {
 	IBaseRepository[SysUserOrgRole, SysUserOrgRoleDto]
 }
 
-/** 仓储实现结构体 */
+/** sysUserOrgRoleRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysUserOrgRoleRepo struct {
 	*BaseRepository[SysUserOrgRole, SysUserOrgRoleDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func SysUserOrgRoleRepo(db kitDB.DBer) ISysUserOrgRoleRepo {
+/** Constructor: instantiate a typed SysUserOrgRole repository by:Leftyer dt:2026-10-14 */
+func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
 	base := BaseRepo[SysUserOrgRole](db, "sys_user_org_role", buildSysUserOrgRoleWhere)
 	return &sysUserOrgRoleRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildSysUserOrgRoleWhere: exact-match FK predicates only; NO (1=0) fuzzy (assignment rows are not text-searched) by:Leftyer dt:2026-10-14 */
 func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -108,7 +111,12 @@ func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any
 	return params, nil
 }
 
-/** 联表信息 */
+/* SysUserOrgRoleEnrichInfo: app-layer 3-way join.
+ * 1) collect distinct ids via map (natural dedup, realization of enrichOperatorInfo draft)
+ * 2) fan-out GetList to User/Org/Role repos
+ * 3) back-fill DTO hydrate slots. NO SQL JOINs here.
+ * Logger strings are business Chinese, left untouched per repo convention.
+ * by:Leftyer dt:2026-10-14 */
 func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(list) <= 0 {
 		return
@@ -135,7 +143,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		return s
 	}
 
-	/* 用户信息 */
+	/* UserInfo */
 	userMap := make(map[string]SysUserDto)
 	if len(um) > 0 {
 		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
@@ -143,12 +151,12 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 			return
 		} else {
 			for _, u := range us {
-				userMap[u.Id] = kitMapper.MapperSingle[*SysUser, SysUserDto](u)
+				userMap[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
 			}
 		}
 	}
 
-	/* 组织信息 */
+	/* OrgInfo */
 	orgMap := make(map[string]SysOrgDto)
 	if len(om) > 0 {
 		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
@@ -156,12 +164,12 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 			return
 		} else {
 			for _, o := range os {
-				orgMap[o.Id] = kitMapper.MapperSingle[*SysOrg, SysOrgDto](o)
+				orgMap[o.Id] = kitmapper.MapperSingle[*SysOrg, SysOrgDto](o)
 			}
 		}
 	}
 
-	/* 角色信息 */
+	/* RoleInfo */
 	roleMap := make(map[string]SysRoleDto)
 	if len(rm) > 0 {
 		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {
@@ -169,7 +177,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 			return
 		} else {
 			for _, r := range rs {
-				roleMap[r.Id] = kitMapper.MapperSingle[*SysRole, SysRoleDto](r)
+				roleMap[r.Id] = kitmapper.MapperSingle[*SysRole, SysRoleDto](r)
 			}
 		}
 	}

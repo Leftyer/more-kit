@@ -1,18 +1,21 @@
-/* kitRepositorySysOrg.go 组织仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysOrg.go Organization Hierarchy Repository (adjacency-list tree, root = parentid empty/"0")
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity model: org node in the hierarchy (orgcode is the stable business key) by:Leftyer dt:2026-10-14 */
 type SysOrg struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	OrgCode   string `db:"orgcode" json:"orgCode"`
 	OrgName   string `db:"orgname" json:"orgName"`
 	OrgLevel  int    `db:"orglevel" json:"orgLevel"`
@@ -20,7 +23,7 @@ type SysOrg struct {
 	SortOrder int    `db:"sortorder" json:"sortOrder"`
 }
 
-/** Dto模型 */
+/** DTO: IN-lists for orgcode/parentid batch fetch + fuzzy payloads by:Leftyer dt:2026-10-14 */
 type SysOrgDto struct {
 	SysOrg
 	OrgCodeIn   []string `db:"-" json:"orgCodeIn,omitempty"`
@@ -29,29 +32,29 @@ type SysOrgDto struct {
 	ParentIdIn  []string `db:"-" json:"parentIdIn,omitempty"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
 type SysOrgQuery struct {
 	SysOrgDto
 }
 
-/** 组织仓储接口 */
+/** ISysOrgRepo: org-hierarchy repository contract by:Leftyer dt:2026-10-14 */
 type ISysOrgRepo interface {
 	IBaseRepository[SysOrg, SysOrgDto]
 }
 
-/** 仓储实现结构体 */
+/** sysOrgRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysOrgRepo struct {
 	*BaseRepository[SysOrg, SysOrgDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func SysOrgRepo(db kitDB.DBer) ISysOrgRepo {
+/** Constructor: instantiate a typed SysOrg repository by:Leftyer dt:2026-10-14 */
+func SysOrgRepo(db kitdb.DBer) ISysOrgRepo {
 	base := BaseRepo[SysOrg](db, "sys_org", buildSysOrgWhere)
 	return &sysOrgRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildSysOrgWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -72,6 +75,7 @@ func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(strings.Join(placeholders, ", "))
 		sb.WriteString(`)`)
 	}
+	/* Root-node handling: legacy sentinel "0" means top-level (parentid=''); rewritten to empty string before bind by:Leftyer dt:2026-10-14 */
 	if dto.ParentId != "" || dto.ParentId == "0" {
 		par := dto.ParentId
 		if par == "0" {
@@ -96,6 +100,7 @@ func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(` AND t.orglevel = `)
 		sb.WriteString(next())
 	}
+	/* OR-group fuzzy: (1=0 OR orgcode LIKE .. OR orgname LIKE ..); same pattern as SysAction/SysCategory/SysDict by:Leftyer dt:2026-10-14 */
 	if dto.OrgCodeLike != "" || dto.OrgNameLike != "" {
 		sb.WriteString(` AND (1=0`)
 	}

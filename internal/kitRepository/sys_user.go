@@ -1,18 +1,21 @@
-/* kitRepositorySysUser.go 用户仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysUser.go Operator-Identity Repository (account/org/role carrier, pwd-sanitization entrypoint)
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity: persisted user row. AccountPwd is omitted in JSON; never log raw pwd by:Leftyer dt:2026-10-14 */
 type SysUser struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	AccountNo   string `db:"accountno" json:"accountNo"`
 	Phone       string `db:"phone" json:"phone"`
 	AccountPwd  string `db:"accountpwd" json:"accountPwd,omitempty"`
@@ -22,7 +25,7 @@ type SysUser struct {
 	WkNo        string `db:"wkno" json:"wkNo"`
 }
 
-/** Dto模型 */
+/** DTO: hydrate carrier for Roles/Orgs (populated post-query, NOT in SQL). IgnoreRoot drives app-layer root exclusion by:Leftyer dt:2026-10-14 */
 type SysUserDto struct {
 	SysUser
 	AccountLike string      `db:"-" json:"accountLike,omitempty"`
@@ -32,38 +35,39 @@ type SysUserDto struct {
 	RoleNames   []string    `db:"-" json:"roleNames,omitempty"`
 	Orgs        []string    `db:"-" json:"orgs,omitempty"`
 	OrgNames    []string    `db:"-" json:"orgNames,omitempty"`
-	IgnoreRoot  bool        `db:"-" json:"-"`
+	IgnoreRoot  bool        `db:"-"` /* pure app-layer signal, mirrors SysRoleDto */
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }
 
-/** Query模型 */
+/** Query wrapper: LastLoginTime is a display-only field (NOT consumed in buildSysUserWhere yet) by:Leftyer dt:2026-10-14 */
 type SysUserQuery struct {
 	SysUserDto
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
 }
 
-/** 用户仓储接口 */
+/** ISysUserRepo: operator-identity repository contract by:Leftyer dt:2026-10-14 */
 type ISysUserRepo interface {
 	IBaseRepository[SysUser, SysUserDto]
 }
 
-/** 仓储实现结构体 */
+/** sysUserRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysUserRepo struct {
 	*BaseRepository[SysUser, SysUserDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func SysUserRepo(db kitDB.DBer) ISysUserRepo {
+/** Constructor: instantiate a typed SysUser repository by:Leftyer dt:2026-10-14 */
+func SysUserRepo(db kitdb.DBer) ISysUserRepo {
 	base := BaseRepo[SysUser](db, "sys_user", buildSysUserWhere)
 	return &sysUserRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildSysUserWhere: exact-match + 3-field fuzzy OR-group; IgnoreRoot excludes accounttype=1 (super-admin equivalent) by:Leftyer dt:2026-10-14 */
 func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
 	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
+	/* Root-user exclusion: accounttype=1 is the user-layer twin of SysRole's 'super_admin' literal by:Leftyer dt:2026-10-14 */
 	if dto.IgnoreRoot {
 		sb.WriteString(` AND t.accounttype <> 1 `)
 	}
@@ -73,51 +77,43 @@ func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(` AND t.accountno = `)
 		sb.WriteString(next())
 	}
-
 	if dto.Phone != "" {
 		params = append(params, dto.Phone)
 		sb.WriteString(` AND t.phone = `)
 		sb.WriteString(next())
 	}
-
 	if dto.WkNo != "" {
 		params = append(params, dto.WkNo)
 		sb.WriteString(` AND t.wkno = `)
 		sb.WriteString(next())
 	}
-
+	/* 3-field fuzzy OR (1=0): accountno | phone | wkno ; 6th reuse of the pattern, only 3-field variant in repo layer by:Leftyer dt:2026-10-14 */
 	if dto.AccountLike != "" || dto.PhoneLike != "" || dto.WkNoLike != "" {
 		sb.WriteString(` AND (1=0 `)
 	}
-
 	if dto.AccountLike != "" {
 		params = append(params, "%"+dto.AccountLike+"%")
 		sb.WriteString(` OR t.accountno LIKE `)
 		sb.WriteString(next())
 	}
-
 	if dto.PhoneLike != "" {
 		params = append(params, "%"+dto.PhoneLike+"%")
 		sb.WriteString(` OR t.phone LIKE `)
 		sb.WriteString(next())
 	}
-
 	if dto.WkNoLike != "" {
 		params = append(params, "%"+dto.WkNoLike+"%")
 		sb.WriteString(` OR t.wkno LIKE `)
 		sb.WriteString(next())
 	}
-
 	if dto.AccountLike != "" || dto.PhoneLike != "" || dto.WkNoLike != "" {
 		sb.WriteString(` ) `)
 	}
-
 	if dto.IsActive > 0 {
 		params = append(params, dto.IsActive)
 		sb.WriteString(` AND t.isactive = `)
 		sb.WriteString(next())
 	}
-
 	if dto.AccountType > 0 {
 		params = append(params, dto.AccountType)
 		sb.WriteString(` AND t.accounttype = `)
@@ -127,18 +123,21 @@ func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
+/* Hard-coded root-user UUID whitelist (app-layer twin of IgnoreRootRoleIds) by:Leftyer dt:2026-10-14 */
 /** 忽略用户 Id*/
 var IgnoreRootUserIds = map[string]struct{}{
 	"01a02a82-bab2-713d-9fa6-bdd7fff23b14": {},
 	"01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba": {},
 }
 
+/* IgnoreRootsUser: O(1) root-user membership check by:Leftyer dt:2026-10-14 */
 /** 忽略用户*/
 func IgnoreRootsUser(id string) bool {
 	_, ok := IgnoreRootUserIds[id]
 	return ok
 }
 
+/* CleanSysUserPwd: strip pwd before JSON/response; ONLY sanitization point in repo layer. Never persist this mutation! by:Leftyer dt:2026-10-14 */
 /** 清除用户密码 */
 func CleanSysUserPwd(users ...*SysUser) {
 	for _, u := range users {

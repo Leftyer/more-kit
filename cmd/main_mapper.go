@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-// 测试实体用于命令行转换演示
+/* Demo entities for command-line mapping demonstration by:Leftyer dt:2026-08-07 */
 type MapperDemoSrc struct {
 	ID   string
 	Text string
@@ -25,7 +25,7 @@ type MapperDemoDst struct {
 	Num  int
 }
 
-/* Mapper by:Leftyer dt:2026-08-07 */
+/* Sub-command dispatcher for struct mapping demos by:Leftyer dt:2026-08-07 */
 func runMapper(fs *flag.FlagSet) {
 	fs.Parse(os.Args[2:])
 	if boolFlag(fs, "single", "single") {
@@ -43,7 +43,7 @@ func runMapper(fs *flag.FlagSet) {
 	}
 }
 
-/* Mapper-flags by:Leftyer dt:2026-08-07 */
+/* Register mapper sub-command flags by:Leftyer dt:2026-08-07 */
 func defineMapperFlags(fs *flag.FlagSet) {
 	fs.Bool("single", false, "单对象结构体转换演示")
 	fs.Bool("batch", false, "结构体切片批量转换演示")

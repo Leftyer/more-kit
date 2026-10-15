@@ -1,9 +1,9 @@
 /*
- * kitRepository.go Repository-difine
+ * kitrepository.go Repository-difine
  * by:Leftyer
  * dt:2026-10-13
  */
-package kitRepository
+package kitrepository
 
 import (
 	"context"
@@ -12,18 +12,31 @@ import (
 	"fmt"
 	"log"
 	"reflect"
+	"regexp"
 	"strings"
 	"time"
 	"uuid"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* 软删除过滤条件配置 by:Leftyer dt:2026-10-13 */
+/* Global DB manager singletons; populated via injector, never constructed inside repository layer by:Leftyer dt:2026-10-14 */
+var (
+	DBManager   kitdb.DBer /* sqlite */
+	PGDBManager kitdb.DBer /* postgresql */
+)
+
+/* SetDBManager: inject the sqlite handle (call once during app bootstrap) by:Leftyer dt:2026-10-14 */
+func SetDBManager(db kitdb.DBer) { DBManager = db }
+
+/* SetPGDBManager: inject the postgresql handle (call once during app bootstrap) by:Leftyer dt:2026-10-14 */
+func SetPGDBManager(db kitdb.DBer) { PGDBManager = db }
+
+/* Soft-delete WHERE clause constant by:Leftyer dt:2026-10-13 */
 var isdeletedWhere = ` t.isdeleted = 0 `
 
-/* 统一错误变量 by:Leftyer dt:2026-10-13 */
+/* Centralized sentinel errors for repository layer by:Leftyer dt:2026-10-13 */
 var (
 	ErrRecordNotFound = errors.New("记录不存在！")
 	ErrEmptyList      = errors.New("列表为空！")
@@ -32,15 +45,15 @@ var (
 	ErrSqlEmpty       = errors.New("传入SQL语句不能为空")
 )
 
-/* 仓储错误日志函数，默认使用标准库 log，可被外部覆盖 by:Leftyer dt:2026-10-13 */
+/* Repository logger; defaults to log.Printf, overridable by consumer by:Leftyer dt:2026-10-13 */
 var Logger = log.Printf
 
-/* 通用仓储接口 by:Leftyer dt:2026-10-13 */
+/* IBaseRepository: generic CRUD contract (T=entity, DTO=query model) by:Leftyer dt:2026-10-13 */
 type IBaseRepository[T any, DTO any] interface {
 	GetSingle(ctx context.Context, dto DTO) (*T, error)
 	GetList(ctx context.Context, dto DTO) ([]*T, error)
 	GetCount(ctx context.Context, dto DTO) (int64, error)
-	GetPage(ctx context.Context, dto DTO) (kitUtility.PageResult[T], error)
+	GetPage(ctx context.Context, dto DTO) (kitutility.PageResult[T], error)
 
 	Add(ctx context.Context, model *T) error
 	Edit(ctx context.Context, model *T) error
@@ -48,18 +61,18 @@ type IBaseRepository[T any, DTO any] interface {
 	BatchRemove(ctx context.Context, ids []string) error
 }
 
-/* 泛型基础仓储 by:Leftyer dt:2026-10-13 */
+/* Generic base repository holding db handle, table name and DTO where-builder by:Leftyer dt:2026-10-13 */
 type BaseRepository[T any, DTO any] struct {
-	db           kitDB.DBer
+	db           kitdb.DBer
 	table        string
 	whereBuilder WhereBuilder[DTO]
 }
 
-/* 业务实现此函数，根据dto拼接条件 by:Leftyer dt:2026-10-13 */
+/* WhereBuilder: consumer-implemented fn to assemble WHERE clauses from DTO by:Leftyer dt:2026-10-13 */
 type WhereBuilder[DTO any] func(dto DTO, sb *strings.Builder) ([]any, error)
 
-/* 创建泛型仓储 by:Leftyer dt:2026-10-13 */
-func BaseRepo[T any, DTO any](db kitDB.DBer, tableName string, builder WhereBuilder[DTO]) *BaseRepository[T, DTO] {
+/* Constructor: instantiate a typed BaseRepository by:Leftyer dt:2026-10-13 */
+func BaseRepo[T any, DTO any](db kitdb.DBer, tableName string, builder WhereBuilder[DTO]) *BaseRepository[T, DTO] {
 	return &BaseRepository[T, DTO]{db: db, table: tableName, whereBuilder: builder}
 }
 
@@ -70,7 +83,7 @@ func (b *BaseRepository[T, DTO]) buildQuery(dto DTO, selectSQL string) (string, 
 	return sb.String(), args, err
 }
 
-/* DTO条件查询单条 by:Leftyer dt:2026-10-13 */
+/* Fetch exactly one row by DTO conditions; returns ErrRecordNotFound on empty result by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, error) {
 	query, args, err := b.buildQuery(dto, `SELECT * FROM %s `)
 	if err != nil {
@@ -89,7 +102,7 @@ func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, er
 	return &model, nil
 }
 
-/* 通用统计总条数 by:Leftyer dt:2026-10-13 */
+/* Count total rows matching DTO conditions by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, error) {
 	query, args, err := b.buildQuery(dto, `SELECT COUNT(1) FROM %s `)
 	if err != nil {
@@ -100,7 +113,7 @@ func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, 
 	return total, b.db.QueryRow(ctx, query, args...).Scan(&total)
 }
 
-/* 通用列表查询 by:Leftyer dt:2026-10-13 */
+/* Query unordered list; applies ORDER BY + optional LIMIT/OFFSET from pagination DTO by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, error) {
 	query, args, err := b.buildQuery(dto, `SELECT * FROM %s `)
 	if err != nil {
@@ -129,12 +142,12 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 	return list, rows.Err()
 }
 
-/* 通用分页查询 by:Leftyer dt:2026-10-13 */
-func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitUtility.PageResult[T], error) {
+/* Paged query using COUNT(*) OVER(); default page=1, size=8 by:Leftyer dt:2026-10-13 */
+func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutility.PageResult[T], error) {
 	query, args, err := b.buildQuery(dto, `SELECT *, COUNT(*) OVER() AS total FROM %s `)
 	if err != nil {
 		Logger("[GetPage][ERROR] : %v", err)
-		return kitUtility.PageResult[T]{}, err
+		return kitutility.PageResult[T]{}, err
 	}
 	query += getOrderBySql(dto)
 	idx, size := getPaginationParams(dto)
@@ -150,23 +163,23 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitUtili
 	rows, err := b.db.Query(ctx, query, args...)
 	if err != nil {
 		Logger("[GetPage][ERROR] : %v", err)
-		return kitUtility.PageResult[T]{}, err
+		return kitutility.PageResult[T]{}, err
 	}
 	defer rows.Close()
-	var res kitUtility.PageResult[T]
+	var res kitutility.PageResult[T]
 	for rows.Next() {
 		var item T
 		scanDest := append(expandStructAllFields(&item), &res.Total)
 		if err := rows.Scan(scanDest...); err != nil {
 			Logger("[GetPage][ERROR] : %v", err)
-			return kitUtility.PageResult[T]{}, err
+			return kitutility.PageResult[T]{}, err
 		}
 		res.List = append(res.List, &item)
 	}
 	return res, rows.Err()
 }
 
-/* 添加 by:Leftyer dt:2026-10-13 */
+/* Insert new entity; auto-fill Id(v7)/CTime/UTime/IsDeleted via reflection by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	if model == nil {
 		return fmt.Errorf("model 不能为空")
@@ -185,14 +198,14 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 		return err
 	}
 
-	_, err = b.db.Exec(ctx, fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, ","), buildPlaceholders(len(fields))), values...)
+	_, err = b.db.Exec(ctx, fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, ","), kitdb.Placeholders(len(fields))), values...)
 	if err != nil {
 		Logger("[Add][ERROR] : %v", err)
 	}
 	return err
 }
 
-/* 编辑 by:Leftyer dt:2026-10-13 */
+/* Update existing entity; refresh UTime, reject when Id is empty by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	rv := reflect.ValueOf(model).Elem()
 	id := rv.FieldByName("BaseEntity").FieldByName("Id").String()
@@ -219,7 +232,7 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	return nil
 }
 
-/* 删除 by:Leftyer dt:2026-10-13 */
+/* Soft-delete single record by id by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	if id == "" {
 		return ErrInvalidID
@@ -237,7 +250,7 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	return nil
 }
 
-/* 批量删除 by:Leftyer dt:2026-10-13 */
+/* Soft-delete multiple records by id list; rejects empty list by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) error {
 	if len(ids) <= 0 {
 		return ErrEmptyList
@@ -264,7 +277,7 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	return nil
 }
 
-/* 构建查询条件 by:Leftyer dt:2026-10-13 */
+/* Assemble common WHERE fragments: id / idIn / ctime range; returns positional params by:Leftyer dt:2026-10-13 */
 func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb *strings.Builder) []any {
 	var (
 		params []any
@@ -307,19 +320,20 @@ func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb
 	return params
 }
 
-// -----------------------------------------------------------------------------
-// 内部函数
-// -----------------------------------------------------------------------------
+/*##################################### Internal helpers Begin #####################################*/
 
-/* 获取表名 by:Leftyer dt:2026-10-13 */
+/* Alias table as t by:Leftyer dt:2026-10-13 */
 func getTable(tb string) string { return fmt.Sprintf(` %s AS t `, tb) }
 
-/* 默认sql by:Leftyer dt:2026-10-13 */
+/* Default FROM..WHERE skeleton with soft-delete predicate by:Leftyer dt:2026-10-13 */
 func getDefaultSql(tb string) string {
 	return fmt.Sprintf(` %s WHERE %s `, getTable(tb), isdeletedWhere)
 }
 
-/* 排序 by:Leftyer dt:2026-10-13 */
+/* sortFieldRegex 仅允许合法列标识符，防止 ORDER BY 注入 by:Leftyer dt:2026-10-15 */
+var sortFieldRegex = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
+
+/* Resolve ORDER BY from DTO.SortField / SortType; default ctime DESC by:Leftyer dt:2026-10-13 */
 func getOrderBySql(dto any) string {
 	rv := reflect.ValueOf(dto)
 	var sortField, sortDir string
@@ -334,7 +348,7 @@ func getOrderBySql(dto any) string {
 	}
 
 	defaultOrder := ` ORDER BY ctime DESC `
-	if sortField == "" {
+	if !sortFieldRegex.MatchString(sortField) {
 		return defaultOrder
 	}
 	dir := "DESC"
@@ -344,7 +358,7 @@ func getOrderBySql(dto any) string {
 	return fmt.Sprintf(` ORDER BY %s %s `, sortField, dir)
 }
 
-/* 获取分页参数 by:Leftyer dt:2026-10-13 */
+/* Extract Page_Index / Page_Size from DTO via reflection by:Leftyer dt:2026-10-13 */
 func getPaginationParams(dto any) (int, int) {
 	rv := reflect.ValueOf(dto)
 	pi, ps := rv.FieldByName("Page_Index"), rv.FieldByName("Page_Size")
@@ -354,7 +368,7 @@ func getPaginationParams(dto any) (int, int) {
 	return 0, 0
 }
 
-/* 反射展开所有结构体字段 by:Leftyer dt:2026-10-13 */
+/* Flatten all db-tagged struct fields into scan destinations by:Leftyer dt:2026-10-13 */
 func expandStructAllFields[T any](model *T) []any {
 	var dest []any
 	rv := reflect.ValueOf(model).Elem()
@@ -383,7 +397,7 @@ func walkDBFields(value reflect.Value, fn func(string, reflect.Value)) {
 	}
 }
 
-/* 反射设置结构体字段值 by:Leftyer dt:2026-10-13 */
+/* Set exported BaseEntity field via reflection; no-op when unexported/missing by:Leftyer dt:2026-10-13 */
 func setField(v reflect.Value, name string, val any) {
 	f := v.FieldByName(name)
 	if !f.IsValid() || !f.CanSet() {
@@ -404,19 +418,7 @@ func setField(v reflect.Value, name string, val any) {
 	}
 }
 
-/* 生成SQL参数占位符 by:Leftyer dt:2026-10-13 */
-func buildPlaceholders(n int) string {
-	if n <= 0 {
-		return ""
-	}
-	ph := make([]string, n)
-	for i := range n {
-		ph[i] = fmt.Sprintf("$%d", i+1)
-	}
-	return strings.Join(ph, ",")
-}
-
-/* 反射展开结构体所有可插入字段（用于INSERT） by:Leftyer dt:2026-10-13 */
+/* Collect insertable fields: always id/ctime/utime/isdeleted first, then db-tagged biz fields by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []any, error) {
 	if model == nil {
 		return nil, nil, fmt.Errorf("model 不能为空")
@@ -448,7 +450,7 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	return fields, values, nil
 }
 
-/* 反射展开结构体所有可更新字段（用于UPDATE） by:Leftyer dt:2026-10-13 */
+/* Collect updatable SET fragments; skip id/ctime/isdeleted, refresh only biz + utime handled upstream by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []any, error) {
 	if model == nil {
 		return nil, nil, fmt.Errorf("model 不能为空")
@@ -475,3 +477,5 @@ func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []an
 
 	return sets, values, nil
 }
+
+/*##################################### Internal helpers End #####################################*/

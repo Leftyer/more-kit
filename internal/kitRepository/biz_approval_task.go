@@ -1,20 +1,23 @@
-/* repository_BizApprovalTask.go 审批任务仓储 */
-
-package kitRepository
+/*
+ * repository_BizApprovalTask.go Approval Pending-Task Repository
+ * by:Leftyer
+ * dt:2026-10-13
+ */
+package kitrepository
 
 import (
 	"context"
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitMapper"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitmapper"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity model for a pending approval task (runtime inbox item) by:Leftyer dt:2026-10-13 */
 type BizApprovalTask struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	ApprovalId     string `db:"approval_id"     json:"approvalId"`
 	BizId          string `db:"biz_id"          json:"bizId"`
 	OrgId          string `db:"org_id"          json:"orgId"`
@@ -27,7 +30,7 @@ type BizApprovalTask struct {
 	Operator       string `db:"operator"        json:"operator"`
 }
 
-/** Dto模型 */
+/** DTO: query filters, task-done-time range, LIKE/IN sets and operator join payload by:Leftyer dt:2026-10-13 */
 type BizApprovalTaskDto struct {
 	BizApprovalTask
 	ApprovalIdIn      []string   `db:"-" json:"approvalIdIn,omitempty"`
@@ -45,29 +48,29 @@ type BizApprovalTaskDto struct {
 	OperatorInfo      SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-13 */
 type BizApprovalTaskQuery struct {
 	BizApprovalTaskDto
 }
 
-/** 审批任务仓储接口 */
+/** IBizApprovalTaskRepo: pending approval-task repository contract by:Leftyer dt:2026-10-13 */
 type IBizApprovalTaskRepo interface {
 	IBaseRepository[BizApprovalTask, BizApprovalTaskDto]
 }
 
-/** 仓储实现结构体 */
+/** bizApprovalTaskRepo: concrete implementation by:Leftyer dt:2026-10-13 */
 type bizApprovalTaskRepo struct {
 	*BaseRepository[BizApprovalTask, BizApprovalTaskDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func BizApprovalTaskRepo(db kitDB.DBer) IBizApprovalTaskRepo {
+/** Constructor: instantiate a typed BizApprovalTask repository by:Leftyer dt:2026-10-13 */
+func BizApprovalTaskRepo(db kitdb.DBer) IBizApprovalTaskRepo {
 	base := BaseRepo[BizApprovalTask](db, "biz_approval_task", buildBizApprovalTaskWhere)
 	return &bizApprovalTaskRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildBizApprovalTaskWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
 func buildBizApprovalTaskWhere(dto BizApprovalTaskDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -199,6 +202,7 @@ func buildBizApprovalTaskWhere(dto BizApprovalTaskDto, sb *strings.Builder) ([]a
 		sb.WriteString(`)`)
 	}
 
+	/* task_done_time range: reuse same BETWEEN / >= / <= skeleton as BuildWhere(ctime) by:Leftyer dt:2026-10-13 */
 	if dto.BeginTaskDoneTime != "" && dto.EndTaskDoneTime != "" {
 		params = append(params, dto.BeginTaskDoneTime, dto.EndTaskDoneTime)
 		sb.WriteString(` AND t.task_done_time BETWEEN `)
@@ -242,7 +246,7 @@ func buildBizApprovalTaskWhere(dto BizApprovalTaskDto, sb *strings.Builder) ([]a
 	return params, nil
 }
 
-/** 联表信息 */
+/** Enrich pending-approval-task list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
 func BizApprovalTaskEnrichInfo(ctx context.Context, list []*BizApprovalTaskDto) {
 	if len(list) <= 0 {
 		return
@@ -263,7 +267,7 @@ func BizApprovalTaskEnrichInfo(ctx context.Context, list []*BizApprovalTaskDto) 
 	}
 	m := make(map[string]SysUserDto, len(users))
 	for _, u := range users {
-		m[u.Id] = kitMapper.MapperSingle[*SysUser, SysUserDto](u)
+		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
 	}
 	for _, v := range list {
 		if u, ok := m[v.Operator]; ok {

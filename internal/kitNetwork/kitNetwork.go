@@ -1,9 +1,9 @@
 /*
- * kitNetwork.go Network-define
+ * kitnetwork.go Network-define
  * by:Leftyer
  * dt:2025-11-21
  */
-package kitNetwork
+package kitnetwork
 
 import (
 	"fmt"

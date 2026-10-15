@@ -13,12 +13,47 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.2.3
+ morekit -v 0.2.6
 
 
 # reference
 import "gitee.com/Leftyer/more-kit/pkg/morekit"
 
+```
+
+ ## Commands
+
+The `morekit` CLI exposes the following sub-commands (run `morekit -h` for full flag help):
+
+| Command      | Description                                       |
+| ------------ | ------------------------------------------------- |
+| `version`    | show version (`-v` / `-version`)                  |
+| `device`     | device / platform utilities                       |
+| `comp`       | lossless image compression                        |
+| `folder`     | folder copy / check / clear                       |
+| `file`       | file read / write / copy / check                  |
+| `json`       | json read / write                                 |
+| `gob`        | gob read / write                                  |
+| `encryption` | encryption / hash / encoding tools                |
+| `utility`    | utility tools (appdata-path)                      |
+| `date`       | date utilities (format-day)                       |
+| `mapper`     | DTO ↔ DB struct mapping demo (`-single`/`-batch`) |
+| `repository` | generic `BaseRepo` full-CRUD demo                  |
+| `kitrepo`    | built-in `kitRepository` CRUD demo (14 repos)      |
+
+```bash
+# show help (all commands & flags)
+morekit -h
+
+# generic repository demo (temp SQLite + full CRUD)
+morekit repository
+
+# built-in repository demo (9 sys + 5 biz approval tables)
+morekit kitrepo
+
+# mapper demo
+morekit mapper -single
+morekit mapper -batch
 ```
 
  ## Library Usage
@@ -232,17 +267,17 @@ _ = morekit.DateFormatDay("2025-11-18T14:23:45Z")
 # /*---------------  Database Area ---------------*/
 
 # SQLite Plain
-cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: ""}
+cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: ""}
 db, _ := morekit.DBCore(cfg)
 defer db.Close()
 
 # SQLite Encryption
-cfg := kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: "123456"}
+cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "app", ConnStr: "./data", Password: "123456"}
 db, _ := morekit.DBCore(cfg)
 defer db.Close()
 
 # PostgreSQL
-cfg := kitdb.DBConfig{DBType: kitdb.DBTypePostgreSQL, ConnStr: "host=localhost user=postgres password=123 dbname=test port=5432 sslmode=disable"}
+cfg := morekit.DBConfig{DBType: morekit.DBTypePostgreSQL, ConnStr: "host=localhost user=postgres password=123 dbname=test port=5432 sslmode=disable"}
 db, _ := morekit.DBCore(cfg)
 defer db.Close()
 
@@ -270,10 +305,34 @@ type UserDto struct {
 # 实现条件构建（返回参数并拼接 AND 条件）
 func buildUserWhere(dto UserDto, sb *strings.Builder) ([]any, error) { ... }
 
-# 创建仓储并调用 CRUD
+# 创建仓储（泛型：实体 T 与 DTO 类型参数）
 repo := morekit.BaseRepo[User](db, "sys_user", buildUserWhere)
-user, _ := repo.GetSingle(ctx, dto)
+
+# 新增
+_ = repo.Add(ctx, &User{Account: "kit"})
+
+# 编辑
+_ = repo.Edit(ctx, user)
+
+# 删除
+_ = repo.Remove(ctx, user.Id)
+
+# 批量删除
+_ = repo.BatchRemove(ctx, []string{user.Id})
+
+# 查询单条
+user, _ = repo.GetSingle(ctx, dto)
+
+# 查询列表
+list, _ := repo.GetList(ctx, dto)
+
+# 统计数量
+total, _ := repo.GetCount(ctx, dto)
+
+# 分页查询
 page, _ := repo.GetPage(ctx, dto)
+
+# 内置仓储（9 系统 + 5 审批，见下方 Built-in Repositories；表结构见 designer.sql）
 
 # /*---------------  Network Area ---------------*/
 
@@ -303,6 +362,52 @@ dto := morekit.MapperSingle[UserDB, UserDTO](dbModel)
 var dbList []UserDB
 dtoList := morekit.MapperBatch[UserDB, UserDTO](dbList)
 ```
+
+ ## Built-in Repositories
+
+The project ships 14 pre-built repositories (implemented in `internal/kitrepository` and surfaced through ready-to-use services in the `morekit` package). All 14 share the same `IBaseRepository[T, DTO]` interface — `Add` / `Edit` / `Remove` / `BatchRemove` / `GetSingle` / `GetList` / `GetCount` / `GetPage`. Their DDL lives in [`designer.sql`](designer.sql) and can be exercised end-to-end via:
+
+```bash
+morekit kitrepo
+```
+
+### System (9)
+
+| Repository            | Table               | Service                      |
+| --------------------- | ------------------- | ---------------------------- |
+| `SysDictRepo`         | `sys_dict`          | `ManSysDictService()`        |
+| `SysUserRepo`         | `sys_user`          | `ManSysUserService()`        |
+| `SysLogRepo`          | `sys_log`           | `ManSysLogService()`         |
+| `SysRoleRepo`         | `sys_role`          | `ManSysRoleService()`        |
+| `SysOrgRepo`          | `sys_org`           | `ManSysOrgService()`         |
+| `SysActionRepo`       | `sys_action`        | `ManSysActionService()`      |
+| `SysRolePermisRepo`   | `sys_role_permis`   | `ManSysRolePermisService()`  |
+| `SysUserOrgRoleRepo`  | `sys_user_org_role` | `ManSysUserOrgRoleService()` |
+| `SysCategoryRepo`     | `sys_category`      | `ManSysCategoryService()`    |
+
+### Approval (5)
+
+| Repository                | Table                    | Service                           |
+| ------------------------- | ------------------------ | --------------------------------- |
+| `BizApprovalRepo`         | `biz_approval`           | `ManBizApprovalService()`         |
+| `BizApprovalFlowRepo`     | `biz_approval_flow`      | `ManBizApprovalFlowService()`     |
+| `BizApprovalFlowNodeRepo` | `biz_approval_flow_node` | `ManBizApprovalFlowNodeService()` |
+| `BizApprovalRecordRepo`   | `biz_approval_record`    | `ManBizApprovalRecordService()`   |
+| `BizApprovalTaskRepo`     | `biz_approval_task`      | `ManBizApprovalTaskService()`     |
+
+ ## Project Layout
+ ```
+cmd/morekit              morekit CLI 入口（14 个子命令）
+pkg/morekit              对外门面包（单一 morekit.go，按 Area 分区组织）
+pkg/unitTest             单元测试
+internal/kitdb           数据库抽象（sqlite / postgresql）
+internal/kitrepository   泛型 BaseRepository + 14 个内置仓储 + 通用 CRUD 引擎（crud.go）
+internal/...             其余领域实现包（全小写命名）
+ ```
+
+ ## Deprecated API
+
+以下函数为历史重复别名，保留兼容但不再推荐使用：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
  ## License
  MIT – see [LICENSE](LICENSE) for details.

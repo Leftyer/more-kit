@@ -1,18 +1,21 @@
-/* kitRepositorySysAction.go 操作/权限位仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysAction.go Operation / Permission-Bit Repository
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity model for a permission action code (bitmask + resource grouping) by:Leftyer dt:2026-10-14 */
 type SysAction struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	ActCode      string `db:"actcode" json:"actCode"`
 	ActName      string `db:"actname" json:"actName"`
 	ResourceType int    `db:"resourcetype" json:"resourceType"`
@@ -21,7 +24,7 @@ type SysAction struct {
 	SortOrder    int    `db:"sortorder" json:"sortOrder"`
 }
 
-/** Dto模型 */
+/** DTO: query filters, act-code/act-name IN sets and LIKE payloads by:Leftyer dt:2026-10-14 */
 type SysActionDto struct {
 	SysAction
 	ActNameIn   []string `db:"-" json:"actNameIn,omitempty"`
@@ -30,29 +33,29 @@ type SysActionDto struct {
 	ActNameLike string   `db:"-" json:"actNameLike,omitempty"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
 type SysActionQuery struct {
 	SysActionDto
 }
 
-/** 操作/权限位仓储接口 */
+/** ISysActionRepo: permission-bit repository contract by:Leftyer dt:2026-10-14 */
 type ISysActionRepo interface {
 	IBaseRepository[SysAction, SysActionDto]
 }
 
-/** 仓储实现结构体 */
+/** sysActionRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysActionRepo struct {
 	*BaseRepository[SysAction, SysActionDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func SysActionRepo(db kitDB.DBer) ISysActionRepo {
+/** Constructor: instantiate a typed SysAction repository by:Leftyer dt:2026-10-14 */
+func SysActionRepo(db kitdb.DBer) ISysActionRepo {
 	base := BaseRepo[SysAction](db, "sys_action", buildSysActionWhere)
 	return &sysActionRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildSysActionWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysActionWhere(dto SysActionDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -104,6 +107,7 @@ func buildSysActionWhere(dto SysActionDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(` AND t.bitflag = `)
 		sb.WriteString(next())
 	}
+	/* OR-group for fuzzy search: (1=0 OR actcode LIKE .. OR actname LIKE ..) avoids empty-predicate footgun by:Leftyer dt:2026-10-14 */
 	if dto.ActCodeLike != "" || dto.ActNameLike != "" {
 		sb.WriteString(` AND (1=0`)
 	}

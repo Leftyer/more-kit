@@ -15,13 +15,13 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-// 测试实体（嵌入 BaseEntity）
+/* Demo entity embedding BaseEntity by:Leftyer dt:2026-10-13 */
 type RepoDemoEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-// 测试 DTO（嵌入实体，追加查询条件与排序字段）
+/* Demo DTO: embeds entity, appends query conditions and sort fields by:Leftyer dt:2026-10-13 */
 type RepoDemoDto struct {
 	RepoDemoEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -29,7 +29,7 @@ type RepoDemoDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-// 构建查询条件
+/* buildRepoDemoWhere: assemble WHERE clauses and positional parameters ($1,$2...) by:Leftyer dt:2026-10-13 */
 func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -49,7 +49,7 @@ func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/* Repository by:Leftyer dt:2026-10-13 */
+/* Sub-command dispatcher: bootstrap sqlite env and run full BaseRepo CRUD demo by:Leftyer dt:2026-10-13 */
 func runRepository(fs *flag.FlagSet) {
 	fs.Parse(os.Args[2:])
 
@@ -84,7 +84,7 @@ func runRepository(fs *flag.FlagSet) {
 
 	repo := morekit.BaseRepo[RepoDemoEntity](db, "repo_demo", buildRepoDemoWhere)
 
-	// Add
+	/* Add */
 	m1 := &RepoDemoEntity{Name: "张三"}
 	if err := repo.Add(ctx, m1); err != nil {
 		fmt.Println("Add err:", err)
@@ -99,7 +99,7 @@ func runRepository(fs *flag.FlagSet) {
 	}
 	fmt.Printf("Add → id=%s name=%s\n", m2.Id, m2.Name)
 
-	// GetSingle
+	/* GetSingle */
 	dto := RepoDemoDto{}
 	dto.Id = m1.Id
 	one, err := repo.GetSingle(ctx, dto)
@@ -109,7 +109,7 @@ func runRepository(fs *flag.FlagSet) {
 	}
 	fmt.Printf("GetSingle → %+v\n", *one)
 
-	// GetList
+	/* GetList */
 	list, err := repo.GetList(ctx, RepoDemoDto{NameLike: "张"})
 	if err != nil {
 		fmt.Println("GetList err:", err)
@@ -117,7 +117,7 @@ func runRepository(fs *flag.FlagSet) {
 	}
 	fmt.Printf("GetList → count=%d\n", len(list))
 
-	// GetPage
+	/* GetPage */
 	pageDto := RepoDemoDto{}
 	pageDto.Page_Index = 1
 	pageDto.Page_Size = 10
@@ -130,7 +130,7 @@ func runRepository(fs *flag.FlagSet) {
 	}
 	fmt.Printf("GetPage → total=%d list=%d\n", page.Total, len(page.List))
 
-	// Edit
+	/* Edit */
 	m1.Name = "张三(改)"
 	if err := repo.Edit(ctx, m1); err != nil {
 		fmt.Println("Edit err:", err)
@@ -138,7 +138,7 @@ func runRepository(fs *flag.FlagSet) {
 	}
 	fmt.Printf("Edit → id=%s name=%s\n", m1.Id, m1.Name)
 
-	// GetCount
+	/* GetCount */
 	total, err := repo.GetCount(ctx, RepoDemoDto{})
 	if err != nil {
 		fmt.Println("GetCount err:", err)
@@ -146,7 +146,7 @@ func runRepository(fs *flag.FlagSet) {
 	}
 	fmt.Printf("GetCount → %d\n", total)
 
-	// Remove
+	/* Remove */
 	if err := repo.Remove(ctx, m2.Id); err != nil {
 		fmt.Println("Remove err:", err)
 		os.Exit(1)

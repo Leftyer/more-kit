@@ -1,9 +1,9 @@
 /*
- * kitDevice.go Device-difine
+ * kitdevice.go Device-difine
  * by:Leftyer
  * dt:2025-11-01
  */
-package kitDevice
+package kitdevice
 
 import (
 	"fmt"

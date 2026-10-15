@@ -178,7 +178,7 @@ func BenchmarkEncHmacSha512(b *testing.B) {
 func TestEncAesGcm(t *testing.T) {
 	fmt.Println(`========== TestEncAesGcm Begin ==========`)
 	in := "hello,kit-aes-gcm"
-	key := "this-is-a-32-byte-key-for-aes-gcm!!"
+	key := "0123456789abcdef0123456789abcdef"
 	ciphertext, err := morekit.EncAesGcmEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("aes-gcm encrypt err:%v", err)
@@ -201,7 +201,7 @@ func TestEncAesGcm(t *testing.T) {
 func BenchmarkEncAesGcmEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmEncrypt Begin ==========`)
 	in := "bench-kit-aes-gcm-data"
-	key := "this-is-a-32-byte-key-for-aes-gcm!!"
+	key := "0123456789abcdef0123456789abcdef"
 	for b.Loop() {
 		_, _ = morekit.EncAesGcmEncrypt(in, key)
 	}
@@ -212,7 +212,7 @@ func BenchmarkEncAesGcmEncrypt(b *testing.B) {
 func BenchmarkEncAesGcmDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmDecrypt Begin ==========`)
 	in := "bench-kit-aes-gcm-data"
-	key := "this-is-a-32-byte-key-for-aes-gcm!!"
+	key := "0123456789abcdef0123456789abcdef"
 	ciphertext, _ := morekit.EncAesGcmEncrypt(in, key)
 	for b.Loop() {
 		_, _ = morekit.EncAesGcmDecrypt(ciphertext, key)
@@ -224,7 +224,7 @@ func BenchmarkEncAesGcmDecrypt(b *testing.B) {
 func TestEncAesCbc(t *testing.T) {
 	fmt.Println(`========== TestEncAesCbc Begin ==========`)
 	in := "hello,kit-aes-cbc"
-	key := "this-is-a-32-byte-key-for-aes-cbc!!"
+	key := "0123456789abcdef0123456789abcdef"
 	ciphertext, err := morekit.EncAesCbcEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("aes-cbc encrypt err:%v", err)
@@ -247,7 +247,7 @@ func TestEncAesCbc(t *testing.T) {
 func BenchmarkEncAesCbcEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcEncrypt Begin ==========`)
 	in := "bench-kit-aes-cbc-data"
-	key := "this-is-a-32-byte-key-for-aes-cbc!!"
+	key := "0123456789abcdef0123456789abcdef"
 	for b.Loop() {
 		_, _ = morekit.EncAesCbcEncrypt(in, key)
 	}
@@ -258,7 +258,7 @@ func BenchmarkEncAesCbcEncrypt(b *testing.B) {
 func BenchmarkEncAesCbcDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcDecrypt Begin ==========`)
 	in := "bench-kit-aes-cbc-data"
-	key := "this-is-a-32-byte-key-for-aes-cbc!!"
+	key := "0123456789abcdef0123456789abcdef"
 	ciphertext, _ := morekit.EncAesCbcEncrypt(in, key)
 	for b.Loop() {
 		_, _ = morekit.EncAesCbcDecrypt(ciphertext, key)

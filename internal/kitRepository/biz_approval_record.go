@@ -1,20 +1,23 @@
-/* repository_BizApprovalRecord.go 审批记录仓储 */
-
-package kitRepository
+/*
+ * repository_BizApprovalRecord.go Approval Audit-Trail Repository
+ * by:Leftyer
+ * dt:2026-10-13
+ */
+package kitrepository
 
 import (
 	"context"
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitMapper"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitmapper"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity model for a single approval action record (audit trail) by:Leftyer dt:2026-10-13 */
 type BizApprovalRecord struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	BizId           string `db:"biz_id"          json:"bizId"`
 	OrgId           string `db:"org_id"          json:"orgId"`
 	RoleId          string `db:"role_id"         json:"roleId"`
@@ -27,7 +30,7 @@ type BizApprovalRecord struct {
 	Operator        string `db:"operator"        json:"operator"`
 }
 
-/** Dto模型 */
+/** DTO: query filters, LIKE/IN sets and operator join payload by:Leftyer dt:2026-10-13 */
 type BizApprovalRecordDto struct {
 	BizApprovalRecord
 	BizIdIn             []string   `db:"-" json:"bizIdIn,omitempty"`
@@ -43,29 +46,29 @@ type BizApprovalRecordDto struct {
 	OperatorInfo        SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-13 */
 type BizApprovalRecordQuery struct {
 	BizApprovalRecordDto
 }
 
-/** 审批记录仓储接口 */
+/** IBizApprovalRecordRepo: approval audit-trail repository contract by:Leftyer dt:2026-10-13 */
 type IBizApprovalRecordRepo interface {
 	IBaseRepository[BizApprovalRecord, BizApprovalRecordDto]
 }
 
-/** 仓储实现结构体 */
+/** bizApprovalRecordRepo: concrete implementation by:Leftyer dt:2026-10-13 */
 type bizApprovalRecordRepo struct {
 	*BaseRepository[BizApprovalRecord, BizApprovalRecordDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func BizApprovalRecordRepo(db kitDB.DBer) IBizApprovalRecordRepo {
+/** Constructor: instantiate a typed BizApprovalRecord repository by:Leftyer dt:2026-10-13 */
+func BizApprovalRecordRepo(db kitdb.DBer) IBizApprovalRecordRepo {
 	base := BaseRepo[BizApprovalRecord](db, "biz_approval_record", buildBizApprovalRecordWhere)
 	return &bizApprovalRecordRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildBizApprovalRecordWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
 func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -216,7 +219,7 @@ func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) 
 	return params, nil
 }
 
-/** 联表信息 */
+/** Enrich approval-audit-trail list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
 func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordDto) {
 	if len(list) <= 0 {
 		return
@@ -237,7 +240,7 @@ func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordD
 	}
 	m := make(map[string]SysUserDto, len(users))
 	for _, u := range users {
-		m[u.Id] = kitMapper.MapperSingle[*SysUser, SysUserDto](u)
+		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
 	}
 	for _, v := range list {
 		if u, ok := m[v.Operator]; ok {

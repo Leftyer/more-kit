@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* need 校验必填参数，任一为空则打印用法并退出 by:Leftyer dt:2026-09-21 */
+/* Validate required args; print usage and exit if any value is empty by:Leftyer dt:2026-09-21 */
 func need(usage string, vals ...string) {
 	for _, v := range vals {
 		if v == "" {
@@ -23,7 +23,7 @@ func need(usage string, vals ...string) {
 	}
 }
 
-/* must 出错即打印错误并退出 by:Leftyer dt:2026-09-21 */
+/* Exit on error: print label and err, then terminate by:Leftyer dt:2026-09-21 */
 func must(label string, err error) {
 	if err != nil {
 		fmt.Println(label, "err:", err)
@@ -31,7 +31,7 @@ func must(label string, err error) {
 	}
 }
 
-/* Encryption by:Leftyer dt:2025-11-01 */
+/* Sub-command dispatcher for all encryption/hash/encoding operations by:Leftyer dt:2025-11-01 */
 func runEncryption(fs *flag.FlagSet) {
 	var (
 		cmd    = fs.String("c", "", "sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|enc-hmac-sha512|enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt")

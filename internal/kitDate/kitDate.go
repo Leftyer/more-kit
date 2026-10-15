@@ -1,9 +1,9 @@
 /*
- * kitDate.go Date-difine
+ * kitdate.go Date-difine
  * by:Leftyer
  * dt:2025-11-01
  */
-package kitDate
+package kitdate
 
 /* Date-FormatDay by:Leftyer dt:2025-03-10 */
 func DateFormatDay(t string) string {

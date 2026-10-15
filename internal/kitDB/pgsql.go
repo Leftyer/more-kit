@@ -3,7 +3,7 @@
  * by:Leftyer
  * dt:2025-11-01
  */
-package kitDB
+package kitdb
 
 import (
 	"context"

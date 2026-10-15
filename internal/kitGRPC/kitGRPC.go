@@ -1,9 +1,9 @@
 /*
- * kitGRPC.go gRPC-difine
+ * kitgrpc.go gRPC-difine
  * by:Leftyer
  * dt:2026-10-13
  */
-package kitGRPC
+package kitgrpc
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-/* GRPC-CallOptions 返回带消息大小限制的调用选项 by:Leftyer dt:2026-10-13 */
+/* Return grpc.CallOption slice with explicit send/recv message size limits by:Leftyer dt:2026-10-13 */
 func CallOptions(maxMsgSize int) []grpc.CallOption {
 	return []grpc.CallOption{
 		grpc.MaxCallRecvMsgSize(maxMsgSize),
@@ -20,7 +20,7 @@ func CallOptions(maxMsgSize int) []grpc.CallOption {
 	}
 }
 
-/* GRPC-NewClient 创建带消息大小限制拦截器的 insecure 客户端连接 by:Leftyer dt:2026-10-13 */
+/* Dial insecure gRPC client with unary/stream size-interceptors injected by:Leftyer dt:2026-10-13 */
 func NewClient(target string, maxMsgSize int) (*grpc.ClientConn, error) {
 	sizeInterceptor := func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		opts = append(opts, CallOptions(maxMsgSize)...)
@@ -37,7 +37,7 @@ func NewClient(target string, maxMsgSize int) (*grpc.ClientConn, error) {
 	)
 }
 
-/* GRPC-NewServer 创建带默认一元/流拦截器扩展点的服务端 by:Leftyer dt:2026-10-13 */
+/* Bootstrap grpc.Server with default pass-through unary/stream interceptors as extension points by:Leftyer dt:2026-10-13 */
 func NewServer() *grpc.Server {
 	unaryInterceptor := func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 		return handler(ctx, req)

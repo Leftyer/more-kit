@@ -1,9 +1,9 @@
 /*
- * kitFile.go File-difine
+ * kitfile.go File-difine
  * by:Leftyer
  * dt:2025-11-01
  */
-package kitFile
+package kitfile
 
 import (
 	"bytes"
@@ -19,25 +19,25 @@ import (
 	"time"
 )
 
-/* File-config-difine by:Leftyer dt:2025-11-01 */
+/* FileConfig: upload behavior configuration by:Leftyer dt:2025-11-01 */
 type FileConfig struct {
-	UploadRoot         string /* 最终存储根目录（必填）*/
-	TempDir            string /* 临时目录：为空时默认用 ${UploadRoot}/temp */
-	MaxSize            int64  /* 最大上传大小（字节，默认15GB）*/
-	SmallFileThreshold int64  /* 小文件阈值（字节，默认10MB）*/
-	UploadMode         int    /* 0:自动 1:强制小文件 2:强制大文件 */
+	UploadRoot         string /* Final storage root directory (required) */
+	TempDir            string /* Temp directory; defaults to ${UploadRoot}/temp when empty */
+	MaxSize            int64  /* Max upload size in bytes, default 15GB */
+	SmallFileThreshold int64  /* Small-file threshold in bytes, default 10MB */
+	UploadMode         int    /* 0:auto 1:force small-file 2:force large-file */
 }
 
-/* Upload-result-difine by:Leftyer dt:2025-11-01 */
+/* UploadResult: metadata returned after a successful upload by:Leftyer dt:2025-11-01 */
 type UploadResult struct {
-	OriginName string  `json:"originName"` /* 原始文件名 */
-	SavedName  string  `json:"savedName"`  /* 服务器保存的文件名 */
-	SavePath   string  `json:"savePath"`   /* 相对UploadRoot的存储路径（含文件名） */
-	Size       int64   `json:"size"`       /* 文件大小（字节） */
-	Duration   float64 `json:"duration"`   /* 上传耗时（毫秒） */
+	OriginName string  `json:"originName"` /* Original client filename */
+	SavedName  string  `json:"savedName"`  /* Server-side stored filename */
+	SavePath   string  `json:"savePath"`   /* Relative path under UploadRoot (includes filename) */
+	Size       int64   `json:"size"`       /* File size in bytes */
+	Duration   float64 `json:"duration"`   /* Upload elapsed time in milliseconds */
 }
 
-/* Folder-IsExist-difine by:Leftyer dt:2025-11-01 */
+/* Ensure folder exists; create if missing. isClear=1 purges existing contents by:Leftyer dt:2025-11-01 */
 func IsFolderExist(path string, isClear int) bool {
 	if st, err := os.Stat(path); err != nil {
 		if os.IsNotExist(err) {
@@ -59,7 +59,7 @@ func IsFolderExist(path string, isClear int) bool {
 	return true
 }
 
-/* Folder-Copy-difine by:Leftyer dt:2025-11-01 */
+/* Recursively copy directory tree from src to dst by:Leftyer dt:2025-11-01 */
 func CopyFolder(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -80,7 +80,7 @@ func CopyFolder(src, dst string) error {
 	})
 }
 
-/* Folder-Clear-difine by:Leftyer dt:2025-11-01 */
+/* Remove all contents inside path, then recreate the empty directory by:Leftyer dt:2025-11-01 */
 func ClearFolder(path string) error {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		return nil
@@ -91,13 +91,13 @@ func ClearFolder(path string) error {
 	return os.MkdirAll(path, 0755)
 }
 
-/* File-IsExist-difine by:Leftyer dt:2025-11-01 */
+/* Check whether the target file path exists by:Leftyer dt:2025-11-01 */
 func IsFileExist(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-/* File-Copy-difine by:Leftyer dt:2025-11-01 */
+/* Copy a single file (non-buffered, legacy helper) by:Leftyer dt:2025-11-01 */
 func CopyFile(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
 		return err
@@ -117,7 +117,7 @@ func CopyFile(src, dst string) error {
 	return err
 }
 
-/* File-CopyBuffered-difine by:Leftyer dt:2026-10-13 1MB缓冲流式复制 */
+/* Copy a single file with 1MB streaming buffer by:Leftyer dt:2026-10-13 */
 func CopyFileBuffered(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
 		return err
@@ -139,13 +139,13 @@ func CopyFileBuffered(src, dst string) error {
 	return err
 }
 
-/* File-Read-difine by:Leftyer dt:2025-11-01 */
+/* Read entire small file and return as string by:Leftyer dt:2025-11-01 */
 func ReadFile(filePath string) (string, error) {
 	data, err := os.ReadFile(filePath)
 	return string(data), err
 }
 
-/* File-ReadLarge-difine by:Leftyer dt:2026-08-07 */
+/* Read large file via io.ReadAll (opens handle explicitly) by:Leftyer dt:2026-08-07 */
 func ReadLargeFile(filePath string) (string, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -157,7 +157,7 @@ func ReadLargeFile(filePath string) (string, error) {
 	return string(data), err
 }
 
-/* File-Write-difine by:Leftyer dt:2025-11-01 */
+/* Write content; append when isAppend=true, truncate otherwise by:Leftyer dt:2025-11-01 */
 func WriteFile(filePath string, content string, isAppend bool) error {
 	if isAppend {
 		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
@@ -171,7 +171,7 @@ func WriteFile(filePath string, content string, isAppend bool) error {
 	return os.WriteFile(filePath, []byte(content), 0644)
 }
 
-/* File-Read-Json-difine by:Leftyer dt:2025-11-01 */
+/* Decode JSON file into typed struct T by:Leftyer dt:2025-11-01 */
 func ReadJSON[T any](path string) (*T, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -182,13 +182,13 @@ func ReadJSON[T any](path string) (*T, error) {
 	return &zero, err
 }
 
-/* File-Write-Json-difine by:Leftyer dt:2025-11-01 */
+/* Marshal typed struct T to indented JSON and write to disk by:Leftyer dt:2025-11-01 */
 func WriteJSON[T any](path string, obj T) error {
 	b, _ := json.MarshalIndent(obj, "", "  ")
 	return os.WriteFile(path, []byte(b), 0644)
 }
 
-/* 读Gob 文件 by:Leftyer dt:2025-03-10 */
+/* Decode gob-encoded file into typed struct T by:Leftyer dt:2025-03-10 */
 func ReadGob[T any](path string) (*T, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -203,7 +203,7 @@ func ReadGob[T any](path string) (*T, error) {
 	return &t, nil
 }
 
-/* 写Gob 文件 by:Leftyer dt:2025-03-10 */
+/* Encode typed struct T as gob and write to disk by:Leftyer dt:2025-03-10 */
 func WriteGob[T any](path string, v T) error {
 	f, err := os.Create(path)
 	if err != nil {
@@ -213,7 +213,7 @@ func WriteGob[T any](path string, v T) error {
 	return gob.NewEncoder(f).Encode(v)
 }
 
-/* UploadFile-difine by:Leftyer dt:2025-11-01 */
+/* Orchestrate multipart upload: validate / stage / route by size / return UploadResult by:Leftyer dt:2025-11-01 */
 func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*UploadResult, error) {
 	start := time.Now()
 
@@ -276,7 +276,7 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 	}, nil
 }
 
-/* uploadSmallFile-difine by:Leftyer dt:2025-11-01 */
+/* In-memory buffered upload for small files by:Leftyer dt:2025-11-01 */
 func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	src, err := file.Open()
 	if err != nil {
@@ -291,7 +291,7 @@ func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	return os.WriteFile(dst, buf.Bytes(), 0600)
 }
 
-/* uploadLargeFile-difine by:Leftyer dt:2025-11-01 */
+/* Stream to .part then atomic rename; fallback to copy on cross-fs by:Leftyer dt:2025-11-01 */
 func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName string) error {
 	partPath := filepath.Join(tempDir, fileName+".part")
 
@@ -325,18 +325,18 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 	return nil
 }
 
-/* generateUploadFileName-difine by:Leftyer dt:2025-11-01 */
+/* Build unique stored filename using base36(nanotime)+ext by:Leftyer dt:2025-11-01 */
 func generateUploadFileName(ext string) string {
 	return strconv.FormatInt(time.Now().UnixNano(), 36) + ext
 }
 
-/* 文件名-difine by:Leftyer dt:2025-11-01 */
+/* Build date-prefixed filename (YYYY_MM_DD.ext) by:Leftyer dt:2025-11-01 */
 func BuildFileName(ext string) string {
 	dateStr := time.Now().Format("2006_01_02")
 	return dateStr + ext
 }
 
-/* File-SafeName-difine by:Leftyer dt:2026-09-21 替换文件名非法字符，空名回退 export */
+/* Sanitize illegal filename chars; fallback to "export" when empty by:Leftyer dt:2026-09-21 */
 func SafeFileName(name string) string {
 	name = strings.NewReplacer("/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_").Replace(name)
 	if name == "" {
@@ -345,7 +345,7 @@ func SafeFileName(name string) string {
 	return name
 }
 
-/* File-Logger-difine by:Leftyer dt:2026-10-13 创建追加写日志函数（每次自动换行，写入失败 panic） */
+/* Return an append-only logger closure; auto newline, panic on write failure by:Leftyer dt:2026-10-13 */
 func FileLogger(logPath string) func(format string, args ...any) {
 	return func(format string, args ...any) {
 		msg := fmt.Sprintf(format, args...)

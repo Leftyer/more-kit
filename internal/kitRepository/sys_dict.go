@@ -1,25 +1,28 @@
-/* kitRepositorySysDict.go 字典仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysDict.go Flat KV Dictionary Repository (sys_dict: key/value lookup by dicType)
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity model: single dictionary entry (key/value pair under a dicType bucket) by:Leftyer dt:2026-10-14 */
 type SysDict struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	Dickey    string `db:"dickey" json:"dickey"`
 	DicVal    string `db:"dicval" json:"dicVal"`
 	DicType   int    `db:"dictype" json:"dicType"`
 	SortOrder int    `db:"sortorder" json:"sortOrder"`
 }
 
-/** Dto模型 */
+/** DTO: IN-list for batch key fetch and fuzzy-search payloads by:Leftyer dt:2026-10-14 */
 type SysDictDto struct {
 	SysDict
 	DickeyIn   []string `db:"-" json:"dickeyIn,omitempty"`
@@ -27,29 +30,29 @@ type SysDictDto struct {
 	DicValLike string   `db:"-" json:"dicValLike,omitempty"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension, mirrors SysAction/SysCategory shape) by:Leftyer dt:2026-10-14 */
 type SysDictQuery struct {
 	SysDictDto
 }
 
-/** 字典仓储接口 */
+/** ISysDictRepo: flat dictionary repository contract by:Leftyer dt:2026-10-14 */
 type ISysDictRepo interface {
 	IBaseRepository[SysDict, SysDictDto]
 }
 
-/** 仓储实现结构体 */
+/** sysDictRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysDictRepo struct {
 	*BaseRepository[SysDict, SysDictDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func SysDictRepo(db kitDB.DBer) ISysDictRepo {
+/** Constructor: instantiate a typed SysDict repository by:Leftyer dt:2026-10-14 */
+func SysDictRepo(db kitdb.DBer) ISysDictRepo {
 	base := BaseRepo[SysDict](db, "sys_dict", buildSysDictWhere)
 	return &sysDictRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildSysDictWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysDictWhere(dto SysDictDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -71,6 +74,7 @@ func buildSysDictWhere(dto SysDictDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(strings.Join(placeholders, ", "))
 		sb.WriteString(`)`)
 	}
+	/* OR-group for fuzzy search: (1=0 OR dickey LIKE .. OR dicval LIKE ..); same pattern as SysAction/SysCategory by:Leftyer dt:2026-10-14 */
 	if dto.DickeyLike != "" || dto.DicValLike != "" {
 		sb.WriteString(` AND (1=0 `)
 	}

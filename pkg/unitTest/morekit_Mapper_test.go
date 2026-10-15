@@ -12,7 +12,6 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-// 测试用结构体
 type TestSource struct {
 	Id   string
 	Name string

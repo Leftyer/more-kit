@@ -25,12 +25,12 @@ var cmds = map[string]*flag.FlagSet{
 	"date":       flag.NewFlagSet("date", flag.ExitOnError),
 	"mapper":     flag.NewFlagSet("mapper", flag.ExitOnError),
 	"repository": flag.NewFlagSet("repository", flag.ExitOnError),
+	"kitrepo":    flag.NewFlagSet("kitrepo", flag.ExitOnError),
 }
 
 var handlers = map[string]func(*flag.FlagSet){
 	"version":    runVersion,
 	"help":       runHelp,
-	"device":     runDevice,
 	"folder":     runFolder,
 	"file":       runFile,
 	"json":       runJson,
@@ -40,6 +40,7 @@ var handlers = map[string]func(*flag.FlagSet){
 	"date":       runDate,
 	"mapper":     runMapper,
 	"repository": runRepository,
+	"kitrepo":    runKitRepo,
 }
 
 func init() {
@@ -72,7 +73,7 @@ func main() {
 	}
 }
 
-/* boolFlag 读取 bool 型 flag；未指定任何 flag 时回落到 name==def 的默认项 by:Leftyer dt:2026-09-21 */
+/* boolFlag: read a bool-type flag; if no flags were explicitly set, fall back to the default item where name==def by:Leftyer dt:2026-09-21 */
 func boolFlag(fs *flag.FlagSet, name, def string) bool {
 	f := fs.Lookup(name)
 	if f == nil {
@@ -84,7 +85,7 @@ func boolFlag(fs *flag.FlagSet, name, def string) bool {
 	return f.Value.(flag.Getter).Get().(bool)
 }
 
-/* stringFlag 读取 string 型 flag，不存在时返回空串 by:Leftyer dt:2026-09-21 */
+/* stringFlag: read a string-type flag, return empty string if the flag does not exist by:Leftyer dt:2026-09-21 */
 func stringFlag(fs *flag.FlagSet, name string) string {
 	if f := fs.Lookup(name); f != nil {
 		return f.Value.(flag.Getter).Get().(string)

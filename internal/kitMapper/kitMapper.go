@@ -1,9 +1,9 @@
 /*
- * kitMapper.go Mapper-difine
+ * kitmapper.go Mapper-difine
  * by:Leftyer
  * dt:2025-11-01
  */
-package kitMapper
+package kitmapper
 
 import (
 	"reflect"

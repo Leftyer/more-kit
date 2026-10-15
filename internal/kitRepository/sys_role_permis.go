@@ -1,56 +1,59 @@
-/* kitRepositorySysRolePermis.go 角色权限关联仓储 */
-
-package kitRepository
+/*
+ * kitRepositorySysRolePermis.go RBAC Assignment-Matrix Repository (role × menu × action × data-scope)
+ * by:Leftyer
+ * dt:2026-10-14
+ */
+package kitrepository
 
 import (
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity: one grant row linking role -> menu -> action with data-scope and opaque Extensions by:Leftyer dt:2026-10-14 */
 type SysRolePermis struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	RoleId       string `db:"roleid" json:"roleId"`
 	MenuId       string `db:"menuid" json:"menuId"`
 	ResourceType int    `db:"resourcetype" json:"resourceType"`
 	ActionId     string `db:"actionid" json:"actionId"`
 	DataScope    int    `db:"datascope" json:"dataScope"`
-	Extensions   string `db:"extensions" json:"extensions"`
+	Extensions   string `db:"extensions" json:"extensions"` /* JSON opaque payload, not parsed at repo layer */
 }
 
-/** Dto模型 */
+/** DTO: batch IN-lists for RoleId/ActionId; no fuzzy-search (matrix is exact-match only) by:Leftyer dt:2026-10-14 */
 type SysRolePermisDto struct {
 	SysRolePermis
 	RoleIdIn   []string `db:"-" json:"roleIdIn,omitempty"`
 	ActionIdIn []string `db:"-" json:"actionIdIn,omitempty"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
 type SysRolePermisQuery struct {
 	SysRolePermisDto
 }
 
-/** 角色权限关联仓储接口 */
+/** ISysRolePermisRepo: assignment-matrix repository contract by:Leftyer dt:2026-10-14 */
 type ISysRolePermisRepo interface {
 	IBaseRepository[SysRolePermis, SysRolePermisDto]
 }
 
-/** 仓储实现结构体 */
+/** sysRolePermisRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysRolePermisRepo struct {
 	*BaseRepository[SysRolePermis, SysRolePermisDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func SysRolePermisRepo(db kitDB.DBer) ISysRolePermisRepo {
+/** Constructor: instantiate a typed SysRolePermis repository by:Leftyer dt:2026-10-14 */
+func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
 	base := BaseRepo[SysRolePermis](db, "sys_role_permis", buildSysRolePermisWhere)
 	return &sysRolePermisRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildSysRolePermisWhere: exact-match predicates only; NO (1=0) fuzzy group here (matrix rows are not text-searched) by:Leftyer dt:2026-10-14 */
 func buildSysRolePermisWhere(dto SysRolePermisDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)

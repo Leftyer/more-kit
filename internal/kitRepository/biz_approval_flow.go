@@ -1,20 +1,23 @@
-/* repository_BizApprovalFlow.go 审批链仓储 */
-
-package kitRepository
+/*
+ * repository_BizApprovalFlow.go Approval Chain Repository
+ * by:Leftyer
+ * dt:2026-10-13
+ */
+package kitrepository
 
 import (
 	"context"
 	"fmt"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitDB"
-	"gitee.com/Leftyer/more-kit/internal/kitMapper"
-	"gitee.com/Leftyer/more-kit/internal/kitUtility"
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitmapper"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表模型 */
+/** Entity model for approval flow definition by:Leftyer dt:2026-10-13 */
 type BizApprovalFlow struct {
-	kitUtility.BaseEntity
+	kitutility.BaseEntity
 	FlowName string `db:"flow_name" json:"flowName"`
 	OrgId    string `db:"org_id"    json:"orgId"`
 	BizType  int    `db:"biz_type"  json:"bizType"`
@@ -22,7 +25,7 @@ type BizApprovalFlow struct {
 	Operator string `db:"operator"   json:"operator"`
 }
 
-/** Dto模型 */
+/** DTO: adds query conditions and operator join payload by:Leftyer dt:2026-10-13 */
 type BizApprovalFlowDto struct {
 	BizApprovalFlow
 	FlowNameLike string     `db:"-" json:"flowNameLike,omitempty"`
@@ -32,29 +35,29 @@ type BizApprovalFlowDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query模型 */
+/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-13 */
 type BizApprovalFlowQuery struct {
 	BizApprovalFlowDto
 }
 
-/** 审批链仓储接口 */
+/** IBizApprovalFlowRepo: approval chain repository contract by:Leftyer dt:2026-10-13 */
 type IBizApprovalFlowRepo interface {
 	IBaseRepository[BizApprovalFlow, BizApprovalFlowDto]
 }
 
-/** 仓储实现结构体 */
+/** bizApprovalFlowRepo: concrete implementation by:Leftyer dt:2026-10-13 */
 type bizApprovalFlowRepo struct {
 	*BaseRepository[BizApprovalFlow, BizApprovalFlowDto]
-	db kitDB.DBer
+	db kitdb.DBer
 }
 
-/** 创建仓储实例 */
-func BizApprovalFlowRepo(db kitDB.DBer) IBizApprovalFlowRepo {
+/** Constructor: instantiate a typed BizApprovalFlow repository by:Leftyer dt:2026-10-13 */
+func BizApprovalFlowRepo(db kitdb.DBer) IBizApprovalFlowRepo {
 	base := BaseRepo[BizApprovalFlow](db, "biz_approval_flow", buildBizApprovalFlowWhere)
 	return &bizApprovalFlowRepo{BaseRepository: base, db: db}
 }
 
-/** 构建查询条件 */
+/** buildBizApprovalFlowWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
 func buildBizApprovalFlowWhere(dto BizApprovalFlowDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -125,7 +128,7 @@ func buildBizApprovalFlowWhere(dto BizApprovalFlowDto, sb *strings.Builder) ([]a
 	return params, nil
 }
 
-/** 联表信息 */
+/** Enrich approval-flow list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
 func BizApprovalFlowEnrichInfo(ctx context.Context, list []*BizApprovalFlowDto) {
 	if len(list) <= 0 {
 		return
@@ -146,7 +149,7 @@ func BizApprovalFlowEnrichInfo(ctx context.Context, list []*BizApprovalFlowDto) 
 	}
 	m := make(map[string]SysUserDto, len(users))
 	for _, u := range users {
-		m[u.Id] = kitMapper.MapperSingle[*SysUser, SysUserDto](u)
+		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
 	}
 	for _, v := range list {
 		if u, ok := m[v.Operator]; ok {
