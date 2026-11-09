@@ -51,14 +51,14 @@ func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 
 /* Sub-command dispatcher: bootstrap sqlite env and run full BaseRepo CRUD demo by:Leftyer dt:2026-10-13 */
 func runRepository(fs *flag.FlagSet) {
-	fs.Parse(os.Args[2:])
+	_ = fs.Parse(os.Args[2:])
 
 	dir, err := os.MkdirTemp("", "morekit_repo")
 	if err != nil {
 		fmt.Println("temp dir err:", err)
 		os.Exit(1)
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "repo_demo", ConnStr: dir}
 	db, err := morekit.DBCore(cfg)
@@ -66,7 +66,7 @@ func runRepository(fs *flag.FlagSet) {
 		fmt.Println("DBCore err:", err)
 		os.Exit(1)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	ctx := context.Background()
 	createSQL := `CREATE TABLE IF NOT EXISTS repo_demo (
@@ -100,8 +100,8 @@ func runRepository(fs *flag.FlagSet) {
 	fmt.Printf("Add → id=%s name=%s\n", m2.Id, m2.Name)
 
 	/* GetSingle */
-	dto := RepoDemoDto{}
-	dto.Id = m1.Id
+	dto := RepoDemoDto{
+		Id: m1.Id}
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
 		fmt.Println("GetSingle err:", err)
@@ -118,11 +118,11 @@ func runRepository(fs *flag.FlagSet) {
 	fmt.Printf("GetList → count=%d\n", len(list))
 
 	/* GetPage */
-	pageDto := RepoDemoDto{}
-	pageDto.Page_Index = 1
-	pageDto.Page_Size = 10
-	pageDto.SortField = "ctime"
-	pageDto.SortType = "asc"
+	pageDto := RepoDemoDto{
+		Page_Index: 1,
+		Page_Size:  10,
+		SortField:  "ctime",
+		SortType:   "asc"}
 	page, err := repo.GetPage(ctx, pageDto)
 	if err != nil {
 		fmt.Println("GetPage err:", err)

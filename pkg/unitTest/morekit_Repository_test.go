@@ -98,8 +98,8 @@ func TestRepository(t *testing.T) {
 	}
 
 	/* GetSingle */
-	dto := repoTestDto{}
-	dto.Id = m1.Id
+	dto := repoTestDto{
+		Id: m1.Id}
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
 		t.Fatalf("GetSingle fail: %v", err)
@@ -118,9 +118,9 @@ func TestRepository(t *testing.T) {
 	}
 
 	/* GetPage */
-	pageDto := repoTestDto{}
-	pageDto.Page_Index = 1
-	pageDto.Page_Size = 10
+	pageDto := repoTestDto{
+		Page_Index: 1,
+		Page_Size:  10}
 	page, err := repo.GetPage(ctx, pageDto)
 	if err != nil {
 		t.Fatalf("GetPage fail: %v", err)
@@ -191,7 +191,7 @@ func BenchmarkRepository(b *testing.B) {
 	fmt.Println(`========== BenchmarkRepository Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "repo_bench", ConnStr: b.TempDir()}
 	db, _ := morekit.DBCore(cfg)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	ctx := context.Background()
 	_, _ = db.Exec(ctx, `CREATE TABLE IF NOT EXISTS repo_test (
 		id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT, name TEXT

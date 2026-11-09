@@ -10,12 +10,12 @@ import (
 	"fmt"
 )
 
-const version = "0.2.7"
+const version = "0.2.8"
 
 /* Version by:Leftyer dt:2025-11-01 */
 func runVersion(fs *flag.FlagSet) {
 	if fs != nil {
-		fs.Parse([]string{})
+		_ = fs.Parse([]string{})
 	}
 	fmt.Println("more-kit version", version)
 }
@@ -23,7 +23,7 @@ func runVersion(fs *flag.FlagSet) {
 /* Help by:Leftyer dt:2025-11-01 */
 func runHelp(fs *flag.FlagSet) {
 	if fs != nil {
-		fs.Parse([]string{})
+		_ = fs.Parse([]string{})
 	}
 
 	fmt.Println("usage: morekit <command> [<args>]")

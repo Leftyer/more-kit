@@ -74,8 +74,8 @@ func TestKitRepositoryBizApproval(t *testing.T) {
 		BizIdIn: []string{"biz1", "biz2"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
-	dtoOrg := kitrepository.BizApprovalDto{}
-	dtoOrg.OrgId = "o1"
+	dtoOrg := kitrepository.BizApprovalDto{
+		OrgId: "o1"}
 	kitRepoCount(t, repo, dtoOrg, 2)
 
 	dtoType := kitrepository.BizApprovalDto{
@@ -234,8 +234,8 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 		BizId: "biz1"}
 	kitRepoCount(t, repo, dtoBiz, 2)
 
-	dtoApprover := kitrepository.BizApprovalTaskDto{}
-	dtoApprover.Approvaler = "u001"
+	dtoApprover := kitrepository.BizApprovalTaskDto{
+		Approvaler: "u001"}
 	kitRepoCount(t, repo, dtoApprover, 1)
 
 	dtoTask := kitrepository.BizApprovalTaskDto{

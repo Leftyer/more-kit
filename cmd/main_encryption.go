@@ -42,7 +42,7 @@ func runEncryption(fs *flag.FlagSet) {
 		sign   = fs.String("sig", "", "signature (rsa-verify)")
 		bits   = fs.Int("b", 2048, "rsa key bits (enc-rsa-gen)")
 	)
-	fs.Parse(os.Args[2:])
+	_ = fs.Parse(os.Args[2:])
 
 	switch *cmd {
 

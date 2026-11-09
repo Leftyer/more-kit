@@ -27,7 +27,7 @@ type MapperDemoDst struct {
 
 /* Sub-command dispatcher for struct mapping demos by:Leftyer dt:2026-08-07 */
 func runMapper(fs *flag.FlagSet) {
-	fs.Parse(os.Args[2:])
+	_ = fs.Parse(os.Args[2:])
 	if boolFlag(fs, "single", "single") {
 		src := MapperDemoSrc{ID: "MAP_001", Text: "单对象转换测试", Num: 123}
 		dst := morekit.MapperSingle[MapperDemoSrc, MapperDemoDst](src)

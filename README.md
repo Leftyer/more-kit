@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.2.7
+ morekit -v 0.2.8
 
 
 # reference
@@ -394,6 +394,19 @@ morekit kitrepo
 | `BizApprovalFlowNodeRepo` | `biz_approval_flow_node` | `ManBizApprovalFlowNodeService()` |
 | `BizApprovalRecordRepo`   | `biz_approval_record`    | `ManBizApprovalRecordService()`   |
 | `BizApprovalTaskRepo`     | `biz_approval_task`      | `ManBizApprovalTaskService()`     |
+
+ ## Reusable Modules
+
+| Module | Public API examples |
+| ------ | ------------------- |
+| LLM | `LLMChat` / `LLMChatStream` / `LLMListModels` / Ollama model lifecycle |
+| Snapshot | `NewSQLiteSnapshotStore` / `SnapshotLoadOrEmpty` |
+| File and text editing | `FileWriteAtomic` / `TextEditParse` / `TextEditApply` / `TextEditValidateAtPath` |
+| Export | `ExportFormats` / `Export` / `ExportAndSave` |
+| YAML | `Duration` with duration-string and nanosecond-number parsing |
+| Database initialization | `DBSetLogger` / `DBExecSQL` / `DBExecAll` |
+
+All public entry points are exposed by `pkg/morekit`; consumers do not import `internal` packages directly.
 
  ## Project Layout
  ```

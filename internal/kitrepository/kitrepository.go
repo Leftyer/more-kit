@@ -129,7 +129,7 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 		Logger("[GetList][ERROR] : %v", err)
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var list []*T
 	for rows.Next() {
 		var item T
@@ -165,7 +165,7 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 		Logger("[GetPage][ERROR] : %v", err)
 		return kitutility.PageResult[T]{}, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var res kitutility.PageResult[T]
 	for rows.Next() {
 		var item T

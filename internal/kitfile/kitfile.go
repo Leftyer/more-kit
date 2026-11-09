@@ -106,14 +106,14 @@ func CopyFile(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 
 	d, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 	if err != nil {
 		return err
 	}
 	_, err = io.Copy(d, s)
-	d.Close()
+	_ = d.Close()
 	return err
 }
 
@@ -126,13 +126,13 @@ func CopyFileBuffered(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }()
 
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		return err
 	}
-	defer out.Close()
+	defer func() { _ = out.Close() }()
 
 	buf := make([]byte, 1024*1024)
 	_, err = io.CopyBuffer(out, in, buf)
@@ -151,7 +151,7 @@ func ReadLargeFile(filePath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	data, err := io.ReadAll(file)
 	return string(data), err
@@ -164,7 +164,7 @@ func WriteFile(filePath string, content string, isAppend bool) error {
 		if err != nil {
 			return err
 		}
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		_, err = f.WriteString(content)
 		return err
 	}
@@ -194,7 +194,7 @@ func ReadGob[T any](path string) (*T, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	var t T
 	if err := gob.NewDecoder(f).Decode(&t); err != nil {
@@ -209,7 +209,7 @@ func WriteGob[T any](path string, v T) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return gob.NewEncoder(f).Encode(v)
 }
 
@@ -282,7 +282,7 @@ func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer src.Close()
+	defer func() { _ = src.Close() }()
 
 	buf := new(bytes.Buffer)
 	if _, err := io.Copy(buf, src); err != nil {
@@ -299,28 +299,28 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 	if err != nil {
 		return err
 	}
-	defer tmpFile.Close()
+	defer func() { _ = tmpFile.Close() }()
 
 	src, err := file.Open()
 	if err != nil {
-		os.Remove(partPath)
+		_ = os.Remove(partPath)
 		return err
 	}
-	defer src.Close()
+	defer func() { _ = src.Close() }()
 
 	if _, err := io.Copy(tmpFile, src); err != nil {
-		os.Remove(partPath)
+		_ = os.Remove(partPath)
 		return err
 	}
 
-	tmpFile.Close()
+	_ = tmpFile.Close()
 
 	if err := os.Rename(partPath, finalPath); err != nil {
 		if err := CopyFile(partPath, finalPath); err != nil {
-			os.Remove(partPath)
+			_ = os.Remove(partPath)
 			return err
 		}
-		os.Remove(partPath)
+		_ = os.Remove(partPath)
 	}
 	return nil
 }

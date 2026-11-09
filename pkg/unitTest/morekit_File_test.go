@@ -34,7 +34,7 @@ func TestFolderIsExist(t *testing.T) {
 func BenchmarkFolderIsExist(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderIsExist Begin ==========`)
 	_ = os.MkdirAll(tmp, 0755)
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	for b.Loop() {
 		_ = morekit.FolderIsExist(tmp, 0)
 	}
@@ -118,7 +118,7 @@ func BenchmarkFileIsExist(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileIsExist Begin ==========`)
 	f := filepath.Join(tmp, "benchExist.txt")
 	_ = os.WriteFile(f, []byte("x"), 0644)
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 
 	for b.Loop() {
 		_ = morekit.FileIsExist(f)
@@ -148,7 +148,7 @@ func BenchmarkFileCopy(b *testing.B) {
 	src := filepath.Join(tmp, "benchSrc.txt")
 	dst := filepath.Join(tmp, "benchDst.txt")
 	_ = os.WriteFile(src, []byte("bench"), 0644)
-	defer os.Remove(src)
+	defer func() { _ = os.Remove(src) }()
 
 	for i := 0; b.Loop(); i++ {
 		_ = morekit.FileCopy(src, dst+string(rune(i)))
@@ -180,7 +180,7 @@ func BenchmarkFileRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.txt")
 	_ = os.WriteFile(f, []byte("benchmark"), 0644)
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 
 	for b.Loop() {
 		_, _ = morekit.FileRead(f)
@@ -192,7 +192,7 @@ func BenchmarkFileRead(b *testing.B) {
 func TestFileReadLarge(t *testing.T) {
 	fmt.Println(`========== TestFileReadLarge Begin ==========`)
 	f := filepath.Join(tmp, "large_test.txt")
-	// 写入测试长文本
+	/* 写入测试长文本 */
 	_ = os.WriteFile(f, []byte(`测试大文件分块读取内容
 第一行文本内容
 第二行测试数据
@@ -211,10 +211,10 @@ func TestFileReadLarge(t *testing.T) {
 func BenchmarkFileReadLarge(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileReadLarge Begin ==========`)
 	f := filepath.Join(tmp, "bench_large.txt")
-	// 构造测试文本
+	/* 构造测试文本 */
 	buf := make([]byte, 1024*1024)
 	_ = os.WriteFile(f, buf, 0644)
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 	for b.Loop() {
 		_, _ = morekit.FileReadLarge(f)
 	}
@@ -240,7 +240,7 @@ func TestFileWrite(t *testing.T) {
 func BenchmarkFileWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileWrite Begin ==========`)
 	f := filepath.Join(tmp, "benchWrite.txt")
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 
 	for b.Loop() {
 		_ = morekit.FileWrite(f, "benchmark", false)
@@ -294,7 +294,7 @@ func BenchmarkJsonRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.json")
 	_ = os.WriteFile(f, []byte(`{"Name":"bench","Age":99}`), 0644)
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 
 	type U struct {
 		Name string
@@ -326,7 +326,7 @@ func TestJsonWrite(t *testing.T) {
 func BenchmarkJsonWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonWrite Begin ==========`)
 	f := filepath.Join(tmp, "benchWrite.json")
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 
 	type U struct {
 		Name string
@@ -369,7 +369,7 @@ func TestGobRead(t *testing.T) {
 func BenchmarkGobWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobWrite Begin ==========`)
 	f := filepath.Join(tmp, "benchWrite.gob")
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 
 	v := CfgRe{Init: 1}
 	for b.Loop() {
@@ -383,7 +383,7 @@ func BenchmarkGobRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.gob")
 	_ = morekit.GobWrite(f, CfgRe{Init: 1})
-	defer os.Remove(f)
+	defer func() { _ = os.Remove(f) }()
 
 	for b.Loop() {
 		_, _ = morekit.GobRead[CfgRe](f)
@@ -410,7 +410,7 @@ func newFormFile(t *testing.T, field, filename string, content []byte) *multipar
 	if err != nil {
 		t.Fatalf("read form: %v", err)
 	}
-	t.Cleanup(func() { form.RemoveAll() })
+	t.Cleanup(func() { _ = form.RemoveAll() })
 	fhs := form.File[field]
 	if len(fhs) == 0 {
 		t.Fatal("form 中未找到文件字段")
@@ -466,4 +466,58 @@ func TestSafeFileName(t *testing.T) {
 		}
 	}
 	fmt.Println(`========== TestSafeFileName End ==========`)
+}
+
+/** TestFileAtomicAndProbe 验证原子写入、普通文件存在性和文本类型特判 */
+func TestFileAtomicAndProbe(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "main.go")
+	if err := os.WriteFile(path, []byte("old"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := morekit.FileWriteAtomic(path, []byte("new"), 0o640); err != nil {
+		t.Fatalf("原子写入失败：%v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != "new" || !morekit.FileExists(path) || morekit.FileExists(root) {
+		t.Fatalf("原子写入或存在性校验错误：data=%q err=%v", data, err)
+	}
+	for _, name := range []string{"Dockerfile", "Makefile", ".env.local", "main.GO"} {
+		if !morekit.FileIsTextFile(name) {
+			t.Fatalf("应识别为项目文本文件：%s", name)
+		}
+	}
+	if morekit.FileIsTextFile("image.png") {
+		t.Fatal("二进制扩展名不应识别为项目文本文件")
+	}
+}
+
+/** TestFileReadProjectTextFile 验证正常读取、路径越界、类型、大小与二进制限制 */
+func TestFileReadProjectTextFile(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "main.go")
+	if err := os.WriteFile(path, []byte("package sample\n"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	info, statErr := os.Stat(path)
+	if statErr != nil {
+		t.Fatal(statErr)
+	}
+	data, mode, realPath, err := morekit.FileReadProjectTextFile(root, "main.go", 1024)
+	if err != nil || string(data) != "package sample\n" || mode != info.Mode().Perm() || realPath == "" {
+		t.Fatalf("项目文本读取错误：data=%q mode=%v path=%q err=%v", data, mode, realPath, err)
+	}
+	if _, _, _, err := morekit.FileReadProjectTextFile(root, "../outside.go", 1024); err == nil {
+		t.Fatal("项目越界路径应被拒绝")
+	}
+	if _, _, _, err := morekit.FileReadProjectTextFile(root, "main.go", 2); err == nil {
+		t.Fatal("超过 maxBytes 的文件应被拒绝")
+	}
+	binaryPath := filepath.Join(root, "binary.go")
+	if err := os.WriteFile(binaryPath, []byte{'a', 0, 'b'}, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := morekit.FileReadProjectTextFile(root, "binary.go", 1024); err == nil {
+		t.Fatal("包含 NUL 的二进制内容应被拒绝")
+	}
 }

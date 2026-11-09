@@ -84,11 +84,3 @@ func boolFlag(fs *flag.FlagSet, name, def string) bool {
 	}
 	return f.Value.(flag.Getter).Get().(bool)
 }
-
-/* stringFlag: read a string-type flag, return empty string if the flag does not exist by:Leftyer dt:2026-09-21 */
-func stringFlag(fs *flag.FlagSet, name string) string {
-	if f := fs.Lookup(name); f != nil {
-		return f.Value.(flag.Getter).Get().(string)
-	}
-	return ""
-}

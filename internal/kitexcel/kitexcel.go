@@ -14,8 +14,8 @@ import (
 /* Create a new workbook, add the target sheet and write headers at A1 by:Leftyer dt:2026-10-13 */
 func NewFile(sheet string, header []any) *excelize.File {
 	f := excelize.NewFile()
-	f.NewSheet(sheet)
-	f.SetSheetRow(sheet, "A1", &header)
+	_, _ = f.NewSheet(sheet)
+	_ = f.SetSheetRow(sheet, "A1", &header)
 	return f
 }
 

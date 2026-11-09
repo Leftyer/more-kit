@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS biz_approval_task (
 /* execKitRepoSchema: split DDL by semicolon and execute statements one by one by:Leftyer dt:2026-10-14 */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
 	ctx := context.Background()
-	for _, stmt := range strings.Split(schema, ";") {
+	for stmt := range strings.SplitSeq(schema, ";") {
 		stmt = strings.TrimSpace(stmt)
 		if stmt == "" {
 			continue
@@ -106,14 +106,14 @@ func execKitRepoSchema(db morekit.DBer, schema string) error {
 
 /* Sub-command dispatcher: bootstrap sqlite demo env and run all 14 repository CRUD demos by:Leftyer dt:2026-10-14 */
 func runKitRepo(fs *flag.FlagSet) {
-	fs.Parse(os.Args[2:])
+	_ = fs.Parse(os.Args[2:])
 
 	dir, err := os.MkdirTemp("", "morekit_kitrepo")
 	if err != nil {
 		fmt.Println("temp dir err:", err)
 		os.Exit(1)
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "kitrepo_demo", ConnStr: dir}
 	db, err := morekit.DBCore(cfg)
@@ -121,7 +121,7 @@ func runKitRepo(fs *flag.FlagSet) {
 		fmt.Println("DBCore err:", err)
 		os.Exit(1)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	if err := execKitRepoSchema(db, kitRepoSchema); err != nil {
 		fmt.Println("create table err:", err)

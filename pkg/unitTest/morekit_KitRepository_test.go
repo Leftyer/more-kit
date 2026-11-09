@@ -539,7 +539,7 @@ func BenchmarkKitRepositorySysDict(b *testing.B) {
 	fmt.Println(`========== BenchmarkKitRepositorySysDict Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "kitrepo_bench", ConnStr: b.TempDir()}
 	db, _ := morekit.DBCore(cfg)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	ctx := context.Background()
 	if err := execKitRepoSchema(db, kitRepoSysSchema); err != nil {
 		b.Fatalf("%v", err)

@@ -19,7 +19,7 @@ func runUtility(fs *flag.FlagSet) {
 		cmd     = fs.String("c", "", "sub-command: appdata-path")
 		appName = fs.String("n", "", "app name (appdata-path)")
 	)
-	fs.Parse(os.Args[2:])
+	_ = fs.Parse(os.Args[2:])
 
 	switch *cmd {
 

@@ -1,0 +1,118 @@
+/* kitllm_chat_ollama.go Ollama NDJSON 流式解析 by:Leftyer dt:2026-11-09 */
+
+package kitllm
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+)
+
+/** Ollama /api/chat 请求体 */
+type chatRequest struct {
+	Model     string         `json:"model"`
+	Messages  []Message      `json:"messages"`
+	Stream    bool           `json:"stream"`
+	Format    any            `json:"format,omitempty"`
+	Tools     []Tool         `json:"tools,omitempty"`
+	Options   map[string]any `json:"options,omitempty"`
+	KeepAlive string         `json:"keep_alive,omitempty"`
+	Think     *bool          `json:"think,omitempty"`
+}
+
+/** Ollama NDJSON 单行响应 */
+type ollamaChunk struct {
+	Message struct {
+		Role      string     `json:"role"`
+		Content   string     `json:"content"`
+		ToolCalls []ToolCall `json:"tool_calls,omitempty"`
+	} `json:"message"`
+	Done            bool   `json:"done"`
+	DoneReason      string `json:"done_reason"`
+	Error           string `json:"error,omitempty"`
+	PromptEvalCount int    `json:"prompt_eval_count"`
+	EvalCount       int    `json:"eval_count"`
+}
+
+/** chatStreamOllama 解析 Ollama /api/chat NDJSON；format 与 tools 互斥 */
+func chatStreamOllama(
+	ctx context.Context,
+	baseURL, model string,
+	messages []Message,
+	tools []Tool,
+	format any,
+	opts map[string]any,
+	keepAlive string,
+	onFrame func(Frame) error,
+) error {
+	if format != nil && len(tools) > 0 {
+		return errors.New("llm: format 与 tools 互斥")
+	}
+	disableThink := false
+	body := chatRequest{
+		Model: model, Messages: messages, Stream: true, Format: format, Tools: tools,
+		Options: opts, KeepAlive: keepAlive, Think: &disableThink,
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("marshal: %w", err)
+	}
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/chat", bytes.NewReader(raw),
+	)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("http %d: %s", resp.StatusCode, string(errBody))
+	}
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		var chunk ollamaChunk
+		if err := json.Unmarshal(line, &chunk); err != nil {
+			return err
+		}
+		if chunk.Error != "" {
+			return fmt.Errorf("remote error: %s", chunk.Error)
+		}
+		for _, tc := range chunk.Message.ToolCalls {
+			if err := onFrame(Frame{Type: "tool_call", Data: tc}); err != nil {
+				return err
+			}
+		}
+		if chunk.Message.Content != "" {
+			if err := onFrame(Frame{Type: "token", Delta: chunk.Message.Content}); err != nil {
+				return err
+			}
+		}
+		if chunk.Done {
+			if err := onFrame(Frame{Type: "finish", Data: chunk.DoneReason}); err != nil {
+				return err
+			}
+			usage := TokenUsage{InputTokens: chunk.PromptEvalCount, OutputTokens: chunk.EvalCount}
+			return onFrame(Frame{Type: "usage", Data: usage})
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return err
+	}
+	return io.ErrUnexpectedEOF
+}

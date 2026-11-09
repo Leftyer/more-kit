@@ -23,13 +23,19 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitencoding"
 	"gitee.com/Leftyer/more-kit/internal/kitencryption"
 	"gitee.com/Leftyer/more-kit/internal/kitexcel"
+	"gitee.com/Leftyer/more-kit/internal/kitexport"
 	"gitee.com/Leftyer/more-kit/internal/kitfile"
 	"gitee.com/Leftyer/more-kit/internal/kitgrpc"
+	"gitee.com/Leftyer/more-kit/internal/kitlang"
+	"gitee.com/Leftyer/more-kit/internal/kitllm"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitnetwork"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
+	"gitee.com/Leftyer/more-kit/internal/kitsnapshot"
 	"gitee.com/Leftyer/more-kit/internal/kittemplate"
+	"gitee.com/Leftyer/more-kit/internal/kittextedit"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"gitee.com/Leftyer/more-kit/internal/kityaml"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shirou/gopsutil/host"
 	excelize "github.com/xuri/excelize/v2"
@@ -37,6 +43,9 @@ import (
 )
 
 type (
+	/** Duration 支持 YAML 时长字符串与纳秒整数 */
+	Duration = kityaml.Duration
+
 	/* Entity-APIResult by:Leftyer dt:2025-11-01 */
 	APIResult = kitutility.APIResult
 
@@ -118,6 +127,173 @@ func DeviceGetDefaultIP() string {
 /* Process-Start by:Leftyer dt:2025-11-01 */
 func ProcessStart(exePath string, args []string, workDir string) error {
 	return kitdevice.StartProcess(exePath, args, workDir)
+}
+
+/*---------------  LLM Area ---------------*/
+
+type (
+	/** LLMMessage 跨 Provider 的对话消息 */
+	LLMMessage = kitllm.Message
+	/** LLMToolCall 模型返回的一次工具调用 */
+	LLMToolCall = kitllm.ToolCall
+	/** LLMFunctionCall 工具函数名与原始参数 */
+	LLMFunctionCall = kitllm.FunctionCall
+	/** LLMTool 可提供给模型的工具声明 */
+	LLMTool = kitllm.Tool
+	/** LLMToolFunction 工具函数签名与 JSON Schema */
+	LLMToolFunction = kitllm.ToolFunction
+	/** LLMTokenUsage 实际或估算的 Token 用量 */
+	LLMTokenUsage = kitllm.TokenUsage
+	/** LLMChatResult 聚合后的非流式对话结果 */
+	LLMChatResult = kitllm.ChatResult
+	/** LLMFrame 不包含宿主任务 ID 的通用流式帧 */
+	LLMFrame = kitllm.Frame
+	/** LLMModelEntry 模型路由与默认补全配置 */
+	LLMModelEntry = kitllm.ModelEntry
+	/** LLMCompletionOptions 模型默认补全参数 */
+	LLMCompletionOptions = kitllm.CompletionOptions
+	/** LLMModelCapabilities 模型能力声明 */
+	LLMModelCapabilities = kitllm.ModelCapabilities
+	/** LLMResolver 角色到模型的内存路由 */
+	LLMResolver = kitllm.Resolver
+	/** LLMResolvedModel 指定角色的完整模型配置 */
+	LLMResolvedModel = kitllm.ResolvedModel
+	/** LLMOllamaStatus Ollama 安装与服务状态 */
+	LLMOllamaStatus = kitllm.OllamaStatus
+	/** LLMOllamaLoadedModel 已加载模型的内存占用 */
+	LLMOllamaLoadedModel = kitllm.OllamaLoadedModel
+	/** LLMOnlineModelsResult 线上模型库分页结果 */
+	LLMOnlineModelsResult = kitllm.OnlineModelsResult
+	/** LLMPullProgress 模型拉取原始字节进度回调 */
+	LLMPullProgress = kitllm.PullProgress
+)
+
+/** LLMChatStream 按 Provider 执行 Ollama NDJSON 或 OpenAI SSE 流式对话 */
+func LLMChatStream(
+	ctx context.Context,
+	provider, baseURL, apiKey, model string,
+	messages []LLMMessage,
+	tools []LLMTool,
+	format any,
+	opts map[string]any,
+	keepAlive string,
+	onFrame func(LLMFrame) error,
+) error {
+	return kitllm.ChatStream(ctx, provider, baseURL, apiKey, model, messages, tools, format, opts, keepAlive, onFrame)
+}
+
+/** LLMChat 聚合完整回复并返回实际或估算的 Token 用量 */
+func LLMChat(
+	ctx context.Context,
+	provider, baseURL, apiKey, model string,
+	messages []LLMMessage,
+	format any,
+	opts map[string]any,
+	keepAlive string,
+) (LLMChatResult, error) {
+	return kitllm.Chat(ctx, provider, baseURL, apiKey, model, messages, format, opts, keepAlive)
+}
+
+/** LLMListModels 查询 Ollama 或 OpenAI 兼容服务的模型名 */
+func LLMListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string, error) {
+	return kitllm.ListModels(ctx, provider, baseURL, apiKey)
+}
+
+/** LLMNewResolver 装配角色路由并拒绝重复角色 */
+func LLMNewResolver(_ context.Context, models []LLMModelEntry) (*LLMResolver, error) {
+	return kitllm.NewResolver(context.Background(), models)
+}
+
+/** LLMCheckOllama 检测 Ollama 安装与 API 服务状态 */
+func LLMCheckOllama(ctx context.Context, baseURL string) LLMOllamaStatus {
+	return kitllm.CheckOllama(ctx, baseURL)
+}
+
+/** LLMInstallOllama 安装或启动 Ollama 后重新检测 */
+func LLMInstallOllama(ctx context.Context, baseURL string) LLMOllamaStatus {
+	return kitllm.InstallOllama(ctx, baseURL)
+}
+
+/** LLMValidateOllamaModel 验证模型可运行并在结束后卸载 */
+func LLMValidateOllamaModel(ctx context.Context, baseURL, model string) error {
+	return kitllm.ValidateOllamaModel(ctx, baseURL, model)
+}
+
+/** LLMListLoadedOllamaModels 查询当前已加载模型及资源占用 */
+func LLMListLoadedOllamaModels(ctx context.Context, baseURL string) ([]LLMOllamaLoadedModel, error) {
+	return kitllm.ListLoadedOllamaModels(ctx, baseURL)
+}
+
+/** LLMUnloadOllamaModel 从内存卸载模型但保留本地文件 */
+func LLMUnloadOllamaModel(ctx context.Context, baseURL, model string) error {
+	return kitllm.UnloadOllamaModel(ctx, baseURL, model)
+}
+
+/** LLMGetOnlineModels 查询 Ollama 官网模型及 Tag 分页 */
+func LLMGetOnlineModels(ctx context.Context, keyword, sortBy string, page int) (*LLMOnlineModelsResult, error) {
+	return kitllm.GetOnlineModels(ctx, keyword, sortBy, page)
+}
+
+/** LLMPullModel 拉取模型并上报原始字节进度 */
+func LLMPullModel(ctx context.Context, baseURL, name string, onProgress LLMPullProgress) error {
+	return kitllm.PullModel(ctx, baseURL, name, onProgress)
+}
+
+/** LLMDeleteModel 删除本地模型文件 */
+func LLMDeleteModel(ctx context.Context, baseURL, name string) error {
+	return kitllm.DeleteModel(ctx, baseURL, name)
+}
+
+/** LLMSetLogger 在宿主初始化时注入模型安装与验证日志 */
+func LLMSetLogger(logger func(format string, args ...any)) {
+	kitllm.SetLogger(logger)
+}
+
+/*---------------  Snapshot Area ---------------*/
+
+type (
+	/** SnapshotStore 通用键值状态快照契约 */
+	SnapshotStore = kitsnapshot.Store
+	/** SQLiteSnapshotStore 使用现有 SQLite 数据库保存状态快照 */
+	SQLiteSnapshotStore = kitsnapshot.SQLiteStore
+)
+
+/** NewSQLiteSnapshotStore 初始化指定状态表，空表名使用 state_snapshots */
+func NewSQLiteSnapshotStore(db DBer, table string) (*SQLiteSnapshotStore, error) {
+	return kitsnapshot.NewSQLiteStore(db, table)
+}
+
+/** SnapshotLoadOrEmpty 读取快照，键不存在时返回空切片 */
+func SnapshotLoadOrEmpty(store SnapshotStore, key string) ([]byte, error) {
+	return kitsnapshot.LoadOrEmpty(store, key)
+}
+
+/*---------------  Export Area ---------------*/
+
+type (
+	/** ExportColumn 导出列与数据键映射 */
+	ExportColumn = kitexport.ExportColumn
+	/** ExportRequest 统一导出请求 */
+	ExportRequest = kitexport.ExportRequest
+	/** ExportResult 内存文件及其下载元数据 */
+	ExportResult = kitexport.ExportResult
+	/** ExportFormatInfo 可选导出格式描述 */
+	ExportFormatInfo = kitexport.ExportFormatInfo
+)
+
+/** ExportFormats 返回前端可选的四种导出格式 */
+func ExportFormats() APIResult {
+	return kitexport.ExportFormats()
+}
+
+/** Export 按请求格式生成内存文件 */
+func Export(req ExportRequest) APIResult {
+	return kitexport.Export(req)
+}
+
+/** ExportAndSave 返回内存文件，或在 destPath 非空时写入磁盘 */
+func ExportAndSave(req ExportRequest, destPath string) APIResult {
+	return kitexport.ExportAndSave(req, destPath)
 }
 
 /*---------------  File Area ---------------*/
@@ -227,6 +403,59 @@ func FileLogger(logPath string) func(format string, args ...any) {
 	return kitfile.FileLogger(logPath)
 }
 
+/** FileWriteAtomic 原子替换项目文本文件并保留调用方指定权限 */
+func FileWriteAtomic(path string, data []byte, mode os.FileMode) error {
+	return kitfile.WriteAtomic(path, data, mode)
+}
+
+/** FileExists 判断路径是否为已存在的非目录文件 */
+func FileExists(path string) bool {
+	return kitfile.Exists(path)
+}
+
+/** FileIsTextFile 判断文件名是否属于允许修改的项目文本类型 */
+func FileIsTextFile(name string) bool {
+	return kitfile.IsTextFile(name)
+}
+
+/** FileReadProjectTextFile 读取项目内文本并执行越界、类型、大小和二进制校验 */
+func FileReadProjectTextFile(root, target string, maxBytes int64) ([]byte, os.FileMode, string, error) {
+	return kitfile.ReadProjectTextFile(root, target, maxBytes)
+}
+
+/** TextEdit 对外暴露结构化文本修改单 */
+type TextEdit = kittextedit.Edit
+
+/** TextEditParse 解析并校验 JSON 修改单 */
+func TextEditParse(raw string) ([]TextEdit, error) {
+	return kittextedit.Parse(raw)
+}
+
+/** TextEditApply 在内存中按顺序应用精确替换或幂等追加 */
+func TextEditApply(data []byte, edits []TextEdit) (string, int, error) {
+	return kittextedit.Apply(data, edits)
+}
+
+/** TextEditValidateAtPath 使用真实项目文件校验修改单是否可执行 */
+func TextEditValidateAtPath(root, path, operation, raw string, maxBytes int64) error {
+	return kittextedit.ValidateAtPath(root, path, operation, raw, maxBytes)
+}
+
+/** TextEditContainsPlaceholder 判断修改内容是否包含禁止执行的占位说明 */
+func TextEditContainsPlaceholder(value string) bool {
+	return kittextedit.ContainsPlaceholder(value)
+}
+
+/** LangFindGoCommand 按 PATH、GOROOT 和平台常见目录定位 Go */
+func LangFindGoCommand() (string, error) {
+	return kitlang.FindGoCommand()
+}
+
+/** LangGoInstallCandidates 返回当前平台的 Go 常见安装路径 */
+func LangGoInstallCandidates(name string) []string {
+	return kitlang.GoInstallCandidates(name)
+}
+
 /*---------------  Json Area ---------------*/
 
 /* Json-Read by:Leftyer dt:2025-11-01 */
@@ -318,6 +547,21 @@ func DBSortedValues(data map[string]any) ([]string, []any) {
 /* Database-ColumnType by:Leftyer dt:2026-10-13 */
 func DBColumnType(value any) string {
 	return kitdb.ColumnType(value)
+}
+
+/** DBSetLogger 注入初始化 SQL 的失败日志 */
+func DBSetLogger(fn func(format string, args ...any)) {
+	kitdb.SetLogger(fn)
+}
+
+/** DBExecSQL 执行单条初始化 SQL，失败时记录 tag 日志 */
+func DBExecSQL(ctx context.Context, db DBer, tag string, query string, args ...any) error {
+	return kitdb.ExecSQL(ctx, db, tag, query, args...)
+}
+
+/** DBExecAll 顺序执行初始化 SQL，遇错即停 */
+func DBExecAll(ctx context.Context, db DBer, tag string, queries ...string) error {
+	return kitdb.ExecAll(ctx, db, tag, queries...)
 }
 
 /*---------------  Repository Area ---------------*/

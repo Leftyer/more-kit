@@ -102,7 +102,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	list := make([]map[string]any, 0)
 	for rows.Next() {
@@ -206,7 +206,7 @@ func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, erro
 		if err != nil {
 			return nil, err
 		}
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 		sheets := file.GetSheetList()
 		if len(sheets) == 0 {
 			return nil, fmt.Errorf("Excel 没有工作表")

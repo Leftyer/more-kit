@@ -59,7 +59,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	db.SetConnMaxLifetime(0)
 
 	if err := db.Ping(); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, fmt.Errorf("ping sqlite: %w", err)
 	}
 	return &sqliteDB{db: db, stmtCache: make(map[string]*sql.Stmt)}, nil
@@ -86,7 +86,7 @@ func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var list []string
 	for rows.Next() {
@@ -105,7 +105,7 @@ func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInf
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var list []ColumnInfo
 	for rows.Next() {
