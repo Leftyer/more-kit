@@ -105,9 +105,9 @@ type OllamaLoadedModel struct {
 
 /** OnlineModelsResult 线上模型库分页结果 */
 type OnlineModelsResult struct {
-	List    []string
-	HasMore bool
-	Offline bool
+	List    []string `json:"list"`
+	HasMore bool     `json:"hasMore"`
+	Offline bool     `json:"offline"`
 }
 
 /** PullProgress 模型拉取进度回调；total 为 0 表示未知 */

@@ -4,6 +4,7 @@ package unitTest
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -163,5 +164,17 @@ func TestLLMChatEstimatesUsage(t *testing.T) {
 	}
 	if !result.Usage.Estimated || result.Usage.InputTokens != 2 || result.Usage.OutputTokens != 1 {
 		t.Fatalf("Token 估算不符合约定：%+v", result.Usage)
+	}
+}
+
+/** TestLLMOnlineModelsJSONContract 验证线上模型库与前端约定的小写字段契约 */
+func TestLLMOnlineModelsJSONContract(t *testing.T) {
+	raw, err := json.Marshal(morekit.LLMOnlineModelsResult{List: []string{"qwen3"}, HasMore: true})
+	if err != nil {
+		t.Fatalf("模型库结果序列化失败：%v", err)
+	}
+	const expected = `{"list":["qwen3"],"hasMore":true,"offline":false}`
+	if string(raw) != expected {
+		t.Fatalf("模型库 JSON 契约错误：got=%s want=%s", raw, expected)
 	}
 }
