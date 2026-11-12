@@ -1,8 +1,5 @@
-/*
- * repository_BizApprovalTask.go Approval Pending-Task Repository
- * by:Leftyer
- * dt:2026-10-13
- */
+/* repository_BizApprovalTask.go Approval Pending-Task Repository by:Leftyer dt:2026-10-13 */
+
 package kitrepository
 
 import (

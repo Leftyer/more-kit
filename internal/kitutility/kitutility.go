@@ -1,8 +1,5 @@
-/*
- * kitutility.go Cross-cutting utilities, base entities, and pagination contracts
- * by:Leftyer
- * dt:2025-11-01
- */
+/* kitutility.go Cross-cutting utilities, base entities, and pagination contracts by:Leftyer dt:2025-11-01 */
+
 package kitutility
 
 import (

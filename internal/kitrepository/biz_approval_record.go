@@ -1,8 +1,5 @@
-/*
- * repository_BizApprovalRecord.go Approval Audit-Trail Repository
- * by:Leftyer
- * dt:2026-10-13
- */
+/* repository_BizApprovalRecord.go Approval Audit-Trail Repository by:Leftyer dt:2026-10-13 */
+
 package kitrepository
 
 import (

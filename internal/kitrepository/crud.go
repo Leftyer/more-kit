@@ -1,7 +1,5 @@
-/* crud.go 通用CRUD引擎与登录上下文（自 pkg/morekit manager/service 层下沉，贴近 IBaseRepository 复用）
- * by:Leftyer
- * dt:2026-10-15
- */
+/* crud.go 通用CRUD引擎与登录上下文（自 pkg/morekit manager/service 层下沉，贴近 IBaseRepository 复用） by:Leftyer dt:2026-10-15 */
+
 package kitrepository
 
 import (

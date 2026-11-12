@@ -1,8 +1,5 @@
-/*
- * repository_BizApproval.go Approval Info Repository
- * by:Leftyer
- * dt:2026-10-13
- */
+/* repository_BizApproval.go Approval Info Repository by:Leftyer dt:2026-10-13 */
+
 package kitrepository
 
 import (

@@ -1,8 +1,5 @@
-/*
- * morekit_Network_test.go Test-define
- * by:Leftyer
- * dt:2025-11-21
- */
+/* morekit_Network_test.go Test-define by:Leftyer dt:2025-11-21 */
+
 package unitTest
 
 import (

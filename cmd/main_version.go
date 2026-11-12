@@ -1,8 +1,5 @@
-/*
- * main_version.go main-difine
- * by:Leftyer
- * dt:2025-11-01
- */
+/* main_version.go main-difine by:Leftyer dt:2025-11-01 */
+
 package main
 
 import (
@@ -10,7 +7,7 @@ import (
 	"fmt"
 )
 
-const version = "0.2.9"
+const version = "0.3.0"
 
 /* Version by:Leftyer dt:2025-11-01 */
 func runVersion(fs *flag.FlagSet) {

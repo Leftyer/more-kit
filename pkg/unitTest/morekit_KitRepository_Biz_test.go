@@ -1,8 +1,5 @@
-/*
- * morekit_KitRepository_Biz_test.go Test-define
- * by:Leftyer
- * dt:2026-10-14
- */
+/* morekit_KitRepository_Biz_test.go Test-define by:Leftyer dt:2026-10-14 */
+
 package unitTest
 
 import (

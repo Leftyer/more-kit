@@ -1,8 +1,5 @@
-/*
- * kitDB_Sqlite.go SQLite-define
- * by:Leftyer
- * dt:2025-11-19
- */
+/* kitDB_Sqlite.go SQLite-define by:Leftyer dt:2025-11-19 */
+
 package kitdb
 
 import (

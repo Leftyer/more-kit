@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysAction.go Operation / Permission-Bit Repository
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysAction.go Operation / Permission-Bit Repository by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

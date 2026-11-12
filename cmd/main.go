@@ -1,8 +1,5 @@
-/*
- * main.go main-difine
- * by:Leftyer
- * dt:2025-11-01
- */
+/* main.go main-difine by:Leftyer dt:2025-11-01 */
+
 package main
 
 import (

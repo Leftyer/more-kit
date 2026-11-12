@@ -1,8 +1,5 @@
-/*
- * kitdevice.go Device-difine
- * by:Leftyer
- * dt:2025-11-01
- */
+/* kitdevice.go Device-difine by:Leftyer dt:2025-11-01 */
+
 package kitdevice
 
 import (

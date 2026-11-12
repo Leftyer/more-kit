@@ -1,8 +1,5 @@
-/*
- * morekit_Mapper_test.go Test-define
- * by:Leftyer
- * dt:2026-08-07
- */
+/* morekit_Mapper_test.go Test-define by:Leftyer dt:2026-08-07 */
+
 package unitTest
 
 import (

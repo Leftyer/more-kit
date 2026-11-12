@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysOrg.go Organization Hierarchy Repository (adjacency-list tree, root = parentid empty/"0")
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysOrg.go Organization Hierarchy Repository (adjacency-list tree, root = parentid empty/"0") by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

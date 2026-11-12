@@ -1,8 +1,5 @@
-/*
- * kitnetwork.go Network-define
- * by:Leftyer
- * dt:2025-11-21
- */
+/* kitnetwork.go Network-define by:Leftyer dt:2025-11-21 */
+
 package kitnetwork
 
 import (

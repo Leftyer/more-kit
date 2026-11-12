@@ -1,8 +1,5 @@
-/*
- * kitfile.go File-difine
- * by:Leftyer
- * dt:2025-11-01
- */
+/* kitfile.go File-difine by:Leftyer dt:2025-11-01 */
+
 package kitfile
 
 import (

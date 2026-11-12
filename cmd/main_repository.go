@@ -1,8 +1,5 @@
-/*
- * main_repository.go main-difine
- * by:Leftyer
- * dt:2026-10-13
- */
+/* main_repository.go main-difine by:Leftyer dt:2026-10-13 */
+
 package main
 
 import (

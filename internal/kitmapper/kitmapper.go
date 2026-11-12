@@ -1,8 +1,5 @@
-/*
- * kitmapper.go Mapper-difine
- * by:Leftyer
- * dt:2025-11-01
- */
+/* kitmapper.go Mapper-difine by:Leftyer dt:2025-11-01 */
+
 package kitmapper
 
 import (

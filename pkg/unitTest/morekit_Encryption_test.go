@@ -1,8 +1,5 @@
-/*
- * morekit_Encryption_test.go Test-define
- * by:Leftyer
- * dt:2025-11-01
- */
+/* morekit_Encryption_test.go Test-define by:Leftyer dt:2025-11-01 */
+
 package unitTest
 
 import (

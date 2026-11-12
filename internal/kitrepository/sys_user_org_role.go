@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysUserOrgRole.go Triadic Assignment Repository (user × org × role) + cross-repo EnrichInfo
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysUserOrgRole.go Triadic Assignment Repository (user × org × role) + cross-repo EnrichInfo by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

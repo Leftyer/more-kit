@@ -1,4 +1,5 @@
 /* morekit_KitRepository_test.go : 9-table sqlite in-mem CRUD harness + seedKitRepoCRUD generic by:Leftyer dt:2026-10-14 */
+
 package unitTest
 
 import (

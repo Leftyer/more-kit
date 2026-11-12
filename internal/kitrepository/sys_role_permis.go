@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysRolePermis.go RBAC Assignment-Matrix Repository (role × menu × action × data-scope)
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysRolePermis.go RBAC Assignment-Matrix Repository (role × menu × action × data-scope) by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

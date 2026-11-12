@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysLog.go Audit-Log Repository (runtime operator enrichment, write-once read-many)
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysLog.go Audit-Log Repository (runtime operator enrichment, write-once read-many) by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

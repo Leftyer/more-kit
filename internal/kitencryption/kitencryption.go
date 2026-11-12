@@ -1,8 +1,5 @@
-/*
- * kitencryption.go Encryption-difine
- * by:Leftyer
- * dt:2025-11-01
- */
+/* kitencryption.go Encryption-difine by:Leftyer dt:2025-11-01 */
+
 package kitencryption
 
 import (

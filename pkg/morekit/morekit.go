@@ -1,7 +1,5 @@
-/* morekit.go Kit-difine
- * by:Leftyer
- * dt:2025-11-01
- */
+/* morekit.go Kit-difine by:Leftyer dt:2025-11-01 */
+
 package morekit
 
 import (
@@ -169,28 +167,12 @@ type (
 )
 
 /** LLMChatStream 按 Provider 执行 Ollama NDJSON 或 OpenAI SSE 流式对话 */
-func LLMChatStream(
-	ctx context.Context,
-	provider, baseURL, apiKey, model string,
-	messages []LLMMessage,
-	tools []LLMTool,
-	format any,
-	opts map[string]any,
-	keepAlive string,
-	onFrame func(LLMFrame) error,
-) error {
+func LLMChatStream(ctx context.Context, provider, baseURL, apiKey, model string, messages []LLMMessage, tools []LLMTool, format any, opts map[string]any, keepAlive string, onFrame func(LLMFrame) error) error {
 	return kitllm.ChatStream(ctx, provider, baseURL, apiKey, model, messages, tools, format, opts, keepAlive, onFrame)
 }
 
 /** LLMChat 聚合完整回复并返回实际或估算的 Token 用量 */
-func LLMChat(
-	ctx context.Context,
-	provider, baseURL, apiKey, model string,
-	messages []LLMMessage,
-	format any,
-	opts map[string]any,
-	keepAlive string,
-) (LLMChatResult, error) {
+func LLMChat(ctx context.Context, provider, baseURL, apiKey, model string, messages []LLMMessage, format any, opts map[string]any, keepAlive string) (LLMChatResult, error) {
 	return kitllm.Chat(ctx, provider, baseURL, apiKey, model, messages, format, opts, keepAlive)
 }
 
@@ -372,9 +354,7 @@ func FolderClear(path string) error {
 /* File-Upload by:Leftyer dt:2025-11-01
  * Deprecated: 固定使用 ./wwwroot/Uploads 根目录，请改用 FileUploadWithConfig 显式指定配置。 */
 func FileUpload(subDir string, file *multipart.FileHeader) (*kitfile.UploadResult, error) {
-	cfg := kitfile.FileConfig{
-		UploadRoot: "./wwwroot/Uploads",
-	}
+	cfg := kitfile.FileConfig{UploadRoot: "./wwwroot/Uploads"}
 	return kitfile.UploadFile(cfg, subDir, file)
 }
 
@@ -1003,10 +983,7 @@ func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
 
 /* GetFeatureFlags : surface runtime toggles (EnableShare / EnableApproval) by:Leftyer dt:2026-10-14 */
 func (s *GlobalService) GetFeatureFlags(ctx context.Context) kitutility.APIResult {
-	return kitutility.APIResult{Code: 1, Message: "获取成功", Data: map[string]any{
-		"enableShare":    EnableShare,
-		"enableApproval": EnableApproval,
-	}}
+	return kitutility.APIResult{Code: 1, Message: "获取成功", Data: map[string]any{"enableShare": EnableShare, "enableApproval": EnableApproval}}
 }
 
 /* CheckLatestVersion : delegate to version-check fn; wraps result in APIResult by:Leftyer dt:2026-10-14 */

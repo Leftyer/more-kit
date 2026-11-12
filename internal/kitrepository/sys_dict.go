@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysDict.go Flat KV Dictionary Repository (sys_dict: key/value lookup by dicType)
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysDict.go Flat KV Dictionary Repository (sys_dict: key/value lookup by dicType) by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

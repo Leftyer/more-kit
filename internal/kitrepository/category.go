@@ -1,8 +1,5 @@
-/*
- * kitRepositoryCategory.go Dynamic Category Data Repository (Excel/CSV/JSON import-export + lazy table bootstrap)（待删除~~~~~~~~~~~~~~）
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositoryCategory.go Dynamic Category Data Repository (Excel/CSV/JSON import-export + lazy table bootstrap) by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (
@@ -290,14 +287,7 @@ func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) e
 		return fmt.Errorf("无效的数据表名")
 	}
 
-	definitions := []string{
-		`"id" TEXT PRIMARY KEY`,
-		`"ctime" TEXT`,
-		`"utime" TEXT`,
-		`"isdeleted" INTEGER DEFAULT 0`,
-		`"remark" TEXT`,
-		`"workspace" TEXT`,
-	}
+	definitions := []string{`"id" TEXT PRIMARY KEY`, `"ctime" TEXT`, `"utime" TEXT`, `"isdeleted" INTEGER DEFAULT 0`, `"remark" TEXT`, `"workspace" TEXT`}
 	known := map[string]bool{"id": true, "ctime": true, "utime": true, "isdeleted": true, "remark": true, "workspace": true}
 	for _, column := range CategoryColumnMap[tag] {
 		if identifierPattern.MatchString(column.Key) && !known[column.Key] {

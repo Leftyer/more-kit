@@ -1,8 +1,5 @@
-/*
- * repository_SysRole.go RBAC Role Repository (root-role exclusion + code/name fuzzy search)
- * by:Leftyer
- * dt:2026-10-14
- */
+/* repository_SysRole.go RBAC Role Repository (root-role exclusion + code/name fuzzy search) by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

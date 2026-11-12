@@ -1,8 +1,5 @@
-/*
- * kitencoding.go Encoding-difine
- * by:Leftyer
- * dt:2026-09-21
- */
+/* kitencoding.go Encoding-difine by:Leftyer dt:2026-09-21 */
+
 package kitencoding
 
 import (

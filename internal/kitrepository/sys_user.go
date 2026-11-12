@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysUser.go Operator-Identity Repository (account/org/role carrier, pwd-sanitization entrypoint)
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysUser.go Operator-Identity Repository (account/org/role carrier, pwd-sanitization entrypoint) by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

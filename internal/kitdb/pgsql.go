@@ -1,8 +1,5 @@
-/*
- * kitDB_Pgsql.go PostgreSQL-define
- * by:Leftyer
- * dt:2025-11-01
- */
+/* kitDB_Pgsql.go PostgreSQL-define by:Leftyer dt:2025-11-01 */
+
 package kitdb
 
 import (

@@ -1,8 +1,5 @@
-/*
- * kitdb.go DataBase-difine
- * by:Leftyer
- * dt:2025-11-19
- */
+/* kitdb.go DataBase-difine by:Leftyer dt:2025-11-19 */
+
 package kitdb
 
 import (

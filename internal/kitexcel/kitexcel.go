@@ -1,8 +1,5 @@
-/*
- * kitexcel.go Excel-difine
- * by:Leftyer
- * dt:2026-10-13
- */
+/* kitexcel.go Excel-difine by:Leftyer dt:2026-10-13 */
+
 package kitexcel
 
 import (

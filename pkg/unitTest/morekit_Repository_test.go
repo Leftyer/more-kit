@@ -1,4 +1,5 @@
 /* morekit_Repository_test.go : generic BaseRepository + BuildWhere harness (legacy 10-13 snapshot) by:Leftyer dt:2026-10-13 */
+
 package unitTest
 
 import (

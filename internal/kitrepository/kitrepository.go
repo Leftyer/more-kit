@@ -1,8 +1,5 @@
-/*
- * kitrepository.go Repository-difine
- * by:Leftyer
- * dt:2026-10-13
- */
+/* kitrepository.go Repository-difine by:Leftyer dt:2026-10-13 */
+
 package kitrepository
 
 import (

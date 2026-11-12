@@ -1,8 +1,5 @@
-/*
- * kitRepositorySysCategory.go Category Dictionary Repository (adjacency-list tree under sys_category)
- * by:Leftyer
- * dt:2026-10-14
- */
+/* kitRepositorySysCategory.go Category Dictionary Repository (adjacency-list tree under sys_category) by:Leftyer dt:2026-10-14 */
+
 package kitrepository
 
 import (

@@ -1,8 +1,5 @@
-/*
- * repository_BizApprovalFlowNode.go Approval Chain Node Repository
- * by:Leftyer
- * dt:2026-10-13
- */
+/* repository_BizApprovalFlowNode.go Approval Chain Node Repository by:Leftyer dt:2026-10-13 */
+
 package kitrepository
 
 import (
