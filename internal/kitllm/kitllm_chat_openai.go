@@ -43,10 +43,10 @@ type openAIChunk struct {
 	} `json:"error"`
 }
 
-/** chatStreamOpenAI 解析 DeepSeek、Kimi 等 OpenAI 兼容 SSE 响应 */
+/** chatStreamOpenAI 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 */
 func chatStreamOpenAI(
 	ctx context.Context,
-	baseURL, apiKey, model string,
+	provider, baseURL, apiKey, model string,
 	messages []Message,
 	tools []Tool,
 	format any,
@@ -77,13 +77,18 @@ func chatStreamOpenAI(
 			}
 		}
 	}
-	if format != nil {
-		reqBody.ResponseFmt = map[string]any{"type": "json_object"}
+	if format != nil || opts["response_format"] != nil {
+		/** 调用方显式给出 response_format 时原样透传，否则退回宽松的 json_object，兼容只认 json_object 的云端接口 */
+		if raw, ok := opts["response_format"]; ok {
+			reqBody.ResponseFmt = raw
+		} else {
+			reqBody.ResponseFmt = map[string]any{"type": "json_object"}
+		}
 	}
 
 	raw, err := json.Marshal(reqBody)
 	if err != nil {
-		return err
+		return fmt.Errorf("序列化 OpenAI 对话请求体: %w", err)
 	}
 	url := strings.TrimRight(baseURL, "/") + "/chat/completions"
 	if !strings.HasSuffix(baseURL, "/v1") && !strings.Contains(baseURL, "/v1/") {
@@ -91,14 +96,14 @@ func chatStreamOpenAI(
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(raw))
 	if err != nil {
-		return err
+		return fmt.Errorf("构建 OpenAI 对话请求: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+apiKey)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("请求 OpenAI 对话接口 %s: %w", url, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -125,31 +130,31 @@ func chatStreamOpenAI(
 			return fmt.Errorf("remote error: %s", chunk.Error.Message)
 		}
 		if chunk.Usage != nil {
-			if err := onFrame(Frame{Type: "usage", Data: *chunk.Usage}); err != nil {
-				return err
+			if err := onFrame(Frame{Type: frameUsage, Data: *chunk.Usage}); err != nil {
+				return fmt.Errorf("推送 usage 帧（模型 %s）: %w", model, err)
 			}
 		}
 		if len(chunk.Choices) > 0 {
 			choice := chunk.Choices[0]
 			for _, tc := range choice.Delta.ToolCalls {
 				if err := onFrame(Frame{Type: "tool_call", Data: tc}); err != nil {
-					return err
+					return fmt.Errorf("推送工具调用帧（模型 %s）: %w", model, err)
 				}
 			}
 			if choice.Delta.Content != "" {
-				if err := onFrame(Frame{Type: "token", Delta: choice.Delta.Content}); err != nil {
-					return err
+				if err := onFrame(Frame{Type: frameToken, Delta: choice.Delta.Content}); err != nil {
+					return fmt.Errorf("推送增量文本帧（模型 %s）: %w", model, err)
 				}
 			}
 			if choice.FinishReason != "" {
-				if err := onFrame(Frame{Type: "finish", Data: choice.FinishReason}); err != nil {
-					return err
+				if err := onFrame(Frame{Type: frameFinish, Data: choice.FinishReason}); err != nil {
+					return fmt.Errorf("推送结束帧（模型 %s）: %w", model, err)
 				}
 			}
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return err
+		return fmt.Errorf("读取 OpenAI SSE 响应流（模型 %s）: %w", model, err)
 	}
 	return io.ErrUnexpectedEOF
 }
