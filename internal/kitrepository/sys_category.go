@@ -1,4 +1,5 @@
-/* kitRepositorySysCategory.go Category Dictionary Repository (adjacency-list tree under sys_category) by:Leftyer dt:2026-10-14 */
+/* kitRepositorySysCategory.go Category Dictionary Repository (adjacency-list tree under sys_category)
+   by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -30,7 +31,10 @@ type SysCategoryDto struct {
 	CategoryTypeIn []int  `db:"-" json:"categoryTypeIn,omitempty"`
 }
 
-/** Query wrapper: carries RBAC visibility hints (Roles/OrgId); NOT yet applied in buildSysCategoryWhere by:Leftyer dt:2026-10-14 */
+/*
+  - Query wrapper: carries RBAC visibility hints (Roles/OrgId); NOT yet applied in buildSysCategoryWhere
+    by:Leftyer dt:2026-10-14
+*/
 type SysCategoryQuery struct {
 	SysCategoryDto
 	Roles []string `db:"-" json:"roles,omitempty"`
@@ -80,7 +84,8 @@ func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, erro
 		sb.WriteString(` AND t.tag = `)
 		sb.WriteString(next())
 	}
-	/* OR-group for fuzzy search: (1=0 OR title LIKE .. OR tag LIKE ..); mirrors SysAction pattern by:Leftyer dt:2026-10-14 */
+	/* OR-group for fuzzy search: (1=0 OR title LIKE .. OR tag LIKE ..); mirrors SysAction pattern by:Leftyer
+	   dt:2026-10-14 */
 	if dto.TitleLike != "" || dto.TagLike != "" {
 		sb.WriteString(` AND (1=0 `)
 	}

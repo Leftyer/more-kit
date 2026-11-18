@@ -58,6 +58,12 @@ func runFolder(fs *flag.FlagSet) {
 }
 
 /* File by:Leftyer dt:2025-11-01 */
+/* 文件与目录子命令的操作名，两处分发器共用一套取值 */
+const (
+	fileOpRead  = "read"
+	fileOpWrite = "write"
+)
+
 func runFile(fs *flag.FlagSet) {
 	var (
 		cmd      = fs.String("c", "", "sub-command: copy|exist|read|readlarge|write|upload|buildname")
@@ -90,7 +96,7 @@ func runFile(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println("file exist:", morekit.FileIsExist(*src))
-	case "read":
+	case fileOpRead:
 		if *src == "" {
 			fmt.Println("file read: need -s path")
 			os.Exit(1)
@@ -112,7 +118,7 @@ func runFile(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Print(s)
-	case "write":
+	case fileOpWrite:
 		if *dst == "" || *text == "" {
 			fmt.Println("file write: need -d path -t content -a isAppend")
 			os.Exit(1)
@@ -168,7 +174,7 @@ func runJson(fs *flag.FlagSet) {
 	_ = fs.Parse(os.Args[2:])
 
 	switch *cmd {
-	case "read":
+	case fileOpRead:
 		if *path == "" {
 			fmt.Println("json read: need -p path")
 			os.Exit(1)
@@ -180,7 +186,7 @@ func runJson(fs *flag.FlagSet) {
 		}
 		fmt.Printf("name=%s age=%d\n", v.Name, v.Age)
 
-	case "write":
+	case fileOpWrite:
 		if *path == "" {
 			fmt.Println("json write: need -p path")
 			os.Exit(1)
@@ -210,7 +216,7 @@ func runGob(fs *flag.FlagSet) {
 	_ = fs.Parse(os.Args[2:])
 
 	switch *cmd {
-	case "read":
+	case fileOpRead:
 		if *path == "" {
 			fmt.Println("gob read: need -p path")
 			os.Exit(1)
@@ -222,7 +228,7 @@ func runGob(fs *flag.FlagSet) {
 		}
 		fmt.Printf("name=%s age=%d\n", v.Name, v.Age)
 
-	case "write":
+	case fileOpWrite:
 		if *path == "" {
 			fmt.Println("gob write: need -p path")
 			os.Exit(1)

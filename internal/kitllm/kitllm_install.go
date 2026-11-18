@@ -19,7 +19,11 @@ import (
 )
 
 const (
-	ollamaInstallURL     = "https://ollama.com/download"
+	/* ollamaBaseURL Ollama 官网基址；安装页、线上模型列表与 Tag 页共用同一域名 */
+	ollamaBaseURL = "https://ollama.com"
+	/* ollamaInstallURL 官方下载页，CheckOllama 未安装时下发给宿主 */
+	ollamaInstallURL = ollamaBaseURL + "/download"
+	/* defaultOllamaBaseURL 本机默认服务地址，调用方未传 baseURL 时使用 */
 	defaultOllamaBaseURL = "http://127.0.0.1:11434"
 )
 
@@ -63,11 +67,12 @@ func CheckOllama(ctx context.Context, baseURL string) OllamaStatus {
 			err = requestErr
 		}
 	}
-	if !status.Installed {
+	switch {
+	case !status.Installed:
 		status.Message = "未检测到 Ollama，请先完成安装"
-	} else if err != nil {
+	case err != nil:
 		status.Message = "Ollama 已安装，但服务不可用：" + err.Error()
-	} else {
+	default:
 		status.Message = "Ollama 已安装，但服务不可用，请启动后重新检测"
 	}
 	return status

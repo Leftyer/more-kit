@@ -1,4 +1,5 @@
-/* morekit_KitRepository_test.go : 9-table sqlite in-mem CRUD harness + seedKitRepoCRUD generic by:Leftyer dt:2026-10-14 */
+/* morekit_KitRepository_test.go : 9-table sqlite in-mem CRUD harness + seedKitRepoCRUD generic by:Leftyer
+   dt:2026-10-14 */
 
 package unitTest
 
@@ -11,6 +12,17 @@ import (
 
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
+)
+
+/* 仓储用例的固定主键取值，与 demo 数据保持同一套样例 */
+const (
+	repoOperator   = "u001"
+	repoAdmin      = "admin"
+	repoUserRole   = "user"
+	repoOrgCode    = "ORG01"
+	repoActionCode = "ACT01"
+	repoRoleCode   = "role1"
+	repoBenchTable = "bench"
 )
 
 /* kitRepoSysSchema : 9 system repo DDL, column order matches model struct by:Leftyer dt:2026-10-14 */
@@ -52,7 +64,7 @@ CREATE TABLE IF NOT EXISTS sys_category (
 );
 `
 
-/* execKitRepoSchema : split DDL by semicolon and exec sequentially (Go1.21 strings.SplitSeq) by:Leftyer dt:2026-10-14 */
+/* execKitRepoSchema : split DDL by semicolon and exec sequentially (Go1.21 strings.SplitSeq) */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
 	ctx := context.Background()
 	for stmt := range strings.SplitSeq(schema, ";") {
@@ -196,7 +208,9 @@ func TestKitRepositorySysDict(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysDict {
 		seq++
-		return &kitrepository.SysDict{Dickey: fmt.Sprintf("DIC%02d", seq), DicVal: fmt.Sprintf("字典%d", seq), DicType: 1, SortOrder: seq}
+		return &kitrepository.SysDict{
+			Dickey: fmt.Sprintf("DIC%02d", seq), DicVal: fmt.Sprintf("字典%d", seq), DicType: 1, SortOrder: seq,
+		}
 	})
 
 	dto := kitrepository.SysDictDto{
@@ -236,11 +250,14 @@ func TestKitRepositorySysUser(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysUser {
 		seq++
-		return &kitrepository.SysUser{AccountNo: fmt.Sprintf("u%03d", seq), Phone: fmt.Sprintf("138%08d", seq), AccountPwd: "pwd", IsActive: 1, AccountType: 2}
+		return &kitrepository.SysUser{
+			AccountNo: fmt.Sprintf("u%03d", seq), Phone: fmt.Sprintf("138%08d", seq), AccountPwd: "pwd", IsActive: 1,
+			AccountType: 2,
+		}
 	})
 
 	dto := kitrepository.SysUserDto{
-		AccountNo: "u001"}
+		AccountNo: repoOperator}
 	kitRepoCount(t, repo, dto, 1)
 
 	dtoLike := kitrepository.SysUserDto{
@@ -276,11 +293,11 @@ func TestKitRepositorySysLog(t *testing.T) {
 	})
 
 	dto := kitrepository.SysLogDto{
-		Operator: "u001"}
+		Operator: repoOperator}
 	kitRepoCount(t, repo, dto, 1)
 
 	dtoIn := kitrepository.SysLogDto{
-		OperatorIn: []string{"u001", "u002"}}
+		OperatorIn: []string{repoOperator, "u002"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoLike := kitrepository.SysLogDto{
@@ -309,17 +326,17 @@ func TestKitRepositorySysRole(t *testing.T) {
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysRole {
 		seq++
 		if seq == 1 {
-			return &kitrepository.SysRole{RoleCode: "admin", RoleName: "管理员", SortOrder: 1}
+			return &kitrepository.SysRole{RoleCode: repoAdmin, RoleName: "管理员", SortOrder: 1}
 		}
-		return &kitrepository.SysRole{RoleCode: "user", RoleName: "普通用户", SortOrder: 2}
+		return &kitrepository.SysRole{RoleCode: repoUserRole, RoleName: "普通用户", SortOrder: 2}
 	})
 
 	dto := kitrepository.SysRoleDto{
-		RoleCode: "admin"}
+		RoleCode: repoAdmin}
 	kitRepoCount(t, repo, dto, 1)
 
 	dtoIn := kitrepository.SysRoleDto{
-		RoleCodeIn: []string{"admin", "user"}}
+		RoleCodeIn: []string{repoAdmin, repoUserRole}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoNameLike := kitrepository.SysRoleDto{
@@ -344,17 +361,17 @@ func TestKitRepositorySysOrg(t *testing.T) {
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysOrg {
 		seq++
 		if seq == 1 {
-			return &kitrepository.SysOrg{OrgCode: "ORG01", OrgName: "研发部", OrgLevel: 1, ParentId: "p0", SortOrder: 1}
+			return &kitrepository.SysOrg{OrgCode: repoOrgCode, OrgName: "研发部", OrgLevel: 1, ParentId: "p0", SortOrder: 1}
 		}
 		return &kitrepository.SysOrg{OrgCode: "ORG02", OrgName: "市场部", OrgLevel: 2, ParentId: "p0", SortOrder: 2}
 	})
 
 	dto := kitrepository.SysOrgDto{
-		OrgCode: "ORG01"}
+		OrgCode: repoOrgCode}
 	kitRepoCount(t, repo, dto, 1)
 
 	dtoIn := kitrepository.SysOrgDto{
-		OrgCodeIn: []string{"ORG01", "ORG02"}}
+		OrgCodeIn: []string{repoOrgCode, "ORG02"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoNameLike := kitrepository.SysOrgDto{
@@ -376,7 +393,7 @@ func TestKitRepositorySysOrg(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysOrg End ==========`)
 }
 
-/* TestKitRepositorySysAction : ActCodeIn/ActNameLike/ResourceType, BitFlag not asserted here by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysAction : ActCodeIn/ActNameLike/ResourceType, BitFlag not asserted here */
 func TestKitRepositorySysAction(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysAction Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -387,17 +404,21 @@ func TestKitRepositorySysAction(t *testing.T) {
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysAction {
 		seq++
 		if seq == 1 {
-			return &kitrepository.SysAction{ActCode: "ACT01", ActName: "查看", ResourceType: 1, BitFlag: 1, GroupType: 1, SortOrder: 1}
+			return &kitrepository.SysAction{
+				ActCode: repoActionCode, ActName: "查看", ResourceType: 1, BitFlag: 1, GroupType: 1, SortOrder: 1,
+			}
 		}
-		return &kitrepository.SysAction{ActCode: "ACT02", ActName: "编辑", ResourceType: 1, BitFlag: 2, GroupType: 1, SortOrder: 2}
+		return &kitrepository.SysAction{
+			ActCode: "ACT02", ActName: "编辑", ResourceType: 1, BitFlag: 2, GroupType: 1, SortOrder: 2,
+		}
 	})
 
 	dto := kitrepository.SysActionDto{
-		ActCode: "ACT01"}
+		ActCode: repoActionCode}
 	kitRepoCount(t, repo, dto, 1)
 
 	dtoIn := kitrepository.SysActionDto{
-		ActCodeIn: []string{"ACT01", "ACT02"}}
+		ActCodeIn: []string{repoActionCode, "ACT02"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoNameLike := kitrepository.SysActionDto{
@@ -425,15 +446,18 @@ func TestKitRepositorySysRolePermis(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysRolePermis {
 		seq++
-		return &kitrepository.SysRolePermis{RoleId: fmt.Sprintf("role%d", seq), MenuId: "menu1", ResourceType: 1, ActionId: fmt.Sprintf("act%d", seq), DataScope: 1, Extensions: "{}"}
+		return &kitrepository.SysRolePermis{
+			RoleId: fmt.Sprintf("role%d", seq), MenuId: "menu1", ResourceType: 1, ActionId: fmt.Sprintf("act%d", seq),
+			DataScope: 1, Extensions: "{}",
+		}
 	})
 
 	dto := kitrepository.SysRolePermisDto{
-		RoleId: "role1"}
+		RoleId: repoRoleCode}
 	kitRepoCount(t, repo, dto, 1)
 
 	dtoIn := kitrepository.SysRolePermisDto{
-		RoleIdIn: []string{"role1", "role2"}}
+		RoleIdIn: []string{repoRoleCode, "role2"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoMenu := kitrepository.SysRolePermisDto{
@@ -461,7 +485,7 @@ func TestKitRepositorySysUserOrgRole(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysUserOrgRole {
 		seq++
-		return &kitrepository.SysUserOrgRole{UserId: fmt.Sprintf("user%d", seq), OrgId: "org1", RoleId: "role1"}
+		return &kitrepository.SysUserOrgRole{UserId: fmt.Sprintf("user%d", seq), OrgId: "org1", RoleId: repoRoleCode}
 	})
 
 	dto := kitrepository.SysUserOrgRoleDto{
@@ -477,7 +501,7 @@ func TestKitRepositorySysUserOrgRole(t *testing.T) {
 	kitRepoCount(t, repo, dtoOrg, 2)
 
 	dtoRole := kitrepository.SysUserOrgRoleDto{
-		RoleId: "role1"}
+		RoleId: repoRoleCode}
 	kitRepoCount(t, repo, dtoRole, 2)
 
 	_ = repo.Remove(ctx, two.Id)
@@ -497,7 +521,10 @@ func TestKitRepositorySysCategory(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysCategory {
 		seq++
-		return &kitrepository.SysCategory{Title: fmt.Sprintf("分类%d", seq), Tag: fmt.Sprintf("tag%d", seq), CategoryType: 1, CategoryStatus: 1, SortOrder: seq, ParentId: "p0"}
+		return &kitrepository.SysCategory{
+			Title: fmt.Sprintf("分类%d", seq), Tag: fmt.Sprintf("tag%d", seq), CategoryType: 1, CategoryStatus: 1,
+			SortOrder: seq, ParentId: "p0",
+		}
 	})
 
 	dtoLike := kitrepository.SysCategoryDto{
@@ -548,7 +575,7 @@ func BenchmarkKitRepositorySysDict(b *testing.B) {
 	repo := kitrepository.SysDictRepo(db)
 	b.ResetTimer()
 	for b.Loop() {
-		m := &kitrepository.SysDict{Dickey: "bench", DicVal: "基准", DicType: 1, SortOrder: 1}
+		m := &kitrepository.SysDict{Dickey: repoBenchTable, DicVal: "基准", DicType: 1, SortOrder: 1}
 		_ = repo.Add(ctx, m)
 	}
 	fmt.Println(`========== BenchmarkKitRepositorySysDict End ==========`)

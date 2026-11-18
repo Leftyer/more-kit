@@ -12,7 +12,7 @@ func Apply(data []byte, edits []Edit) (string, int, error) {
 	text := string(data)
 	changed := 0
 	for i, edit := range edits {
-		if edit.Mode == "append" {
+		if edit.Mode == modeAppend {
 			if strings.Contains(text, edit.New) {
 				continue
 			}

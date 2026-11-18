@@ -9,7 +9,7 @@ import (
 	"golang.org/x/text/transform"
 )
 
-/* Auto-detect text encoding: strip UTF-8 BOM, pass through valid UTF-8, otherwise decode as GBK by:Leftyer dt:2026-09-21 */
+/* Auto-detect text encoding: strip UTF-8 BOM, pass through valid UTF-8, otherwise decode as GBK */
 func DecodeText(raw []byte) (string, error) {
 	if len(raw) == 0 {
 		return "", nil

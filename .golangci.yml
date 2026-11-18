@@ -1,14 +1,25 @@
 version: "2"
 linters:
   enable:
+    # gosimple 在 golangci-lint v2 已并入 staticcheck，S 系列检查由 staticcheck 一并执行
+    - staticcheck
+    - gocritic
+    - goconst
+    - modernize
+    - unconvert
+    - unparam
+    - ineffassign
+    - lll
     - misspell
+  settings:
+    goconst:
+      min-occurrences: 3
+      min-len: 3
+    lll:
+      line-length: 120
+    # modernize 在 v2 只有 disable 字段：不写 disable 即全部分析器生效，等同 v1 的 enable-all
   exclusions:
     generated: lax
-    rules:
-      - path: internal/kitrepository/category.go
-        linters:
-          - staticcheck
-        text: 'ST1005: error strings should not be capitalized'
     paths:
       - third_party$
       - builtin$

@@ -1,4 +1,5 @@
-/* kitRepositoryCategory.go Dynamic Category Data Repository (Excel/CSV/JSON import-export + lazy table bootstrap) by:Leftyer dt:2026-10-14 */
+/* kitRepositoryCategory.go Dynamic Category Data Repository (Excel/CSV/JSON import-export + lazy table
+   bootstrap) by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -29,36 +30,38 @@ type ColumnMeta struct {
 	Width int    `json:"width,omitempty"`
 }
 
-/* CategoryColumnMap: tag -> ordered export columns. Keys are db column names, Titles are UI labels by:Leftyer dt:2026-10-14 */
+/* CategoryColumnMap: tag -> ordered export columns. Keys are db column names, Titles are UI labels dt:2026-10-14 */
 var CategoryColumnMap = map[string][]ColumnMeta{
 	"gdfCore_well_name": {
-		{Key: "well_name", Title: "井名称", Type: "string", Width: 160},
-		{Key: "well_code", Title: "井编号", Type: "string", Width: 120},
-		{Key: "ctime", Title: "创建时间", Type: "date", Width: 170},
+		{Key: "well_name", Title: "井名称", Type: colTypeString, Width: 160},
+		{Key: "well_code", Title: "井编号", Type: colTypeString, Width: 120},
+		{Key: colCTime, Title: "创建时间", Type: "date", Width: 170},
 	},
 	"gdfCore_well_position": {
-		{Key: "well_name", Title: "井名称", Type: "string", Width: 160},
-		{Key: "well_code", Title: "井编号", Type: "string", Width: 120},
-		{Key: "lng", Title: "经度", Type: "number"},
-		{Key: "lat", Title: "纬度", Type: "number"},
-		{Key: "alt", Title: "海拔", Type: "number"},
+		{Key: "well_name", Title: "井名称", Type: colTypeString, Width: 160},
+		{Key: "well_code", Title: "井编号", Type: colTypeString, Width: 120},
+		{Key: "lng", Title: "经度", Type: colTypeNumber},
+		{Key: "lat", Title: "纬度", Type: colTypeNumber},
+		{Key: "alt", Title: "海拔", Type: colTypeNumber},
 	},
 	"gdfCore_well_deviation": {
-		{Key: "measure_depth", Title: "测深", Type: "number"},
-		{Key: "inclination", Title: "井斜角", Type: "number"},
-		{Key: "azimuth", Title: "方位角", Type: "number"},
+		{Key: "measure_depth", Title: "测深", Type: colTypeNumber},
+		{Key: "inclination", Title: "井斜角", Type: colTypeNumber},
+		{Key: "azimuth", Title: "方位角", Type: colTypeNumber},
 	},
 	"gdfCore_well_curve": {
-		{Key: "curve_name", Title: "曲线名", Type: "string"},
-		{Key: "depth_top", Title: "顶深", Type: "number"},
-		{Key: "depth_bottom", Title: "底深", Type: "number"},
+		{Key: "curve_name", Title: "曲线名", Type: colTypeString},
+		{Key: "depth_top", Title: "顶深", Type: colTypeNumber},
+		{Key: "depth_bottom", Title: "底深", Type: colTypeNumber},
 	},
 }
 
 /* ===================== Export helpers (Excel/CSV/JSON/SQL skeleton) ===================== */
 
 /** Stub: export column definitions (actual serializer lives in kitExcel/kitEncoding) by:Leftyer dt:2026-10-14 */
-func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, keyword, workspace string) kitutility.APIResult {
+func GetCategoryDataList(
+	ctx context.Context, tag string, page, pageSize int, keyword, workspace string,
+) kitutility.APIResult {
 	where := "WHERE isdeleted = 0"
 	args := make([]any, 0, 3)
 	if workspace != "" {
@@ -67,7 +70,9 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	}
 	if keyword != "" {
 		args = append(args, "%"+keyword+"%", "%"+keyword+"%")
-		where += fmt.Sprintf(" AND (LOWER(well_name) LIKE LOWER($%d) OR LOWER(well_code) LIKE LOWER($%d))", len(args)-1, len(args))
+		where += fmt.Sprintf(
+			" AND (LOWER(well_name) LIKE LOWER($%d) OR LOWER(well_code) LIKE LOWER($%d))", len(args)-1, len(args),
+		)
 	}
 	if page < 1 {
 		page = 1
@@ -77,7 +82,9 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	}
 
 	var total int64
-	if err := DBManager.QueryRow(ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s %s", tag, where), args...).Scan(&total); err != nil {
+	if err := DBManager.QueryRow(
+		ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s %s", tag, where), args...,
+	).Scan(&total); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
 
@@ -123,26 +130,30 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	return kitutility.APIResult{Code: 1, Message: "ok", Data: map[string]any{"list": list, "total": total}}
 }
 
-// ==========================
-// 通用新增
-// ==========================
-/** AddCategoryData: upsert bootstrap + workspace isolation, then INSERT via sorted positional params by:Leftyer dt:2026-10-14 */
+/* ==================== 通用新增 ==================== */
+/* * AddCategoryData: upsert bootstrap + workspace isolation, then INSERT via sorted positional params
+   by:Leftyer dt:2026-10-14 */
 func AddCategoryData(ctx context.Context, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	if data == nil {
 		data = make(map[string]any)
 	}
-	/* 工区隔离：写入工区标识（空串表示数据中心全局数据），同时触发旧表补建 workspace 列 */
+	/* 工区隔离：写入工区标识（空串表示数据中心全局数据），同时触发旧表补建
+	   workspace 列 */
 	data["workspace"] = workspace
 	if err := ensureCategoryTable(ctx, tag, data); err != nil {
 		return kitutility.APIResult{Code: 0, Message: "初始化数据表失败：" + err.Error()}
 	}
 	now := time.Now().Format("2006-01-02 15:04:05")
 	data["id"] = uuid.NewV7().String()
-	data["ctime"] = now
-	data["utime"] = now
-	data["isdeleted"] = 0
+	data[colCTime] = now
+	data[colUTime] = now
+	data[colIsDeleted] = 0
 	fields, values := kitdb.SortedValues(data)
-	_, err := DBManager.Exec(ctx, fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", tag, strings.Join(fields, ","), kitdb.Placeholders(len(values))), values...)
+	_, err := DBManager.Exec(
+		ctx,
+		fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", tag, strings.Join(fields, ","), kitdb.Placeholders(len(values))),
+		values...,
+	)
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
@@ -206,7 +217,7 @@ func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, erro
 		defer func() { _ = file.Close() }()
 		sheets := file.GetSheetList()
 		if len(sheets) == 0 {
-			return nil, fmt.Errorf("Excel 没有工作表")
+			return nil, fmt.Errorf("excel 没有工作表")
 		}
 		records, err := file.GetRows(sheets[0])
 		if err != nil {
@@ -254,7 +265,7 @@ func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any,
 	for i, source := range rows {
 		row := make(map[string]any, len(source))
 		for key, value := range source {
-			if key == "id" || key == "ctime" || key == "utime" || key == "isdeleted" || key == "remark" {
+			if key == "id" || key == colCTime || key == colUTime || key == colIsDeleted || key == "remark" {
 				continue
 			}
 			normalized, ok := categoryColumnKey(tag, strings.TrimSpace(strings.TrimPrefix(key, "\uFEFF")))
@@ -287,8 +298,13 @@ func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) e
 		return fmt.Errorf("无效的数据表名")
 	}
 
-	definitions := []string{`"id" TEXT PRIMARY KEY`, `"ctime" TEXT`, `"utime" TEXT`, `"isdeleted" INTEGER DEFAULT 0`, `"remark" TEXT`, `"workspace" TEXT`}
-	known := map[string]bool{"id": true, "ctime": true, "utime": true, "isdeleted": true, "remark": true, "workspace": true}
+	definitions := []string{
+		`"id" TEXT PRIMARY KEY`, `colCTime TEXT`, `colUTime TEXT`, `colIsDeleted INTEGER DEFAULT 0`, `"remark" TEXT`,
+		`"workspace" TEXT`,
+	}
+	known := map[string]bool{
+		"id": true, colCTime: true, colUTime: true, colIsDeleted: true, "remark": true, "workspace": true,
+	}
 	for _, column := range CategoryColumnMap[tag] {
 		if identifierPattern.MatchString(column.Key) && !known[column.Key] {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnType(column.Type)))
@@ -301,13 +317,15 @@ func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) e
 			known[name] = true
 		}
 	}
-	if _, err := DBManager.Exec(ctx, fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s (%s)", tag, strings.Join(definitions, ", "))); err != nil {
-		return err
+	if _, err := DBManager.Exec(
+		ctx, fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s (%s)", tag, strings.Join(definitions, ", ")),
+	); err != nil {
+		return fmt.Errorf("创建动态数据表 %s: %w", tag, err)
 	}
 
 	columns, err := DBManager.GetTableColumns(ctx, tag)
 	if err != nil {
-		return err
+		return fmt.Errorf("读取动态数据表 %s 的列定义: %w", tag, err)
 	}
 	existing := make(map[string]bool, len(columns))
 	for _, column := range columns {
@@ -317,17 +335,17 @@ func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) e
 		if !identifierPattern.MatchString(name) || existing[strings.ToLower(name)] {
 			continue
 		}
-		if _, err := DBManager.Exec(ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", tag, name, kitdb.ColumnType(value))); err != nil {
-			return err
+		if _, err := DBManager.Exec(
+			ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", tag, name, kitdb.ColumnType(value)),
+		); err != nil {
+			return fmt.Errorf("动态数据表 %s 追加列 %s: %w", tag, name, err)
 		}
 		existing[strings.ToLower(name)] = true
 	}
 	return nil
 }
 
-// ==========================
-// 通用编辑
-// ==========================
+/* ==================== 通用编辑 ==================== */
 /** EditCategoryData: build SET fragments, bump utime, scope by workspace by:Leftyer dt:2026-10-14 */
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
 	now := time.Now().Format("2006-01-02 15:04:05")
@@ -350,10 +368,9 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	return kitutility.APIResult{Code: 1, Message: "编辑成功"}
 }
 
-// ==========================
-// 通用删除（逻辑删除）
-// ==========================
-/** RemoveCategoryData: soft-delete with workspace scope, validate visible count before UPDATE by:Leftyer dt:2026-10-14 */
+/* ==================== 通用删除（逻辑删除） ==================== */
+/* * RemoveCategoryData: soft-delete with workspace scope, validate visible count before UPDATE by:Leftyer
+   dt:2026-10-14 */
 func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return kitutility.APIResult{Code: 0, Message: "ID 列表不能为空"}
@@ -377,7 +394,10 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 	}
 
 	var visible int64
-	checkQuery := fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE id IN (%s) AND isdeleted = 0%s", tag, strings.Join(placeholders, ","), scopeWhere)
+	checkQuery := fmt.Sprintf(
+		"SELECT COUNT(*) FROM %s WHERE id IN (%s) AND isdeleted = 0%s", tag, strings.Join(placeholders, ","),
+		scopeWhere,
+	)
 	if err := DBManager.QueryRow(ctx, checkQuery, values...).Scan(&visible); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
@@ -386,7 +406,10 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 	}
 
 	utimePlaceholder := fmt.Sprintf("$%d", len(values)+1)
-	query := fmt.Sprintf("UPDATE %s SET isdeleted = 1, utime = %s WHERE id IN (%s) AND isdeleted = 0%s", tag, utimePlaceholder, strings.Join(placeholders, ","), scopeWhere)
+	query := fmt.Sprintf(
+		"UPDATE %s SET isdeleted = 1, utime = %s WHERE id IN (%s) AND isdeleted = 0%s", tag, utimePlaceholder,
+		strings.Join(placeholders, ","), scopeWhere,
+	)
 	result, err := DBManager.Exec(ctx, query, append(values, now)...)
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}

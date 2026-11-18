@@ -15,7 +15,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitRepo: abstract common CRUD methods shared by all kitRepository instances for unified demo by:Leftyer dt:2026-10-14 */
+/* kitRepo: abstract common CRUD methods shared by all kitRepository instances for unified demo */
 type kitRepo[T any, D any] interface {
 	Add(ctx context.Context, model *T) error
 	Edit(ctx context.Context, model *T) error
@@ -27,7 +27,13 @@ type kitRepo[T any, D any] interface {
 	GetPage(ctx context.Context, dto D) (kitutility.PageResult[T], error)
 }
 
-/* kitRepoSchema: DDL for 14 repository tables; column order matches model structs for reflect-scan with SELECT * by:Leftyer dt:2026-10-14 */
+/* kitRepoSchema: DDL for 14 repo tables; column order matches structs for SELECT * scan by:Leftyer dt:2026-10-14 */
+/* demo 数据里的固定操作人与业务单号，改这里即可整体换样例 */
+const (
+	demoOperator = "u001"
+	demoBizID    = "biz1"
+)
+
 const kitRepoSchema = `CREATE TABLE IF NOT EXISTS sys_dict (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
   dickey TEXT, dicval TEXT, dictype INTEGER, sortorder INTEGER
@@ -70,19 +76,23 @@ CREATE TABLE IF NOT EXISTS biz_approval_flow (
 );
 CREATE TABLE IF NOT EXISTS biz_approval_flow_node (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  flow_id TEXT, node_name TEXT, node_id TEXT, node_type INTEGER, sort_order INTEGER, approver_type INTEGER, org_ids TEXT, user_ids TEXT, operator TEXT
+  flow_id TEXT, node_name TEXT, node_id TEXT, node_type INTEGER, sort_order INTEGER,
+  approver_type INTEGER, org_ids TEXT, user_ids TEXT, operator TEXT
 );
 CREATE TABLE IF NOT EXISTS biz_approval_record (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER, approval_action INTEGER, approval_comment TEXT, delegate_to_id TEXT, operator TEXT
+  biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER,
+  approval_action INTEGER, approval_comment TEXT, delegate_to_id TEXT, operator TEXT
 );
 CREATE TABLE IF NOT EXISTS biz_approval (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT, approval_type INTEGER, approval_status INTEGER, biz_status INTEGER, biz_result_status INTEGER, operator TEXT
+  biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT,
+  approval_type INTEGER, approval_status INTEGER, biz_status INTEGER, biz_result_status INTEGER, operator TEXT
 );
 CREATE TABLE IF NOT EXISTS biz_approval_task (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  approval_id TEXT, biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER, task_status INTEGER, task_done_time TEXT, operator TEXT
+  approval_id TEXT, biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT,
+  approval_status INTEGER, task_status INTEGER, task_done_time TEXT, operator TEXT
 );
 `
 
@@ -95,20 +105,20 @@ func execKitRepoSchema(db morekit.DBer, schema string) error {
 			continue
 		}
 		if _, err := db.Exec(ctx, stmt); err != nil {
-			return err
+			return fmt.Errorf("执行 kitrepo 建表语句 %s: %w", strings.SplitN(stmt, "\n", 2)[0], err)
 		}
 	}
 	return nil
 }
 
 /* Sub-command dispatcher: bootstrap sqlite demo env and run all 14 repository CRUD demos by:Leftyer dt:2026-10-14 */
-func runKitRepo(fs *flag.FlagSet) {
+func kitRepoDemo(fs *flag.FlagSet) int {
 	_ = fs.Parse(os.Args[2:])
 
 	dir, err := os.MkdirTemp("", "morekit_kitrepo")
 	if err != nil {
 		fmt.Println("temp dir err:", err)
-		os.Exit(1)
+		return 1
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 
@@ -116,13 +126,13 @@ func runKitRepo(fs *flag.FlagSet) {
 	db, err := morekit.DBCore(cfg)
 	if err != nil {
 		fmt.Println("DBCore err:", err)
-		os.Exit(1)
+		return 1
 	}
 	defer func() { _ = db.Close() }()
 
 	if err := execKitRepoSchema(db, kitRepoSchema); err != nil {
 		fmt.Println("create table err:", err)
-		os.Exit(1)
+		return 1
 	}
 
 	/* 9 system repositories */
@@ -132,10 +142,13 @@ func runKitRepo(fs *flag.FlagSet) {
 	})
 	demoKitRepo("SysUser", kitrepository.SysUserRepo(db), func() *kitrepository.SysUser {
 		userSeq++
-		return &kitrepository.SysUser{AccountNo: fmt.Sprintf("u%03d", userSeq), Phone: fmt.Sprintf("138%08d", userSeq), AccountPwd: "hash", IsActive: 1, AccountType: 2}
+		return &kitrepository.SysUser{
+			AccountNo: fmt.Sprintf("u%03d", userSeq), Phone: fmt.Sprintf("138%08d", userSeq), AccountPwd: "hash",
+			IsActive: 1, AccountType: 2,
+		}
 	})
 	demoKitRepo("SysLog", kitrepository.SysLogRepo(db), func() *kitrepository.SysLog {
-		return &kitrepository.SysLog{LogTitle: "登录", Operator: "u001", LogLevel: 1, LogType: 1}
+		return &kitrepository.SysLog{LogTitle: "登录", Operator: demoOperator, LogLevel: 1, LogType: 1}
 	})
 	demoKitRepo("SysRole", kitrepository.SysRoleRepo(db), func() *kitrepository.SysRole {
 		return &kitrepository.SysRole{RoleCode: "admin", RoleName: "管理员", SortOrder: 1}
@@ -153,27 +166,53 @@ func runKitRepo(fs *flag.FlagSet) {
 		return &kitrepository.SysUserOrgRole{UserId: "u1", OrgId: "o1", RoleId: "r1"}
 	})
 	demoKitRepo("SysCategory", kitrepository.SysCategoryRepo(db), func() *kitrepository.SysCategory {
-		return &kitrepository.SysCategory{Title: "菜单", Icon: "fa", Tag: "menu", CategoryType: 1, CategoryStatus: 1, SortOrder: 1}
+		return &kitrepository.SysCategory{
+			Title: "菜单", Icon: "fa", Tag: "menu", CategoryType: 1, CategoryStatus: 1, SortOrder: 1,
+		}
 	})
 
 	/* 5 approval workflow repositories */
 	demoKitRepo("BizApprovalFlow", kitrepository.BizApprovalFlowRepo(db), func() *kitrepository.BizApprovalFlow {
-		return &kitrepository.BizApprovalFlow{FlowName: "通用审批流", OrgId: "o1", BizType: 1, FlowType: 1, Operator: "u001"}
+		return &kitrepository.BizApprovalFlow{
+			FlowName: "通用审批流", OrgId: "o1",
+			BizType: 1, FlowType: 1, Operator: demoOperator,
+		}
 	})
-	demoKitRepo("BizApprovalFlowNode", kitrepository.BizApprovalFlowNodeRepo(db), func() *kitrepository.BizApprovalFlowNode {
-		return &kitrepository.BizApprovalFlowNode{FlowId: "f1", NodeName: "审批节点", NodeId: "n1", NodeType: 1, SortOrder: 1, Operator: "u001"}
-	})
+	demoKitRepo(
+		"BizApprovalFlowNode", kitrepository.BizApprovalFlowNodeRepo(db),
+		func() *kitrepository.BizApprovalFlowNode {
+			return &kitrepository.BizApprovalFlowNode{
+				FlowId: "f1", NodeName: "审批节点", NodeId: "n1",
+				NodeType: 1, SortOrder: 1, Operator: demoOperator,
+			}
+		},
+	)
 	demoKitRepo("BizApproval", kitrepository.BizApprovalRepo(db), func() *kitrepository.BizApproval {
-		return &kitrepository.BizApproval{BizId: "biz1", OrgId: "o1", FlowId: "f1", ApprovalType: 1, ApprovalStatus: 1, Operator: "u001"}
+		return &kitrepository.BizApproval{
+			BizId: demoBizID, OrgId: "o1", FlowId: "f1", ApprovalType: 1, ApprovalStatus: 1, Operator: demoOperator,
+		}
 	})
 	demoKitRepo("BizApprovalRecord", kitrepository.BizApprovalRecordRepo(db), func() *kitrepository.BizApprovalRecord {
-		return &kitrepository.BizApprovalRecord{BizId: "biz1", OrgId: "o1", NodeId: "n1", Approvaler: "u001", ApprovalStatus: 1, ApprovalAction: 1, Operator: "u001"}
+		return &kitrepository.BizApprovalRecord{
+			BizId: demoBizID, OrgId: "o1", NodeId: "n1", Approvaler: demoOperator, ApprovalStatus: 1, ApprovalAction: 1,
+			Operator: demoOperator,
+		}
 	})
 	demoKitRepo("BizApprovalTask", kitrepository.BizApprovalTaskRepo(db), func() *kitrepository.BizApprovalTask {
-		return &kitrepository.BizApprovalTask{ApprovalId: "ap1", BizId: "biz1", NodeId: "n1", Approvaler: "u001", ApprovalStatus: 1, TaskStatus: 1, Operator: "u001"}
+		return &kitrepository.BizApprovalTask{
+			ApprovalId: "ap1", BizId: demoBizID, NodeId: "n1", Approvaler: demoOperator, ApprovalStatus: 1, TaskStatus: 1,
+			Operator: demoOperator,
+		}
 	})
 
 	fmt.Println("kitrepo demo finished.")
+
+	return 0
+}
+
+/* runKitRepo 只负责把 demo 退出码交给进程，让 defer 清理（临时库、连接）先跑完 */
+func runKitRepo(fs *flag.FlagSet) {
+	os.Exit(kitRepoDemo(fs))
 }
 
 /* demoKitRepo: run the full CRUD lifecycle for a single repository instance by:Leftyer dt:2026-10-14 */

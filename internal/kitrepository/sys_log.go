@@ -1,4 +1,5 @@
-/* kitRepositorySysLog.go Audit-Log Repository (runtime operator enrichment, write-once read-many) by:Leftyer dt:2026-10-14 */
+/* kitRepositorySysLog.go Audit-Log Repository (runtime operator enrichment, write-once read-many) by:Leftyer
+   dt:2026-10-14 */
 
 package kitrepository
 
@@ -62,7 +63,8 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	ph := len(params)
 	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
 
-	/* Keyword cross-search: logtitle fuzzy + operator accountno sub-query (legacy inline SQL, do not lift to app-layer yet) by:Leftyer dt:2026-10-14 */
+	/* Keyword cross-search: logtitle fuzzy + operator accountno sub-query (legacy inline SQL, do not lift to
+	   app-layer yet) by:Leftyer dt:2026-10-14 */
 	if dto.Keyword != "" {
 		params = append(params, "%"+dto.Keyword+"%", "%"+dto.Keyword+"%")
 		sb.WriteString(` AND (t.logtitle LIKE `)
@@ -116,9 +118,9 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/* SysLogEnrichInfo: batch-hydrate operator display info from sys_user AFTER list query. ids are NOT deduped yet (known legacy, see enrichOperatorInfo draft) by:Leftyer dt:2026-10-14 */
+/* SysLogEnrichInfo: hydrate operator info after list query; ids not deduped (legacy) by:Leftyer dt:2026-10-14 */
 func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
-	if len(list) <= 0 {
+	if len(list) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(list))
@@ -127,7 +129,7 @@ func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 			ids = append(ids, v.Operator)
 		}
 	}
-	if len(ids) <= 0 {
+	if len(ids) == 0 {
 		return
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})

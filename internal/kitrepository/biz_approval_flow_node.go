@@ -149,7 +149,7 @@ func buildBizApprovalFlowNodeWhere(dto BizApprovalFlowNodeDto, sb *strings.Build
 
 /** Enrich approval-chain-node list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
 func BizApprovalFlowNodeEnrichInfo(ctx context.Context, list []*BizApprovalFlowNodeDto) {
-	if len(list) <= 0 {
+	if len(list) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(list))
@@ -158,7 +158,7 @@ func BizApprovalFlowNodeEnrichInfo(ctx context.Context, list []*BizApprovalFlowN
 			ids = append(ids, v.Operator)
 		}
 	}
-	if len(ids) <= 0 {
+	if len(ids) == 0 {
 		return
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})

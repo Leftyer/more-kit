@@ -28,10 +28,16 @@ func must(label string, err error) {
 	}
 }
 
+/* encryptionSubCommands 是 -c 的帮助文案，新增算法时必须在这里追加，否则用户看不到该子命令 */
+const encryptionSubCommands = "sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|" +
+	"enc-hmac-sha512|enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|" +
+	"enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|" +
+	"dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt"
+
 /* Sub-command dispatcher for all encryption/hash/encoding operations by:Leftyer dt:2025-11-01 */
 func runEncryption(fs *flag.FlagSet) {
 	var (
-		cmd    = fs.String("c", "", "sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|enc-hmac-sha512|enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt")
+		cmd    = fs.String("c", "", encryptionSubCommands)
 		str    = fs.String("s", "", "input string")
 		key    = fs.String("k", "", "key (hmac/aes/des/rsa/argon2id-verify/bcrypt-verify)")
 		pubKey = fs.String("pub", "", "public key pem (rsa-enc/rsa-verify)")

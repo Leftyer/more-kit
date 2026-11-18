@@ -12,11 +12,11 @@ import (
 func ValidateAtPath(root, path, operation, raw string, maxBytes int64) error {
 	edits, err := Parse(raw)
 	if err != nil {
-		return err
+		return fmt.Errorf("解析修改单: %w", err)
 	}
-	if operation == "append" {
+	if operation == modeAppend {
 		for _, edit := range edits {
-			if edit.Mode != "append" {
+			if edit.Mode != modeAppend {
 				return fmt.Errorf("纯新增任务只允许 append，禁止 replace 或复述原文件")
 			}
 		}
@@ -26,8 +26,10 @@ func ValidateAtPath(root, path, operation, raw string, maxBytes int64) error {
 	}
 	data, _, _, err := kitfile.ReadProjectTextFile(root, path, maxBytes)
 	if err != nil {
-		return err
+		return fmt.Errorf("读取待校验文件 %s: %w", path, err)
 	}
-	_, _, err = Apply(data, edits)
-	return err
+	if _, _, err := Apply(data, edits); err != nil {
+		return fmt.Errorf("试运行修改单 %s: %w", path, err)
+	}
+	return nil
 }

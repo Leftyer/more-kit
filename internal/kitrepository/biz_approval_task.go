@@ -245,7 +245,7 @@ func buildBizApprovalTaskWhere(dto BizApprovalTaskDto, sb *strings.Builder) ([]a
 
 /** Enrich pending-approval-task list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
 func BizApprovalTaskEnrichInfo(ctx context.Context, list []*BizApprovalTaskDto) {
-	if len(list) <= 0 {
+	if len(list) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(list))
@@ -254,7 +254,7 @@ func BizApprovalTaskEnrichInfo(ctx context.Context, list []*BizApprovalTaskDto) 
 			ids = append(ids, v.Operator)
 		}
 	}
-	if len(ids) <= 0 {
+	if len(ids) == 0 {
 		return
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})

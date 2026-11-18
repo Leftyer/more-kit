@@ -7,8 +7,6 @@ import (
 	"net"
 	"os"
 	"os/exec"
-	"runtime"
-	"syscall"
 	"time"
 
 	"github.com/shirou/gopsutil/cpu"
@@ -150,9 +148,7 @@ func StartProcess(exePath string, args []string, workDir string) error {
 	if workDir != "" {
 		cmd.Dir = workDir
 	}
-	if runtime.GOOS == "windows" {
-		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP}
-	}
+	cmd.SysProcAttr = detachedProcAttr()
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start process failed: %w", err)
 	}

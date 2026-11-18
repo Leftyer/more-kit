@@ -31,7 +31,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-/* Compute MD5 hex digest; use for file checksum / cache key only, NEVER for password storage by:Leftyer dt:2025-11-01 */
+/* Compute MD5 hex digest; use for file checksum / cache key only, NEVER for password storage */
 func Md5Str(str string) string {
 	if str == "" {
 		return ""
@@ -40,7 +40,7 @@ func Md5Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/* Compute SHA1 hex digest; use for Git commit IDs / legacy compat / cert fingerprints, NEVER for password storage by:Leftyer dt:2025-11-01 */
+/* SHA1 digest for Git-style IDs / legacy compat, never for passwords by:Leftyer dt:2025-11-01 */
 func Sha1Str(str string) string {
 	if str == "" {
 		return ""
@@ -49,7 +49,7 @@ func Sha1Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/* Compute SHA256 hex digest; use for API signing / integrity check / cert fingerprints / blockchain, NEVER for password storage by:Leftyer dt:2025-11-01 */
+/* SHA256 digest for API signing / integrity / fingerprints, never for passwords by:Leftyer dt:2025-11-01 */
 func Sha256Str(str string) string {
 	if str == "" {
 		return ""
@@ -58,7 +58,7 @@ func Sha256Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/* Compute SHA512 hex digest; use for high-security signing / TLS1.3 / long-data checksum, NEVER for password storage by:Leftyer dt:2025-11-01 */
+/* SHA512 digest for signing / TLS1.3 / long checksums, never for passwords by:Leftyer dt:2025-11-01 */
 func Sha512Str(str string) string {
 	if str == "" {
 		return ""
@@ -148,7 +148,9 @@ func AesCbcEncrypt(plainText, key string) (string, error) {
 	}
 	plainBytes := []byte(plainText)
 	padding := block.BlockSize() - len(plainBytes)%block.BlockSize()
-	padText := append(plainBytes, bytes.Repeat([]byte{byte(padding)}, padding)...)
+	padText := make([]byte, 0, len(plainBytes)+padding)
+	padText = append(padText, plainBytes...)
+	padText = append(padText, bytes.Repeat([]byte{byte(padding)}, padding)...)
 	iv := make([]byte, block.BlockSize())
 	if _, err = io.ReadFull(rand.Reader, iv); err != nil {
 		return "", err
@@ -193,7 +195,9 @@ func DesEncrypt(plainText, key string) (string, error) {
 	}
 	plainBytes := []byte(plainText)
 	padding := block.BlockSize() - len(plainBytes)%block.BlockSize()
-	padText := append(plainBytes, bytes.Repeat([]byte{byte(padding)}, padding)...)
+	padText := make([]byte, 0, len(plainBytes)+padding)
+	padText = append(padText, plainBytes...)
+	padText = append(padText, bytes.Repeat([]byte{byte(padding)}, padding)...)
 	iv := make([]byte, block.BlockSize())
 	if _, err = io.ReadFull(rand.Reader, iv); err != nil {
 		return "", err
@@ -360,14 +364,14 @@ func RsaVerify(data, sign, pubKey string) error {
 	}
 	pubInterface, err := x509.ParsePKIXPublicKey(block.Bytes)
 	if err != nil {
-		return err
+		return fmt.Errorf("解析 RSA 公钥: %w", err)
 	}
 	pub := pubInterface.(*rsa.PublicKey)
 	h := sha256.New()
 	h.Write([]byte(data))
 	signData, err := base64.StdEncoding.DecodeString(sign)
 	if err != nil {
-		return err
+		return fmt.Errorf("解码 RSA 签名: %w", err)
 	}
 	return rsa.VerifyPKCS1v15(pub, crypto.SHA256, h.Sum(nil), signData)
 }
@@ -384,7 +388,7 @@ func UrlDecode(str string) (string, error) {
 
 /*##################################### Password Hash Begin #####################################*/
 
-/* Argon2id hash; OWASP 2024 recommended for login passwords. m=64MB,t=3,p=4, self-contained salt+params by:Leftyer dt:2025-11-01 */
+/* Argon2id password hash; OWASP 2024 pick, m=64MB t=3 p=4, salt+params embedded by:Leftyer dt:2025-11-01 */
 func Argon2idHash(password string) (string, error) {
 	if password == "" {
 		return "", errors.New("empty password")
@@ -420,7 +424,7 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	return false, nil
 }
 
-/* Bcrypt hash; login password storage (legacy-compatible). cost=12 (~250ms). Truncates >72B, pre-hash with SHA256 for long pwd by:Leftyer dt:2025-11-01 */
+/* Bcrypt password hash (legacy), cost=12, truncates >72B: pre-hash long pwd by:Leftyer dt:2025-11-01 */
 func BcryptHash(password string) (string, error) {
 	if password == "" {
 		return "", errors.New("empty password")

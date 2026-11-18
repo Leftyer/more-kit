@@ -10,6 +10,9 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
+/* 断言 GOOS 时用的平台名 */
+const deviceOSWindows = "windows"
+
 /* TestUnit-DeviceGetInfo by:Leftyer dt:2025-11-01 */
 func TestDeviceGetInfo(t *testing.T) {
 	fmt.Println(`========== DeviceGetInfo Begin ==========`)
@@ -256,7 +259,7 @@ func TestProcessStart(t *testing.T) {
 	var exePath string
 	var args []string
 	switch runtime.GOOS {
-	case "windows":
+	case deviceOSWindows:
 		exePath = `C:\Windows\System32\timeout.exe`
 		args = []string{"/t", "1"}
 	default:
@@ -275,7 +278,7 @@ func BenchmarkProcessStart(b *testing.B) {
 	fmt.Println(`========== BenchmarkProcessStart Begin ==========`)
 	var exePath string
 	switch runtime.GOOS {
-	case "windows":
+	case deviceOSWindows:
 		exePath = `C:\Windows\System32\timeout.exe`
 	default:
 		exePath = `/bin/sleep`

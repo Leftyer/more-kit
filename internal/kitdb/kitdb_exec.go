@@ -2,7 +2,10 @@
 
 package kitdb
 
-import "context"
+import (
+	"context"
+	"fmt"
+)
 
 var logger func(format string, args ...any)
 
@@ -17,16 +20,16 @@ func ExecSQL(ctx context.Context, db DBer, tag string, query string, args ...any
 		if logger != nil {
 			logger("[%s][ERROR] : %v", tag, err)
 		}
-		return err
+		return fmt.Errorf("执行初始化 SQL（%s）: %w", tag, err)
 	}
 	return nil
 }
 
-/** ExecAll 顺序执行多条初始化语句，遇错即停 */
+/** ExecAll 顺序执行多条初始化语句，遇错即停；错误带上失败语句序号便于定位批次内位置 */
 func ExecAll(ctx context.Context, db DBer, tag string, queries ...string) error {
-	for _, q := range queries {
+	for i, q := range queries {
 		if err := ExecSQL(ctx, db, tag, q); err != nil {
-			return err
+			return fmt.Errorf("初始化 SQL 批次（%s）第 %d 条: %w", tag, i+1, err)
 		}
 	}
 	return nil

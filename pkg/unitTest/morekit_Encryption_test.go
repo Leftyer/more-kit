@@ -9,10 +9,19 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
+/* 加解密用例的固定素材：明文、口令、AES 密钥、DES 密钥、RSA 主题 */
+const (
+	encPlainText   = "hello,kit"
+	encBenchKey    = "bench-kit"
+	encAESKey      = "0123456789abcdef0123456789abcdef"
+	encDESKey      = "8bytekey"
+	encRSABenchKey = "bench-kit-rsa"
+)
+
 /* TestUnit-EncMd5 by:Leftyer dt:2025-11-01 */
 func TestEncMd5(t *testing.T) {
 	fmt.Println(`========== TestEncMd5 Begin ==========`)
-	in := "hello,kit"
+	in := encPlainText
 	out := morekit.EncMd5(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
@@ -28,7 +37,7 @@ func TestEncMd5(t *testing.T) {
 /* TestBenchmark-EncMd5 by:Leftyer dt:2025-11-01 */
 func BenchmarkEncMd5(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncMd5 Begin ==========`)
-	in := "bench-kit"
+	in := encBenchKey
 	for b.Loop() {
 		_ = morekit.EncMd5(in)
 	}
@@ -38,7 +47,7 @@ func BenchmarkEncMd5(b *testing.B) {
 /* TestUnit-EncSha1 by:Leftyer dt:2025-11-01 */
 func TestEncSha1(t *testing.T) {
 	fmt.Println(`========== TestEncSha1 Begin ==========`)
-	in := "hello,kit"
+	in := encPlainText
 	out := morekit.EncSha1(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
@@ -54,7 +63,7 @@ func TestEncSha1(t *testing.T) {
 /* TestBenchmark-EncSha1 by:Leftyer dt:2025-11-01 */
 func BenchmarkEncSha1(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha1 Begin ==========`)
-	in := "bench-kit"
+	in := encBenchKey
 	for b.Loop() {
 		_ = morekit.EncSha1(in)
 	}
@@ -64,7 +73,7 @@ func BenchmarkEncSha1(b *testing.B) {
 /* TestUnit-EncSha256 by:Leftyer dt:2025-11-01 */
 func TestEncSha256(t *testing.T) {
 	fmt.Println(`========== TestEncSha256 Begin ==========`)
-	in := "hello,kit"
+	in := encPlainText
 	out := morekit.EncSha256(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
@@ -80,7 +89,7 @@ func TestEncSha256(t *testing.T) {
 /* TestBenchmark-EncSha256 by:Leftyer dt:2025-11-01 */
 func BenchmarkEncSha256(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha256 Begin ==========`)
-	in := "bench-kit"
+	in := encBenchKey
 	for b.Loop() {
 		_ = morekit.EncSha256(in)
 	}
@@ -90,7 +99,7 @@ func BenchmarkEncSha256(b *testing.B) {
 /* TestUnit-EncSha512 by:Leftyer dt:2025-11-01 */
 func TestEncSha512(t *testing.T) {
 	fmt.Println(`========== TestEncSha512 Begin ==========`)
-	in := "hello,kit"
+	in := encPlainText
 	out := morekit.EncSha512(in)
 	fmt.Printf(`Input:=>%s`+"\n", in)
 	fmt.Printf(`Output:=>%s`+"\n", out)
@@ -106,7 +115,7 @@ func TestEncSha512(t *testing.T) {
 /* TestBenchmark-EncSha512 by:Leftyer dt:2025-11-01 */
 func BenchmarkEncSha512(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha512 Begin ==========`)
-	in := "bench-kit"
+	in := encBenchKey
 	for b.Loop() {
 		_ = morekit.EncSha512(in)
 	}
@@ -116,7 +125,7 @@ func BenchmarkEncSha512(b *testing.B) {
 /* TestUnit-EncHmacSha256 by:Leftyer dt:2025-11-01 */
 func TestEncHmacSha256(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha256 Begin ==========`)
-	in := "hello,kit"
+	in := encPlainText
 	key := "secret-key"
 	out := morekit.EncHmacSha256(in, key)
 	fmt.Printf(`Input:=>%s`+"\n", in)
@@ -134,7 +143,7 @@ func TestEncHmacSha256(t *testing.T) {
 /* TestBenchmark-EncHmacSha256 by:Leftyer dt:2025-11-01 */
 func BenchmarkEncHmacSha256(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncHmacSha256 Begin ==========`)
-	in := "bench-kit"
+	in := encBenchKey
 	key := "bench-key"
 	for b.Loop() {
 		_ = morekit.EncHmacSha256(in, key)
@@ -145,7 +154,7 @@ func BenchmarkEncHmacSha256(b *testing.B) {
 /* TestUnit-EncHmacSha512 by:Leftyer dt:2025-11-01 */
 func TestEncHmacSha512(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha512 Begin ==========`)
-	in := "hello,kit"
+	in := encPlainText
 	key := "secret-key"
 	out := morekit.EncHmacSha512(in, key)
 	fmt.Printf(`Input:=>%s`+"\n", in)
@@ -163,7 +172,7 @@ func TestEncHmacSha512(t *testing.T) {
 /* TestBenchmark-EncHmacSha512 by:Leftyer dt:2025-11-01 */
 func BenchmarkEncHmacSha512(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncHmacSha512 Begin ==========`)
-	in := "bench-kit"
+	in := encBenchKey
 	key := "bench-key"
 	for b.Loop() {
 		_ = morekit.EncHmacSha512(in, key)
@@ -175,7 +184,7 @@ func BenchmarkEncHmacSha512(b *testing.B) {
 func TestEncAesGcm(t *testing.T) {
 	fmt.Println(`========== TestEncAesGcm Begin ==========`)
 	in := "hello,kit-aes-gcm"
-	key := "0123456789abcdef0123456789abcdef"
+	key := encAESKey
 	ciphertext, err := morekit.EncAesGcmEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("aes-gcm encrypt err:%v", err)
@@ -198,7 +207,7 @@ func TestEncAesGcm(t *testing.T) {
 func BenchmarkEncAesGcmEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmEncrypt Begin ==========`)
 	in := "bench-kit-aes-gcm-data"
-	key := "0123456789abcdef0123456789abcdef"
+	key := encAESKey
 	for b.Loop() {
 		_, _ = morekit.EncAesGcmEncrypt(in, key)
 	}
@@ -209,7 +218,7 @@ func BenchmarkEncAesGcmEncrypt(b *testing.B) {
 func BenchmarkEncAesGcmDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmDecrypt Begin ==========`)
 	in := "bench-kit-aes-gcm-data"
-	key := "0123456789abcdef0123456789abcdef"
+	key := encAESKey
 	ciphertext, _ := morekit.EncAesGcmEncrypt(in, key)
 	for b.Loop() {
 		_, _ = morekit.EncAesGcmDecrypt(ciphertext, key)
@@ -221,7 +230,7 @@ func BenchmarkEncAesGcmDecrypt(b *testing.B) {
 func TestEncAesCbc(t *testing.T) {
 	fmt.Println(`========== TestEncAesCbc Begin ==========`)
 	in := "hello,kit-aes-cbc"
-	key := "0123456789abcdef0123456789abcdef"
+	key := encAESKey
 	ciphertext, err := morekit.EncAesCbcEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("aes-cbc encrypt err:%v", err)
@@ -244,7 +253,7 @@ func TestEncAesCbc(t *testing.T) {
 func BenchmarkEncAesCbcEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcEncrypt Begin ==========`)
 	in := "bench-kit-aes-cbc-data"
-	key := "0123456789abcdef0123456789abcdef"
+	key := encAESKey
 	for b.Loop() {
 		_, _ = morekit.EncAesCbcEncrypt(in, key)
 	}
@@ -255,7 +264,7 @@ func BenchmarkEncAesCbcEncrypt(b *testing.B) {
 func BenchmarkEncAesCbcDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcDecrypt Begin ==========`)
 	in := "bench-kit-aes-cbc-data"
-	key := "0123456789abcdef0123456789abcdef"
+	key := encAESKey
 	ciphertext, _ := morekit.EncAesCbcEncrypt(in, key)
 	for b.Loop() {
 		_, _ = morekit.EncAesCbcDecrypt(ciphertext, key)
@@ -267,7 +276,7 @@ func BenchmarkEncAesCbcDecrypt(b *testing.B) {
 func TestEncDes(t *testing.T) {
 	fmt.Println(`========== TestEncDes Begin ==========`)
 	in := "hello,kit-des"
-	key := "8bytekey"
+	key := encDESKey
 	ciphertext, err := morekit.EncDesEncrypt(in, key)
 	if err != nil {
 		t.Fatalf("des encrypt err:%v", err)
@@ -290,7 +299,7 @@ func TestEncDes(t *testing.T) {
 func BenchmarkEncDesEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncDesEncrypt Begin ==========`)
 	in := "bench-kit-des"
-	key := "8bytekey"
+	key := encDESKey
 	for b.Loop() {
 		_, _ = morekit.EncDesEncrypt(in, key)
 	}
@@ -301,7 +310,7 @@ func BenchmarkEncDesEncrypt(b *testing.B) {
 func BenchmarkEncDesDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncDesDecrypt Begin ==========`)
 	in := "bench-kit-des"
-	key := "8bytekey"
+	key := encDESKey
 	ciphertext, _ := morekit.EncDesEncrypt(in, key)
 	for b.Loop() {
 		_, _ = morekit.EncDesDecrypt(ciphertext, key)
@@ -433,7 +442,7 @@ func BenchmarkEncRsaGenerateKey(b *testing.B) {
 func BenchmarkEncRsaEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaEncrypt Begin ==========`)
 	_, pubKey, _ := morekit.EncRsaGenerateKey(2048)
-	in := "bench-kit-rsa"
+	in := encRSABenchKey
 	for b.Loop() {
 		_, _ = morekit.EncRsaEncrypt(in, pubKey)
 	}
@@ -444,7 +453,7 @@ func BenchmarkEncRsaEncrypt(b *testing.B) {
 func BenchmarkEncRsaDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaDecrypt Begin ==========`)
 	priKey, pubKey, _ := morekit.EncRsaGenerateKey(2048)
-	in := "bench-kit-rsa"
+	in := encRSABenchKey
 	ciphertext, _ := morekit.EncRsaEncrypt(in, pubKey)
 	for b.Loop() {
 		_, _ = morekit.EncRsaDecrypt(ciphertext, priKey)
@@ -456,7 +465,7 @@ func BenchmarkEncRsaDecrypt(b *testing.B) {
 func BenchmarkEncRsaSign(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaSign Begin ==========`)
 	priKey, _, _ := morekit.EncRsaGenerateKey(2048)
-	in := "bench-kit-rsa"
+	in := encRSABenchKey
 	for b.Loop() {
 		_, _ = morekit.EncRsaSign(in, priKey)
 	}
@@ -467,7 +476,7 @@ func BenchmarkEncRsaSign(b *testing.B) {
 func BenchmarkEncRsaVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaVerify Begin ==========`)
 	priKey, pubKey, _ := morekit.EncRsaGenerateKey(2048)
-	in := "bench-kit-rsa"
+	in := encRSABenchKey
 	sign, _ := morekit.EncRsaSign(in, priKey)
 	for b.Loop() {
 		_ = morekit.EncRsaVerify(in, sign, pubKey)

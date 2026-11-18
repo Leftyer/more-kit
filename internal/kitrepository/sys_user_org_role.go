@@ -1,4 +1,5 @@
-/* kitRepositorySysUserOrgRole.go Triadic Assignment Repository (user × org × role) + cross-repo EnrichInfo by:Leftyer dt:2026-10-14 */
+/* kitRepositorySysUserOrgRole.go Triadic Assignment Repository (user × org × role) + cross-repo EnrichInfo
+   by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -20,7 +21,10 @@ type SysUserOrgRole struct {
 	RoleId string `db:"roleid" json:"roleId"`
 }
 
-/** DTO: 3-way IN-lists + hydrated view-models. UserInfo/RoleInfo/OrgInfo populated ONLY by EnrichInfo (not SQL) by:Leftyer dt:2026-10-14 */
+/*
+  - DTO: 3-way IN-lists + hydrated view-models. UserInfo/RoleInfo/OrgInfo populated ONLY by EnrichInfo (not
+    SQL) by:Leftyer dt:2026-10-14
+*/
 type SysUserOrgRoleDto struct {
 	SysUserOrgRole
 	UserIdIn []string   `db:"-" json:"userIdIn,omitempty"`
@@ -53,7 +57,10 @@ func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
 	return &sysUserOrgRoleRepo{BaseRepository: base, db: db}
 }
 
-/** buildSysUserOrgRoleWhere: exact-match FK predicates only; NO (1=0) fuzzy (assignment rows are not text-searched) by:Leftyer dt:2026-10-14 */
+/*
+  - buildSysUserOrgRoleWhere: exact-match FK predicates only; NO (1=0) fuzzy (assignment rows are not
+    text-searched) by:Leftyer dt:2026-10-14
+*/
 func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
@@ -115,7 +122,7 @@ func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any
  * Logger strings are business Chinese, left untouched per repo convention.
  * by:Leftyer dt:2026-10-14 */
 func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
-	if len(list) <= 0 {
+	if len(list) == 0 {
 		return
 	}
 

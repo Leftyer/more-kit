@@ -11,11 +11,14 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
+/* 语言探测用例固定跑在 windows 分支上 */
+const langOSWindows = "windows"
+
 /** writeFakeGo 创建仅供定位测试使用的平台 Go 可执行文件占位 */
 func writeFakeGo(t *testing.T, dir string) string {
 	t.Helper()
 	name := "go"
-	if runtime.GOOS == "windows" {
+	if runtime.GOOS == langOSWindows {
 		name += ".exe"
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -54,7 +57,7 @@ func TestLangFindGoCommandGOROOT(t *testing.T) {
 
 /** TestLangFindGoCommandDefault 验证 PATH 与 GOROOT 未命中后使用 Windows 默认目录 */
 func TestLangFindGoCommandDefault(t *testing.T) {
-	if runtime.GOOS != "windows" {
+	if runtime.GOOS != langOSWindows {
 		t.Skip("当前用例验证 Windows 默认目录分支")
 	}
 	local := t.TempDir()
@@ -71,7 +74,7 @@ func TestLangFindGoCommandDefault(t *testing.T) {
 
 /** TestLangFindGoCommandNotFound 验证全部未命中时返回包含 PATH 或 GOROOT 的错误 */
 func TestLangFindGoCommandNotFound(t *testing.T) {
-	if runtime.GOOS != "windows" {
+	if runtime.GOOS != langOSWindows {
 		t.Skip("当前用例通过清空 Windows 环境变量构造全部未命中")
 	}
 	t.Setenv("PATH", t.TempDir())

@@ -18,7 +18,19 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* Global DB manager singletons; populated via injector, never constructed inside repository layer by:Leftyer dt:2026-10-14 */
+/* 通用列名与列类型：SQL 拼接、列过滤、前端渲染组件都按这组值判断 */
+const (
+	colCTime      = "ctime"
+	colUTime      = "utime"
+	colIsDeleted  = "isdeleted"
+	colTypeString = "string"
+	colTypeNumber = "number"
+)
+
+/* 单条查询的统一成功文案，与 pkg/morekit 的 msgQueryOK 保持同一措辞 */
+const msgQueryOK = "查询成功"
+
+/* Global DB manager singletons; populated via injector, never constructed inside repository layer dt:2026-10-14 */
 var (
 	DBManager   kitdb.DBer /* sqlite */
 	PGDBManager kitdb.DBer /* postgresql */
@@ -192,14 +204,17 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	fields, values, err := b.expandFieldsForInsert(model)
 	if err != nil {
 		Logger("[Add][ERROR] : %v", err)
-		return err
+		return fmt.Errorf("组装 %s 表新增字段: %w", b.table, err)
 	}
 
-	_, err = b.db.Exec(ctx, fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, ","), kitdb.Placeholders(len(fields))), values...)
+	_, err = b.db.Exec(ctx, fmt.Sprintf(
+		`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, ","), kitdb.Placeholders(len(fields)),
+	), values...)
 	if err != nil {
 		Logger("[Add][ERROR] : %v", err)
+		return fmt.Errorf("写入 %s 表记录: %w", b.table, err)
 	}
-	return err
+	return nil
 }
 
 /* Update existing entity; refresh UTime, reject when Id is empty by:Leftyer dt:2026-10-13 */
@@ -214,13 +229,15 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	sets, values, err := b.expandFieldsForUpdate(model)
 	if err != nil {
 		Logger("[Edit][ERROR] : %v", err)
-		return err
+		return fmt.Errorf("组装 %s 表更新字段: %w", b.table, err)
 	}
 	values = append(values, id)
-	result, err := b.db.Exec(ctx, fmt.Sprintf(`UPDATE %s SET %s WHERE id = $%d AND isdeleted = 0`, b.table, strings.Join(sets, ", "), len(values)), values...)
+	result, err := b.db.Exec(ctx, fmt.Sprintf(
+		`UPDATE %s SET %s WHERE id = $%d AND isdeleted = 0`, b.table, strings.Join(sets, ", "), len(values),
+	), values...)
 	if err != nil {
 		Logger("[Edit][ERROR] : %v", err)
-		return err
+		return fmt.Errorf("更新 %s 表记录 %s: %w", b.table, id, err)
 	}
 	rows, _ := result.RowsAffected()
 	if rows <= 0 {
@@ -235,10 +252,12 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 		return ErrInvalidID
 	}
 	now := time.Now().Format("2006-01-02 15:04:05")
-	res, err := b.db.Exec(ctx, fmt.Sprintf(`UPDATE %s SET isdeleted = 1, utime = $1 WHERE isdeleted = 0 AND id = $2`, b.table), now, id)
+	res, err := b.db.Exec(
+		ctx, fmt.Sprintf(`UPDATE %s SET isdeleted = 1, utime = $1 WHERE isdeleted = 0 AND id = $2`, b.table), now, id,
+	)
 	if err != nil {
 		Logger("[Remove][ERROR] : %v", err)
-		return err
+		return fmt.Errorf("删除 %s 表记录 %s: %w", b.table, id, err)
 	}
 	rows, _ := res.RowsAffected()
 	if rows <= 0 {
@@ -249,7 +268,7 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 
 /* Soft-delete multiple records by id list; rejects empty list by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) error {
-	if len(ids) <= 0 {
+	if len(ids) == 0 {
 		return ErrEmptyList
 	}
 	now := time.Now().Format("2006-01-02 15:04:05")
@@ -262,11 +281,13 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 		}
 		ph[i], args = fmt.Sprintf("$%d", i+2), append(args, id)
 	}
-	sql := fmt.Sprintf(`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","))
+	sql := fmt.Sprintf(
+		`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","),
+	)
 	res, err := b.db.Exec(ctx, sql, args...)
 	if err != nil {
 		Logger("[BatchRemove][ERROR] : %v", err)
-		return err
+		return fmt.Errorf("批量删除 %s 表记录: %w", b.table, err)
 	}
 	if rows, _ := res.RowsAffected(); rows <= 0 {
 		return ErrRecordNotFound
@@ -415,7 +436,7 @@ func setField(v reflect.Value, name string, val any) {
 	}
 }
 
-/* Collect insertable fields: always id/ctime/utime/isdeleted first, then db-tagged biz fields by:Leftyer dt:2026-10-13 */
+/* Collect insertable fields: always id/ctime/utime/isdeleted first, then db-tagged biz fields */
 func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []any, error) {
 	if model == nil {
 		return nil, nil, fmt.Errorf("model 不能为空")
@@ -427,7 +448,7 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 		return nil, nil, ErrEntityBase
 	}
 
-	fields := []string{"id", "ctime", "utime", "isdeleted"}
+	fields := []string{"id", colCTime, colUTime, colIsDeleted}
 	values := []any{
 		base.FieldByName("Id").String(),
 		base.FieldByName("CTime").String(),
@@ -437,7 +458,7 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 
 	walkDBFields(rv, func(tag string, value reflect.Value) {
 		switch tag {
-		case "id", "ctime", "utime", "isdeleted":
+		case "id", colCTime, colUTime, colIsDeleted:
 			return
 		}
 		fields = append(fields, tag)
@@ -447,7 +468,7 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	return fields, values, nil
 }
 
-/* Collect updatable SET fragments; skip id/ctime/isdeleted, refresh only biz + utime handled upstream by:Leftyer dt:2026-10-13 */
+/* Collect updatable SET fragments; skip id/ctime/isdeleted, refresh only biz + utime handled upstream dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []any, error) {
 	if model == nil {
 		return nil, nil, fmt.Errorf("model 不能为空")
@@ -465,7 +486,7 @@ func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []an
 	)
 	walkDBFields(rv, func(tag string, value reflect.Value) {
 		switch tag {
-		case "id", "ctime", "isdeleted":
+		case "id", colCTime, colIsDeleted:
 			return
 		}
 		sets = append(sets, fmt.Sprintf("%s = $%d", tag, len(values)+1))

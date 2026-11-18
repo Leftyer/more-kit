@@ -1,4 +1,5 @@
-/* kitRepositorySysUser.go Operator-Identity Repository (account/org/role carrier, pwd-sanitization entrypoint) by:Leftyer dt:2026-10-14 */
+/* kitRepositorySysUser.go Operator-Identity Repository (account/org/role carrier, pwd-sanitization
+   entrypoint) by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -22,7 +23,10 @@ type SysUser struct {
 	WkNo        string `db:"wkno" json:"wkNo"`
 }
 
-/** DTO: hydrate carrier for Roles/Orgs (populated post-query, NOT in SQL). IgnoreRoot drives app-layer root exclusion by:Leftyer dt:2026-10-14 */
+/*
+  - DTO: hydrate carrier for Roles/Orgs (populated post-query, NOT in SQL). IgnoreRoot drives app-layer root
+    exclusion by:Leftyer dt:2026-10-14
+*/
 type SysUserDto struct {
 	SysUser
 	AccountLike string      `db:"-" json:"accountLike,omitempty"`
@@ -36,7 +40,10 @@ type SysUserDto struct {
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }
 
-/** Query wrapper: LastLoginTime is a display-only field (NOT consumed in buildSysUserWhere yet) by:Leftyer dt:2026-10-14 */
+/*
+  - Query wrapper: LastLoginTime is a display-only field (NOT consumed in buildSysUserWhere yet) by:Leftyer
+    dt:2026-10-14
+*/
 type SysUserQuery struct {
 	SysUserDto
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
@@ -59,12 +66,16 @@ func SysUserRepo(db kitdb.DBer) ISysUserRepo {
 	return &sysUserRepo{BaseRepository: base, db: db}
 }
 
-/** buildSysUserWhere: exact-match + 3-field fuzzy OR-group; IgnoreRoot excludes accounttype=1 (super-admin equivalent) by:Leftyer dt:2026-10-14 */
+/*
+  - buildSysUserWhere: exact-match + 3-field fuzzy OR-group; IgnoreRoot excludes accounttype=1 (super-admin
+    equivalent) by:Leftyer dt:2026-10-14
+*/
 func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
 	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-	/* Root-user exclusion: accounttype=1 is the user-layer twin of SysRole's 'super_admin' literal by:Leftyer dt:2026-10-14 */
+	/* Root-user exclusion: accounttype=1 is the user-layer twin of SysRole's 'super_admin' literal by:Leftyer
+	   dt:2026-10-14 */
 	if dto.IgnoreRoot {
 		sb.WriteString(` AND t.accounttype <> 1 `)
 	}
@@ -84,7 +95,8 @@ func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(` AND t.wkno = `)
 		sb.WriteString(next())
 	}
-	/* 3-field fuzzy OR (1=0): accountno | phone | wkno ; 6th reuse of the pattern, only 3-field variant in repo layer by:Leftyer dt:2026-10-14 */
+	/* 3-field fuzzy OR (1=0): accountno | phone | wkno ; 6th reuse of the pattern, only 3-field variant in repo
+	   layer by:Leftyer dt:2026-10-14 */
 	if dto.AccountLike != "" || dto.PhoneLike != "" || dto.WkNoLike != "" {
 		sb.WriteString(` AND (1=0 `)
 	}
@@ -134,7 +146,8 @@ func IgnoreRootsUser(id string) bool {
 	return ok
 }
 
-/* CleanSysUserPwd: strip pwd before JSON/response; ONLY sanitization point in repo layer. Never persist this mutation! by:Leftyer dt:2026-10-14 */
+/* CleanSysUserPwd: strip pwd before JSON/response; ONLY sanitization point in repo layer. Never persist this
+   mutation! by:Leftyer dt:2026-10-14 */
 /** 清除用户密码 */
 func CleanSysUserPwd(users ...*SysUser) {
 	for _, u := range users {

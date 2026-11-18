@@ -9,6 +9,9 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
+/* 版本号用例的统一期望值 */
+const utilityTestVersion = "1.0.0"
+
 /* TestUnit-AppDataPath by:Leftyer dt:2025-11-01 */
 func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath Begin ==========`)
@@ -39,8 +42,8 @@ func TestCompareVersion(t *testing.T) {
 		cur, latest string
 		want        int
 	}{
-		{"1.0.0", "1.0.0", 0},
-		{"1.0.0", "1.0.1", -1},
+		{utilityTestVersion, utilityTestVersion, 0},
+		{utilityTestVersion, "1.0.1", -1},
 		{"1.1.0", "1.0.9", 1},
 		{"1.2", "1.2.3", -1},
 	}

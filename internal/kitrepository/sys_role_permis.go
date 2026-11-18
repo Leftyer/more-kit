@@ -1,4 +1,5 @@
-/* kitRepositorySysRolePermis.go RBAC Assignment-Matrix Repository (role × menu × action × data-scope) by:Leftyer dt:2026-10-14 */
+/* kitRepositorySysRolePermis.go RBAC Assignment-Matrix Repository (role × menu × action × data-scope)
+   by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -10,7 +11,10 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity: one grant row linking role -> menu -> action with data-scope and opaque Extensions by:Leftyer dt:2026-10-14 */
+/*
+  - Entity: one grant row linking role -> menu -> action with data-scope and opaque Extensions by:Leftyer
+    dt:2026-10-14
+*/
 type SysRolePermis struct {
 	kitutility.BaseEntity
 	RoleId       string `db:"roleid" json:"roleId"`
@@ -50,7 +54,10 @@ func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
 	return &sysRolePermisRepo{BaseRepository: base, db: db}
 }
 
-/** buildSysRolePermisWhere: exact-match predicates only; NO (1=0) fuzzy group here (matrix rows are not text-searched) by:Leftyer dt:2026-10-14 */
+/*
+  - buildSysRolePermisWhere: exact-match predicates only; NO (1=0) fuzzy group here (matrix rows are not
+    text-searched) by:Leftyer dt:2026-10-14
+*/
 func buildSysRolePermisWhere(dto SysRolePermisDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)

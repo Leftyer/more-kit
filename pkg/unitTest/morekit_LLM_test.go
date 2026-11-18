@@ -14,6 +14,12 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
+/* LLM 用例固定的 provider 与消息角色 */
+const (
+	llmProviderOllama = "ollama"
+	llmRoleUser       = "user"
+)
+
 /** TestLLMResolverRejectsDuplicateRole 验证同一角色不能指向多个模型 */
 func TestLLMResolverRejectsDuplicateRole(t *testing.T) {
 	models := []morekit.LLMModelEntry{
@@ -49,7 +55,7 @@ func TestLLMFrameFields(t *testing.T) {
 
 /** TestLLMChatStreamRejectsFormatWithTools 验证两个 Provider 都在联网前拒绝互斥参数 */
 func TestLLMChatStreamRejectsFormatWithTools(t *testing.T) {
-	for _, provider := range []string{"ollama", "deepseek"} {
+	for _, provider := range []string{llmProviderOllama, "deepseek"} {
 		t.Run(provider, func(t *testing.T) {
 			err := morekit.LLMChatStream(
 				context.Background(), provider, "http://127.0.0.1:1", "", "model", nil,
@@ -70,16 +76,23 @@ func TestLLMChatOllama(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/x-ndjson")
 		_, _ = fmt.Fprintln(w, `{"message":{"role":"assistant","content":"你好"},"done":false}`)
-		_, _ = fmt.Fprintln(w, `{"message":{"role":"assistant","content":"世界"},"done":true,"done_reason":"stop","prompt_eval_count":7,"eval_count":2}`)
+		_, _ = fmt.Fprintln(
+			w,
+			`{"message":{"role":"assistant","content":"世界"},"done":true,`+
+				`"done_reason":"stop","prompt_eval_count":7,"eval_count":2}`,
+		)
 	}))
 	defer server.Close()
 	result, err := morekit.LLMChat(
-		context.Background(), "ollama", server.URL, "", "qwen", []morekit.LLMMessage{{Role: "user", Content: "打招呼"}}, nil, nil, "5s",
+		context.Background(), llmProviderOllama, server.URL, "", "qwen", []morekit.LLMMessage{{
+			Role: llmRoleUser, Content: "打招呼",
+		}}, nil, nil, "5s",
 	)
 	if err != nil {
 		t.Fatalf("Ollama 对话失败：%v", err)
 	}
-	if result.Text != "你好世界" || result.FinishReason != "stop" || result.Usage.InputTokens != 7 || result.Usage.OutputTokens != 2 {
+	if result.Text != "你好世界" || result.FinishReason != "stop" ||
+		result.Usage.InputTokens != 7 || result.Usage.OutputTokens != 2 {
 		t.Fatalf("Ollama 聚合结果不符合约定：%+v", result)
 	}
 	if result.Usage.Estimated {
@@ -90,38 +103,49 @@ func TestLLMChatOllama(t *testing.T) {
 /** TestLLMChatOpenAI 验证 SSE 文本、结束原因、usage 与 DONE 终止 */
 func TestLLMChatOpenAI(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer secret" {
+		if r.URL.Path != "/v1/chat/completions" ||
+			r.Header.Get("Authorization") != "Bearer secret" {
 			t.Fatalf("OpenAI 请求不符合约定：%s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"content":"你好"},"finish_reason":""}]}`)
-		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":11,"completion_tokens":1}}`)
+		_, _ = fmt.Fprintln(
+			w,
+			`data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":11,"completion_tokens":1}}`,
+		)
 		_, _ = fmt.Fprintln(w, "data: [DONE]")
 	}))
 	defer server.Close()
 	result, err := morekit.LLMChat(
 		context.Background(), "deepseek", server.URL, "secret", "model",
-		[]morekit.LLMMessage{{Role: "user", Content: "打招呼"}}, nil, nil, "",
+		[]morekit.LLMMessage{{Role: llmRoleUser, Content: "打招呼"}}, nil, nil, "",
 	)
 	if err != nil {
 		t.Fatalf("OpenAI 对话失败：%v", err)
 	}
-	if result.Text != "你好" || result.FinishReason != "stop" || result.Usage.InputTokens != 11 || result.Usage.OutputTokens != 1 {
+	if result.Text != "你好" || result.FinishReason != "stop" ||
+		result.Usage.InputTokens != 11 || result.Usage.OutputTokens != 1 {
 		t.Fatalf("OpenAI 聚合结果不符合约定：%+v", result)
 	}
 }
 
 /** TestLLMChatStreamToolCalls 验证 NDJSON 与 SSE 都原样上报工具调用 */
 func TestLLMChatStreamToolCalls(t *testing.T) {
-	for _, provider := range []string{"ollama", "deepseek"} {
+	for _, provider := range []string{llmProviderOllama, "deepseek"} {
 		t.Run(provider, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if provider == "ollama" {
-					_, _ = fmt.Fprintln(w, `{"message":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]},"done":false}`)
+				if provider == llmProviderOllama {
+					_, _ = fmt.Fprintln(
+						w,
+						`{"message":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]},"done":false}`,
+					)
 					_, _ = fmt.Fprintln(w, `{"message":{},"done":true,"done_reason":"stop"}`)
 					return
 				}
-				_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]}}]}`)
+				_, _ = fmt.Fprintln(
+					w,
+					`data: {"choices":[{"delta":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]}}]}`,
+				)
 				_, _ = fmt.Fprintln(w, "data: [DONE]")
 			}))
 			defer server.Close()
@@ -156,8 +180,8 @@ func TestLLMChatEstimatesUsage(t *testing.T) {
 	}))
 	defer server.Close()
 	result, err := morekit.LLMChat(
-		context.Background(), "ollama", server.URL, "", "model",
-		[]morekit.LLMMessage{{Role: "user", Content: "你好"}}, nil, nil, "",
+		context.Background(), llmProviderOllama, server.URL, "", "model",
+		[]morekit.LLMMessage{{Role: llmRoleUser, Content: "你好"}}, nil, nil, "",
 	)
 	if err != nil {
 		t.Fatalf("估算场景对话失败：%v", err)

@@ -234,7 +234,7 @@ func buildBizApprovalWhere(dto BizApprovalDto, sb *strings.Builder) ([]any, erro
 
 /** Enrich approval list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
 func BizApprovalEnrichInfo(ctx context.Context, list []*BizApprovalDto) {
-	if len(list) <= 0 {
+	if len(list) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(list))
@@ -243,7 +243,7 @@ func BizApprovalEnrichInfo(ctx context.Context, list []*BizApprovalDto) {
 			ids = append(ids, v.Operator)
 		}
 	}
-	if len(ids) <= 0 {
+	if len(ids) == 0 {
 		return
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})

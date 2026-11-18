@@ -52,8 +52,8 @@ func (d *pgDB) Close() error { d.pool.Close(); return nil }
 
 /* PostgreSQL-GetTableNames-fetch all public table names by:Leftyer dt:2025-11-19 */
 func (d *pgDB) GetTableNames(ctx context.Context) ([]string, error) {
-	rows, err := d.pool.Query(ctx,
-		`SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`)
+	rows, err := d.pool.Query(ctx, `SELECT table_name FROM information_schema.tables
+		WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`)
 	if err != nil {
 		return nil, err
 	}
@@ -72,8 +72,9 @@ func (d *pgDB) GetTableNames(ctx context.Context) ([]string, error) {
 
 /* PostgreSQL-GetTableColumns-fetch column metadata for given table by:Leftyer dt:2025-11-19 */
 func (d *pgDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
-	rows, err := d.pool.Query(ctx,
-		`SELECT column_name,data_type,udt_name,is_nullable,column_default,ordinal_position FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tbl)
+	rows, err := d.pool.Query(ctx, `SELECT column_name,data_type,udt_name,is_nullable,column_default,ordinal_position
+		FROM information_schema.columns
+		WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tbl)
 	if err != nil {
 		return nil, err
 	}

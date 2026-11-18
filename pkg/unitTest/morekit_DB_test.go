@@ -176,13 +176,17 @@ func newExecTestDB(t *testing.T) morekit.DBer {
 /** TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 */
 func TestDBExecSQL(t *testing.T) {
 	db := newExecTestDB(t)
-	if err := morekit.DBExecSQL(context.Background(), db, "InitDBDataConfig", `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`); err != nil {
+	if err := morekit.DBExecSQL(
+		context.Background(), db, "InitDBDataConfig", `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`,
+	); err != nil {
 		t.Fatalf("单条初始化语句执行失败：%v", err)
 	}
 	var logs []string
 	morekit.DBSetLogger(func(format string, args ...any) { logs = append(logs, fmt.Sprintf(format, args...)) })
 	t.Cleanup(func() { morekit.DBSetLogger(nil) })
-	if err := morekit.DBExecSQL(context.Background(), db, "InitDBDataConfig", `INSERT INTO missing_table VALUES (1);`); err == nil {
+	if err := morekit.DBExecSQL(
+		context.Background(), db, "InitDBDataConfig", `INSERT INTO missing_table VALUES (1);`,
+	); err == nil {
 		t.Fatal("失败 SQL 应返回 error")
 	}
 	if len(logs) != 1 || !strings.HasPrefix(logs[0], "[InitDBDataConfig][ERROR] : ") {

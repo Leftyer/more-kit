@@ -104,7 +104,8 @@ func buildSysActionWhere(dto SysActionDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(` AND t.bitflag = `)
 		sb.WriteString(next())
 	}
-	/* OR-group for fuzzy search: (1=0 OR actcode LIKE .. OR actname LIKE ..) avoids empty-predicate footgun by:Leftyer dt:2026-10-14 */
+	/* OR-group for fuzzy search: (1=0 OR actcode LIKE .. OR actname LIKE ..) avoids empty-predicate footgun
+	   by:Leftyer dt:2026-10-14 */
 	if dto.ActCodeLike != "" || dto.ActNameLike != "" {
 		sb.WriteString(` AND (1=0`)
 	}

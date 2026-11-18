@@ -60,11 +60,11 @@ func IsFolderExist(path string, isClear int) bool {
 func CopyFolder(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
-			return err
+			return fmt.Errorf("遍历目录 %s 的 %s: %w", src, path, err)
 		}
 		rel, err := filepath.Rel(src, path)
 		if err != nil {
-			return err
+			return fmt.Errorf("计算 %s 相对 %s 的路径: %w", path, src, err)
 		}
 		target := filepath.Join(dst, rel)
 
@@ -83,7 +83,7 @@ func ClearFolder(path string) error {
 		return nil
 	}
 	if err := os.RemoveAll(path); err != nil {
-		return err
+		return fmt.Errorf("清空目录 %s: %w", path, err)
 	}
 	return os.MkdirAll(path, 0755)
 }
@@ -97,43 +97,49 @@ func IsFileExist(path string) bool {
 /* Copy a single file (non-buffered, legacy helper) by:Leftyer dt:2025-11-01 */
 func CopyFile(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
-		return err
+		return fmt.Errorf("创建目标目录 %s: %w", filepath.Dir(dst), err)
 	}
 	s, err := os.Open(src)
 	if err != nil {
-		return err
+		return fmt.Errorf("打开源文件 %s: %w", src, err)
 	}
 	defer func() { _ = s.Close() }()
 
 	d, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 	if err != nil {
-		return err
+		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
 	}
 	_, err = io.Copy(d, s)
 	_ = d.Close()
-	return err
+	if err != nil {
+		return fmt.Errorf("复制 %s 到 %s: %w", src, dst, err)
+	}
+	return nil
 }
 
 /* Copy a single file with 1MB streaming buffer by:Leftyer dt:2026-10-13 */
 func CopyFileBuffered(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
-		return err
+		return fmt.Errorf("创建目标目录 %s: %w", filepath.Dir(dst), err)
 	}
 	in, err := os.Open(src)
 	if err != nil {
-		return err
+		return fmt.Errorf("打开源文件 %s: %w", src, err)
 	}
 	defer func() { _ = in.Close() }()
 
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
-		return err
+		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
 	}
 	defer func() { _ = out.Close() }()
 
 	buf := make([]byte, 1024*1024)
 	_, err = io.CopyBuffer(out, in, buf)
-	return err
+	if err != nil {
+		return fmt.Errorf("流式复制 %s 到 %s: %w", src, dst, err)
+	}
+	return nil
 }
 
 /* Read entire small file and return as string by:Leftyer dt:2025-11-01 */
@@ -146,7 +152,7 @@ func ReadFile(filePath string) (string, error) {
 func ReadLargeFile(filePath string) (string, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("打开待读文件 %s: %w", filePath, err)
 	}
 	defer func() { _ = file.Close() }()
 
@@ -159,11 +165,14 @@ func WriteFile(filePath string, content string, isAppend bool) error {
 	if isAppend {
 		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 		if err != nil {
-			return err
+			return fmt.Errorf("打开追加写入文件 %s: %w", filePath, err)
 		}
 		defer func() { _ = f.Close() }()
 		_, err = f.WriteString(content)
-		return err
+		if err != nil {
+			return fmt.Errorf("追加写入 %s: %w", filePath, err)
+		}
+		return nil
 	}
 	return os.WriteFile(filePath, []byte(content), 0644)
 }
@@ -182,7 +191,7 @@ func ReadJSON[T any](path string) (*T, error) {
 /* Marshal typed struct T to indented JSON and write to disk by:Leftyer dt:2025-11-01 */
 func WriteJSON[T any](path string, obj T) error {
 	b, _ := json.MarshalIndent(obj, "", "  ")
-	return os.WriteFile(path, []byte(b), 0644)
+	return os.WriteFile(path, b, 0644)
 }
 
 /* Decode gob-encoded file into typed struct T by:Leftyer dt:2025-03-10 */
@@ -204,7 +213,7 @@ func ReadGob[T any](path string) (*T, error) {
 func WriteGob[T any](path string, v T) error {
 	f, err := os.Create(path)
 	if err != nil {
-		return err
+		return fmt.Errorf("创建 gob 文件 %s: %w", path, err)
 	}
 	defer func() { _ = f.Close() }()
 	return gob.NewEncoder(f).Encode(v)
@@ -277,13 +286,13 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	src, err := file.Open()
 	if err != nil {
-		return err
+		return fmt.Errorf("打开上传文件 %s: %w", file.Filename, err)
 	}
 	defer func() { _ = src.Close() }()
 
 	buf := new(bytes.Buffer)
 	if _, err := io.Copy(buf, src); err != nil {
-		return err
+		return fmt.Errorf("读入上传文件 %s: %w", file.Filename, err)
 	}
 	return os.WriteFile(dst, buf.Bytes(), 0600)
 }
@@ -294,20 +303,20 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 
 	tmpFile, err := os.Create(partPath)
 	if err != nil {
-		return err
+		return fmt.Errorf("创建临时分片文件 %s: %w", partPath, err)
 	}
 	defer func() { _ = tmpFile.Close() }()
 
 	src, err := file.Open()
 	if err != nil {
 		_ = os.Remove(partPath)
-		return err
+		return fmt.Errorf("打开上传文件 %s: %w", file.Filename, err)
 	}
 	defer func() { _ = src.Close() }()
 
 	if _, err := io.Copy(tmpFile, src); err != nil {
 		_ = os.Remove(partPath)
-		return err
+		return fmt.Errorf("写入临时分片文件 %s: %w", partPath, err)
 	}
 
 	_ = tmpFile.Close()
@@ -315,7 +324,7 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 	if err := os.Rename(partPath, finalPath); err != nil {
 		if err := CopyFile(partPath, finalPath); err != nil {
 			_ = os.Remove(partPath)
-			return err
+			return fmt.Errorf("分片 %s 落盘到 %s: %w", partPath, finalPath, err)
 		}
 		_ = os.Remove(partPath)
 	}
@@ -335,7 +344,9 @@ func BuildFileName(ext string) string {
 
 /* Sanitize illegal filename chars; fallback to "export" when empty by:Leftyer dt:2026-09-21 */
 func SafeFileName(name string) string {
-	name = strings.NewReplacer("/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_").Replace(name)
+	name = strings.NewReplacer(
+		"/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_",
+	).Replace(name)
 	if name == "" {
 		return "export"
 	}

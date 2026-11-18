@@ -1,0 +1,2 @@
+# Go 源码强制 LF：gofmt -s -l . 门禁依赖它，Windows 下 core.autocrlf 会把 CRLF 带回来
+*.go text eol=lf

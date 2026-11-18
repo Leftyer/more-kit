@@ -47,13 +47,13 @@ func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 }
 
 /* Sub-command dispatcher: bootstrap sqlite env and run full BaseRepo CRUD demo by:Leftyer dt:2026-10-13 */
-func runRepository(fs *flag.FlagSet) {
+func repositoryDemo(fs *flag.FlagSet) int {
 	_ = fs.Parse(os.Args[2:])
 
 	dir, err := os.MkdirTemp("", "morekit_repo")
 	if err != nil {
 		fmt.Println("temp dir err:", err)
-		os.Exit(1)
+		return 1
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 
@@ -61,7 +61,7 @@ func runRepository(fs *flag.FlagSet) {
 	db, err := morekit.DBCore(cfg)
 	if err != nil {
 		fmt.Println("DBCore err:", err)
-		os.Exit(1)
+		return 1
 	}
 	defer func() { _ = db.Close() }()
 
@@ -76,7 +76,7 @@ func runRepository(fs *flag.FlagSet) {
 	)`
 	if _, err := db.Exec(ctx, createSQL); err != nil {
 		fmt.Println("create table err:", err)
-		os.Exit(1)
+		return 1
 	}
 
 	repo := morekit.BaseRepo[RepoDemoEntity](db, "repo_demo", buildRepoDemoWhere)
@@ -85,14 +85,14 @@ func runRepository(fs *flag.FlagSet) {
 	m1 := &RepoDemoEntity{Name: "张三"}
 	if err := repo.Add(ctx, m1); err != nil {
 		fmt.Println("Add err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("Add → id=%s name=%s\n", m1.Id, m1.Name)
 
 	m2 := &RepoDemoEntity{Name: "李四"}
 	if err := repo.Add(ctx, m2); err != nil {
 		fmt.Println("Add err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("Add → id=%s name=%s\n", m2.Id, m2.Name)
 
@@ -102,7 +102,7 @@ func runRepository(fs *flag.FlagSet) {
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
 		fmt.Println("GetSingle err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("GetSingle → %+v\n", *one)
 
@@ -110,7 +110,7 @@ func runRepository(fs *flag.FlagSet) {
 	list, err := repo.GetList(ctx, RepoDemoDto{NameLike: "张"})
 	if err != nil {
 		fmt.Println("GetList err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("GetList → count=%d\n", len(list))
 
@@ -123,7 +123,7 @@ func runRepository(fs *flag.FlagSet) {
 	page, err := repo.GetPage(ctx, pageDto)
 	if err != nil {
 		fmt.Println("GetPage err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("GetPage → total=%d list=%d\n", page.Total, len(page.List))
 
@@ -131,7 +131,7 @@ func runRepository(fs *flag.FlagSet) {
 	m1.Name = "张三(改)"
 	if err := repo.Edit(ctx, m1); err != nil {
 		fmt.Println("Edit err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("Edit → id=%s name=%s\n", m1.Id, m1.Name)
 
@@ -139,17 +139,24 @@ func runRepository(fs *flag.FlagSet) {
 	total, err := repo.GetCount(ctx, RepoDemoDto{})
 	if err != nil {
 		fmt.Println("GetCount err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("GetCount → %d\n", total)
 
 	/* Remove */
 	if err := repo.Remove(ctx, m2.Id); err != nil {
 		fmt.Println("Remove err:", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("Remove → id=%s\n", m2.Id)
 
 	total, _ = repo.GetCount(ctx, RepoDemoDto{})
 	fmt.Printf("After Remove GetCount → %d\n", total)
+
+	return 0
+}
+
+/* runRepository 只负责把 demo 退出码交给进程，让 defer 清理（临时库、连接）先跑完 */
+func runRepository(fs *flag.FlagSet) {
+	os.Exit(repositoryDemo(fs))
 }

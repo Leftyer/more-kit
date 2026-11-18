@@ -35,7 +35,7 @@ func TestMapperSingle(t *testing.T) {
 /* TestBenchmark-MapperSingle by:Leftyer dt:2026-08-07 */
 func BenchmarkMapperSingle(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperSingle Begin ==========`)
-	src := TestSource{Id: "t_001", Name: "bench", Age: 99}
+	src := TestSource{Id: "t_001", Name: repoBenchTable, Age: 99}
 	for b.Loop() {
 		_ = morekit.MapperSingle[TestSource, TestTarget](src)
 	}

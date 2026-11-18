@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -25,18 +26,27 @@ var (
 	onlineTagClient = &http.Client{Timeout: 5 * time.Second}
 )
 
+const (
+	/* onlineModelLimit ollama.com
+	   在线列表一页最多展示的基础模型条数，达到该条数即认为还有下一页 */
+	onlineModelLimit = 10
+	/* onlineUserAgent 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag
+	   页必须保持一致 */
+	onlineUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+)
+
 /** GetOnlineModels 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag */
 func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page int) (*OnlineModelsResult, error) {
 	offline := &OnlineModelsResult{List: []string{}, HasMore: false, Offline: true}
 	if page < 1 {
 		page = 1
 	}
-	url := fmt.Sprintf("https://ollama.com/library?q=%s&sort=%s&page=%d", keyword, sortBy, page)
+	url := fmt.Sprintf("%s/library?q=%s&sort=%s&page=%d", ollamaBaseURL, keyword, sortBy, page)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return offline, nil
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+	req.Header.Set("User-Agent", onlineUserAgent)
 	resp, err := onlineListClient.Do(req)
 	if err != nil {
 		return offline, nil
@@ -58,9 +68,9 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 		}
 	}
 
-	hasMore := len(baseModels) >= 10
-	if len(baseModels) > 10 {
-		baseModels = baseModels[:10]
+	hasMore := len(baseModels) >= onlineModelLimit
+	if len(baseModels) > onlineModelLimit {
+		baseModels = baseModels[:onlineModelLimit]
 	}
 
 	var (
@@ -71,15 +81,23 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	sem := make(chan struct{}, 5)
 
 	for _, name := range baseModels {
-		wg.Add(1)
-		go func(n string) {
-			defer wg.Done()
+		wg.Go(func() {
+			/* 官网页面结构变化可能让 tReq 为空或解析越界；回退为单模型名，保证 wg.Wait
+			   必然返回 */
+			defer func() {
+				if r := recover(); r != nil {
+					logf("[Ollama][ERROR] 抓取模型 %s 的 Tag 失败，回退为基础模型名: %v\n%s", name, r, debug.Stack())
+					mu.Lock()
+					finalModels = append(finalModels, name)
+					mu.Unlock()
+				}
+			}()
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			tagURL := fmt.Sprintf("https://ollama.com/library/%s/tags", n)
+			tagURL := fmt.Sprintf("%s/library/%s/tags", ollamaBaseURL, name)
 			tReq, _ := http.NewRequestWithContext(ctx, http.MethodGet, tagURL, nil)
-			tReq.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+			tReq.Header.Set("User-Agent", onlineUserAgent)
 			tRes, tErr := onlineTagClient.Do(tReq)
 			if tErr == nil && tRes.StatusCode == 200 {
 				b, _ := io.ReadAll(tRes.Body)
@@ -87,7 +105,7 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 				tagMatches := onlineLibraryLink.FindAllStringSubmatch(string(b), -1)
 				var tags []string
 				for _, tm := range tagMatches {
-					if len(tm) > 1 && strings.HasPrefix(tm[1], n+":") {
+					if len(tm) > 1 && strings.HasPrefix(tm[1], name+":") {
 						tags = append(tags, tm[1])
 					}
 				}
@@ -99,9 +117,9 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 				}
 			}
 			mu.Lock()
-			finalModels = append(finalModels, n)
+			finalModels = append(finalModels, name)
 			mu.Unlock()
-		}(name)
+		})
 	}
 	wg.Wait()
 
@@ -119,14 +137,16 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 /** PullModel 流式拉取模型，并通过回调上报原始字节进度 */
 func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgress) error {
 	jsonBody, _ := json.Marshal(map[string]any{"name": name, "stream": true})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fmt.Sprintf("%s/api/pull", baseURL), bytes.NewBuffer(jsonBody))
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodPost, fmt.Sprintf("%s/api/pull", baseURL), bytes.NewBuffer(jsonBody),
+	)
 	if err != nil {
-		return err
+		return fmt.Errorf("构建拉取模型 %s 的请求失败: %w", name, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("拉取模型 %s 失败: %w", name, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 200 {
@@ -159,12 +179,12 @@ func DeleteModel(ctx context.Context, baseURL, name string) error {
 		ctx, http.MethodDelete, fmt.Sprintf("%s/api/delete", baseURL), bytes.NewBuffer(jsonBody),
 	)
 	if err != nil {
-		return err
+		return fmt.Errorf("构建删除模型 %s 的请求失败: %w", name, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("删除模型 %s 失败: %w", name, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 200 {

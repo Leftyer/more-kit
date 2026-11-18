@@ -15,6 +15,12 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
+/* 文件用例的工作目录名与 bench 标记 */
+const (
+	fileBenchDir = "bench"
+	fileNewDir   = "new"
+)
+
 func init() {
 	_ = os.MkdirAll(tmp, 0755)
 }
@@ -61,7 +67,7 @@ func BenchmarkFolderCopy(b *testing.B) {
 	src := filepath.Join(tmp, "benchSrc")
 	dst := filepath.Join(tmp, "benchDst")
 	_ = os.MkdirAll(filepath.Join(src, "sub"), 0755)
-	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte("bench"), 0644)
+	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte(fileBenchDir), 0644)
 
 	for i := 0; b.Loop(); i++ {
 		_ = morekit.FolderCopy(src, dst+string(rune(i)))
@@ -90,7 +96,7 @@ func BenchmarkFolderClear(b *testing.B) {
 	src := filepath.Join(tmp, "benchClear")
 	dst := filepath.Join(tmp, "benchClearOut")
 	_ = os.MkdirAll(filepath.Join(src, "sub"), 0755)
-	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte("bench"), 0644)
+	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte(fileBenchDir), 0644)
 
 	for b.Loop() {
 		_ = morekit.FolderCopy(src, dst)
@@ -144,7 +150,7 @@ func BenchmarkFileCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileCopy Begin ==========`)
 	src := filepath.Join(tmp, "benchSrc.txt")
 	dst := filepath.Join(tmp, "benchDst.txt")
-	_ = os.WriteFile(src, []byte("bench"), 0644)
+	_ = os.WriteFile(src, []byte(fileBenchDir), 0644)
 	defer func() { _ = os.Remove(src) }()
 
 	for i := 0; b.Loop(); i++ {
@@ -290,7 +296,7 @@ func TestJsonRead(t *testing.T) {
 func BenchmarkJsonRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.json")
-	_ = os.WriteFile(f, []byte(`{"Name":"bench","Age":99}`), 0644)
+	_ = os.WriteFile(f, []byte(`{"Name":fileBenchDir,"Age":99}`), 0644)
 	defer func() { _ = os.Remove(f) }()
 
 	type U struct {
@@ -329,7 +335,7 @@ func BenchmarkJsonWrite(b *testing.B) {
 		Name string
 		Age  int
 	}
-	v := U{Name: "bench", Age: 99}
+	v := U{Name: fileBenchDir, Age: 99}
 	for b.Loop() {
 		_ = morekit.JsonWrite(f, v)
 	}
@@ -444,7 +450,7 @@ func BenchmarkFileUpload(b *testing.B) {
 	}
 
 	for b.Loop() {
-		_, _ = morekit.FileUploadWithConfig(cfg, "bench", fake)
+		_, _ = morekit.FileUploadWithConfig(cfg, fileBenchDir, fake)
 	}
 	fmt.Println(`========== BenchmarkFileUpload End ==========`)
 }
@@ -472,11 +478,11 @@ func TestFileAtomicAndProbe(t *testing.T) {
 	if err := os.WriteFile(path, []byte("old"), 0o640); err != nil {
 		t.Fatal(err)
 	}
-	if err := morekit.FileWriteAtomic(path, []byte("new"), 0o640); err != nil {
+	if err := morekit.FileWriteAtomic(path, []byte(fileNewDir), 0o640); err != nil {
 		t.Fatalf("原子写入失败：%v", err)
 	}
 	data, err := os.ReadFile(path)
-	if err != nil || string(data) != "new" || !morekit.FileExists(path) || morekit.FileExists(root) {
+	if err != nil || string(data) != fileNewDir || !morekit.FileExists(path) || morekit.FileExists(root) {
 		t.Fatalf("原子写入或存在性校验错误：data=%q err=%v", data, err)
 	}
 	for _, name := range []string{"Dockerfile", "Makefile", ".env.local", "main.GO"} {

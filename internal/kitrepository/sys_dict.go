@@ -1,4 +1,5 @@
-/* kitRepositorySysDict.go Flat KV Dictionary Repository (sys_dict: key/value lookup by dicType) by:Leftyer dt:2026-10-14 */
+/* kitRepositorySysDict.go Flat KV Dictionary Repository (sys_dict: key/value lookup by dicType) by:Leftyer
+   dt:2026-10-14 */
 
 package kitrepository
 
@@ -71,7 +72,8 @@ func buildSysDictWhere(dto SysDictDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(strings.Join(placeholders, ", "))
 		sb.WriteString(`)`)
 	}
-	/* OR-group for fuzzy search: (1=0 OR dickey LIKE .. OR dicval LIKE ..); same pattern as SysAction/SysCategory by:Leftyer dt:2026-10-14 */
+	/* OR-group for fuzzy search: (1=0 OR dickey LIKE .. OR dicval LIKE ..); same pattern as
+	   SysAction/SysCategory by:Leftyer dt:2026-10-14 */
 	if dto.DickeyLike != "" || dto.DicValLike != "" {
 		sb.WriteString(` AND (1=0 `)
 	}

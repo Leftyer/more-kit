@@ -28,18 +28,18 @@ func Export(req ExportRequest) kitutility.APIResult {
 		err       error
 	)
 	switch strings.ToLower(req.Format) {
-	case "excel", "xlsx":
+	case "excel", exportXLSX:
 		data, err = buildExcel(req)
-		mime, ext = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"
-	case "csv":
+		mime, ext = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", exportXLSX
+	case exportCSV:
 		data, err = buildCSV(req)
-		mime, ext = "text/csv; charset=utf-8", "csv"
-	case "json":
+		mime, ext = "text/csv; charset=utf-8", exportCSV
+	case exportJSON:
 		data, err = buildJSON(req)
-		mime, ext = "application/json; charset=utf-8", "json"
-	case "sql":
-		data, err = buildSQL(req)
-		mime, ext = "application/sql; charset=utf-8", "sql"
+		mime, ext = "application/json; charset=utf-8", exportJSON
+	case exportSQL:
+		data = buildSQL(req)
+		mime, ext = "application/sql; charset=utf-8", exportSQL
 	default:
 		return kitutility.Fail("不支持的导出格式：" + req.Format)
 	}

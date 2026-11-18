@@ -8,6 +8,12 @@ import (
 	"strings"
 )
 
+/* 编辑模式取值同时出现在校验与套用两边，新增模式时两处都要处理 */
+const (
+	modeReplace = "replace"
+	modeAppend  = "append"
+)
+
 /** Edit 是依据真实文件生成的一次精确替换或末尾追加 */
 type Edit struct {
 	Mode string
@@ -18,7 +24,10 @@ type Edit struct {
 /** ContainsPlaceholder 拒绝规划说明或上游引用被当成真实代码执行 */
 func ContainsPlaceholder(value string) bool {
 	lower := strings.ToLower(strings.TrimSpace(value))
-	for _, marker := range []string{"上游任务", "锚点片段", "占位", "待提供", "实际旧内容", "实际新内容", "唯一最小", "t2 输出", "t3 输出"} {
+	for _, marker := range []string{
+		"上游任务", "锚点片段", "占位", "待提供", "实际旧内容", "实际新内容", "唯一最小",
+		"t2 输出", "t3 输出",
+	} {
 		if strings.Contains(lower, strings.ToLower(marker)) {
 			return true
 		}
@@ -49,7 +58,9 @@ func Parse(raw string) ([]Edit, error) {
 	}
 	if len(document.Edits) == 0 {
 		var single editJSON
-		if err := json.Unmarshal([]byte(raw), &single); err != nil || single.Mode != "" || single.Old != "" || single.New != nil {
+		if err := json.Unmarshal(
+			[]byte(raw), &single,
+		); err != nil || single.Mode != "" || single.Old != "" || single.New != nil {
 			document.Edits = []editJSON{single}
 		}
 	}
@@ -60,15 +71,16 @@ func Parse(raw string) ([]Edit, error) {
 	for i, edit := range document.Edits {
 		mode := strings.ToLower(strings.TrimSpace(edit.Mode))
 		if mode == "" {
-			mode = "replace"
+			mode = modeReplace
 		}
-		if mode != "replace" && mode != "append" {
+		if mode != modeReplace && mode != modeAppend {
 			return nil, fmt.Errorf("第 %d 项 mode 只能是 replace 或 append", i+1)
 		}
-		if edit.New == nil || (mode == "replace" && edit.Old == "") || (mode == "append" && (edit.Old != "" || *edit.New == "")) {
+		if edit.New == nil || (mode == modeReplace && edit.Old == "") ||
+			(mode == modeAppend && (edit.Old != "" || *edit.New == "")) {
 			return nil, fmt.Errorf("第 %d 项参数不符合 %s 操作协议", i+1, mode)
 		}
-		if mode == "replace" && edit.Old == *edit.New {
+		if mode == modeReplace && edit.Old == *edit.New {
 			continue
 		}
 		if ContainsPlaceholder(edit.Old) || ContainsPlaceholder(*edit.New) {

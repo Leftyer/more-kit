@@ -54,7 +54,8 @@ func buildSysRoleWhere(dto SysRoleDto, sb *strings.Builder) ([]any, error) {
 	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
 	ph := len(params)
 	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-	/* App-layer root-role exclusion: hard-coded 'super_admin' literal; evaluated BEFORE other rolecode predicates by:Leftyer dt:2026-10-14 */
+	/* App-layer root-role exclusion: hard-coded 'super_admin' literal; evaluated BEFORE other rolecode
+	   predicates by:Leftyer dt:2026-10-14 */
 	if dto.IgnoreRoot {
 		sb.WriteString(` AND t.rolecode <> 'super_admin' `)
 	}
@@ -95,7 +96,7 @@ func buildSysRoleWhere(dto SysRoleDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/* Hard-coded root-role UUID whitelist (mirrors IgnoreRoot in SQL, used by app-layer dropdowns) by:Leftyer dt:2026-10-14 */
+/* Hard-coded root-role UUID whitelist (mirrors IgnoreRoot in SQL, used by app-layer dropdowns) */
 var IgnoreRootRoleIds = map[string]struct{}{
 	"01a02a90-9a3e-749c-b5df-437c88e915e0": {},
 	"01a02a91-0650-7ec5-bf02-42ef6b367ff4": {},

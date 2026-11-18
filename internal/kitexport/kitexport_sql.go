@@ -11,13 +11,13 @@ import (
 )
 
 /** buildSQL 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 */
-func buildSQL(req ExportRequest) ([]byte, error) {
+func buildSQL(req ExportRequest) []byte {
 	var b strings.Builder
 	table := "t_" + strings.ReplaceAll(strings.ToLower(kitfile.SafeFileName(req.Title)), "-", "_")
 	_, _ = fmt.Fprintf(&b, "-- Export: %s\n-- Table: %s\n\n", req.Title, table)
 	if len(req.Rows) == 0 {
 		b.WriteString("-- (no data)\n")
-		return []byte(b.String()), nil
+		return []byte(b.String())
 	}
 	cols := make([]string, len(req.Columns))
 	for i, c := range req.Columns {
@@ -31,5 +31,5 @@ func buildSQL(req ExportRequest) ([]byte, error) {
 		}
 		_, _ = fmt.Fprintf(&b, "INSERT INTO %s (%s) VALUES (%s);\n", table, colSQL, strings.Join(vals, ", "))
 	}
-	return []byte(b.String()), nil
+	return []byte(b.String())
 }

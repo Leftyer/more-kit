@@ -15,10 +15,12 @@ import (
 func TestTextEditParse(t *testing.T) {
 	raw := "```json\n{\"edits\":[{\"mode\":\"replace\",\"old\":\"old\",\"new\":\"new\"}]}\n```"
 	edits, err := morekit.TextEditParse(raw)
-	if err != nil || len(edits) != 1 || edits[0].Old != "old" || edits[0].New != "new" {
+	if err != nil || len(edits) != 1 || edits[0].Old != "old" || edits[0].New != fileNewDir {
 		t.Fatalf("代码块修改单解析错误：edits=%+v err=%v", edits, err)
 	}
-	if _, err := morekit.TextEditParse("```json\n{\"edits\":[]}"); err == nil || !strings.Contains(err.Error(), "未闭合") {
+	if _, err := morekit.TextEditParse("```json\n{\"edits\":[]}"); err == nil || !strings.Contains(
+		err.Error(), "未闭合",
+	) {
 		t.Fatalf("未闭合代码块应被拒绝：%v", err)
 	}
 	placeholder := `{"edits":[{"mode":"append","old":"","new":"待提供"}]}`
@@ -29,8 +31,10 @@ func TestTextEditParse(t *testing.T) {
 
 /** TestTextEditApply 验证唯一锚点冲突、精确替换与 append 幂等 */
 func TestTextEditApply(t *testing.T) {
-	conflict := []morekit.TextEdit{{Mode: "replace", Old: "same", New: "new"}}
-	if _, _, err := morekit.TextEditApply([]byte("same same"), conflict); err == nil || !strings.Contains(err.Error(), "出现 2 次") {
+	conflict := []morekit.TextEdit{{Mode: "replace", Old: "same", New: fileNewDir}}
+	if _, _, err := morekit.TextEditApply(
+		[]byte("same same"), conflict,
+	); err == nil || !strings.Contains(err.Error(), "出现 2 次") {
 		t.Fatalf("重复锚点应被拒绝：%v", err)
 	}
 	appendEdit := []morekit.TextEdit{{Mode: "append", New: "func Added() {}"}}

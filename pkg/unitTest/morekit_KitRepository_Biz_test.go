@@ -11,10 +11,14 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
+/* 审批仓储用例使用的固定业务单号 */
+const bizFixtureID = "biz1"
+
 /* kitRepoBizSchema 5 张审批仓储表 DDL（列与模型 db 标签保持一致） */
 const kitRepoBizSchema = `CREATE TABLE IF NOT EXISTS biz_approval (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT, approval_type INTEGER, approval_status INTEGER, biz_status INTEGER, biz_result_status INTEGER, operator TEXT
+  biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT,
+  approval_type INTEGER, approval_status INTEGER, biz_status INTEGER, biz_result_status INTEGER, operator TEXT
 );
 CREATE TABLE IF NOT EXISTS biz_approval_flow (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
@@ -22,15 +26,18 @@ CREATE TABLE IF NOT EXISTS biz_approval_flow (
 );
 CREATE TABLE IF NOT EXISTS biz_approval_flow_node (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  flow_id TEXT, node_name TEXT, node_id TEXT, node_type INTEGER, sort_order INTEGER, approver_type INTEGER, org_ids TEXT, user_ids TEXT, operator TEXT
+  flow_id TEXT, node_name TEXT, node_id TEXT, node_type INTEGER, sort_order INTEGER,
+  approver_type INTEGER, org_ids TEXT, user_ids TEXT, operator TEXT
 );
 CREATE TABLE IF NOT EXISTS biz_approval_record (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER, approval_action INTEGER, approval_comment TEXT, delegate_to_id TEXT, operator TEXT
+  biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER,
+  approval_action INTEGER, approval_comment TEXT, delegate_to_id TEXT, operator TEXT
 );
 CREATE TABLE IF NOT EXISTS biz_approval_task (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  approval_id TEXT, biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER, task_status INTEGER, task_done_time TEXT, operator TEXT
+  approval_id TEXT, biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT,
+  approval_status INTEGER, task_status INTEGER, task_done_time TEXT, operator TEXT
 );
 `
 
@@ -60,15 +67,18 @@ func TestKitRepositoryBizApproval(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApproval {
 		seq++
-		return &kitrepository.BizApproval{BizId: fmt.Sprintf("biz%d", seq), OrgId: "o1", RoleId: "r1", FlowId: "f1", CurrentNodeId: "n1", ApprovalType: 1, ApprovalStatus: 1, BizStatus: 1, BizResultStatus: 1, Operator: "u001"}
+		return &kitrepository.BizApproval{
+			BizId: fmt.Sprintf("biz%d", seq), OrgId: "o1", RoleId: "r1", FlowId: "f1", CurrentNodeId: "n1",
+			ApprovalType: 1, ApprovalStatus: 1, BizStatus: 1, BizResultStatus: 1, Operator: repoOperator,
+		}
 	})
 
 	dto := kitrepository.BizApprovalDto{
-		BizId: "biz1"}
+		BizId: bizFixtureID}
 	kitRepoCount(t, repo, dto, 1)
 
 	dtoIn := kitrepository.BizApprovalDto{
-		BizIdIn: []string{"biz1", "biz2"}}
+		BizIdIn: []string{bizFixtureID, "biz2"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoOrg := kitrepository.BizApprovalDto{
@@ -100,7 +110,9 @@ func TestKitRepositoryBizApprovalFlow(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalFlow {
 		seq++
-		return &kitrepository.BizApprovalFlow{FlowName: fmt.Sprintf("流程%d", seq), OrgId: "o1", BizType: 1, FlowType: 1, Operator: "u001"}
+		return &kitrepository.BizApprovalFlow{
+			FlowName: fmt.Sprintf("流程%d", seq), OrgId: "o1", BizType: 1, FlowType: 1, Operator: repoOperator,
+		}
 	})
 
 	dtoLike := kitrepository.BizApprovalFlowDto{
@@ -136,7 +148,10 @@ func TestKitRepositoryBizApprovalFlowNode(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalFlowNode {
 		seq++
-		return &kitrepository.BizApprovalFlowNode{FlowId: "f1", NodeName: fmt.Sprintf("节点%d", seq), NodeId: fmt.Sprintf("n%d", seq), NodeType: 1, SortOrder: seq, ApproverType: 1, Operator: "u001"}
+		return &kitrepository.BizApprovalFlowNode{
+			FlowId: "f1", NodeName: fmt.Sprintf("节点%d", seq), NodeId: fmt.Sprintf("n%d", seq), NodeType: 1,
+			SortOrder: seq, ApproverType: 1, Operator: repoOperator,
+		}
 	})
 
 	dtoFlow := kitrepository.BizApprovalFlowNodeDto{
@@ -176,19 +191,22 @@ func TestKitRepositoryBizApprovalRecord(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalRecord {
 		seq++
-		return &kitrepository.BizApprovalRecord{BizId: "biz1", OrgId: "o1", RoleId: "r1", NodeId: "n1", Approvaler: fmt.Sprintf("u%03d", seq), ApprovalStatus: 1, ApprovalAction: 1, ApprovalComment: "同意", Operator: "u001"}
+		return &kitrepository.BizApprovalRecord{
+			BizId: bizFixtureID, OrgId: "o1", RoleId: "r1", NodeId: "n1", Approvaler: fmt.Sprintf("u%03d", seq),
+			ApprovalStatus: 1, ApprovalAction: 1, ApprovalComment: "同意", Operator: repoOperator,
+		}
 	})
 
 	dto := kitrepository.BizApprovalRecordDto{
-		BizId: "biz1"}
+		BizId: bizFixtureID}
 	kitRepoCount(t, repo, dto, 2)
 
 	dtoApprover := kitrepository.BizApprovalRecordDto{
-		Approvaler: "u001"}
+		Approvaler: repoOperator}
 	kitRepoCount(t, repo, dtoApprover, 1)
 
 	dtoIn := kitrepository.BizApprovalRecordDto{
-		ApprovalerIn: []string{"u001", "u002"}}
+		ApprovalerIn: []string{repoOperator, "u002"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoStatus := kitrepository.BizApprovalRecordDto{
@@ -216,7 +234,10 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalTask {
 		seq++
-		return &kitrepository.BizApprovalTask{ApprovalId: fmt.Sprintf("ap%d", seq), BizId: "biz1", OrgId: "o1", RoleId: "r1", NodeId: "n1", Approvaler: fmt.Sprintf("u%03d", seq), ApprovalStatus: 1, TaskStatus: 1, Operator: "u001"}
+		return &kitrepository.BizApprovalTask{
+			ApprovalId: fmt.Sprintf("ap%d", seq), BizId: bizFixtureID, OrgId: "o1", RoleId: "r1", NodeId: "n1",
+			Approvaler: fmt.Sprintf("u%03d", seq), ApprovalStatus: 1, TaskStatus: 1, Operator: repoOperator,
+		}
 	})
 
 	dto := kitrepository.BizApprovalTaskDto{
@@ -228,11 +249,11 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	kitRepoCount(t, repo, dtoIn, 2)
 
 	dtoBiz := kitrepository.BizApprovalTaskDto{
-		BizId: "biz1"}
+		BizId: bizFixtureID}
 	kitRepoCount(t, repo, dtoBiz, 2)
 
 	dtoApprover := kitrepository.BizApprovalTaskDto{
-		Approvaler: "u001"}
+		Approvaler: repoOperator}
 	kitRepoCount(t, repo, dtoApprover, 1)
 
 	dtoTask := kitrepository.BizApprovalTaskDto{

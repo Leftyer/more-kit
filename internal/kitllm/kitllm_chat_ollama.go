@@ -67,12 +67,12 @@ func chatStreamOllama(
 		ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/chat", bytes.NewReader(raw),
 	)
 	if err != nil {
-		return err
+		return fmt.Errorf("构建 Ollama 对话请求: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("请求 Ollama 对话接口（模型 %s）: %w", model, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -88,31 +88,31 @@ func chatStreamOllama(
 		}
 		var chunk ollamaChunk
 		if err := json.Unmarshal(line, &chunk); err != nil {
-			return err
+			return fmt.Errorf("解析 Ollama NDJSON 行（模型 %s）: %w", model, err)
 		}
 		if chunk.Error != "" {
 			return fmt.Errorf("remote error: %s", chunk.Error)
 		}
 		for _, tc := range chunk.Message.ToolCalls {
 			if err := onFrame(Frame{Type: "tool_call", Data: tc}); err != nil {
-				return err
+				return fmt.Errorf("推送工具调用帧（模型 %s）: %w", model, err)
 			}
 		}
 		if chunk.Message.Content != "" {
-			if err := onFrame(Frame{Type: "token", Delta: chunk.Message.Content}); err != nil {
-				return err
+			if err := onFrame(Frame{Type: frameToken, Delta: chunk.Message.Content}); err != nil {
+				return fmt.Errorf("推送增量文本帧（模型 %s）: %w", model, err)
 			}
 		}
 		if chunk.Done {
-			if err := onFrame(Frame{Type: "finish", Data: chunk.DoneReason}); err != nil {
-				return err
+			if err := onFrame(Frame{Type: frameFinish, Data: chunk.DoneReason}); err != nil {
+				return fmt.Errorf("推送结束帧（模型 %s）: %w", model, err)
 			}
 			usage := TokenUsage{InputTokens: chunk.PromptEvalCount, OutputTokens: chunk.EvalCount}
-			return onFrame(Frame{Type: "usage", Data: usage})
+			return onFrame(Frame{Type: frameUsage, Data: usage})
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return err
+		return fmt.Errorf("读取 Ollama NDJSON 响应流（模型 %s）: %w", model, err)
 	}
 	return io.ErrUnexpectedEOF
 }

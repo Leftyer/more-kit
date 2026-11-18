@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-/* AppDataPath: OS-aware config-dir resolver (Win:AppData / Darwin:Library/AS / Linux:XDG or ~/.config) by:Leftyer dt:2025-03-10 */
+/* AppDataPath: OS-aware config-dir resolver (Win:AppData / Darwin:Library/AS / Linux:XDG or ~/.config) dt:2025-03-10 */
 func AppDataPath(appName string) (string, error) {
 	var base string
 	switch runtime.GOOS {
@@ -30,7 +30,7 @@ func AppDataPath(appName string) (string, error) {
 	return full, os.MkdirAll(full, 0755)
 }
 
-/* APIResult: legacy wire envelope. NOTE: Code is float64 for historical reasons, do not widen. by:Leftyer dt:2025-03-10 */
+/* APIResult: legacy wire envelope. NOTE: Code is float64 for historical reasons, do not widen. */
 type APIResult struct {
 	Code    float64 `json:"code"`
 	Message string  `json:"message"`
@@ -73,13 +73,16 @@ type BaseEntity struct {
 	SortType   string   `db:"-" json:"sortType,omitempty"`
 }
 
-/** PageResult[T]: generic paginated response wrapper (List is pointer-slice, Total from COUNT(*)) by:Leftyer dt:2026-06-29 */
+/*
+  - PageResult[T]: generic paginated response wrapper (List is pointer-slice, Total from COUNT(*)) by:Leftyer
+    dt:2026-06-29
+*/
 type PageResult[T any] struct {
 	List  []*T  `json:"list"`
 	Total int64 `json:"total"`
 }
 
-/* CompareVersion: semver-lite comparator. -1=cur older, 0=equal, 1=cur newer. Missing trailing segments treated as 0. by:Leftyer dt:2026-09-21 */
+/* CompareVersion: semver-lite compare, -1 older / 0 equal / 1 newer, missing = 0 by:Leftyer dt:2026-09-21 */
 func CompareVersion(cur, latest string) int {
 	cp, lp := strings.Split(cur, "."), strings.Split(latest, ".")
 	for i := range max(len(cp), len(lp)) {

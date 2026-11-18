@@ -1,4 +1,5 @@
-/* kitRepositorySysOrg.go Organization Hierarchy Repository (adjacency-list tree, root = parentid empty/"0") by:Leftyer dt:2026-10-14 */
+/* kitRepositorySysOrg.go Organization Hierarchy Repository (adjacency-list tree, root = parentid empty/"0")
+   by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -72,7 +73,8 @@ func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(strings.Join(placeholders, ", "))
 		sb.WriteString(`)`)
 	}
-	/* Root-node handling: legacy sentinel "0" means top-level (parentid=''); rewritten to empty string before bind by:Leftyer dt:2026-10-14 */
+	/* Root-node handling: legacy sentinel "0" means top-level (parentid=''); rewritten to empty string before
+	   bind by:Leftyer dt:2026-10-14 */
 	if dto.ParentId != "" || dto.ParentId == "0" {
 		par := dto.ParentId
 		if par == "0" {
@@ -97,7 +99,8 @@ func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 		sb.WriteString(` AND t.orglevel = `)
 		sb.WriteString(next())
 	}
-	/* OR-group fuzzy: (1=0 OR orgcode LIKE .. OR orgname LIKE ..); same pattern as SysAction/SysCategory/SysDict by:Leftyer dt:2026-10-14 */
+	/* OR-group fuzzy: (1=0 OR orgcode LIKE .. OR orgname LIKE ..); same pattern as SysAction/SysCategory/SysDict
+	   by:Leftyer dt:2026-10-14 */
 	if dto.OrgCodeLike != "" || dto.OrgNameLike != "" {
 		sb.WriteString(` AND (1=0`)
 	}

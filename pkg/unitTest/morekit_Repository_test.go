@@ -1,4 +1,5 @@
-/* morekit_Repository_test.go : generic BaseRepository + BuildWhere harness (legacy 10-13 snapshot) by:Leftyer dt:2026-10-13 */
+/* morekit_Repository_test.go : generic BaseRepository + BuildWhere harness (legacy 10-13 snapshot) by:Leftyer
+   dt:2026-10-13 */
 
 package unitTest
 
@@ -165,7 +166,8 @@ func TestBuildWhere(t *testing.T) {
 	if want := ` AND t.id = $1 AND t.id IN ($2, $3) AND t.ctime BETWEEN $4 AND $5`; sb.String() != want {
 		t.Fatalf("BuildWhere sql=%q want %q", sb.String(), want)
 	}
-	if len(params) != 5 || params[0] != "id1" || params[1] != "a" || params[2] != "b" || params[3] != "2026-01-01" || params[4] != "2026-01-31" {
+	if len(params) != 5 || params[0] != "id1" || params[1] != "a" || params[2] != "b" ||
+		params[3] != "2026-01-01" || params[4] != "2026-01-31" {
 		t.Fatalf("BuildWhere params=%v", params)
 	}
 
@@ -200,7 +202,7 @@ func BenchmarkRepository(b *testing.B) {
 	repo := morekit.BaseRepo[repoTestEntity](db, "repo_test", buildRepoTestWhere)
 	b.ResetTimer()
 	for b.Loop() {
-		m := &repoTestEntity{Name: "bench"}
+		m := &repoTestEntity{Name: repoBenchTable}
 		_ = repo.Add(ctx, m)
 	}
 	fmt.Println(`========== BenchmarkRepository End ==========`)

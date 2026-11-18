@@ -56,13 +56,13 @@ func UnloadOllamaModel(ctx context.Context, baseURL, model string) error {
 	}
 	body, err := json.Marshal(map[string]any{"model": model, "keep_alive": 0, "stream": false})
 	if err != nil {
-		return err
+		return fmt.Errorf("序列化卸载 Ollama 模型 %s 的请求: %w", model, err)
 	}
 	req, err := http.NewRequestWithContext(
 		ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/generate", strings.NewReader(string(body)),
 	)
 	if err != nil {
-		return err
+		return fmt.Errorf("构建卸载 Ollama 模型 %s 的请求: %w", model, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	client := &http.Client{Timeout: 15 * time.Second}
