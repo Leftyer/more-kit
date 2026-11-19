@@ -30,9 +30,19 @@ type SysActionDto struct {
 	ActNameLike string   `db:"-" json:"actNameLike,omitempty"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
+/*
+ * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; zero value still
+ * means no filter by:Leftyer dt:2026-11-19
+ */
 type SysActionQuery struct {
 	SysActionDto
+	kitutility.QueryAuditShadow
+	ActCode      string `db:"-" json:"actCode,omitempty"`
+	ActName      string `db:"-" json:"actName,omitempty"`
+	ResourceType int    `db:"-" json:"resourceType,omitempty"`
+	BitFlag      int64  `db:"-" json:"bitFlag,omitempty"`
+	GroupType    int    `db:"-" json:"groupType,omitempty"`
+	SortOrder    int    `db:"-" json:"sortOrder,omitempty"`
 }
 
 /** ISysActionRepo: permission-bit repository contract by:Leftyer dt:2026-10-14 */

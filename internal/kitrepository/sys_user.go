@@ -41,11 +41,22 @@ type SysUserDto struct {
 }
 
 /*
-  - Query wrapper: LastLoginTime is a display-only field (NOT consumed in buildSysUserWhere yet) by:Leftyer
-    dt:2026-10-14
-*/
+ * Query wrapper: LastLoginTime is a display-only field (NOT consumed in buildSysUserWhere yet).
+ * Filter fields shadowed with omitempty so bindings emit them optional; OrgList/IgnoreRoot keep their wire
+ * names, empty list / false still mean no filtering by:Leftyer dt:2026-11-19
+ */
 type SysUserQuery struct {
 	SysUserDto
+	kitutility.QueryAuditShadow
+	AccountNo   string      `db:"-" json:"accountNo,omitempty"`
+	Phone       string      `db:"-" json:"phone,omitempty"`
+	Avatar      string      `db:"-" json:"avatar,omitempty"`
+	WkNo        string      `db:"-" json:"wkNo,omitempty"`
+	IsActive    int         `db:"-" json:"isActive,omitempty"`
+	AccountType int         `db:"-" json:"accountType,omitempty"`
+	IgnoreRoot  bool        `db:"-" json:"IgnoreRoot,omitempty"`
+	OrgList     []SysOrgDto `db:"-" json:"orgList,omitempty"`
+
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
 }
 

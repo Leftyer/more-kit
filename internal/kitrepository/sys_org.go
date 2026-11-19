@@ -30,9 +30,18 @@ type SysOrgDto struct {
 	ParentIdIn  []string `db:"-" json:"parentIdIn,omitempty"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
+/*
+ * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; zero value still
+ * means no filter by:Leftyer dt:2026-11-19
+ */
 type SysOrgQuery struct {
 	SysOrgDto
+	kitutility.QueryAuditShadow
+	OrgCode   string `db:"-" json:"orgCode,omitempty"`
+	OrgName   string `db:"-" json:"orgName,omitempty"`
+	OrgLevel  int    `db:"-" json:"orgLevel,omitempty"`
+	ParentId  string `db:"-" json:"parentId,omitempty"`
+	SortOrder int    `db:"-" json:"sortOrder,omitempty"`
 }
 
 /** ISysOrgRepo: org-hierarchy repository contract by:Leftyer dt:2026-10-14 */

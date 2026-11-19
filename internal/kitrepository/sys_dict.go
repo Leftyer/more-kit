@@ -28,9 +28,17 @@ type SysDictDto struct {
 	DicValLike string   `db:"-" json:"dicValLike,omitempty"`
 }
 
-/** Query wrapper (reserved for future extension, mirrors SysAction/SysCategory shape) by:Leftyer dt:2026-10-14 */
+/*
+ * Query wrapper (mirrors SysAction/SysCategory shape). Filter fields shadowed with omitempty so bindings
+ * emit them optional; zero value still means no filter by:Leftyer dt:2026-11-19
+ */
 type SysDictQuery struct {
 	SysDictDto
+	kitutility.QueryAuditShadow
+	Dickey    string `db:"-" json:"dickey,omitempty"`
+	DicVal    string `db:"-" json:"dicVal,omitempty"`
+	DicType   int    `db:"-" json:"dicType,omitempty"`
+	SortOrder int    `db:"-" json:"sortOrder,omitempty"`
 }
 
 /** ISysDictRepo: flat dictionary repository contract by:Leftyer dt:2026-10-14 */

@@ -32,9 +32,19 @@ type SysRolePermisDto struct {
 	ActionIdIn []string `db:"-" json:"actionIdIn,omitempty"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
+/*
+ * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; zero value still
+ * means no filter (matrix is exact-match only) by:Leftyer dt:2026-11-19
+ */
 type SysRolePermisQuery struct {
 	SysRolePermisDto
+	kitutility.QueryAuditShadow
+	RoleId       string `db:"-" json:"roleId,omitempty"`
+	MenuId       string `db:"-" json:"menuId,omitempty"`
+	ResourceType int    `db:"-" json:"resourceType,omitempty"`
+	ActionId     string `db:"-" json:"actionId,omitempty"`
+	DataScope    int    `db:"-" json:"dataScope,omitempty"`
+	Extensions   string `db:"-" json:"extensions,omitempty"`
 }
 
 /** ISysRolePermisRepo: assignment-matrix repository contract by:Leftyer dt:2026-10-14 */

@@ -35,9 +35,20 @@ type SysUserOrgRoleDto struct {
 	OrgInfo  SysOrgDto  `db:"-" json:"orgInfo"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
+/*
+ * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; hydrated view structs
+ * shadowed as pointers (json omitempty has no effect on struct values) — they are hydrate-only, never WHERE
+ * terms by:Leftyer dt:2026-11-19
+ */
 type SysUserOrgRoleQuery struct {
 	SysUserOrgRoleDto
+	kitutility.QueryAuditShadow
+	UserId   string      `db:"-" json:"userId,omitempty"`
+	OrgId    string      `db:"-" json:"orgId,omitempty"`
+	RoleId   string      `db:"-" json:"roleId,omitempty"`
+	UserInfo *SysUserDto `db:"-" json:"userInfo,omitempty"`
+	RoleInfo *SysRoleDto `db:"-" json:"roleInfo,omitempty"`
+	OrgInfo  *SysOrgDto  `db:"-" json:"orgInfo,omitempty"`
 }
 
 /** ISysUserOrgRoleRepo: triadic membership repository contract by:Leftyer dt:2026-10-14 */

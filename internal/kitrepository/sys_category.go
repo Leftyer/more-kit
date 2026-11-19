@@ -32,13 +32,22 @@ type SysCategoryDto struct {
 }
 
 /*
-  - Query wrapper: carries RBAC visibility hints (Roles/OrgId); NOT yet applied in buildSysCategoryWhere
-    by:Leftyer dt:2026-10-14
+  - Query wrapper: carries RBAC visibility hints (Roles/OrgId); NOT yet applied in buildSysCategoryWhere.
+    Filter fields are shadowed with omitempty so bindings emit them optional; zero value still means no filter.
+    by:Leftyer dt:2026-11-19
 */
 type SysCategoryQuery struct {
 	SysCategoryDto
-	Roles []string `db:"-" json:"roles,omitempty"`
-	OrgId string   `db:"-" json:"orgId,omitempty"`
+	kitutility.QueryAuditShadow
+	Title          string   `db:"-" json:"title,omitempty"`
+	Icon           string   `db:"-" json:"icon,omitempty"`
+	Tag            string   `db:"-" json:"tag,omitempty"`
+	ParentId       string   `db:"-" json:"parentId,omitempty"`
+	CategoryType   int      `db:"-" json:"categoryType,omitempty"`
+	CategoryStatus int      `db:"-" json:"categoryStatus,omitempty"`
+	SortOrder      int      `db:"-" json:"sortOrder,omitempty"`
+	Roles          []string `db:"-" json:"roles,omitempty"`
+	OrgId          string   `db:"-" json:"orgId,omitempty"`
 }
 
 /** ISysCategoryRepo: category dictionary repository contract by:Leftyer dt:2026-10-14 */

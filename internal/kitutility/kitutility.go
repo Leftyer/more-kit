@@ -74,6 +74,21 @@ type BaseEntity struct {
 }
 
 /*
+ * QueryAuditShadow: audit-field shadow layer for Query structs.
+ * Re-declares Id/CTime/UTime/Remark with omitempty so Wails bindings emit them as optional (?),
+ * letting callers pass only the fields they filter by (e.g. { title: kw }) instead of a full zero-value DTO.
+ * json unmarshal and copier both resolve the outer (shadow) field first; mapper Query->Dto copies by
+ * field name, so repository WHERE semantics (zero value = no filter) are unchanged.
+ * by:Leftyer dt:2026-11-19
+ */
+type QueryAuditShadow struct {
+	Id     string `db:"-" json:"id,omitempty"`
+	CTime  string `db:"-" json:"ctime,omitempty"`
+	UTime  string `db:"-" json:"utime,omitempty"`
+	Remark string `db:"-" json:"remark,omitempty"`
+}
+
+/*
   - PageResult[T]: generic paginated response wrapper (List is pointer-slice, Total from COUNT(*)) by:Leftyer
     dt:2026-06-29
 */

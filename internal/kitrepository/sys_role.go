@@ -27,9 +27,17 @@ type SysRoleDto struct {
 	IgnoreRoot   bool     `db:"-"` /* not a db column, pure app-layer filter signal */
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
+/*
+ * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; IgnoreRoot keeps its
+ * wire name (no tag on Dto layer) and false still means no root exclusion by:Leftyer dt:2026-11-19
+ */
 type SysRoleQuery struct {
 	SysRoleDto
+	kitutility.QueryAuditShadow
+	RoleCode   string `db:"-" json:"roleCode,omitempty"`
+	RoleName   string `db:"-" json:"roleName,omitempty"`
+	SortOrder  int    `db:"-" json:"sortOrder,omitempty"`
+	IgnoreRoot bool   `db:"-" json:"IgnoreRoot,omitempty"`
 }
 
 /** ISysRoleRepo: RBAC role repository contract by:Leftyer dt:2026-10-14 */

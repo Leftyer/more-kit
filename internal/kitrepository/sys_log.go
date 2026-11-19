@@ -35,9 +35,20 @@ type SysLogDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-14 */
+/*
+ * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; OperatorInfo shadowed
+ * as pointer (json omitempty has no effect on struct values) — it is hydrate-only, never a WHERE term.
+ * by:Leftyer dt:2026-11-19
+ */
 type SysLogQuery struct {
 	SysLogDto
+	kitutility.QueryAuditShadow
+	LogTitle       string      `db:"-" json:"logTitle,omitempty"`
+	LogDescription string      `db:"-" json:"logDescription,omitempty"`
+	Operator       string      `db:"-" json:"operator,omitempty"`
+	LogLevel       int         `db:"-" json:"logLevel,omitempty"`
+	LogType        int         `db:"-" json:"logType,omitempty"`
+	OperatorInfo   *SysUserDto `db:"-" json:"operatorInfo,omitempty"`
 }
 
 /** ISysLogRepo: audit-log repository contract by:Leftyer dt:2026-10-14 */
