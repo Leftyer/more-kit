@@ -3,6 +3,7 @@
 package morekit
 
 import (
+	"fmt"
 	"mime/multipart"
 	"os"
 
@@ -154,6 +155,28 @@ func TextEditApply(data []byte, edits []TextEdit) (string, int, error) {
 /** TextEditValidateAtPath 使用真实项目文件校验修改单是否可执行 */
 func TextEditValidateAtPath(root, path, operation, raw string, maxBytes int64) error {
 	return kittextedit.ValidateAtPath(root, path, operation, raw, maxBytes)
+}
+
+/** TextEditFileEdits 多文件修改单中的一个目标文件及其编辑序列 */
+type TextEditFileEdits = kittextedit.FileEdits
+
+/** TextEditParseProject 解析单文件或多文件（{"files":[{"path":...,"edits":[...]}]}）修改单 */
+func TextEditParseProject(raw string) ([]TextEditFileEdits, error) {
+	return kittextedit.ParseProject(raw)
+}
+
+/** TextEditValidateProjectAtPath 试运行修改单：目录目标按多文件逐文件校验 */
+func TextEditValidateProjectAtPath(root, raw string, maxBytes int64) error {
+	entries, err := kittextedit.ParseProject(raw)
+	if err != nil {
+		return fmt.Errorf("解析修改单: %w", err)
+	}
+	return kittextedit.ValidateProject(root, entries, maxBytes)
+}
+
+/** TextEditApplyProject 两阶段应用多文件修改单并返回实际变更文件列表 */
+func TextEditApplyProject(root string, entries []TextEditFileEdits, maxBytes int64) ([]string, error) {
+	return kittextedit.ApplyProject(root, entries, maxBytes)
 }
 
 /** TextEditContainsPlaceholder 判断修改内容是否包含禁止执行的占位说明 */
