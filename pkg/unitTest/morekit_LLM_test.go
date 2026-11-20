@@ -129,6 +129,34 @@ func TestLLMChatOpenAI(t *testing.T) {
 	}
 }
 
+/** TestLLMChatOpenAIReasoningContent 验证思考型模型的 reasoning_content 被单独聚合，正文与思考互不污染 */
+func TestLLMChatOpenAIReasoningContent(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"reasoning_content":"先分析任务"},"finish_reason":""}]}`)
+		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"reasoning_content":"再写计划"},"finish_reason":""}]}`)
+		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"content":"{\"tasks\":[]}"},"finish_reason":"length"}]}`)
+		_, _ = fmt.Fprintln(w, "data: [DONE]")
+	}))
+	defer server.Close()
+	result, err := morekit.LLMChat(
+		context.Background(), "deepseek", server.URL, "", "reasoner",
+		[]morekit.LLMMessage{{Role: llmRoleUser, Content: "规划"}}, nil, nil, "",
+	)
+	if err != nil {
+		t.Fatalf("思考型模型对话失败：%v", err)
+	}
+	if result.Text != `{"tasks":[]}` {
+		t.Fatalf("正文必须只包含 content，实际 %q", result.Text)
+	}
+	if result.Reasoning != "先分析任务再写计划" {
+		t.Fatalf("思考内容应按序聚合，实际 %q", result.Reasoning)
+	}
+	if result.FinishReason != "length" {
+		t.Fatalf("结束原因应原样透传，实际 %q", result.FinishReason)
+	}
+}
+
 /** TestLLMChatStreamToolCalls 验证 NDJSON 与 SSE 都原样上报工具调用 */
 func TestLLMChatStreamToolCalls(t *testing.T) {
 	for _, provider := range []string{llmProviderOllama, "deepseek"} {

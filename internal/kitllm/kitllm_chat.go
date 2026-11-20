@@ -9,9 +9,10 @@ import (
 
 /* 流式帧类型由 provider 适配层产出、聚合层消费，两侧必须同值，改名等于改协议 */
 const (
-	frameToken  = "token"
-	frameUsage  = "usage"
-	frameFinish = "finish"
+	frameToken     = "token"
+	frameReasoning = "reasoning"
+	frameUsage     = "usage"
+	frameFinish    = "finish"
 )
 
 /** ChatStream 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE */
@@ -44,12 +45,15 @@ func Chat(
 	keepAlive string,
 ) (ChatResult, error) {
 	var sb strings.Builder
+	var reasoning strings.Builder
 	usage := TokenUsage{}
 	finishReason := ""
 	err := ChatStream(ctx, provider, baseURL, apiKey, model, messages, nil, format, opts, keepAlive, func(f Frame) error {
 		switch f.Type {
 		case frameToken:
 			sb.WriteString(f.Delta)
+		case frameReasoning:
+			reasoning.WriteString(f.Delta)
 		case frameUsage:
 			if value, ok := f.Data.(TokenUsage); ok {
 				usage = value
@@ -66,5 +70,5 @@ func Chat(
 		usage.OutputTokens = len([]rune(sb.String()))
 		usage.Estimated = true
 	}
-	return ChatResult{Text: sb.String(), Usage: usage, FinishReason: finishReason}, err
+	return ChatResult{Text: sb.String(), Reasoning: reasoning.String(), Usage: usage, FinishReason: finishReason}, err
 }

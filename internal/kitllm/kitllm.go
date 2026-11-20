@@ -47,9 +47,10 @@ type TokenUsage struct {
 	Estimated    bool `json:"estimated"`
 }
 
-/** ChatResult 非流式调用结果；Usage 在服务端未返回时为按字符数估算 */
+/** ChatResult 非流式调用结果；Usage 在服务端未返回时为按字符数估算，Reasoning 为思考型模型的思考过程文本 */
 type ChatResult struct {
 	Text         string
+	Reasoning    string
 	Usage        TokenUsage
 	FinishReason string
 }

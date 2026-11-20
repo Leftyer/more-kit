@@ -32,8 +32,9 @@ type openAIRequest struct {
 type openAIChunk struct {
 	Choices []struct {
 		Delta struct {
-			Content   string     `json:"content"`
-			ToolCalls []ToolCall `json:"tool_calls,omitempty"`
+			Content          string     `json:"content"`
+			ReasoningContent string     `json:"reasoning_content"`
+			ToolCalls        []ToolCall `json:"tool_calls,omitempty"`
 		} `json:"delta"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -139,6 +140,12 @@ func chatStreamOpenAI(
 			for _, tc := range choice.Delta.ToolCalls {
 				if err := onFrame(Frame{Type: "tool_call", Data: tc}); err != nil {
 					return fmt.Errorf("推送工具调用帧（模型 %s）: %w", model, err)
+				}
+			}
+			/** DeepSeek R1、GLM、Qwen3 等思考型模型把推理过程放在 reasoning_content，正文可能被思考耗尽输出预算 */
+			if choice.Delta.ReasoningContent != "" {
+				if err := onFrame(Frame{Type: frameReasoning, Delta: choice.Delta.ReasoningContent}); err != nil {
+					return fmt.Errorf("推送思考帧（模型 %s）: %w", model, err)
 				}
 			}
 			if choice.Delta.Content != "" {
