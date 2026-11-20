@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -228,5 +229,39 @@ func TestLLMOnlineModelsJSONContract(t *testing.T) {
 	const expected = `{"list":["qwen3"],"hasMore":true,"offline":false}`
 	if string(raw) != expected {
 		t.Fatalf("模型库 JSON 契约错误：got=%s want=%s", raw, expected)
+	}
+}
+
+/** TestLLMChatOpenAIDisableThinking 验证 reasoning_effort=off 时请求体携带关闭思考的多厂商兼容字段 */
+func TestLLMChatOpenAIDisableThinking(t *testing.T) {
+	var body map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"content":"{}"},"finish_reason":"stop"}]}`)
+		_, _ = fmt.Fprintln(w, "data: [DONE]")
+	}))
+	defer server.Close()
+	result, err := morekit.LLMChat(
+		context.Background(), "deepseek", server.URL, "", "model",
+		[]morekit.LLMMessage{{Role: llmRoleUser, Content: "规划"}}, nil,
+		map[string]any{"reasoning_effort": "off"}, "",
+	)
+	if err != nil {
+		t.Fatalf("关闭思考对话失败：%v", err)
+	}
+	if result.Text != "{}" {
+		t.Fatalf("关闭思考聚合文本错误：%q", result.Text)
+	}
+	thinking, _ := body["thinking"].(map[string]any)
+	if thinking["type"] != "disabled" {
+		t.Fatalf("thinking 字段应为 disabled：%v", body["thinking"])
+	}
+	if enabled, ok := body["enable_thinking"].(bool); !ok || enabled {
+		t.Fatalf("enable_thinking 应为 false：%v", body["enable_thinking"])
+	}
+	if kwargs, ok := body["chat_template_kwargs"].(map[string]any); !ok || kwargs["enable_thinking"] != false {
+		t.Fatalf("chat_template_kwargs.enable_thinking 应为 false：%v", body["chat_template_kwargs"])
 	}
 }

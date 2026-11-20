@@ -26,6 +26,9 @@ type openAIRequest struct {
 	ResponseFmt     any               `json:"response_format,omitempty"`
 	ReasoningEffort string            `json:"reasoning_effort,omitempty"`
 	Thinking        map[string]string `json:"thinking,omitempty"`
+	/** 以下三个字段是关闭思考的多厂商兼容写法：DashScope/vLLM 认 enable_thinking，SGLang 认 chat_template_kwargs */
+	EnableThinking     *bool          `json:"enable_thinking,omitempty"`
+	ChatTemplateKwargs map[string]any `json:"chat_template_kwargs,omitempty"`
 }
 
 /** OpenAI SSE 单行响应 */
@@ -73,8 +76,14 @@ func chatStreamOpenAI(
 			case "low", "high", "max":
 				reqBody.ReasoningEffort = v
 				reqBody.Thinking = map[string]string{"type": "enabled"}
+			case "off":
+				/** 关闭思考：同时携带 GLM/DashScope 的 thinking 与 Qwen/vLLM/SGLang 的兼容字段，不支持的厂商会忽略或报错回退 */
+				disabled := false
+				reqBody.Thinking = map[string]string{"type": "disabled"}
+				reqBody.EnableThinking = &disabled
+				reqBody.ChatTemplateKwargs = map[string]any{"enable_thinking": false}
 			default:
-				return fmt.Errorf("llm: 不支持的推理强度 %q，仅允许 low / high / max", v)
+				return fmt.Errorf("llm: 不支持的推理强度 %q，仅允许 off / low / high / max", v)
 			}
 		}
 	}
