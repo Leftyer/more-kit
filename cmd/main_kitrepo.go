@@ -1,4 +1,4 @@
-/* main_kitrepo.go main-difine by:Leftyer dt:2026-10-14 */
+/* main_kitrepo.go main-define by:Leftyer dt:2026-10-14 */
 
 package main
 

@@ -1,4 +1,4 @@
-/* main_utility.go main-difine by:Leftyer dt:2025-11-01 */
+/* main_utility.go main-define by:Leftyer dt:2025-11-01 */
 
 package main
 

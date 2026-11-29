@@ -1,4 +1,4 @@
-/* main_version.go main-difine by:Leftyer dt:2025-11-01 */
+/* main_version.go main-define by:Leftyer dt:2025-11-01 */
 
 package main
 
@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-const version = "0.3.0"
+const version = "0.3.2"
 
 /* Version by:Leftyer dt:2025-11-01 */
 func runVersion(fs *flag.FlagSet) {
@@ -31,7 +31,6 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println()
 	fmt.Println("commands:")
 	fmt.Println("  device      device utilities")
-	fmt.Println("  comp        lossless image compression")
 	fmt.Println("  folder      folder copy / check / clear")
 	fmt.Println("  file        file read / write / copy / check")
 	fmt.Println("  json        json read / write")
@@ -54,12 +53,6 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println("  -ips         IPv4 list")
 	fmt.Println("  -macs        MAC list")
 	fmt.Println("  -ip          default outbound IP")
-	fmt.Println()
-	fmt.Println("comp flags:")
-	fmt.Println("  -c image     compress image")
-	fmt.Println("  -i           input file path")
-	fmt.Println("  -o           output file path")
-	fmt.Println("  -t           output file type (1:webp 2:jpeg 3:png)")
 	fmt.Println()
 	fmt.Println("folder flags:")
 	fmt.Println("  -c           sub-command: copy|exist|clear")
@@ -110,7 +103,6 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println("examples:")
 	fmt.Println("  morekit -h")
 	fmt.Println("  morekit device   -info")
-	fmt.Println("  morekit comp     -c image -i input.png -o output.webp -t 1")
 	fmt.Println("  morekit folder   -c copy -s src -d dst")
 	fmt.Println("  morekit folder   -c clear -s path")
 	fmt.Println("  morekit file     -c read  -s path")

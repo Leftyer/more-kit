@@ -18,3 +18,11 @@ const (
 	orderAsc  = "asc"
 	orderDesc = "desc"
 )
+
+/* 各业务实体在 CRUD 门面中的统一名称，避免同文件内多次重复中文字面量 */
+const (
+	entityApprovalFlow     = "审批链"
+	entityApprovalFlowNode = "审批链节点"
+	entityApprovalTask     = "审批任务"
+	entitySysLog           = "日志"
+)

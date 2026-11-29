@@ -80,14 +80,18 @@ func (s *BizApprovalRecordService) AddBizApprovalRecord(
 	}
 
 	repo := kitrepository.BizApprovalRecordRepo(kitrepository.DBManager)
-	if list, err := repo.GetList(
+	list, err := repo.GetList(
 		ctx, kitrepository.BizApprovalRecordDto{BizId: dto.BizId, NodeId: dto.NodeId, Approvaler: dto.Approvaler},
-	); err == nil && len(list) > 0 {
+	)
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("该业务下同一节点同一审批人的记录已存在，不能重复添加")
 	}
 
 	record := kitmapper.MapperSingle[kitrepository.BizApprovalRecordDto, *kitrepository.BizApprovalRecord](dto)
-	record.Operator = kitrepository.CurrentUserInfo.Id
+	record.Operator = kitrepository.GetCurrentUserInfo().Id
 	if err := repo.Add(ctx, record); err != nil {
 		return fail("新增审批记录失败：" + err.Error())
 	}
@@ -125,9 +129,13 @@ func (s *BizApprovalRecordService) EditBizApprovalRecord(
 	}
 
 	if dto.BizId != oldRecord.BizId || dto.NodeId != oldRecord.NodeId || dto.Approvaler != oldRecord.Approvaler {
-		if list, err := repo.GetList(
+		list, err := repo.GetList(
 			ctx, kitrepository.BizApprovalRecordDto{BizId: dto.BizId, NodeId: dto.NodeId, Approvaler: dto.Approvaler},
-		); err == nil && len(list) > 0 {
+		)
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			return fail("该业务下同一节点同一审批人的记录已存在，不能重复添加")
 		}
 	}

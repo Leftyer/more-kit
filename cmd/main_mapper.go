@@ -1,4 +1,4 @@
-/* main_mapper.go main-difine by:Leftyer * dt:2026-08-07 */
+/* main_mapper.go main-define by:Leftyer * dt:2026-08-07 */
 
 package main
 

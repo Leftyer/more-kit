@@ -110,7 +110,9 @@ func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, e
 		if err != nil {
 			return nil, fmt.Errorf("试运行 %s: %w", entry.Path, err)
 		}
-		plans = append(plans, prepared{entry: entry, data: data, mode: mode, realPath: realPath, updated: updated, changed: changed})
+		plans = append(plans, prepared{
+			entry: entry, data: data, mode: mode, realPath: realPath, updated: updated, changed: changed,
+		})
 	}
 	changedFiles := make([]string, 0, len(plans))
 	for _, plan := range plans {

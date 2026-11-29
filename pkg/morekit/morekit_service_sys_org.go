@@ -57,7 +57,11 @@ func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgD
 
 	repo := kitrepository.SysOrgRepo(kitrepository.DBManager)
 
-	if list, err := repo.GetList(ctx, kitrepository.SysOrgDto{OrgCode: dto.OrgCode}); err == nil && len(list) > 0 {
+	list, err := repo.GetList(ctx, kitrepository.SysOrgDto{OrgCode: dto.OrgCode})
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("组织编码已存在，不能重复添加")
 	}
 
@@ -71,12 +75,14 @@ func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgD
 	}
 
 	if dto.SortOrder == 0 {
-		if list, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentId: dto.ParentId}); err == nil && len(list) > 0 {
+		list, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentId: dto.ParentId})
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			maxSort := 0
 			for _, item := range list {
-				if item.SortOrder > maxSort {
-					maxSort = item.SortOrder
-				}
+				maxSort = max(maxSort, item.SortOrder)
 			}
 			dto.SortOrder = maxSort + 1
 		}
@@ -147,9 +153,13 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 	}
 
 	if dto.OrgCode != oldOrg.OrgCode {
-		if existing, err := repo.GetList(
+		existing, err := repo.GetList(
 			ctx, kitrepository.SysOrgDto{OrgCode: dto.OrgCode},
-		); err == nil && len(existing) > 0 {
+		)
+		if err != nil {
+			return fail("校验existing失败：" + err.Error())
+		}
+		if len(existing) > 0 {
 			return fail("组织编码已存在，不能重复")
 		}
 	}

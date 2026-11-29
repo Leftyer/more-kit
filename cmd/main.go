@@ -1,4 +1,4 @@
-/* main.go main-difine by:Leftyer dt:2025-11-01 */
+/* main.go main-define by:Leftyer dt:2025-11-01 */
 
 package main
 
@@ -19,7 +19,6 @@ var cmds = map[string]*flag.FlagSet{
 	cmdNameVersion: flag.NewFlagSet(cmdNameVersion, flag.ExitOnError),
 	cmdNameHelp:    flag.NewFlagSet(cmdNameHelp, flag.ExitOnError),
 	"device":       flag.NewFlagSet("device", flag.ExitOnError),
-	"comp":         flag.NewFlagSet("comp", flag.ExitOnError),
 	"folder":       flag.NewFlagSet("folder", flag.ExitOnError),
 	"file":         flag.NewFlagSet("file", flag.ExitOnError),
 	"json":         flag.NewFlagSet("json", flag.ExitOnError),
@@ -35,6 +34,7 @@ var cmds = map[string]*flag.FlagSet{
 var handlers = map[string]func(*flag.FlagSet){
 	cmdNameVersion: runVersion,
 	cmdNameHelp:    runHelp,
+	"device":       runDevice,
 	"folder":       runFolder,
 	"file":         runFile,
 	"json":         runJson,

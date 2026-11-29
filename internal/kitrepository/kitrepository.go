@@ -1,4 +1,4 @@
-/* kitrepository.go Repository-difine by:Leftyer dt:2026-10-13 */
+/* kitrepository.go Repository-define by:Leftyer dt:2026-10-13 */
 
 package kitrepository
 
@@ -29,6 +29,9 @@ const (
 
 /* 单条查询的统一成功文案，与 pkg/morekit 的 msgQueryOK 保持同一措辞 */
 const msgQueryOK = "查询成功"
+
+/* 审计时间字段的统一格式，动态表与业务表共用 */
+const timeLayout = "2006-01-02 15:04:05"
 
 /* Global DB manager singletons; populated via injector, never constructed inside repository layer dt:2026-10-14 */
 var (
@@ -193,7 +196,7 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	if model == nil {
 		return fmt.Errorf("model 不能为空")
 	}
-	now := time.Now().Format("2006-01-02 15:04:05")
+	now := time.Now().Format(timeLayout)
 	rv := reflect.ValueOf(model).Elem()
 	if base := rv.FieldByName("BaseEntity"); base.IsValid() {
 		setField(base, "Id", uuid.NewV7().String())
@@ -224,7 +227,7 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	if id == "" {
 		return ErrInvalidID
 	}
-	now := time.Now().Format("2006-01-02 15:04:05")
+	now := time.Now().Format(timeLayout)
 	setField(rv.FieldByName("BaseEntity"), "UTime", now)
 	sets, values, err := b.expandFieldsForUpdate(model)
 	if err != nil {
@@ -251,7 +254,7 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	if id == "" {
 		return ErrInvalidID
 	}
-	now := time.Now().Format("2006-01-02 15:04:05")
+	now := time.Now().Format(timeLayout)
 	res, err := b.db.Exec(
 		ctx, fmt.Sprintf(`UPDATE %s SET isdeleted = 1, utime = $1 WHERE isdeleted = 0 AND id = $2`, b.table), now, id,
 	)
@@ -271,7 +274,7 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	if len(ids) == 0 {
 		return ErrEmptyList
 	}
-	now := time.Now().Format("2006-01-02 15:04:05")
+	now := time.Now().Format(timeLayout)
 	args := make([]any, 0, len(ids)+1)
 	args = append(args, now)
 	ph := make([]string, len(ids))

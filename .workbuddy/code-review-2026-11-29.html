@@ -24,7 +24,8 @@ ul{margin:8px 0 8px 20px;padding:0}li{margin:4px 0}
 </head>
 <body><div class="wrap">
 <h1>more-kit 风格与缺陷审查报告</h1>
-<div class="meta">审查日期：2026-11-29 · 范围：cmd/、internal/、pkg/ 全部 130 个 Go 文件（5068 行）· 基准：《编码规则-合并版.md》20 章 · 全程只读，未改动源码</div>
+<div class="meta">审查日期：2026-11-29 · 范围：cmd/、internal/、pkg/ 全部 130 个 Go 文件（5068 行）· 基准：《编码规则-合并版.md》20 章</div>
+<div class="good"><b>修复状态：已全部完成（2026-11-29 晚）</b>　P0 五项、P1 十五项、风格项全部处理；新增 <code>internal/kitdb/kitdb_tx.go</code> 事务包装；双平台门禁全绿；注释标记 1287→1303（只增不减）；超 120 字符行清零；// 行注释、interface{}、禁用旧 API 均为 0。共改动 51 个文件。</div>
 
 <h2>一、门禁结果</h2>
 <table>

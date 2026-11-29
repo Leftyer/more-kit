@@ -10,16 +10,13 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"sync"
 
 	_ "github.com/thinkgos/go-sqlcipher"
 )
 
 /* SQLite-connection holder by:Leftyer dt:2025-11-19 */
 type sqliteDB struct {
-	db        *sql.DB
-	stmtCache map[string]*sql.Stmt
-	cacheLock sync.RWMutex
+	db *sql.DB
 }
 
 /* SQLite-buildDsn-construct dsn with optional encryption by:Leftyer dt:2025-11-19 */
@@ -59,7 +56,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("ping sqlite: %w", err)
 	}
-	return &sqliteDB{db: db, stmtCache: make(map[string]*sql.Stmt)}, nil
+	return &sqliteDB{db: db}, nil
 }
 
 /* SQLite-Raw-return underlying *sql.DB by:Leftyer dt:2025-11-19 */
@@ -67,12 +64,6 @@ func (d *sqliteDB) Raw() any { return d.db }
 
 /* SQLite-Close-close db and cached stmts by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) Close() error {
-	d.cacheLock.Lock()
-	for _, stmt := range d.stmtCache {
-		_ = stmt.Close()
-	}
-	d.stmtCache = nil
-	d.cacheLock.Unlock()
 	return d.db.Close()
 }
 

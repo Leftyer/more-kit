@@ -70,7 +70,7 @@ func BenchmarkFolderCopy(b *testing.B) {
 	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte(fileBenchDir), 0644)
 
 	for i := 0; b.Loop(); i++ {
-		_ = morekit.FolderCopy(src, dst+string(rune(i)))
+		_ = morekit.FolderCopy(src, fmt.Sprintf("%s%d", dst, i))
 	}
 	fmt.Println(`========== BenchmarkFolderCopy End ==========`)
 }
@@ -154,7 +154,7 @@ func BenchmarkFileCopy(b *testing.B) {
 	defer func() { _ = os.Remove(src) }()
 
 	for i := 0; b.Loop(); i++ {
-		_ = morekit.FileCopy(src, dst+string(rune(i)))
+		_ = morekit.FileCopy(src, fmt.Sprintf("%s%d", dst, i))
 	}
 	fmt.Println(`========== BenchmarkFileCopy End ==========`)
 }
@@ -296,7 +296,7 @@ func TestJsonRead(t *testing.T) {
 func BenchmarkJsonRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.json")
-	_ = os.WriteFile(f, []byte(`{"Name":fileBenchDir,"Age":99}`), 0644)
+	_ = os.WriteFile(f, []byte(`{"Name":"Leftyer","Age":99}`), 0644)
 	defer func() { _ = os.Remove(f) }()
 
 	type U struct {
@@ -395,7 +395,7 @@ func BenchmarkGobRead(b *testing.B) {
 }
 
 /* newFormFile 构造真实 multipart 表单，返回可用的 FileHeader（手工构造的 FileHeader 没有底层数据无法 Open） by:Leftyer dt:2026-10-15 */
-func newFormFile(t *testing.T, field, filename string, content []byte) *multipart.FileHeader {
+func newFormFile(t testing.TB, field, filename string, content []byte) *multipart.FileHeader {
 	t.Helper()
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
@@ -444,10 +444,7 @@ func BenchmarkFileUpload(b *testing.B) {
 	uploadRoot := filepath.Join(tmp, "Uploads")
 	cfg := kitfile.FileConfig{UploadRoot: uploadRoot}
 
-	fake := &multipart.FileHeader{
-		Filename: "bench.txt",
-		Size:     8,
-	}
+	fake := newFormFile(b, "file", "bench.txt", []byte("hello-upload"))
 
 	for b.Loop() {
 		_, _ = morekit.FileUploadWithConfig(cfg, fileBenchDir, fake)

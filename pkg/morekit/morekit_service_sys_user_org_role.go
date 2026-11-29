@@ -244,7 +244,13 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(
 			toInsert = append(toInsert, pair{orgId: orgId, roleId: roleId})
 		}
 	}
-	if len(toInsert) == 0 {
+	toRemove := make([]string, 0, len(oldList))
+	for _, uor := range oldList {
+		if uor.IsDeleted == 0 && !seen[uor.OrgId+"|"+uor.RoleId] {
+			toRemove = append(toRemove, uor.Id)
+		}
+	}
+	if len(toInsert) == 0 && len(toRemove) == 0 {
 		return kitutility.APIResult{Code: 1, Message: "绑定成功（无变更）"}
 	}
 
@@ -258,9 +264,9 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
 
-		for _, uor := range oldList {
+		for _, id := range toRemove {
 			if _, err := tx.Exec(
-				ctx, `UPDATE sys_user_org_role SET isdeleted = 1, utime = $1 WHERE id = $2 AND isdeleted = 0`, now, uor.Id,
+				ctx, `UPDATE sys_user_org_role SET isdeleted = 1, utime = $1 WHERE id = $2 AND isdeleted = 0`, now, id,
 			); err != nil {
 				return fail("清除旧关联失败：" + err.Error())
 			}
@@ -298,9 +304,9 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(
 		}
 		defer func() { _ = tx.Rollback() }()
 
-		for _, uor := range oldList {
+		for _, id := range toRemove {
 			if _, err := tx.ExecContext(
-				ctx, `UPDATE sys_user_org_role SET isdeleted = 1, utime = ? WHERE id = ? AND isdeleted = 0`, now, uor.Id,
+				ctx, `UPDATE sys_user_org_role SET isdeleted = 1, utime = ? WHERE id = ? AND isdeleted = 0`, now, id,
 			); err != nil {
 				return fail("清除旧关联失败：" + err.Error())
 			}

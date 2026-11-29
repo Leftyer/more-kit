@@ -22,7 +22,7 @@ func TestUnitSqliteEnc(t *testing.T) {
 		DBType:   morekit.DBTypeSQLite,
 		DBName:   "more",
 		ConnStr:  t.TempDir(),
-		Password: `72e2bb13-82cb-4136-add3-8afb35a9158e`,
+		Password: os.Getenv("MOREKIT_TEST_SQLITE_PWD"),
 	}
 	db, err := morekit.DBCore(cfg)
 	if err != nil {
@@ -53,7 +53,7 @@ func BenchmarkSqliteEnc(b *testing.B) {
 		DBType:   morekit.DBTypeSQLite,
 		DBName:   "bench_enc",
 		ConnStr:  b.TempDir(),
-		Password: `72e2bb13-82cb-4136-add3-8afb35a9158e`,
+		Password: os.Getenv("MOREKIT_TEST_SQLITE_PWD"),
 	}
 	b.ResetTimer()
 	for b.Loop() {

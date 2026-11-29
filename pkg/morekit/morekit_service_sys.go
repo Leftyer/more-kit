@@ -65,7 +65,7 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	result.LastLoginTime = now
 	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = getUserRelevantInfo(ctx, user.Id)
 	result.OrgList = getOrgListByUserId(ctx, result.Id)
-	kitrepository.CurrentUserInfo = &result
+	kitrepository.SetCurrentUserInfo(&result)
 
 	LogInfo(ctx, fmt.Sprintf("⌈%s⌋登录成功-%s", result.AccountNo, result.LastLoginTime), 1, "登录日志")
 	return kitutility.APIResult{Code: 1, Message: "登录成功", Data: result}

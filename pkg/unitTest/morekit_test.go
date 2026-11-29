@@ -1,4 +1,4 @@
-/* morekit_Date_test.go Test-define by:Leftyer dt:2025-11-01 */
+/* morekit_test.go 测试公共初始化与 gob 注册类型 by:Leftyer dt:2025-11-01 */
 
 package unitTest
 
@@ -17,7 +17,7 @@ var tmp = func() string {
 	return filepath.Clean(dir)
 }()
 
-/* initConfig by:Leftyer dt:2025-03-10 */
+/* CfgRe 用于 gob 注册的最小配置载体，Init 为初始化标记 by:Leftyer dt:2025-03-10 */
 type CfgRe struct {
 	Init float64 `json:"init"`
 }

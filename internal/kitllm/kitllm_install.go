@@ -25,6 +25,8 @@ const (
 	ollamaInstallURL = ollamaBaseURL + "/download"
 	/* defaultOllamaBaseURL 本机默认服务地址，调用方未传 baseURL 时使用 */
 	defaultOllamaBaseURL = "http://127.0.0.1:11434"
+	/* pollIntervalMs Ollama 启动后轮询服务就绪的间隔 */
+	pollIntervalMs = 500
 )
 
 var logf = log.Printf
@@ -113,7 +115,7 @@ func InstallOllama(ctx context.Context, baseURL string) OllamaStatus {
 		}
 	}
 	for range 10 {
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(pollIntervalMs * time.Millisecond)
 		status := CheckOllama(ctx, baseURL)
 		if status.Running {
 			return status
@@ -143,7 +145,7 @@ func ValidateOllamaModel(ctx context.Context, baseURL, model string) error {
 	if runCtx.Err() != nil || err != nil {
 		logf("[Ollama][ERROR] 模型 %s 运行验证失败: %v %s", model, err, truncateRunes(string(output), 1000))
 		if unloadErr != nil {
-			return fmt.Errorf("本机不支持此模型：%s；验证后的内存释放也失败：%v", model, unloadErr)
+			return fmt.Errorf("本机不支持此模型：%s；验证后的内存释放也失败：%w", model, unloadErr)
 		}
 		return fmt.Errorf("本机不支持此模型：%s。请更换模型或选择可用模型", model)
 	}

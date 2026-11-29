@@ -12,8 +12,8 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* manager.go : base generic manager (host-facing service layer, sits above Facade+Export Surface) by:Leftyer
-   dt:2026-10-14 */
+/* 本文件是宿主可调用的全局服务层，位于门面之上，提供缓存路径与动态表 CRUD
+   by:Leftyer dt:2026-10-14 */
 /* 登录上下文 CurrentUserInfo 已下沉至 kitrepository（crud.go），通过 Set/GetCurrentUserInfo
    访问 dt:2026-10-15 */
 
@@ -86,7 +86,7 @@ func (s *GlobalService) SyncCurrentUserInfo(
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
 	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = getUserRelevantInfo(ctx, user.Id)
 	result.OrgList = getOrgListByUserId(ctx, user.Id)
-	kitrepository.CurrentUserInfo = &result
+	kitrepository.SetCurrentUserInfo(&result)
 	return kitutility.APIResult{Code: 1, Message: "同步成功", Data: result}
 }
 
@@ -117,8 +117,8 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	t := msg
 	if len(title) > 0 && title[0] != "" {
 		t = title[0]
-	} else if len(msg) > 32 {
-		t = msg[:32]
+	} else if runes := []rune(msg); len(runes) > 32 {
+		t = string(runes[:32])
 	}
 	lv, lt := logLevel, logType
 	if lv == 0 {

@@ -20,11 +20,11 @@ func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	var num int64
-	if errNum := value.Decode(&num); errNum == nil {
-		*d = Duration(num)
-		return nil
+	if errNum := value.Decode(&num); errNum != nil {
+		return fmt.Errorf("invalid duration %q: %w", value.Value, errNum)
 	}
-	return fmt.Errorf("invalid duration %q: %w", value.Value, err)
+	*d = Duration(num)
+	return nil
 }
 
 /** Value 转回标准库 time.Duration */

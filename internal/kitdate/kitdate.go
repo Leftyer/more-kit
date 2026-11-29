@@ -1,4 +1,4 @@
-/* kitdate.go Date-difine by:Leftyer dt:2025-11-01 */
+/* kitdate.go Date-define by:Leftyer dt:2025-11-01 */
 
 package kitdate
 

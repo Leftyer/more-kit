@@ -56,9 +56,13 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 	}
 	repo := kitrepository.SysDictRepo(kitrepository.DBManager)
 
-	if list, err := repo.GetList(
+	list, err := repo.GetList(
 		ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType},
-	); err == nil && len(list) > 0 {
+	)
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("同类型下字典键已存在，不能重复添加")
 	}
 
@@ -108,9 +112,13 @@ func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysD
 	}
 
 	if dto.Dickey != oldDict.Dickey || dto.DicType != oldDict.DicType {
-		if list, err := repo.GetList(
+		list, err := repo.GetList(
 			ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType},
-		); err == nil && len(list) > 0 {
+		)
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			return fail("同类型下字典键已存在，不能重复")
 		}
 	}

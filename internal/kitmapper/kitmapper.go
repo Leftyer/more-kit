@@ -1,14 +1,15 @@
-/* kitmapper.go Mapper-difine by:Leftyer dt:2025-11-01 */
+/* kitmapper.go Mapper-define by:Leftyer dt:2025-11-01 */
 
 package kitmapper
 
 import (
+	"log"
 	"reflect"
 
 	"github.com/jinzhu/copier"
 )
 
-/** Mapper Single-difine by:Leftyer dt: 2026-08-06 */
+/** Mapper Single-define by:Leftyer dt: 2026-08-06 */
 func MapperSingle[Src any, Dst any](src Src) Dst {
 	var dst Dst
 	dstVal := reflect.ValueOf(&dst).Elem()
@@ -27,11 +28,13 @@ func MapperSingle[Src any, Dst any](src Src) Dst {
 		}
 	}
 
-	_ = copier.Copy(dstVal.Addr().Interface(), src)
+	if err := copier.Copy(dstVal.Addr().Interface(), src); err != nil {
+		log.Printf("[MapperSingle][ERROR] 字段映射不完整: %v", err)
+	}
 	return dst
 }
 
-/** Mapper Single-difine by:Leftyer dt: 2026-08-06 */
+/** Mapper Batch 逐元素转换切片，保持输入顺序 by:Leftyer dt: 2026-08-06 */
 func MapperBatch[Src any, Dst any](src []Src) []Dst {
 	if len(src) == 0 {
 		return []Dst{}

@@ -90,16 +90,18 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 
 	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
 
-	if list, err := repo.GetList(ctx, kitrepository.SysRoleDto{RoleCode: dto.RoleCode}); err == nil && len(list) > 0 {
+	list, err := repo.GetList(ctx, kitrepository.SysRoleDto{RoleCode: dto.RoleCode})
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("角色编码已存在，不能重复添加")
 	}
 
 	if list, err := repo.GetList(ctx, kitrepository.SysRoleDto{}); err == nil {
 		maxSort := 0
 		for _, item := range list {
-			if item.SortOrder > maxSort {
-				maxSort = item.SortOrder
-			}
+			maxSort = max(maxSort, item.SortOrder)
 		}
 		dto.SortOrder = maxSort + 1
 	}
@@ -137,7 +139,11 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 	}
 
 	if dto.RoleCode != oldRole.RoleCode {
-		if list, err := repo.GetList(ctx, kitrepository.SysRoleDto{RoleCode: dto.RoleCode}); err == nil && len(list) > 0 {
+		list, err := repo.GetList(ctx, kitrepository.SysRoleDto{RoleCode: dto.RoleCode})
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			return fail("角色编码已存在，不能重复")
 		}
 	}

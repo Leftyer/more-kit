@@ -25,7 +25,8 @@ func ManBizApprovalFlowNodeService() *BizApprovalFlowNodeService {
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeSingle(
 	ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetSingle(ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), query, "审批链节点",
+	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
+	return kitrepository.CrudGetSingle(ctx, repo, query, entityApprovalFlowNode,
 		func(items []*kitrepository.BizApprovalFlowNodeDto) {
 			kitrepository.BizApprovalFlowNodeEnrichInfo(ctx, items)
 		})
@@ -37,7 +38,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeList(
 ) kitutility.APIResult {
 	return kitrepository.CrudGetList(
 		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), query,
-		"审批链节点", "sort_order", orderAsc,
+		entityApprovalFlowNode, "sort_order", orderAsc,
 		func(items []*kitrepository.BizApprovalFlowNodeDto) {
 			kitrepository.BizApprovalFlowNodeEnrichInfo(ctx, items)
 		},
@@ -49,7 +50,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeCount(
 	ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetCount(
-		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), query, "审批链节点",
+		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), query, entityApprovalFlowNode,
 	)
 }
 
@@ -57,7 +58,8 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeCount(
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodePage(
 	ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), query, "审批链节点",
+	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
+	return kitrepository.CrudGetPage(ctx, repo, query, entityApprovalFlowNode,
 		func(items []*kitrepository.BizApprovalFlowNodeDto) {
 			kitrepository.BizApprovalFlowNodeEnrichInfo(ctx, items)
 		})
@@ -89,9 +91,13 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(
 	}
 
 	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
-	if list, err := repo.GetList(
+	list, err := repo.GetList(
 		ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId},
-	); err == nil && len(list) > 0 {
+	)
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("该审批链下已存在相同节点标识，不能重复添加")
 	}
 
@@ -103,7 +109,7 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(
 	}
 
 	node := kitmapper.MapperSingle[kitrepository.BizApprovalFlowNodeDto, *kitrepository.BizApprovalFlowNode](dto)
-	node.Operator = kitrepository.CurrentUserInfo.Id
+	node.Operator = kitrepository.GetCurrentUserInfo().Id
 	if err := repo.Add(ctx, node); err != nil {
 		return fail("新增审批链节点失败：" + err.Error())
 	}
@@ -153,9 +159,13 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 	}
 
 	if dto.FlowId != oldNode.FlowId || dto.NodeId != oldNode.NodeId {
-		if list, err := repo.GetList(
+		list, err := repo.GetList(
 			ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId},
-		); err == nil && len(list) > 0 {
+		)
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			return fail("该审批链下已存在相同节点标识，不能重复")
 		}
 	}
@@ -173,7 +183,7 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 /* RemoveBizApprovalFlowNode by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) RemoveBizApprovalFlowNode(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(
-		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), id, "审批链节点",
+		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), id, entityApprovalFlowNode,
 	)
 }
 
@@ -182,6 +192,6 @@ func (s *BizApprovalFlowNodeService) BatchRemoveBizApprovalFlowNode(
 	ctx context.Context, ids []string,
 ) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(
-		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), ids, "审批链节点",
+		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), ids, entityApprovalFlowNode,
 	)
 }

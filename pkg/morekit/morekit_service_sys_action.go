@@ -91,7 +91,7 @@ func (s *SysActionService) GetSysActionGrouped(
  * AddSysAction:
  * uniqueness scope = (ActCode, ResourceType, GroupType).
  * BitFlag auto-walk: 1<<n via item.BitFlag*2. SortOrder auto-increment.
- * NOTE: bitmath lives in service layer, NOT in repo. Requires go1.21 for max().
+ * NOTE: bitmath lives in service layer, NOT in repo. 使用内置 max 计算排序号。
  * by:Leftyer dt:2026-10-14
  */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
@@ -104,10 +104,14 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 
 	/* dup-check under same resource+group */
-	if list, err := repo.GetList(
+	list, err := repo.GetList(
 		ctx,
 		kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType},
-	); err == nil && len(list) > 0 {
+	)
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("同资源类型及同分组下，操作编码已存在，不能重复添加")
 	}
 
@@ -167,10 +171,14 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	}
 
 	if dto.ActCode != oldAct.ActCode || dto.ResourceType != oldAct.ResourceType || dto.GroupType != oldAct.GroupType {
-		if list, err := repo.GetList(
+		list, err := repo.GetList(
 			ctx,
 			kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType},
-		); err == nil && len(list) > 0 {
+		)
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			return fail("同资源类型及同分组下，操作编码已存在，不能重复")
 		}
 	}

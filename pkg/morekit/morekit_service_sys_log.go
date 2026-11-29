@@ -22,33 +22,33 @@ func ManSysLogService() *SysLogService {
 
 /* GetSysLogSingle : single query with post-hook SysLogEnrichInfo by:Leftyer dt:2026-10-14 */
 func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	return kitrepository.CrudGetSingle(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, "日志",
+	return kitrepository.CrudGetSingle(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
 /* GetSysLogList : full list with enrich by:Leftyer dt:2026-10-14 */
 func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	return kitrepository.CrudGetList(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, "日志", "", "",
+	return kitrepository.CrudGetList(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog, "", "",
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
 /* GetSysLogCount : count only by:Leftyer dt:2026-10-14 */
 func (s *SysLogService) GetSysLogCount(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	return kitrepository.CrudGetCount(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, "日志")
+	return kitrepository.CrudGetCount(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog)
 }
 
 /* GetSysLogPage : paged with enrich by:Leftyer dt:2026-10-14 */
 func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	return kitrepository.CrudGetPage(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, "日志",
+	return kitrepository.CrudGetPage(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/* AddSysLog : Operator auto-stamped from kitrepository.CurrentUserInfo.Id by:Leftyer dt:2026-10-14 */
+/* AddSysLog : Operator auto-stamped from kitrepository.GetCurrentUserInfo().Id by:Leftyer dt:2026-10-14 */
 func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.LogTitle == "" {
 		return fail("日志标题不能为空")
 	}
-	dto.Operator = kitrepository.CurrentUserInfo.Id
+	dto.Operator = kitrepository.GetCurrentUserInfo().Id
 	log := kitmapper.MapperSingle[kitrepository.SysLogDto, *kitrepository.SysLog](dto)
 	if err := kitrepository.SysLogRepo(kitrepository.DBManager).Add(ctx, log); err != nil {
 		return fail("新增日志失败：" + err.Error())
@@ -84,10 +84,10 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 
 /* RemoveSysLog : soft delete by:Leftyer dt:2026-10-14 */
 func (s *SysLogService) RemoveSysLog(ctx context.Context, id string) kitutility.APIResult {
-	return kitrepository.CrudRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), id, "日志")
+	return kitrepository.CrudRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), id, entitySysLog)
 }
 
 /* BatchRemoveSysLog : soft delete batch by:Leftyer dt:2026-10-14 */
 func (s *SysLogService) BatchRemoveSysLog(ctx context.Context, ids []string) kitutility.APIResult {
-	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), ids, "日志")
+	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), ids, entitySysLog)
 }

@@ -1,4 +1,4 @@
-/* kittemplate.go Template-difine by:Leftyer dt:2025-11-01 */
+/* kittemplate.go Template-define by:Leftyer dt:2025-11-01 */
 
 package kittemplate
 
@@ -18,7 +18,10 @@ type TmplConfig struct {
 
 /* Template-LoadTpl by:Leftyer dt:2025-03-10 */
 func LoadTpl(model TmplConfig) error {
-	tpl := template.Must(template.ParseFiles(model.TplPath))
+	tpl, err := template.ParseFiles(model.TplPath)
+	if err != nil {
+		return fmt.Errorf("加载模板 %s: %w", model.TplPath, err)
+	}
 	var buf bytes.Buffer
 	if err := tpl.Execute(&buf, model.Meta); err != nil {
 		return fmt.Errorf("template render failed: %w", err)

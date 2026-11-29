@@ -10,7 +10,7 @@ import (
 
 /*---------------  Database Area ---------------*/
 
-/* DataBase-type-difine by:Leftyer dt:2025-11-01 */
+/* DataBase-type-define by:Leftyer dt:2025-11-01 */
 const (
 	DBTypePostgreSQL = kitdb.DBTypePostgreSQL
 	DBTypeSQLite     = kitdb.DBTypeSQLite

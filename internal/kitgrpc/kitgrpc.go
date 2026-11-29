@@ -1,4 +1,4 @@
-/* kitgrpc.go gRPC-difine by:Leftyer dt:2026-10-13 */
+/* kitgrpc.go gRPC-define by:Leftyer dt:2026-10-13 */
 
 package kitgrpc
 

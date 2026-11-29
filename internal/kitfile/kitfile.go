@@ -1,4 +1,4 @@
-/* kitfile.go File-difine by:Leftyer dt:2025-11-01 */
+/* kitfile.go File-define by:Leftyer dt:2025-11-01 */
 
 package kitfile
 
@@ -14,6 +14,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+)
+
+/* 目录与文件的默认权限位，避免 0755/0644 在写入路径中重复出现 */
+const (
+	dirPerm  = 0755
+	filePerm = 0644
 )
 
 /* FileConfig: upload behavior configuration by:Leftyer dt:2025-11-01 */
@@ -46,7 +52,10 @@ func IsFolderExist(path string, isClear int) bool {
 	}
 
 	if isClear == 1 {
-		entries, _ := os.ReadDir(path)
+		entries, err := os.ReadDir(path)
+		if err != nil {
+			return false
+		}
 		for _, e := range entries {
 			if os.RemoveAll(filepath.Join(path, e.Name())) != nil {
 				return false
@@ -85,7 +94,7 @@ func ClearFolder(path string) error {
 	if err := os.RemoveAll(path); err != nil {
 		return fmt.Errorf("清空目录 %s: %w", path, err)
 	}
-	return os.MkdirAll(path, 0755)
+	return os.MkdirAll(path, dirPerm)
 }
 
 /* Check whether the target file path exists by:Leftyer dt:2025-11-01 */
@@ -96,7 +105,7 @@ func IsFileExist(path string) bool {
 
 /* Copy a single file (non-buffered, legacy helper) by:Leftyer dt:2025-11-01 */
 func CopyFile(src, dst string) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), dirPerm); err != nil {
 		return fmt.Errorf("创建目标目录 %s: %w", filepath.Dir(dst), err)
 	}
 	s, err := os.Open(src)
@@ -105,7 +114,7 @@ func CopyFile(src, dst string) error {
 	}
 	defer func() { _ = s.Close() }()
 
-	d, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+	d, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, filePerm)
 	if err != nil {
 		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
 	}
@@ -119,7 +128,7 @@ func CopyFile(src, dst string) error {
 
 /* Copy a single file with 1MB streaming buffer by:Leftyer dt:2026-10-13 */
 func CopyFileBuffered(src, dst string) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), dirPerm); err != nil {
 		return fmt.Errorf("创建目标目录 %s: %w", filepath.Dir(dst), err)
 	}
 	in, err := os.Open(src)
@@ -128,7 +137,7 @@ func CopyFileBuffered(src, dst string) error {
 	}
 	defer func() { _ = in.Close() }()
 
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, filePerm)
 	if err != nil {
 		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
 	}
@@ -163,7 +172,7 @@ func ReadLargeFile(filePath string) (string, error) {
 /* Write content; append when isAppend=true, truncate otherwise by:Leftyer dt:2025-11-01 */
 func WriteFile(filePath string, content string, isAppend bool) error {
 	if isAppend {
-		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, filePerm)
 		if err != nil {
 			return fmt.Errorf("打开追加写入文件 %s: %w", filePath, err)
 		}
@@ -174,7 +183,7 @@ func WriteFile(filePath string, content string, isAppend bool) error {
 		}
 		return nil
 	}
-	return os.WriteFile(filePath, []byte(content), 0644)
+	return os.WriteFile(filePath, []byte(content), filePerm)
 }
 
 /* Decode JSON file into typed struct T by:Leftyer dt:2025-11-01 */
@@ -190,8 +199,11 @@ func ReadJSON[T any](path string) (*T, error) {
 
 /* Marshal typed struct T to indented JSON and write to disk by:Leftyer dt:2025-11-01 */
 func WriteJSON[T any](path string, obj T) error {
-	b, _ := json.MarshalIndent(obj, "", "  ")
-	return os.WriteFile(path, b, 0644)
+	b, err := json.MarshalIndent(obj, "", "  ")
+	if err != nil {
+		return fmt.Errorf("序列化 JSON 文件 %s: %w", path, err)
+	}
+	return os.WriteFile(path, b, filePerm)
 }
 
 /* Decode gob-encoded file into typed struct T by:Leftyer dt:2025-03-10 */
@@ -319,7 +331,10 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 		return fmt.Errorf("写入临时分片文件 %s: %w", partPath, err)
 	}
 
-	_ = tmpFile.Close()
+	if err := tmpFile.Close(); err != nil {
+		_ = os.Remove(partPath)
+		return fmt.Errorf("关闭临时分片文件 %s: %w", partPath, err)
+	}
 
 	if err := os.Rename(partPath, finalPath); err != nil {
 		if err := CopyFile(partPath, finalPath); err != nil {

@@ -96,7 +96,14 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 			defer func() { <-sem }()
 
 			tagURL := fmt.Sprintf("%s/library/%s/tags", ollamaBaseURL, name)
-			tReq, _ := http.NewRequestWithContext(ctx, http.MethodGet, tagURL, nil)
+			tReq, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, tagURL, nil)
+			if reqErr != nil {
+				logf("[Ollama][ERROR] 构造模型 %s 的 Tag 请求失败: %v", name, reqErr)
+				mu.Lock()
+				finalModels = append(finalModels, name)
+				mu.Unlock()
+				return
+			}
 			tReq.Header.Set("User-Agent", onlineUserAgent)
 			tRes, tErr := onlineTagClient.Do(tReq)
 			if tErr == nil && tRes.StatusCode == 200 {

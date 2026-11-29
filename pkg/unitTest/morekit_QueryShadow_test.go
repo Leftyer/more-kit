@@ -13,7 +13,8 @@ import (
 
 /* TestQueryShadowUnmarshalAndMap: shadow 字段接收 JSON、mapper 拷入 Dto、审计字段同步到 Dto */
 func TestQueryShadowUnmarshalAndMap(t *testing.T) {
-	raw := []byte(`{"id":"n1","title":"菜单","icon":"HomeOutlined","tag":"moreUser","parentId":"p1","categoryType":4,"categoryStatus":1,"sortOrder":3,"categoryTypeIn":[1,4]}`)
+	raw := []byte(`{"id":"n1","title":"菜单","icon":"HomeOutlined","tag":"moreUser",` +
+		`"parentId":"p1","categoryType":4,"categoryStatus":1,"sortOrder":3,"categoryTypeIn":[1,4]}`)
 	var q kitrepository.SysCategoryQuery
 	if err := json.Unmarshal(raw, &q); err != nil {
 		t.Fatal(err)
@@ -75,7 +76,8 @@ func TestQueryShadowLogOperatorInfo(t *testing.T) {
 /* TestQueryShadowCurrentUserInfo: 登录上下文访问 shadow 字段（原先走嵌入路径）不受影响 */
 func TestQueryShadowCurrentUserInfo(t *testing.T) {
 	var q kitrepository.SysUserQuery
-	if err := json.Unmarshal([]byte(`{"accountNo":"op","accountPwd":"secret","wkNo":"w1","phone":"138"}`), &q); err != nil {
+	payload := []byte(`{"accountNo":"op","accountPwd":"secret","wkNo":"w1","phone":"138"}`)
+	if err := json.Unmarshal(payload, &q); err != nil {
 		t.Fatal(err)
 	}
 	if q.AccountNo != "op" || q.AccountPwd != "secret" || q.WkNo != "w1" || q.Phone != "138" {

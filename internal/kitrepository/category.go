@@ -58,10 +58,13 @@ var CategoryColumnMap = map[string][]ColumnMeta{
 
 /* ===================== Export helpers (Excel/CSV/JSON/SQL skeleton) ===================== */
 
-/** Stub: export column definitions (actual serializer lives in kitExcel/kitEncoding) by:Leftyer dt:2026-10-14 */
+/** 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2026-10-14 */
 func GetCategoryDataList(
 	ctx context.Context, tag string, page, pageSize int, keyword, workspace string,
 ) kitutility.APIResult {
+	if !identifierPattern.MatchString(tag) {
+		return kitutility.APIResult{Code: 0, Message: "无效的数据表名"}
+	}
 	where := "WHERE isdeleted = 0"
 	args := make([]any, 0, 3)
 	if workspace != "" {
@@ -131,25 +134,32 @@ func GetCategoryDataList(
 }
 
 /* ==================== 通用新增 ==================== */
-/* * AddCategoryData: upsert bootstrap + workspace isolation, then INSERT via sorted positional params
+/* * AddCategoryData: 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT
    by:Leftyer dt:2026-10-14 */
 func AddCategoryData(ctx context.Context, tag string, data map[string]any, workspace string) kitutility.APIResult {
+	return addCategoryDataWithDB(ctx, DBManager, tag, data, workspace)
+}
+
+/* addCategoryDataWithDB: 复用同一写入路径，允许调用方传入事务句柄 */
+func addCategoryDataWithDB(
+	ctx context.Context, db kitdb.DBer, tag string, data map[string]any, workspace string,
+) kitutility.APIResult {
 	if data == nil {
 		data = make(map[string]any)
 	}
 	/* 工区隔离：写入工区标识（空串表示数据中心全局数据），同时触发旧表补建
 	   workspace 列 */
 	data["workspace"] = workspace
-	if err := ensureCategoryTable(ctx, tag, data); err != nil {
+	if err := ensureCategoryTableWithDB(ctx, db, tag, data); err != nil {
 		return kitutility.APIResult{Code: 0, Message: "初始化数据表失败：" + err.Error()}
 	}
-	now := time.Now().Format("2006-01-02 15:04:05")
+	now := time.Now().Format(timeLayout)
 	data["id"] = uuid.NewV7().String()
 	data[colCTime] = now
 	data[colUTime] = now
 	data[colIsDeleted] = 0
 	fields, values := kitdb.SortedValues(data)
-	_, err := DBManager.Exec(
+	_, err := db.Exec(
 		ctx,
 		fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", tag, strings.Join(fields, ","), kitdb.Placeholders(len(values))),
 		values...,
@@ -170,10 +180,16 @@ func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) ki
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: "解析导入文件失败：" + err.Error()}
 	}
-	for i, row := range rows {
-		if result := AddCategoryData(ctx, tag, row, workspace); result.Code != 1 {
-			return kitutility.APIResult{Code: 0, Message: fmt.Sprintf("第 %d 行导入失败：%s", i+2, result.Message)}
+	err = kitdb.Transact(ctx, DBManager, func(tx kitdb.DBer) error {
+		for i, row := range rows {
+			if result := addCategoryDataWithDB(ctx, tx, tag, row, workspace); result.Code != 1 {
+				return fmt.Errorf("第 %d 行导入失败：%s", i+2, result.Message)
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
 	return kitutility.APIResult{Code: 1, Message: fmt.Sprintf("导入成功，共 %d 条", len(rows))}
 }
@@ -294,13 +310,18 @@ var identifierPattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
 /** ensureCategoryTable: CREATE IF NOT EXISTS + lazy ALTER ADD COLUMN for new dynamic fields by:Leftyer dt:2026-10-14 */
 func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) error {
+	return ensureCategoryTableWithDB(ctx, DBManager, tag, data)
+}
+
+/* ensureCategoryTableWithDB: 建表与补列走传入句柄，供事务内复用 */
+func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, data map[string]any) error {
 	if !identifierPattern.MatchString(tag) {
 		return fmt.Errorf("无效的数据表名")
 	}
 
 	definitions := []string{
-		`"id" TEXT PRIMARY KEY`, `colCTime TEXT`, `colUTime TEXT`, `colIsDeleted INTEGER DEFAULT 0`, `"remark" TEXT`,
-		`"workspace" TEXT`,
+		`"id" TEXT PRIMARY KEY`, fmt.Sprintf(`"%s" TEXT`, colCTime), fmt.Sprintf(`"%s" TEXT`, colUTime),
+		fmt.Sprintf(`"%s" INTEGER DEFAULT 0`, colIsDeleted), `"remark" TEXT`, `"workspace" TEXT`,
 	}
 	known := map[string]bool{
 		"id": true, colCTime: true, colUTime: true, colIsDeleted: true, "remark": true, "workspace": true,
@@ -317,13 +338,13 @@ func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) e
 			known[name] = true
 		}
 	}
-	if _, err := DBManager.Exec(
+	if _, err := db.Exec(
 		ctx, fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s (%s)", tag, strings.Join(definitions, ", ")),
 	); err != nil {
 		return fmt.Errorf("创建动态数据表 %s: %w", tag, err)
 	}
 
-	columns, err := DBManager.GetTableColumns(ctx, tag)
+	columns, err := db.GetTableColumns(ctx, tag)
 	if err != nil {
 		return fmt.Errorf("读取动态数据表 %s 的列定义: %w", tag, err)
 	}
@@ -335,7 +356,7 @@ func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) e
 		if !identifierPattern.MatchString(name) || existing[strings.ToLower(name)] {
 			continue
 		}
-		if _, err := DBManager.Exec(
+		if _, err := db.Exec(
 			ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", tag, name, kitdb.ColumnType(value)),
 		); err != nil {
 			return fmt.Errorf("动态数据表 %s 追加列 %s: %w", tag, name, err)
@@ -348,7 +369,10 @@ func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) e
 /* ==================== 通用编辑 ==================== */
 /** EditCategoryData: build SET fragments, bump utime, scope by workspace by:Leftyer dt:2026-10-14 */
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
-	now := time.Now().Format("2006-01-02 15:04:05")
+	if !identifierPattern.MatchString(tag) {
+		return kitutility.APIResult{Code: 0, Message: "无效的数据表名"}
+	}
+	now := time.Now().Format(timeLayout)
 	fields, values := kitdb.SortedValues(data)
 	sets := make([]string, len(fields))
 	for i, field := range fields {
@@ -372,11 +396,14 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 /* * RemoveCategoryData: soft-delete with workspace scope, validate visible count before UPDATE by:Leftyer
    dt:2026-10-14 */
 func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace string) kitutility.APIResult {
+	if !identifierPattern.MatchString(tag) {
+		return kitutility.APIResult{Code: 0, Message: "无效的数据表名"}
+	}
 	if len(ids) == 0 {
 		return kitutility.APIResult{Code: 0, Message: "ID 列表不能为空"}
 	}
 
-	now := time.Now().Format("2006-01-02 15:04:05")
+	now := time.Now().Format(timeLayout)
 	values := make([]any, 0, len(ids)+1)
 	placeholders := make([]string, len(ids))
 	for i, id := range ids {

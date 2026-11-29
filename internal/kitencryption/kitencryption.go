@@ -1,4 +1,4 @@
-/* kitencryption.go Encryption-difine by:Leftyer dt:2025-11-01 */
+/* kitencryption.go Encryption-define by:Leftyer dt:2025-11-01 */
 
 package kitencryption
 
@@ -29,6 +29,12 @@ import (
 
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/bcrypt"
+)
+
+/* 空入参与密文过短的统一错误文案，避免 11 处重复字面量 */
+var (
+	errEmptyInput     = errors.New("empty input")
+	errCipherTooShort = errors.New("cipherText too short")
 )
 
 /* Compute MD5 hex digest; use for file checksum / cache key only, NEVER for password storage */
@@ -90,7 +96,7 @@ func hmacHex(newHash func() hash.Hash, str, key string) string {
 /* AES-GCM encrypt; preferred for DB fields / config files / transport payloads by:Leftyer dt:2025-11-01 */
 func AesGcmEncrypt(plainText, key string) (string, error) {
 	if plainText == "" || key == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	block, err := aes.NewCipher([]byte(key))
 	if err != nil {
@@ -111,7 +117,7 @@ func AesGcmEncrypt(plainText, key string) (string, error) {
 /* AES-GCM decrypt by:Leftyer dt:2025-11-01 */
 func AesGcmDecrypt(cipherText, key string) (string, error) {
 	if cipherText == "" || key == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	data, err := base64.StdEncoding.DecodeString(cipherText)
 	if err != nil {
@@ -127,7 +133,7 @@ func AesGcmDecrypt(cipherText, key string) (string, error) {
 	}
 	nonceSize := gcm.NonceSize()
 	if len(data) < nonceSize {
-		return "", errors.New("cipherText too short")
+		return "", errCipherTooShort
 	}
 	nonce, cipherData := data[:nonceSize], data[nonceSize:]
 	plainText, err := gcm.Open(nil, nonce, cipherData, nil)
@@ -140,7 +146,7 @@ func AesGcmDecrypt(cipherText, key string) (string, error) {
 /* AES-CBC encrypt; legacy/3rd-party compat only, fallback when GCM is unavailable by:Leftyer dt:2025-11-01 */
 func AesCbcEncrypt(plainText, key string) (string, error) {
 	if plainText == "" || key == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	block, err := aes.NewCipher([]byte(key))
 	if err != nil {
@@ -163,7 +169,7 @@ func AesCbcEncrypt(plainText, key string) (string, error) {
 /* AES-CBC decrypt by:Leftyer dt:2025-11-01 */
 func AesCbcDecrypt(cipherText, key string) (string, error) {
 	if cipherText == "" || key == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	data, err := base64.StdEncoding.DecodeString(cipherText)
 	if err != nil {
@@ -175,19 +181,34 @@ func AesCbcDecrypt(cipherText, key string) (string, error) {
 	}
 	blockSize := block.BlockSize()
 	if len(data) < blockSize {
-		return "", errors.New("cipherText too short")
+		return "", errCipherTooShort
 	}
 	iv, cipherData := data[:blockSize], data[blockSize:]
 	mode := cipher.NewCBCDecrypter(block, iv)
 	mode.CryptBlocks(cipherData, cipherData)
-	padding := int(cipherData[len(cipherData)-1])
-	return string(cipherData[:len(cipherData)-padding]), nil
+	plain, err := stripPKCS7(cipherData, blockSize)
+	if err != nil {
+		return "", err
+	}
+	return string(plain), nil
+}
+
+/* stripPKCS7 校验并移除 PKCS7 填充；密文为空或 padding 越界时返回错误，避免切片 panic */
+func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
+	if len(data) == 0 {
+		return nil, errors.New("invalid CBC padding")
+	}
+	padding := int(data[len(data)-1])
+	if padding == 0 || padding > blockSize || padding > len(data) {
+		return nil, errors.New("invalid CBC padding")
+	}
+	return data[:len(data)-padding], nil
 }
 
 /* DES encrypt; LEGACY SYSTEMS ONLY. DES is broken, do NOT use in production by:Leftyer dt:2025-11-01 */
 func DesEncrypt(plainText, key string) (string, error) {
 	if plainText == "" || key == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	block, err := des.NewCipher([]byte(key))
 	if err != nil {
@@ -210,7 +231,7 @@ func DesEncrypt(plainText, key string) (string, error) {
 /* DES decrypt by:Leftyer dt:2025-11-01 */
 func DesDecrypt(cipherText, key string) (string, error) {
 	if cipherText == "" || key == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	data, err := base64.StdEncoding.DecodeString(cipherText)
 	if err != nil {
@@ -222,13 +243,16 @@ func DesDecrypt(cipherText, key string) (string, error) {
 	}
 	blockSize := block.BlockSize()
 	if len(data) < blockSize {
-		return "", errors.New("cipherText too short")
+		return "", errCipherTooShort
 	}
 	iv, cipherData := data[:blockSize], data[blockSize:]
 	mode := cipher.NewCBCDecrypter(block, iv)
 	mode.CryptBlocks(cipherData, cipherData)
-	padding := int(cipherData[len(cipherData)-1])
-	return string(cipherData[:len(cipherData)-padding]), nil
+	plain, err := stripPKCS7(cipherData, blockSize)
+	if err != nil {
+		return "", err
+	}
+	return string(plain), nil
 }
 
 /* Std Base64 encode; binary-to-text / URL param / config file storage by:Leftyer dt:2025-11-01 */
@@ -289,7 +313,7 @@ func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 /* RSA-OAEP encrypt (SHA256); encrypt symmetric keys / short payloads by:Leftyer dt:2025-11-01 */
 func RsaEncrypt(plainText, pubKey string) (string, error) {
 	if plainText == "" || pubKey == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	block, _ := pem.Decode([]byte(pubKey))
 	if block == nil {
@@ -297,9 +321,12 @@ func RsaEncrypt(plainText, pubKey string) (string, error) {
 	}
 	pubInterface, err := x509.ParsePKIXPublicKey(block.Bytes)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("解析 RSA 公钥: %w", err)
 	}
-	pub := pubInterface.(*rsa.PublicKey)
+	pub, ok := pubInterface.(*rsa.PublicKey)
+	if !ok {
+		return "", errors.New("public key is not RSA")
+	}
 	cipherData, err := rsa.EncryptOAEP(sha256.New(), rand.Reader, pub, []byte(plainText), nil)
 	if err != nil {
 		return "", err
@@ -310,7 +337,7 @@ func RsaEncrypt(plainText, pubKey string) (string, error) {
 /* RSA-OAEP decrypt (SHA256) by:Leftyer dt:2025-11-01 */
 func RsaDecrypt(cipherText, priKey string) (string, error) {
 	if cipherText == "" || priKey == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	block, _ := pem.Decode([]byte(priKey))
 	if block == nil {
@@ -334,7 +361,7 @@ func RsaDecrypt(cipherText, priKey string) (string, error) {
 /* RSA-PKCS1v15 sign (SHA256); software signing / API auth / cert issuance by:Leftyer dt:2025-11-01 */
 func RsaSign(data, priKey string) (string, error) {
 	if data == "" || priKey == "" {
-		return "", errors.New("empty input")
+		return "", errEmptyInput
 	}
 	block, _ := pem.Decode([]byte(priKey))
 	if block == nil {
@@ -356,7 +383,7 @@ func RsaSign(data, priKey string) (string, error) {
 /* RSA-PKCS1v15 verify (SHA256) by:Leftyer dt:2025-11-01 */
 func RsaVerify(data, sign, pubKey string) error {
 	if data == "" || sign == "" || pubKey == "" {
-		return errors.New("empty input")
+		return errEmptyInput
 	}
 	block, _ := pem.Decode([]byte(pubKey))
 	if block == nil {
@@ -366,7 +393,10 @@ func RsaVerify(data, sign, pubKey string) error {
 	if err != nil {
 		return fmt.Errorf("解析 RSA 公钥: %w", err)
 	}
-	pub := pubInterface.(*rsa.PublicKey)
+	pub, ok := pubInterface.(*rsa.PublicKey)
+	if !ok {
+		return errors.New("public key is not RSA")
+	}
 	h := sha256.New()
 	h.Write([]byte(data))
 	signData, err := base64.StdEncoding.DecodeString(sign)
@@ -406,7 +436,7 @@ func Argon2idHash(password string) (string, error) {
 /* Argon2id verify by:Leftyer dt:2025-11-01 */
 func Argon2idVerify(password, encodedHash string) (bool, error) {
 	if password == "" || encodedHash == "" {
-		return false, errors.New("empty input")
+		return false, errEmptyInput
 	}
 	parts := strings.Split(encodedHash, "$")
 	if len(parts) != 6 {
@@ -414,9 +444,27 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	}
 	var memory, time uint32
 	var parallelism uint8
-	_, _ = fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &memory, &time, &parallelism)
-	salt, _ := base64.RawStdEncoding.DecodeString(parts[4])
-	hash, _ := base64.RawStdEncoding.DecodeString(parts[5])
+	n, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &memory, &time, &parallelism)
+	if err != nil {
+		return false, fmt.Errorf("解析 Argon2 参数: %w", err)
+	}
+	if n != 3 {
+		return false, errors.New("invalid argon2 params")
+	}
+	if memory == 0 || time == 0 || parallelism == 0 {
+		return false, errors.New("invalid argon2 params")
+	}
+	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
+	if err != nil {
+		return false, fmt.Errorf("解码 Argon2 salt: %w", err)
+	}
+	hash, err := base64.RawStdEncoding.DecodeString(parts[5])
+	if err != nil {
+		return false, fmt.Errorf("解码 Argon2 hash: %w", err)
+	}
+	if len(hash) == 0 {
+		return false, errors.New("invalid argon2 hash")
+	}
 	computedHash := argon2.IDKey([]byte(password), salt, time, memory, parallelism, uint32(len(hash)))
 	if subtle.ConstantTimeCompare(hash, computedHash) == 1 {
 		return true, nil

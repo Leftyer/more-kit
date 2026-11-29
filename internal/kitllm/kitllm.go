@@ -2,7 +2,7 @@
 
 package kitllm
 
-/** Frame 流式帧；Type 取值 token / tool_call / usage / finish / error */
+/** Frame 流式帧；Type 取值 token / reasoning / tool_call / usage / finish */
 type Frame struct {
 	Type  string
 	Delta string

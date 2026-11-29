@@ -1,4 +1,4 @@
-/* kitdb.go DataBase-difine by:Leftyer dt:2025-11-19 */
+/* kitdb.go DataBase-define by:Leftyer dt:2025-11-19 */
 
 package kitdb
 
@@ -11,13 +11,13 @@ import (
 	"strings"
 )
 
-/* DataBase-type-difine by:Leftyer dt:2025-11-01 */
+/* DataBase-type-define by:Leftyer dt:2025-11-01 */
 const (
 	DBTypePostgreSQL = "postgresql"
 	DBTypeSQLite     = "sqlite"
 )
 
-/* DataBase-Config-difine by:Leftyer dt:2025-11-01 */
+/* DataBase-Config-define by:Leftyer dt:2025-11-01 */
 type DBConfig struct {
 	DBType      string /* Database type: postgresql or sqlite */
 	ConnStr     string /* Connection string */
@@ -27,7 +27,7 @@ type DBConfig struct {
 	MaxIdleConn int    /* Maximum idle connections, effective only for postgresql */
 }
 
-/* DataBase-DBer-difine by:Leftyer dt:2025-11-19 */
+/* DataBase-DBer-define by:Leftyer dt:2025-11-19 */
 type DBer interface { /*Unified database interface*/
 	Raw() any
 
@@ -41,7 +41,7 @@ type DBer interface { /*Unified database interface*/
 	Close() error
 }
 
-/* DataBase-ColumnInfo-difine by:Leftyer dt:2025-11-19 */
+/* DataBase-ColumnInfo-define by:Leftyer dt:2025-11-19 */
 type ColumnInfo struct {
 	Name         string
 	DataType     string
@@ -51,13 +51,13 @@ type ColumnInfo struct {
 	Position     int
 }
 
-/* DataBase-DBResult-difine by:Leftyer dt:2025-11-19 */
+/* DataBase-DBResult-define by:Leftyer dt:2025-11-19 */
 type DBResult interface {
 	RowsAffected() (int64, error)
 	LastInsertId() (int64, error)
 }
 
-/* DataBase-Rows-difine by:Leftyer dt:2025-11-19 */
+/* DataBase-Rows-define by:Leftyer dt:2025-11-19 */
 type Rows interface {
 	Next() bool
 	Scan(dest ...any) error
@@ -65,12 +65,12 @@ type Rows interface {
 	Err() error
 }
 
-/* DataBase-Row-difine by:Leftyer dt:2025-11-19 */
+/* DataBase-Row-define by:Leftyer dt:2025-11-19 */
 type Row interface {
 	Scan(dest ...any) error
 }
 
-/* DataBase-DBCore-difine by:Leftyer dt:2025-11-19 */
+/* DataBase-DBCore-define by:Leftyer dt:2025-11-19 */
 func DBCore(cfg DBConfig) (DBer, error) {
 	switch cfg.DBType {
 	case DBTypePostgreSQL:
@@ -110,7 +110,7 @@ func Placeholders(n int) string {
 		return ""
 	}
 	items := make([]string, n)
-	for i := range items {
+	for i := range n {
 		items[i] = fmt.Sprintf("$%d", i+1)
 	}
 	return strings.Join(items, ",")

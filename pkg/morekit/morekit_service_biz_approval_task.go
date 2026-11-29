@@ -25,7 +25,8 @@ func ManBizApprovalTaskService() *BizApprovalTaskService {
 func (s *BizApprovalTaskService) GetBizApprovalTaskSingle(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetSingle(ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, "审批任务",
+	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
+	return kitrepository.CrudGetSingle(ctx, repo, query, entityApprovalTask,
 		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) })
 }
 
@@ -34,7 +35,7 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskList(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetList(
-		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, "审批任务", "", "",
+		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, entityApprovalTask, "", "",
 		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) },
 	)
 }
@@ -44,7 +45,7 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskCount(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetCount(
-		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, "审批任务",
+		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, entityApprovalTask,
 	)
 }
 
@@ -52,7 +53,8 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskCount(
 func (s *BizApprovalTaskService) GetBizApprovalTaskPage(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, "审批任务",
+	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
+	return kitrepository.CrudGetPage(ctx, repo, query, entityApprovalTask,
 		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) })
 }
 
@@ -71,15 +73,19 @@ func (s *BizApprovalTaskService) AddBizApprovalTask(
 	}
 
 	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
-	if list, err := repo.GetList(
+	list, err := repo.GetList(
 		ctx,
 		kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler},
-	); err == nil && len(list) > 0 {
+	)
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("该审批信息下同一节点同一审批人的任务已存在，不能重复添加")
 	}
 
 	task := kitmapper.MapperSingle[kitrepository.BizApprovalTaskDto, *kitrepository.BizApprovalTask](dto)
-	task.Operator = kitrepository.CurrentUserInfo.Id
+	task.Operator = kitrepository.GetCurrentUserInfo().Id
 	if err := repo.Add(ctx, task); err != nil {
 		return fail("新增审批任务失败：" + err.Error())
 	}
@@ -120,10 +126,14 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(
 	}
 
 	if dto.ApprovalId != oldTask.ApprovalId || dto.NodeId != oldTask.NodeId || dto.Approvaler != oldTask.Approvaler {
-		if list, err := repo.GetList(
+		list, err := repo.GetList(
 			ctx,
 			kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler},
-		); err == nil && len(list) > 0 {
+		)
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			return fail("该审批信息下同一节点同一审批人的任务已存在，不能重复添加")
 		}
 	}
@@ -140,12 +150,13 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(
 
 /* RemoveBizApprovalTask by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalTaskService) RemoveBizApprovalTask(ctx context.Context, id string) kitutility.APIResult {
-	return kitrepository.CrudRemove(ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), id, "审批任务")
+	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
+	return kitrepository.CrudRemove(ctx, repo, id, entityApprovalTask)
 }
 
 /* BatchRemoveBizApprovalTask by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalTaskService) BatchRemoveBizApprovalTask(ctx context.Context, ids []string) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(
-		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), ids, "审批任务",
+		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), ids, entityApprovalTask,
 	)
 }

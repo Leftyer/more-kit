@@ -6,19 +6,20 @@ package kitrepository
 import (
 	"context"
 	"reflect"
+	"sync/atomic"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* CurrentUserInfo 当前登录操作人快照。WARNING: 全局可变，多租户协程不安全 by:Leftyer dt:2026-10-14 */
-var CurrentUserInfo *SysUserQuery
+/* CurrentUserInfo 当前登录操作人快照；通过原子指针读写，避免并发审计串号 by:Leftyer dt:2026-10-14 */
+var currentUserInfo atomic.Pointer[SysUserQuery]
 
-/* SetCurrentUserInfo: mutate global login context. WARNING: not goroutine-safe across tenants. */
-func SetCurrentUserInfo(u *SysUserQuery) { CurrentUserInfo = u }
+/* SetCurrentUserInfo: 原子替换登录上下文快照 */
+func SetCurrentUserInfo(u *SysUserQuery) { currentUserInfo.Store(u) }
 
-/* GetCurrentUserInfo: read current operator snapshot (fed into SysLog audit trail + EnrichInfo) */
-func GetCurrentUserInfo() *SysUserQuery { return CurrentUserInfo }
+/* GetCurrentUserInfo: 读取操作人快照（用于 SysLog 审计与 EnrichInfo） */
+func GetCurrentUserInfo() *SysUserQuery { return currentUserInfo.Load() }
 
 /* ========================== Generic CRUD Engine ========================== by:Leftyer dt:2026-10-14 */
 

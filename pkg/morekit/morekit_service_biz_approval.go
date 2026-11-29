@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* service_biz_approval.go : biz approval info + operator stamp (kitrepository.CurrentUserInfo.Id) by:Leftyer
+/* service_biz_approval.go : biz approval info + operator stamp (kitrepository.GetCurrentUserInfo().Id) by:Leftyer
    dt:2026-10-14 */
 
 /* BizApprovalService : approval info domain service by:Leftyer dt:2026-10-14 */
@@ -67,14 +67,18 @@ func (s *BizApprovalService) AddBizApproval(
 	}
 
 	repo := kitrepository.BizApprovalRepo(kitrepository.DBManager)
-	if list, err := repo.GetList(
+	list, err := repo.GetList(
 		ctx, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId},
-	); err == nil && len(list) > 0 {
+	)
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	if len(list) > 0 {
 		return fail("该业务下同一审批链已存在审批信息，不能重复添加")
 	}
 
 	approval := kitmapper.MapperSingle[kitrepository.BizApprovalDto, *kitrepository.BizApproval](dto)
-	approval.Operator = kitrepository.CurrentUserInfo.Id
+	approval.Operator = kitrepository.GetCurrentUserInfo().Id
 	if err := repo.Add(ctx, approval); err != nil {
 		return fail("新增审批信息失败：" + err.Error())
 	}
@@ -121,9 +125,13 @@ func (s *BizApprovalService) EditBizApproval(
 	}
 
 	if dto.BizId != oldApproval.BizId || dto.FlowId != oldApproval.FlowId {
-		if list, err := repo.GetList(
+		list, err := repo.GetList(
 			ctx, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId},
-		); err == nil && len(list) > 0 {
+		)
+		if err != nil {
+			return fail("校验list失败：" + err.Error())
+		}
+		if len(list) > 0 {
 			return fail("该业务下同一审批链已存在审批信息，不能重复添加")
 		}
 	}
