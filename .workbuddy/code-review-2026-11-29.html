@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>more-kit 风格与缺陷审查报告 2026-11-29</title>
+<style>
+body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#1f2937;background:#f7f9fc;margin:0;padding:32px;line-height:1.65}
+.wrap{max-width:1180px;margin:auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:32px 40px}
+h1{font-size:26px;margin:0 0 8px;color:#111827}
+h2{font-size:20px;margin:36px 0 14px;padding-bottom:8px;border-bottom:2px solid #e5e7eb;color:#111827}
+h3{font-size:16px;margin:24px 0 8px;color:#1e40af}
+.meta{color:#6b7280;font-size:13px;margin-bottom:24px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0 18px}
+th,td{border:1px solid #d1d5db;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f3f4f6;font-weight:600}
+code{font-family:Consolas,"Courier New",monospace;font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px}
+pre{background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:12px;line-height:1.5}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}
+.p0{background:#fee2e2;color:#991b1b}.p1{background:#ffedd5;color:#9a3412}.p2{background:#e0e7ff;color:#3730a3}.ok{background:#dcfce7;color:#166534}
+.note{background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 14px;margin:14px 0;font-size:13px}
+.good{background:#f0fdf4;border-left:4px solid #22c55e;padding:10px 14px;margin:14px 0;font-size:13px}
+ul{margin:8px 0 8px 20px;padding:0}li{margin:4px 0}
+</style>
+</head>
+<body><div class="wrap">
+<h1>more-kit 风格与缺陷审查报告</h1>
+<div class="meta">审查日期：2026-11-29 · 范围：cmd/、internal/、pkg/ 全部 130 个 Go 文件（5068 行）· 基准：《编码规则-合并版.md》20 章 · 全程只读，未改动源码</div>
+
+<h2>一、门禁结果</h2>
+<table>
+<tr><th>项目</th><th>结果</th><th>说明</th></tr>
+<tr><td>go build ./...</td><td><span class="tag ok">通过</span></td><td>Go 1.27.4</td></tr>
+<tr><td>go vet ./...</td><td><span class="tag ok">通过</span></td><td>零告警</td></tr>
+<tr><td>gofmt -s -l .</td><td><span class="tag ok">通过</span></td><td>零脏文件</td></tr>
+<tr><td>go test ./...</td><td><span class="tag ok">通过</span></td><td>kitrepository / kittextedit / unitTest 三包通过，其余无测试文件</td></tr>
+<tr><td>GOOS=linux / windows go build</td><td><span class="tag ok">通过</span></td><td>平台分文件成对存在</td></tr>
+<tr><td>// 行注释 / interface{} / 禁用旧 API</td><td><span class="tag ok">0 处</span></td><td>命中的 <code>//</code> 均为 URL 字符串</td></tr>
+<tr><td>文件头注释</td><td><span class="tag ok">齐全</span></td><td>130 个文件均有 <code>/* 用途 + by + dt */</code></td></tr>
+<tr><td>golangci-lint run</td><td><span class="tag p2">未执行</span></td><td>本机未安装，规则 18.1 未闭环</td></tr>
+<tr><td>超 120 字符行</td><td><span class="tag p2">3 处</span></td><td>1 处代码 + 2 处测试内 JSON 字面量</td></tr>
+</table>
+<div class="note">工作区现状：<code>go.mod</code>/<code>go.sum</code> 有未提交依赖升级（puddle 2.2.4、mscfb 1.0.10、x/net 0.63.0、genproto rpc），go.sum 同时保留新旧版本条目；建议确认后执行 <code>go mod tidy</code>。本次审查未触碰。</div>
+
+<h2>二、实质问题（按严重度）</h2>
+
+<h3>P0 · 安全与崩溃</h3>
+
+<p><span class="tag p0">P0-1</span> <b>Argon2idVerify 畸形 hash 直接 panic（已实证）</b>　<code>internal/kitencryption/kitencryption.go:411-420</code></p>
+<pre>_, _ = fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &amp;memory, &amp;time, &amp;parallelism)
+salt, _ := base64.RawStdEncoding.DecodeString(parts[4])
+hash, _ := base64.RawStdEncoding.DecodeString(parts[5])
+computedHash := argon2.IDKey([]byte(password), salt, time, memory, parallelism, uint32(len(hash)))</pre>
+<p>临时探针传入 <code>$argon2id$v=19$m=1,t=1,p=1$$</code>，实测触发 <code>runtime error: invalid memory address or nil pointer dereference</code>，栈落在 <code>blake2b.(*digest).Write</code>（keyLen=0）。违反规则 2.2 / 2.17，行为影响：<b>有，密码验证接口可被构造输入打崩进程</b>。建议：Sscanf 必须返回 3、两段 base64 必须解码成功且非空、memory/time/parallelism 必须大于 0，否则返回明确错误。</p>
+
+<p><span class="tag p0">P0-2</span> <b>CBC 去填充无边界校验</b>　<code>internal/kitencryption/kitencryption.go:183-184</code>、<code>:230-231</code></p>
+<pre>padding := int(cipherData[len(cipherData)-1])
+return string(cipherData[:len(cipherData)-padding]), nil</pre>
+<p>AesDecrypt 与 DesDecrypt 同构。padding 大于 <code>len(cipherData)</code> 时切片越界 panic；padding=0 时返回完整含填充数据。违反规则 2.17，行为影响：<b>有，畸形密文可触发 panic</b>。建议校验 <code>1 &lt;= padding &lt;= blockSize &amp;&amp; padding &lt;= len(cipherData)</code>。</p>
+
+<p><span class="tag p0">P0-3</span> <b>RSA 公钥无 ok 断言，非 RSA 密钥触发 panic</b>　<code>internal/kitencryption/kitencryption.go:302</code>、<code>:369</code></p>
+<pre>pubInterface, err := x509.ParsePKIXPublicKey(block.Bytes)
+pub := pubInterface.(*rsa.PublicKey)</pre>
+<p>传入 ECDSA / Ed25519 公钥即断言失败 panic。违反规则 2.1 / 2.17，行为影响：<b>有</b>。建议改为 <code>pub, ok := pubInterface.(*rsa.PublicKey)</code> 并 <code>if !ok { return ... }</code>（此处是 any 断言，不是 error 断言，用 ok 形式即可）。</p>
+
+<p><span class="tag p0">P0-4</span> <b>动态表 tag 未校验直接拼入 SQL</b>　<code>internal/kitrepository/category.go:85-86</code>、<code>:102-104</code>、<code>:364</code>、<code>:397-412</code></p>
+<pre>ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s %s", tag, where), args...</pre>
+<p><code>tag</code> 来自 <code>GlobalService.GetList/Edit/Remove</code> 外部入参；<code>identifierPattern</code> 校验只在 <code>ensureCategoryTable:297</code>（Add 路径）执行。行为影响：<b>有，可注入任意 SQL 片段</b>。建议把校验下沉到所有以 tag 为入参的边界函数入口。列名（data 的 key）同样未经校验进入 SET/INSERT（<code>:352-364</code>）。</p>
+
+<p><span class="tag p0">P0-5</span> <b>动态表 DDL 列名写成常量名文本</b>　<code>internal/kitrepository/category.go:301-306</code></p>
+<pre>definitions := []string{
+    `"id" TEXT PRIMARY KEY`, `colCTime TEXT`, `colUTime TEXT`, `colIsDeleted INTEGER DEFAULT 0`, `"remark" TEXT`,
+}
+known := map[string]bool{"id": true, colCTime: true, colUTime: true, colIsDeleted: true, ...}</pre>
+<p>常量实际值是 <code>ctime</code>/<code>utime</code>/<code>isdeleted</code>（<code>kitrepository.go:23</code>），但 DDL 反引号里是字面文本 <code>colCTime</code>。新建表后 <code>WHERE isdeleted = 0</code>（<code>:65</code>）、<code>ORDER BY ctime</code>（<code>:102</code>）必然报列不存在。行为影响：<b>有，首次建表后查询全失败</b>。</p>
+
+<h3>P1 · 数据正确性与健壮性</h3>
+<table>
+<tr><th>#</th><th>位置</th><th>证据</th><th>行为影响</th></tr>
+<tr><td>P1-1</td><td><code>morekit_service_sys_user_org_role.go:227-249,261-307</code></td><td><code>existingSet</code> 命中的组合被 <code>continue</code> 跳过插入，但随后 <code>for _, uor := range oldList</code> 把旧关联全部软删；<code>len(toInsert)==0</code> 时提前返回"无变更"，需移除的旧关联也不清理</td><td><b>有</b>：用户原有绑定被误删</td></tr>
+<tr><td>P1-2</td><td><code>morekit_service_biz_approval_flow.go:227,252</code></td><td><code>_ = nodeRepo.BatchRemove(ctx, ids)</code> 吞掉删除错误后逐条插新节点；注释自认 "no tx wrapper here (v1.1 debt)"</td><td><b>有</b>：旧节点残留 + 新节点并存</td></tr>
+<tr><td>P1-3</td><td><code>category.go:173-177</code></td><td><code>ImportCategoryData</code> 逐行 <code>AddCategoryData</code>，无事务、无 UPSERT；同一文件重复导入产生整批重复记录</td><td><b>有</b>：部分导入、不幂等</td></tr>
+<tr><td>P1-4</td><td><code>morekit_service_biz_approval.go:70</code> 等 13 处</td><td><code>if list, err := repo.GetList(...); err == nil &amp;&amp; len(list) &gt; 0 { return fail("已存在") }</code>，查询失败即跳过唯一性校验</td><td><b>有</b>：DB 异常时可插入重复业务数据</td></tr>
+<tr><td>P1-5</td><td><code>morekit_File_test.go:72-74,299,447-453</code></td><td>复制目标拼 NUL 字符 <code>string(rune(i))</code>；JSON 字面量 <code>{"Name":fileBenchDir,...}</code> 无引号；手工 FileHeader 无底层数据</td><td><b>有</b>：三处 benchmark 恒定测在失败路径</td></tr>
+<tr><td>P1-6</td><td><code>kityaml.go:23-27</code></td><td><code>if errNum := value.Decode(&amp;num); errNum == nil {...}</code> 后返回 <code>fmt.Errorf("invalid duration %q: %w", value.Value, err)</code>，包装的是 ParseDuration 的 err，Decode 原因丢失</td><td><b>有</b>：错误信息误导排障</td></tr>
+<tr><td>P1-7</td><td><code>morekit_global_service.go:117-122</code></td><td>注释承诺 "title capped at 32 runes"，代码 <code>t = msg[:32]</code> 按字节切</td><td><b>有</b>：中文标题截成半个 UTF-8 序列</td></tr>
+<tr><td>P1-8</td><td><code>kitfile.go:49,193,322</code></td><td><code>entries, _ := os.ReadDir(path)</code> 失败仍返回 true；<code>b, _ := json.MarshalIndent(...)</code> 失败写空文件；<code>_ = tmpFile.Close()</code> 后直接 <code>os.Rename</code></td><td><b>有</b>：清空误报成功、空文件、数据未落盘即改名</td></tr>
+<tr><td>P1-9</td><td><code>kitmapper.go:30</code></td><td><code>_ = copier.Copy(dstVal.Addr().Interface(), src)</code></td><td><b>有</b>：字段映射失败静默，部分填充</td></tr>
+<tr><td>P1-10</td><td><code>kittemplate.go:21</code></td><td><code>template.Must(template.ParseFiles(...))</code> 无 error 路径，模板缺失即 panic</td><td><b>有</b></td></tr>
+<tr><td>P1-11</td><td><code>crud.go:14-21</code> + <code>morekit_service_sys.go:68</code> 等</td><td><code>CurrentUserInfo</code> 全局指针无锁写入与读取，注释自承 "not goroutine-safe across tenants"</td><td><b>有</b>：多租户并发时审计操作人串号</td></tr>
+<tr><td>P1-12</td><td><code>cmd/main.go:21-22,88-90</code>；<code>main_version.go:33-34,44-63,112-113</code></td><td><code>cmds</code> 注册了 <code>device</code>/<code>comp</code>，<code>handlers</code> 无对应项，帮助文本却宣传两者；执行时静默返回退出码 0</td><td><b>有</b>：命令不可达且无提示</td></tr>
+<tr><td>P1-13</td><td><code>kitllm_online.go:99-100</code></td><td><code>tReq, _ := http.NewRequestWithContext(...)</code> 后立即 <code>tReq.Header.Set(...)</code>，依赖 recover 兜底 nil</td><td><b>有</b>（靠 panic 控制流）</td></tr>
+<tr><td>P1-14</td><td><code>morekit_DB_test.go:25,56</code></td><td><code>Password: \`72e2bb13-82cb-4136-add3-8afb35a9158e\`</code>，同文件 PostgreSQL 测试已从环境变量读取</td><td>规则 1.9 字面违规；建议改环境变量</td></tr>
+<tr><td>P1-15</td><td><code>kitllm_install.go:146</code></td><td><code>fmt.Errorf("...内存释放也失败：%v", model, unloadErr)</code>，%v 断错误链</td><td>低：改 %w</td></tr>
+</table>
+
+<h2>三、风格问题（行为不变）</h2>
+
+<h3>3.1 死代码</h3>
+<ul>
+<li><code>internal/kitdevice/kitdevice.go:20</code>：<code>type DeviceConfig struct{}</code> 全项目零引用。</li>
+<li><code>internal/kitdb/sqlite.go:21-22,62,70-75</code>：<code>stmtCache</code> / <code>cacheLock</code> 只有构造与 Close 遍历，无任何写入路径，恒为空。</li>
+<li>门面层零调用导出：<code>morekit_global_service.go:234-277</code> 的 <code>Fail</code> + 6 个 <code>Crud*</code> 包装、<code>morekit_grpc.go:13/18/23</code> 三个 <code>Grpc*</code>、<code>morekit_excel.go:33</code> <code>ExcelBuild</code>、<code>morekit_file.go:51/57/63/69</code> 四个历史别名（注释自承等价）。</li>
+<li>仓储层 14 个 <code>db kitdb.DBaer</code> 字段赋值后无读取；14 个 <code>ISysXxxRepo interface { IBaseRepository[...] }</code> 空接口（规则 2.7）。</li>
+</ul>
+
+<h3>3.2 重复字面量未提常量（规则 1.1）</h3>
+<ul>
+<li><code>kitencryption.go</code>：<code>errors.New("empty input")</code> ×11、<code>"cipherText too short"</code> ×3。</li>
+<li><code>kitfile.go</code>：<code>0755</code> ×3、<code>0644</code> ×5；<code>kitdevice.go:84,92</code>：<code>1024</code> ×6。</li>
+<li><code>kitrepository.go</code>：<code>"2006-01-02 15:04:05"</code> ×4；<code>category.go</code> ×3；业务实体名（"审批链"/"审批任务"/"日志"等）各 ×6。</li>
+<li>测试：<code>2048</code> ×6、<code>"p0"</code> ×5、<code>"o1"</code> ×8、<code>"deepseek"</code> ×5。</li>
+</ul>
+
+<h3>3.3 注释措辞（只改措辞，一行不删）</h3>
+<ul>
+<li><code>difine</code> 拼写错误出现在 ≥10 个文件头；大量 <code>XXX-函数名-difine</code> 模板套话（规则 1.7 / 13.6）。</li>
+<li><code>kitmapper.go:34</code> 的 <code>MapperBatch</code> 注释写成 "Mapper Single-difine"，与 11 行完全相同。</li>
+<li><code>category.go:61</code> 注释 "Stub: export column definitions"，实际是分页查询；<code>:134</code> 声称 upsert，实际只有 CREATE IF NOT EXISTS + INSERT。</li>
+<li><code>morekit_global_service.go:15</code> 文件头写 <code>manager.go</code>；<code>morekit_test.go:1</code> 文件头写 <code>morekit_Date_test.go</code>；<code>:20</code> <code>CfgRe</code> 注释写 <code>initConfig</code>。</li>
+<li><code>morekit_service_sys_action.go:94</code> "Requires go1.21 for max()" 与最低 go 1.27 冲突。</li>
+<li><code>kitllm.go:5</code> Frame.Type 注释列 <code>error</code> 漏 <code>reasoning</code>（代码实际产生后者）。</li>
+</ul>
+
+<h3>3.4 其余</h3>
+<ul>
+<li>行宽：<code>kittextedit_project.go:113</code> 127 字符；<code>morekit_QueryShadow_test.go:16</code> 170 字符（测试内 JSON 字面量）。</li>
+<li>手写 max：<code>morekit_service_sys_role.go:98-104</code>、<code>sys_org.go:75-81</code>；<code>kitdb.go:112-115</code> 可用 <code>range n</code>。</li>
+<li>ctx：<code>kitllm_install.go:100/109/122</code>、<code>morekit_llm.go:72-74</code> 丢弃原 ctx 改 <code>Background()</code>；<code>kitdevice.go:128</code> <code>net.Dial("udp","8.8.8.8:80")</code> 无超时。</li>
+<li><code>kitllm_install.go:116</code> <code>time.Sleep(500 * time.Millisecond)</code> 未提 <code>_MS</code> 常量（规则 8.2）。</li>
+<li>return 后 else：<code>kitfile.go:39-44,265-273</code>、<code>sys_user_org_role.go:167/180/193</code>、<code>main_kitrepo.go:237-267</code> 等。</li>
+<li>错误裸传（<code>return nil, err</code>）在多包共计数十处，错误不丢但缺上下文；规则 2.2 要求 <code>fmt.Errorf("上下文: %w", err)</code>。</li>
+</ul>
+
+<h2>四、建议批次（等你点头再动）</h2>
+<table>
+<tr><th>批次</th><th>范围</th><th>内容</th><th>行为影响</th></tr>
+<tr><td>第一批</td><td>P0-1 ~ P0-5</td><td>加密三处 panic + 注入 + DDL 列名；补探针式单测守护</td><td>行为修复，需逐条确认</td></tr>
+<tr><td>第二批</td><td>P1-1 ~ P1-8</td><td>绑定误删、事务边界、唯一性校验、吞错误、中文截断、benchmark</td><td>行为修复，需逐条确认</td></tr>
+<tr><td>第三批</td><td>P1-9 ~ P1-15</td><td>mapper / template / 全局竞态 / device 命令 / ctx / 测试密码</td><td>行为修复 + 低风险</td></tr>
+<tr><td>第四批</td><td>3.1 + 3.2</td><td>死代码清理 + 字面量提常量</td><td>行为不变</td></tr>
+<tr><td>第五批</td><td>3.3 + 3.4</td><td>注释措辞改写（只改措辞不删行）+ 行宽 + Go 1.27 语法 + 错误包装</td><td>行为不变</td></tr>
+</table>
+<div class="good">每批完成后跑门禁：go build ./...、go vet ./...、gofmt -s -l .、go test ./...、GOOS=linux/windows go build；如安装 golangci-lint 再补跑。注释按铁律：只改写措辞，一行不删。</div>
+
+</div></body></html>
