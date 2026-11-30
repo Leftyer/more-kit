@@ -141,7 +141,7 @@ func BizApprovalFlowEnrichInfo(ctx context.Context, list []*BizApprovalFlowDto) 
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
 	if err != nil {
-		Logger(fmt.Sprintf("[repository_BizApprovalFlow][BizApprovalFlowEnrichInfo][ERROR] 批量查询用户失败: %v", err))
+		Logger("[repository_BizApprovalFlow][BizApprovalFlowEnrichInfo][ERROR] 批量查询用户失败: %v", err)
 		return
 	}
 	m := make(map[string]SysUserDto, len(users))

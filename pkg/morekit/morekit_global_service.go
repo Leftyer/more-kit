@@ -5,7 +5,6 @@ package morekit
 
 import (
 	"context"
-	"fmt"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -39,7 +38,7 @@ func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
 		ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"},
 	)
 	if err != nil {
-		Logger(fmt.Sprintf("[GetSysInfo] 配置查询失败: %v", err))
+		Logger("[GetSysInfo] 配置查询失败: %v", err)
 		return fail("获取系统信息失败：" + err.Error())
 	}
 	return kitutility.APIResult{
@@ -137,7 +136,7 @@ func isRoot(ctx context.Context, roleIds []string) bool {
 	}
 	list, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{IdIn: roleIds})
 	if err != nil {
-		Logger(fmt.Sprintf("[isRoot] 查角色失败: %v", err))
+		Logger("[isRoot] 查角色失败: %v", err)
 		return false
 	}
 	adminCodes := map[string]bool{"super_admin": true, "admin": true, "root": true}

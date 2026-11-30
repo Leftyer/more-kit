@@ -232,7 +232,7 @@ func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordD
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
 	if err != nil {
-		Logger(fmt.Sprintf("[repository_BizApprovalRecord][BizApprovalRecordEnrichInfo][ERROR] 批量查询用户失败: %v", err))
+		Logger("[repository_BizApprovalRecord][BizApprovalRecordEnrichInfo][ERROR] 批量查询用户失败: %v", err)
 		return
 	}
 	m := make(map[string]SysUserDto, len(users))

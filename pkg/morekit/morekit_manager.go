@@ -144,7 +144,7 @@ func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersi
 
 	config, err := sysDictRepo.GetSingle(ctx, dto)
 	if err != nil {
-		Logger(fmt.Sprintf("[CheckLatestVersion] 配置查询失败: %v", err))
+		Logger("[CheckLatestVersion] 配置查询失败: %v", err)
 		return "", false, err
 	}
 

@@ -162,7 +162,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	userMap := make(map[string]SysUserDto)
 	if len(um) > 0 {
 		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
-			Logger(fmt.Sprintf("[SysUserOrgRoleEnrichInfo] 查用户失败: %v", err))
+			Logger("[SysUserOrgRoleEnrichInfo] 查用户失败: %v", err)
 			return
 		} else {
 			for _, u := range us {
@@ -175,7 +175,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	orgMap := make(map[string]SysOrgDto)
 	if len(om) > 0 {
 		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
-			Logger(fmt.Sprintf("[SysUserOrgRoleEnrichInfo] 查组织失败: %v", err))
+			Logger("[SysUserOrgRoleEnrichInfo] 查组织失败: %v", err)
 			return
 		} else {
 			for _, o := range os {
@@ -188,7 +188,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	roleMap := make(map[string]SysRoleDto)
 	if len(rm) > 0 {
 		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {
-			Logger(fmt.Sprintf("[SysUserOrgRoleEnrichInfo] 查角色失败: %v", err))
+			Logger("[SysUserOrgRoleEnrichInfo] 查角色失败: %v", err)
 			return
 		} else {
 			for _, r := range rs {

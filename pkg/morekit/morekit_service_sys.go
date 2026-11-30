@@ -264,7 +264,7 @@ func getMenuIdsByRoleIds(ctx context.Context, roleIds []string) []string {
 		ctx, kitrepository.SysRolePermisDto{RoleIdIn: roleIds},
 	)
 	if err != nil {
-		Logger(fmt.Sprintf("[getMenuIdsByRoleIds] 查权限失败: %v", err))
+		Logger("[getMenuIdsByRoleIds] 查权限失败: %v", err)
 		return []string{}
 	}
 	cats, _ := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(
