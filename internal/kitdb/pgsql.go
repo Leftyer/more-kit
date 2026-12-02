@@ -27,9 +27,6 @@ func openPostgreSQL(cfg DBConfig) (DBer, error) {
 	if cfg.MaxOpenConn > 0 {
 		pcfg.MaxConns = int32(cfg.MaxOpenConn)
 	}
-	if cfg.MaxIdleConn > 0 {
-		pcfg.MinConns = int32(cfg.MaxIdleConn)
-	}
 	pcfg.MaxConnLifetime = 1 * time.Hour
 	pcfg.HealthCheckPeriod = 5 * time.Minute
 

@@ -5,6 +5,7 @@ package kitrepository
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"sync/atomic"
 
@@ -34,7 +35,7 @@ func CrudGetSingle[T any, D any, Q any](
 	dto := kitmapper.MapperSingle[Q, D](query)
 	model, err := repo.GetSingle(ctx, dto)
 	if err != nil {
-		if err == ErrRecordNotFound {
+		if errors.Is(err, ErrRecordNotFound) {
 			return kitutility.Fail("未查询到该" + name)
 		}
 		return kitutility.Fail("查询" + name + "失败：" + err.Error())
@@ -106,7 +107,7 @@ func CrudRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], i
 		return kitutility.Fail(name + "ID不能为空")
 	}
 	if err := repo.Remove(ctx, id); err != nil {
-		if err == ErrRecordNotFound {
+		if errors.Is(err, ErrRecordNotFound) {
 			return kitutility.Fail("未查询到该" + name)
 		}
 		return kitutility.Fail("删除" + name + "失败：" + err.Error())
@@ -122,10 +123,10 @@ func CrudBatchRemove[T any, D any](
 		return kitutility.Fail(name + "ID列表不能为空")
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {
-		if err == ErrRecordNotFound {
+		if errors.Is(err, ErrRecordNotFound) {
 			return kitutility.Fail("未查询到符合条件的" + name)
 		}
-		if err == ErrEmptyList {
+		if errors.Is(err, ErrEmptyList) {
 			return kitutility.Fail("ID列表为空")
 		}
 		return kitutility.Fail("批量删除" + name + "失败：" + err.Error())

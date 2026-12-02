@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -67,7 +68,7 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 	if _, err := kitrepository.SysLogRepo(kitrepository.DBManager).GetSingle(
 		ctx, kitrepository.SysLogDto{Id: dto.Id},
 	); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该日志")
 		}
 		return fail("查询日志失败：" + err.Error())

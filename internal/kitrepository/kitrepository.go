@@ -222,13 +222,23 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 
 /* Update existing entity; refresh UTime, reject when Id is empty by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
-	rv := reflect.ValueOf(model).Elem()
-	id := rv.FieldByName("BaseEntity").FieldByName("Id").String()
+	if model == nil {
+		return fmt.Errorf("model 不能为空")
+	}
+	rv := indirectValue(reflect.ValueOf(model))
+	if rv.Kind() != reflect.Struct {
+		return ErrEntityBase
+	}
+	base := rv.FieldByName("BaseEntity")
+	if !base.IsValid() {
+		return ErrEntityBase
+	}
+	id := base.FieldByName("Id").String()
 	if id == "" {
 		return ErrInvalidID
 	}
 	now := time.Now().Format(timeLayout)
-	setField(rv.FieldByName("BaseEntity"), "UTime", now)
+	setField(base, "UTime", now)
 	sets, values, err := b.expandFieldsForUpdate(model)
 	if err != nil {
 		Logger("[Edit][ERROR] : %v", err)
@@ -356,7 +366,11 @@ var sortFieldRegex = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
 /* Resolve ORDER BY from DTO.SortField / SortType; default ctime DESC by:Leftyer dt:2026-10-13 */
 func getOrderBySql(dto any) string {
-	rv := reflect.ValueOf(dto)
+	defaultOrder := ` ORDER BY ctime DESC `
+	rv := indirectValue(reflect.ValueOf(dto))
+	if rv.Kind() != reflect.Struct {
+		return defaultOrder
+	}
 	var sortField, sortDir string
 
 	fSortField := rv.FieldByName("SortField")
@@ -368,7 +382,6 @@ func getOrderBySql(dto any) string {
 		sortDir = strings.ToLower(fSortOrder.String())
 	}
 
-	defaultOrder := ` ORDER BY ctime DESC `
 	if !sortFieldRegex.MatchString(sortField) {
 		return defaultOrder
 	}
@@ -381,12 +394,26 @@ func getOrderBySql(dto any) string {
 
 /* Extract Page_Index / Page_Size from DTO via reflection by:Leftyer dt:2026-10-13 */
 func getPaginationParams(dto any) (int, int) {
-	rv := reflect.ValueOf(dto)
+	rv := indirectValue(reflect.ValueOf(dto))
+	if rv.Kind() != reflect.Struct {
+		return 0, 0
+	}
 	pi, ps := rv.FieldByName("Page_Index"), rv.FieldByName("Page_Size")
 	if pi.IsValid() && ps.IsValid() {
 		return int(pi.Int()), int(ps.Int())
 	}
 	return 0, 0
+}
+
+/* indirectValue 解引用到非指针值；nil 指针返回零值，调用方按 Kind 判断 */
+func indirectValue(rv reflect.Value) reflect.Value {
+	for rv.Kind() == reflect.Ptr {
+		if rv.IsNil() {
+			return reflect.Value{}
+		}
+		rv = rv.Elem()
+	}
+	return rv
 }
 
 /* Flatten all db-tagged struct fields into scan destinations by:Leftyer dt:2026-10-13 */

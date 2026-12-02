@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -86,7 +87,7 @@ func (s *SysCategoryService) AddSysCategory(
 
 	if dto.ParentId != "" {
 		if _, err := repo.GetSingle(ctx, kitrepository.SysCategoryDto{Id: dto.ParentId}); err != nil {
-			if err == kitrepository.ErrRecordNotFound {
+			if errors.Is(err, kitrepository.ErrRecordNotFound) {
 				return fail("父级分类不存在")
 			}
 			return fail("查询父级分类失败：" + err.Error())
@@ -136,7 +137,7 @@ func (s *SysCategoryService) EditSysCategory(
 
 	oldCate, err := repo.GetSingle(ctx, kitrepository.SysCategoryDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该分类")
 		}
 		return fail("查询分类失败：" + err.Error())
@@ -199,7 +200,7 @@ func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) k
 		return fail("该分类下存在子分类，无法删除")
 	}
 	if err := repo.Remove(ctx, id); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该分类")
 		}
 		return fail("删除分类失败：" + err.Error())
@@ -221,10 +222,10 @@ func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []s
 		}
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到符合条件的分类")
 		}
-		if err == kitrepository.ErrEmptyList {
+		if errors.Is(err, kitrepository.ErrEmptyList) {
 			return fail("ID列表为空")
 		}
 		return fail("批量删除分类失败：" + err.Error())

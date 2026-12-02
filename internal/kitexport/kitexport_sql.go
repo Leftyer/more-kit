@@ -4,23 +4,30 @@ package kitexport
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
+	"unicode"
 
-	"gitee.com/Leftyer/more-kit/internal/kitfile"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
+/* 列名必须是合法 SQL 标识符 */
+var sqlIdentifierPattern = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*$`)
+
 /** buildSQL 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 */
-func buildSQL(req ExportRequest) []byte {
+func buildSQL(req ExportRequest) ([]byte, error) {
 	var b strings.Builder
-	table := "t_" + strings.ReplaceAll(strings.ToLower(kitfile.SafeFileName(req.Title)), "-", "_")
+	table := "t_" + strings.ToLower(sqlIdentifier(req.Title, "export"))
 	_, _ = fmt.Fprintf(&b, "-- Export: %s\n-- Table: %s\n\n", req.Title, table)
 	if len(req.Rows) == 0 {
 		b.WriteString("-- (no data)\n")
-		return []byte(b.String())
+		return []byte(b.String()), nil
 	}
 	cols := make([]string, len(req.Columns))
 	for i, c := range req.Columns {
+		if !sqlIdentifierPattern.MatchString(c.Key) {
+			return nil, fmt.Errorf("非法导出列名：%q", c.Key)
+		}
 		cols[i] = c.Key
 	}
 	colSQL := strings.Join(cols, ", ")
@@ -31,5 +38,26 @@ func buildSQL(req ExportRequest) []byte {
 		}
 		_, _ = fmt.Fprintf(&b, "INSERT INTO %s (%s) VALUES (%s);\n", table, colSQL, strings.Join(vals, ", "))
 	}
-	return []byte(b.String())
+	return []byte(b.String()), nil
+}
+
+/** sqlIdentifier */
+func sqlIdentifier(raw, fallback string) string {
+	var b strings.Builder
+	for _, r := range raw {
+		switch {
+		case r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(r)
+		default:
+			b.WriteByte('_')
+		}
+	}
+	s := b.String()
+	if s == "" {
+		return fallback
+	}
+	if s[0] >= '0' && s[0] <= '9' {
+		return fallback + "_" + s
+	}
+	return s
 }

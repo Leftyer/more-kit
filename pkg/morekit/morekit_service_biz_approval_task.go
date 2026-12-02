@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -106,7 +107,7 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(
 	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
 	oldTask, err := repo.GetSingle(ctx, kitrepository.BizApprovalTaskDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该审批任务")
 		}
 		return fail("查询审批任务失败：" + err.Error())

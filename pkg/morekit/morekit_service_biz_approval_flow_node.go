@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -133,7 +134,7 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
 	oldNode, err := repo.GetSingle(ctx, kitrepository.BizApprovalFlowNodeDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该审批链节点")
 		}
 		return fail("查询审批链节点失败：" + err.Error())

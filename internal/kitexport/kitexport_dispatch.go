@@ -38,7 +38,7 @@ func Export(req ExportRequest) kitutility.APIResult {
 		data, err = buildJSON(req)
 		mime, ext = "application/json; charset=utf-8", exportJSON
 	case exportSQL:
-		data = buildSQL(req)
+		data, err = buildSQL(req)
 		mime, ext = "application/sql; charset=utf-8", exportSQL
 	default:
 		return kitutility.Fail("不支持的导出格式：" + req.Format)

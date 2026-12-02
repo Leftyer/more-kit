@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -27,7 +28,7 @@ func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitreposito
 	dto.IgnoreRoot = true
 	role, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetSingle(ctx, dto)
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该角色")
 		}
 		return fail("查询角色失败：" + err.Error())
@@ -132,7 +133,7 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 
 	oldRole, err := repo.GetSingle(ctx, kitrepository.SysRoleDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该角色")
 		}
 		return fail("查询角色失败：" + err.Error())
@@ -171,7 +172,7 @@ func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutilit
 		return fail("该角色为系统保留角色，禁止删除")
 	}
 	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Remove(ctx, id); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该角色")
 		}
 		return fail("删除角色失败：" + err.Error())
@@ -194,10 +195,10 @@ func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) k
 		return fail("所选角色均为系统保留角色，禁止删除")
 	}
 	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).BatchRemove(ctx, filtered); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到符合条件的角色")
 		}
-		if err == kitrepository.ErrEmptyList {
+		if errors.Is(err, kitrepository.ErrEmptyList) {
 			return fail("ID列表为空")
 		}
 		return fail("批量删除角色失败：" + err.Error())

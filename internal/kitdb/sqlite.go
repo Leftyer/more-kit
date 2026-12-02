@@ -10,9 +10,13 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	_ "github.com/thinkgos/go-sqlcipher"
 )
+
+/* 表名白名单 */
+var tableNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 /* SQLite-connection holder by:Leftyer dt:2025-11-19 */
 type sqliteDB struct {
@@ -21,7 +25,7 @@ type sqliteDB struct {
 
 /* SQLite-buildDsn-construct dsn with optional encryption by:Leftyer dt:2025-11-19 */
 func buildDsn(dbPath, dbName, password string) string {
-	dsn := dbPath + string(filepath.Separator) + dbName + ".db"
+	dsn := filepath.Join(dbPath, dbName+".db")
 	if password != "" {
 		key := hex.EncodeToString([]byte(password))
 		dsn += fmt.Sprintf("?_pragma_key=%s&_journal_mode=WAL", url.QueryEscape(key))
@@ -37,10 +41,15 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	if cfg.ConnStr != "" {
 		dbPath = cfg.ConnStr
 	} else {
-		dir, _ := os.Getwd()
+		dir, err := os.Getwd()
+		if err != nil {
+			return nil, fmt.Errorf("获取工作目录失败: %w", err)
+		}
 		dbPath = filepath.Join(dir, "data")
 	}
-	_ = os.MkdirAll(dbPath, 0755)
+	if err := os.MkdirAll(dbPath, 0755); err != nil {
+		return nil, fmt.Errorf("创建 SQLite 目录 %s 失败: %w", dbPath, err)
+	}
 
 	dsn := buildDsn(dbPath, cfg.DBName, cfg.Password)
 
@@ -48,8 +57,16 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
-	db.SetMaxOpenConns(1)
-	db.SetMaxIdleConns(1)
+	maxOpen := cfg.MaxOpenConn
+	if maxOpen <= 0 {
+		maxOpen = 1
+	}
+	maxIdle := cfg.MaxIdleConn
+	if maxIdle <= 0 || maxIdle > maxOpen {
+		maxIdle = maxOpen
+	}
+	db.SetMaxOpenConns(maxOpen)
+	db.SetMaxIdleConns(maxIdle)
 	db.SetConnMaxLifetime(0)
 
 	if err := db.Ping(); err != nil {
@@ -89,6 +106,9 @@ func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
 
 /* SQLite-GetTableColumns-fetch pragma table_info by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
+	if !tableNamePattern.MatchString(tbl) {
+		return nil, fmt.Errorf("无效的表名 %q", tbl)
+	}
 	rows, err := d.db.QueryContext(ctx, "PRAGMA table_info("+tbl+")")
 	if err != nil {
 		return nil, err

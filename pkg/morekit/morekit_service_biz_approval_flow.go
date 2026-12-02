@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -112,7 +113,7 @@ func (s *BizApprovalFlowService) EditBizApprovalFlow(
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	oldFlow, err := repo.GetSingle(ctx, kitrepository.BizApprovalFlowDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该审批链")
 		}
 		return fail("查询审批链失败：" + err.Error())
@@ -212,7 +213,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 		} else {
 			oldFlow, getErr := flowRepo.GetSingle(ctx, kitrepository.BizApprovalFlowDto{Id: flow.Id})
 			if getErr != nil {
-				if getErr == kitrepository.ErrRecordNotFound {
+				if errors.Is(getErr, kitrepository.ErrRecordNotFound) {
 					return fmt.Errorf("未查询到该审批链")
 				}
 				return fmt.Errorf("查询审批链失败: %w", getErr)

@@ -46,30 +46,6 @@ func FileWrite(filePath string, content string, isAppend bool) error {
 	return kitfile.WriteFile(filePath, content, isAppend)
 }
 
-/* File-ReadJson by:Leftyer dt:2025-11-01
- * Deprecated: 与 JsonRead 完全等价，请使用 JsonRead。 */
-func FileReadJson[T any](path string) (*T, error) {
-	return kitfile.ReadJSON[T](path)
-}
-
-/* File-WriteJson by:Leftyer dt:2025-11-01
- * Deprecated: 与 JsonWrite 完全等价，请使用 JsonWrite。 */
-func FileWriteJson[T any](path string, obj T) error {
-	return kitfile.WriteJSON(path, obj)
-}
-
-/* File-ReadGob by:Leftyer dt:2025-11-01
- * Deprecated: 与 GobRead 完全等价，请使用 GobRead。 */
-func FileReadGob[T any](path string) (*T, error) {
-	return kitfile.ReadGob[T](path)
-}
-
-/* File-WriteGob by:Leftyer dt:2025-11-01
- * Deprecated: 与 GobWrite 完全等价，请使用 GobWrite。 */
-func FileWriteGob[T any](path string, v T) error {
-	return kitfile.WriteGob(path, v)
-}
-
 /* Folder-IsExist by:Leftyer dt:2025-11-01 */
 func FolderIsExist(path string, isClear int) bool {
 	return kitfile.IsFolderExist(path, isClear)
@@ -83,13 +59,6 @@ func FolderCopy(src, dst string) error {
 /* Folder-Clear by:Leftyer dt:2025-11-01 */
 func FolderClear(path string) error {
 	return kitfile.ClearFolder(path)
-}
-
-/* File-Upload by:Leftyer dt:2025-11-01
- * Deprecated: 固定使用 ./wwwroot/Uploads 根目录，请改用 FileUploadWithConfig 显式指定配置。 */
-func FileUpload(subDir string, file *multipart.FileHeader) (*kitfile.UploadResult, error) {
-	cfg := kitfile.FileConfig{UploadRoot: "./wwwroot/Uploads"}
-	return kitfile.UploadFile(cfg, subDir, file)
 }
 
 /* File-UploadWithConfig by:Leftyer dt:2025-11-01 */

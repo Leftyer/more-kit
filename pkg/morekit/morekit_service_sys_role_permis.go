@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -127,7 +128,7 @@ func (s *SysRolePermisService) EditSysRolePermis(
 	if _, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetSingle(
 		ctx, kitrepository.SysRolePermisDto{Id: dto.Id},
 	); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该记录")
 		}
 		return fail("查询失败：" + err.Error())

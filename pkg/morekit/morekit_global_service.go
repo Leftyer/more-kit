@@ -29,20 +29,27 @@ func (s *GlobalService) GetCachePath(ctx context.Context) kitutility.APIResult {
 	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: CachePath}
 }
 
-/* GetSysInfo : offline-guard -> reads sys_dict(PRODUCTNAME) over PG. by:Leftyer dt:2026-10-14 */
+/* GetSysInfo : local sys_dict first (offline-safe), PG only as online fallback. by:Leftyer dt:2026-10-14 */
 func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
-	if !IsOnline {
-		return kitutility.APIResult{Code: 0, Message: "离线"}
+	productName := ""
+	if kitrepository.DBManager != nil {
+		if dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(
+			ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"},
+		); err == nil {
+			productName = dict.DicVal
+		}
 	}
-	dict, err := kitrepository.SysDictRepo(kitrepository.PGDBManager).GetSingle(
-		ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"},
-	)
-	if err != nil {
-		Logger("[GetSysInfo] 配置查询失败: %v", err)
-		return fail("获取系统信息失败：" + err.Error())
+	if productName == "" && IsOnline && kitrepository.PGDBManager != nil {
+		if dict, err := kitrepository.SysDictRepo(kitrepository.PGDBManager).GetSingle(
+			ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"},
+		); err == nil {
+			productName = dict.DicVal
+		} else {
+			Logger("[GetSysInfo] 配置查询失败: %v", err)
+		}
 	}
 	return kitutility.APIResult{
-		Code: 1, Message: msgFetchOK, Data: map[string]any{"currentVersion": Version, "productName": dict.DicVal},
+		Code: 1, Message: msgFetchOK, Data: map[string]any{"currentVersion": Version, "productName": productName},
 	}
 }
 
@@ -94,18 +101,9 @@ func fail(message string) kitutility.APIResult {
 	return kitutility.APIResult{Code: 0, Message: message}
 }
 
-/* --- SysLog severity shims (level: 1=Debug,2=Info,3=Warn,4=Error) --- by:Leftyer dt:2026-10-14 */
-func LogDebug(ctx context.Context, msg string, logType int, title ...string) {
-	Log(ctx, msg, 1, logType, title...)
-}
+/* --- SysLog severity: 1=Debug 2=Info 3=Warn 4=Error, see Log --- by:Leftyer dt:2026-10-14 */
 func LogInfo(ctx context.Context, msg string, logType int, title ...string) {
 	Log(ctx, msg, 2, logType, title...)
-}
-func LogWarn(ctx context.Context, msg string, logType int, title ...string) {
-	Log(ctx, msg, 3, logType, title...)
-}
-func LogError(ctx context.Context, msg string, logType int, title ...string) {
-	Log(ctx, msg, 4, logType, title...)
 }
 
 /* Log: audit-log writer, title capped at 32 runes, goes to ManSysLogService().AddSysLog by:Leftyer dt:2026-10-14 */

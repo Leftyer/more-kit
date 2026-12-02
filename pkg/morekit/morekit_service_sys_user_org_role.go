@@ -5,6 +5,7 @@ package morekit
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -159,7 +160,7 @@ func (s *SysUserOrgRoleService) EditSysUserOrgRole(
 	if _, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetSingle(
 		ctx, kitrepository.SysUserOrgRoleDto{Id: dto.Id},
 	); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该记录")
 		}
 		return fail("查询失败：" + err.Error())

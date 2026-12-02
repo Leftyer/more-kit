@@ -6,6 +6,7 @@ package morekit
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -47,7 +48,7 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, dto)
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("账号或密码错误")
 		}
 		return fail("登录失败：" + err.Error())
@@ -85,7 +86,7 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: userId})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("用户不存在")
 		}
 		return fail("查询用户失败：" + err.Error())
@@ -119,8 +120,14 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fail("创建目录失败：" + err.Error())
 	}
+	ext = strings.ToLower(ext)
 	if ext != "" && ext[0] != '.' {
 		ext = "." + ext
+	}
+	switch ext {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp":
+	default:
+		return fail("不支持的头像格式")
 	}
 	filename := userId + ext
 	path := filepath.Join(dir, filename)
@@ -142,16 +149,21 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	return kitutility.APIResult{Code: 1, Message: "头像修改成功", Data: user.Avatar}
 }
 
-/* GetAvatar : path-traversal guard via '..' reject. base64-data-uri response. by:Leftyer dt:2026-10-14 */
+/* GetAvatar : accept both '/Avatar/x.png' and 'x.png'; strip dir to block traversal. by:Leftyer dt:2026-10-14 */
 func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.APIResult {
 	if filename == "" || strings.Contains(filename, "..") {
 		return fail("非法文件名")
 	}
-	data, err := os.ReadFile(filepath.Join(CachePath, "Avatar", filename))
-	if err != nil {
-		return fail("读取头像失败：" + err.Error())
+	name := filepath.Base(strings.TrimPrefix(filename, "/Avatar/"))
+	if name == "" || name == "." {
+		return fail("非法文件名")
 	}
-	ext := strings.ToLower(filepath.Ext(filename))
+	data, err := os.ReadFile(filepath.Join(CachePath, "Avatar", name))
+	if err != nil {
+		Logger("[GetAvatar] 读取头像失败: %v", err)
+		return fail("读取头像失败")
+	}
+	ext := strings.ToLower(filepath.Ext(name))
 	mime := map[string]string{
 		".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",
 	}[ext]

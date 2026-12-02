@@ -368,12 +368,12 @@ func SafeFileName(name string) string {
 	return name
 }
 
-/* Return an append-only logger closure; auto newline, panic on write failure by:Leftyer dt:2026-10-13 */
+/* Return an append-only logger closure; write failures fall back to stderr by:Leftyer dt:2026-10-13 */
 func FileLogger(logPath string) func(format string, args ...any) {
 	return func(format string, args ...any) {
 		msg := fmt.Sprintf(format, args...)
 		if err := WriteFile(logPath, msg+"\n", true); err != nil {
-			panic(err)
+			_, _ = fmt.Fprintf(os.Stderr, "[more-kit] 写日志 %s 失败: %v；原始日志: %s\n", logPath, err, msg)
 		}
 	}
 }

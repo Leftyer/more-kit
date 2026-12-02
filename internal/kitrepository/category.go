@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"uuid"
 
@@ -30,33 +31,43 @@ type ColumnMeta struct {
 	Width int    `json:"width,omitempty"`
 }
 
-/* CategoryColumnMap: tag -> ordered export columns. Keys are db column names, Titles are UI labels dt:2026-10-14 */
-var CategoryColumnMap = map[string][]ColumnMeta{
-	"gdfCore_well_name": {
-		{Key: "well_name", Title: "井名称", Type: colTypeString, Width: 160},
-		{Key: "well_code", Title: "井编号", Type: colTypeString, Width: 120},
-		{Key: colCTime, Title: "创建时间", Type: "date", Width: 170},
-	},
-	"gdfCore_well_position": {
-		{Key: "well_name", Title: "井名称", Type: colTypeString, Width: 160},
-		{Key: "well_code", Title: "井编号", Type: colTypeString, Width: 120},
-		{Key: "lng", Title: "经度", Type: colTypeNumber},
-		{Key: "lat", Title: "纬度", Type: colTypeNumber},
-		{Key: "alt", Title: "海拔", Type: colTypeNumber},
-	},
-	"gdfCore_well_deviation": {
-		{Key: "measure_depth", Title: "测深", Type: colTypeNumber},
-		{Key: "inclination", Title: "井斜角", Type: colTypeNumber},
-		{Key: "azimuth", Title: "方位角", Type: colTypeNumber},
-	},
-	"gdfCore_well_curve": {
-		{Key: "curve_name", Title: "曲线名", Type: colTypeString},
-		{Key: "depth_top", Title: "顶深", Type: colTypeNumber},
-		{Key: "depth_bottom", Title: "底深", Type: colTypeNumber},
-	},
+/*
+CategoryColumnMap: tag -> ordered export columns. Keys are db column names, Titles are UI labels.
+*/
+var CategoryColumnMap = map[string][]ColumnMeta{}
+
+/* categoryColumnMu 保护 CategoryColumnMap 的并发读写 */
+var categoryColumnMu sync.RWMutex
+
+/* RegisterCategoryColumns 注册或覆盖某类数据表的导出列定义（启动期调用） */
+func RegisterCategoryColumns(tag string, columns []ColumnMeta) {
+	if tag == "" {
+		return
+	}
+	categoryColumnMu.Lock()
+	defer categoryColumnMu.Unlock()
+	CategoryColumnMap[tag] = columns
 }
 
 /* ===================== Export helpers (Excel/CSV/JSON/SQL skeleton) ===================== */
+
+/** categoryKeywordColumns 取该 tag 前两个字符串列作为关键字检索列 */
+func categoryKeywordColumns(tag string) []string {
+	categoryColumnMu.RLock()
+	defer categoryColumnMu.RUnlock()
+	columns := CategoryColumnMap[tag]
+	keys := make([]string, 0, 2)
+	for _, column := range columns {
+		if column.Type != colTypeString || column.Key == "" {
+			continue
+		}
+		keys = append(keys, column.Key)
+		if len(keys) == 2 {
+			break
+		}
+	}
+	return keys
+}
 
 /** 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2026-10-14 */
 func GetCategoryDataList(
@@ -72,10 +83,14 @@ func GetCategoryDataList(
 		where += fmt.Sprintf(" AND workspace = $%d", len(args))
 	}
 	if keyword != "" {
-		args = append(args, "%"+keyword+"%", "%"+keyword+"%")
-		where += fmt.Sprintf(
-			" AND (LOWER(well_name) LIKE LOWER($%d) OR LOWER(well_code) LIKE LOWER($%d))", len(args)-1, len(args),
-		)
+		if keys := categoryKeywordColumns(tag); len(keys) > 0 {
+			ors := make([]string, 0, len(keys))
+			for _, key := range keys {
+				args = append(args, "%"+keyword+"%")
+				ors = append(ors, fmt.Sprintf("LOWER(%s) LIKE LOWER($%d)", key, len(args)))
+			}
+			where += " AND (" + strings.Join(ors, " OR ") + ")"
+		}
 	}
 	if page < 1 {
 		page = 1

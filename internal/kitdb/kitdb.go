@@ -23,8 +23,8 @@ type DBConfig struct {
 	ConnStr     string /* Connection string */
 	DBName      string /* Database name, required only for sqlite */
 	Password    string /* Only SQLite encryption is required */
-	MaxOpenConn int    /* Maximum open connections, effective only for postgresql */
-	MaxIdleConn int    /* Maximum idle connections, effective only for postgresql */
+	MaxOpenConn int    /* Maximum open connections */
+	MaxIdleConn int    /* Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
 }
 
 /* DataBase-DBer-define by:Leftyer dt:2025-11-19 */

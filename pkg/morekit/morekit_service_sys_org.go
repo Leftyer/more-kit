@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -67,7 +68,7 @@ func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgD
 
 	if dto.ParentId != "" {
 		if _, err := repo.GetSingle(ctx, kitrepository.SysOrgDto{Id: dto.ParentId}); err != nil {
-			if err == kitrepository.ErrRecordNotFound {
+			if errors.Is(err, kitrepository.ErrRecordNotFound) {
 				return fail("父级组织不存在")
 			}
 			return fail("查询父级组织失败：" + err.Error())
@@ -117,7 +118,7 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 
 	oldOrg, err := repo.GetSingle(ctx, kitrepository.SysOrgDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该组织")
 		}
 		return fail("查询组织失败：" + err.Error())
@@ -130,7 +131,7 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 	if dto.ParentId != "" {
 		current, err := repo.GetSingle(ctx, kitrepository.SysOrgDto{Id: dto.ParentId})
 		if err != nil {
-			if err == kitrepository.ErrRecordNotFound {
+			if errors.Is(err, kitrepository.ErrRecordNotFound) {
 				return fail("父级组织不存在")
 			}
 			return fail("查询父级组织失败：" + err.Error())
@@ -188,7 +189,7 @@ func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.
 	}
 
 	if err := repo.Remove(ctx, id); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该组织")
 		}
 		return fail("删除组织失败：" + err.Error())
@@ -210,10 +211,10 @@ func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kit
 		}
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到符合条件的组织")
 		}
-		if err == kitrepository.ErrEmptyList {
+		if errors.Is(err, kitrepository.ErrEmptyList) {
 			return fail("ID列表为空")
 		}
 		return fail("批量删除组织失败：" + err.Error())

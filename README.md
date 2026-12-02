@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.3.3
+ morekit -v 0.4.0
 
 
 # reference
@@ -332,7 +332,7 @@ total, _ := repo.GetCount(ctx, dto)
 # 分页查询
 page, _ := repo.GetPage(ctx, dto)
 
-# 内置仓储（9 系统 + 5 审批，见下方 Built-in Repositories；表结构见 designer.sql）
+# 内置仓储
 
 # /*---------------  Network Area ---------------*/
 
@@ -365,7 +365,7 @@ dtoList := morekit.MapperBatch[UserDB, UserDTO](dbList)
 
  ## Built-in Repositories
 
-The project ships 14 pre-built repositories (implemented in `internal/kitrepository` and surfaced through ready-to-use services in the `morekit` package). All 14 share the same `IBaseRepository[T, DTO]` interface — `Add` / `Edit` / `Remove` / `BatchRemove` / `GetSingle` / `GetList` / `GetCount` / `GetPage`. Their DDL lives in [`designer.sql`](designer.sql) and can be exercised end-to-end via:
+The project ships 14 pre-built repositories (implemented in `internal/kitrepository` and surfaced through ready-to-use services in the `morekit` package). All 14 share the same `IBaseRepository[T, DTO]` interface — `Add` / `Edit` / `Remove` / `BatchRemove` / `GetSingle` / `GetList` / `GetCount` / `GetPage`. Their DDL lives in [`internal/kitschema/designer.sql`](internal/kitschema/designer.sql) and can be exercised end-to-end via:
 
 ```bash
 morekit kitrepo
@@ -404,15 +404,18 @@ morekit kitrepo
 | File and text editing | `FileWriteAtomic` / `TextEditParse` / `TextEditApply` / `TextEditValidateAtPath` |
 | Export | `ExportFormats` / `Export` / `ExportAndSave` |
 | YAML | `Duration` with duration-string and nanosecond-number parsing |
-| Database initialization | `DBSetLogger` / `DBExecSQL` / `DBExecAll` |
+| Database initialization | `DBInitSysSchema` / `DBInitBizSchema` / `DBResetTables` / `DBUpVersion` |
 
 All public entry points are exposed by `pkg/morekit`; consumers do not import `internal` packages directly.
+
+> 契约说明：`pkg/morekit` 的导出方法签名直接使用 `internal/kitrepository` / `internal/kitutility` 的模型类型，Wails 生成的 bindings 因此会引用 `internal/` 路径的包。**这些 `internal` 包路径视为对外契约的一部分**，非破坏性版本内不得改名或移动；确需调整时按破坏性版本发布。
 
  ## Project Layout
  ```
 cmd/morekit              morekit CLI 入口（14 个子命令）
-pkg/morekit              对外门面包（单一 morekit.go，按 Area 分区组织）
+pkg/morekit              对外门面包（按 Area 拆分为 morekit_*.go）
 pkg/unitTest             单元测试
+internal/kitschema       内置 sys/biz 表 DDL（单一来源，编译期嵌入）
 internal/kitdb           数据库抽象（sqlite / postgresql）
 internal/kitrepository   泛型 BaseRepository + 14 个内置仓储 + 通用 CRUD 引擎（crud.go）
 internal/...             其余领域实现包（全小写命名）
@@ -420,7 +423,7 @@ internal/...             其余领域实现包（全小写命名）
 
  ## Deprecated API
 
-以下函数为历史重复别名，保留兼容但不再推荐使用：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
+已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
  ## License
  MIT – see [LICENSE](LICENSE) for details.

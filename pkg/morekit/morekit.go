@@ -1,4 +1,4 @@
-/* morekit.go 门面核心实体别名；各业务域实现在同目录 morekit_*.go by:Leftyer dt:2025-11-01 拆分 dt:2026-11-16 */
+/* morekit.go 核心 by:Leftyer dt:2025-11-01 */
 
 package morekit
 

@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
@@ -151,7 +152,7 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 
 	oldAct, err := repo.GetSingle(ctx, kitrepository.SysActionDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该操作")
 		}
 		return fail("查询操作失败：" + err.Error())

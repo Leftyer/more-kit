@@ -4,6 +4,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitencryption"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
@@ -28,7 +29,7 @@ func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitreposito
 	dto.IgnoreRoot = true
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, dto)
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该用户")
 		}
 		return fail("查询用户失败：" + err.Error())
@@ -125,7 +126,7 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 
 	oldUser, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: dto.Id})
 	if err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该用户")
 		}
 		return fail("查询用户失败：" + err.Error())
@@ -161,7 +162,7 @@ func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutilit
 		return fail("该用户为系统保留用户，禁止删除")
 	}
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Remove(ctx, id); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该用户")
 		}
 		return fail("删除用户失败：" + err.Error())
@@ -184,10 +185,10 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 		return fail("所选用户均为系统保留用户，禁止删除")
 	}
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).BatchRemove(ctx, filtered); err != nil {
-		if err == kitrepository.ErrRecordNotFound {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到符合条件的用户")
 		}
-		if err == kitrepository.ErrEmptyList {
+		if errors.Is(err, kitrepository.ErrEmptyList) {
 			return fail("ID列表为空")
 		}
 		return fail("批量删除用户失败：" + err.Error())

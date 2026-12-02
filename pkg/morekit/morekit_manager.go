@@ -137,7 +137,7 @@ func SetManagerLogger(fn func(format string, args ...any)) { Logger = fn }
  */
 func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersion string, hasUpdate bool, err error) {
 	if !IsOnline {
-		return "", false, fmt.Errorf("离线")
+		return "", false, fmt.Errorf("当前离线，无法检查更新")
 	}
 	sysDictRepo := kitrepository.SysDictRepo(kitrepository.PGDBManager)
 	dto := kitrepository.SysDictDto{Dickey: "LASTESTVERSION"}
