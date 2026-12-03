@@ -4,6 +4,7 @@ package kitllm
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 )
 
@@ -71,4 +72,38 @@ func Chat(
 		usage.Estimated = true
 	}
 	return ChatResult{Text: sb.String(), Reasoning: reasoning.String(), Usage: usage, FinishReason: finishReason}, err
+}
+
+/* intOption 从补全参数里取整数；宿主经 YAML/JSON 传入时数值是 float64 或 json.Number，一律兼容 */
+func intOption(opts map[string]any, key string) (int, bool) {
+	switch v := opts[key].(type) {
+	case int:
+		return v, true
+	case int64:
+		return int(v), true
+	case float64:
+		return int(v), true
+	case json.Number:
+		if n, err := v.Int64(); err == nil {
+			return int(n), true
+		}
+	}
+	return 0, false
+}
+
+/* floatOption 从补全参数里取浮点数，同样兼容 int / int64 / json.Number */
+func floatOption(opts map[string]any, key string) (float64, bool) {
+	switch v := opts[key].(type) {
+	case float64:
+		return v, true
+	case int:
+		return float64(v), true
+	case int64:
+		return float64(v), true
+	case json.Number:
+		if f, err := v.Float64(); err == nil {
+			return f, true
+		}
+	}
+	return 0, false
 }

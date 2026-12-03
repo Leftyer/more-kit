@@ -54,10 +54,14 @@ func chatStreamOllama(
 	if format != nil && len(tools) > 0 {
 		return errors.New("llm: format 与 tools 互斥")
 	}
-	disableThink := false
+	/* 默认关闭思考以省算力；调用方在 opts 里显式给 think=true 时必须放行，否则思考型模型永远出不了推理 */
+	think := false
+	if v, ok := opts["think"].(bool); ok {
+		think = v
+	}
 	body := chatRequest{
 		Model: model, Messages: messages, Stream: true, Format: format, Tools: tools,
-		Options: opts, KeepAlive: keepAlive, Think: &disableThink,
+		Options: opts, KeepAlive: keepAlive, Think: &think,
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {

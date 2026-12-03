@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.13
+ morekit -v 0.4.14
 
 
 # reference
@@ -434,6 +434,24 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.14 变更
+
+`internal/kitllm` 与本机 Ollama 集成的一轮缺陷扫查，7 处修完，全部是"出错时误导或静默吞掉"的问题，正常路径行为不变，宿主无需改代码。
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kitllm_chat_openai.go` | 有的 OpenAI 兼容实现给完 `finish_reason` 就关流、不发 `data: [DONE]`，原逻辑一律返回 `io.ErrUnexpectedEOF`，正文已完整却被上层判成失败 | 记 `sawFinish`，已收到结束帧即按成功返回；两者都没有才报流中断 |
+| `kitllm_chat_ollama.go` | `think` 被硬编码成 `false` 且无条件下发，`opts["think"]` 形同不存在，Qwen3 这类思考型模型在本机永远出不了思考 | 默认仍为 `false`（省算力，保持既有行为），`opts["think"]` 给 `true` 时放行 |
+| `kitllm_chat_openai.go` | `num_predict` 只认 `int`、`temperature` 只认 `float64`，宿主从 YAML/JSON 传进来的 `float64` / `json.Number` 被静默丢弃，`max_tokens` 根本没发出去 | 新增 `intOption` / `floatOption`，兼容 `int` / `int64` / `float64` / `json.Number` |
+| `kitllm_online.go` | `PullModel` 遇到 Ollama 的 `{"error":"..."}` 帧只当空状态跳过，下载失败被当成下载成功，前端会显示"已完成"而模型并不存在 | 解析 `error` 字段并立即返回原始失败原因；错误帧不再上报为进度 |
+| `kitllm_install.go` | 启动后轮询固定 `time.Sleep` 十次，完全不看 `ctx`，取消后仍睡满 5 秒并继续打 HTTP | 改 `select` 监听 `ctx.Done()`，取消即返回 |
+| `kitllm_install.go` | 模型验证超时（45s，多为显存不足或首次加载慢）也被报成"本机不支持此模型"，用户会误删能用的模型 | 区分 `DeadlineExceeded`，改报超时并提示换更小的模型 |
+| `kitllm_install.go` | `findOllamaBinary` 靠 `dir == os.Getenv("ProgramFiles")` 在循环里分支选路径，且漏掉 `ProgramFiles(x86)` | 改成 `{环境变量, 子目录}` 列表，顺序查找 |
+
+新增 `internal/kitllm/chat_stream_test.go` 5 例，用 `httptest` 假服务覆盖：缺 `[DONE]` 的完整流按成功、空流仍报错、`float64`/`json.Number` 参数不丢、Ollama `think` 默认关与显式开、下载错误帧必须失败。
+
+校验：`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 五个测试包全绿（`internal/kitllm` 为本版新增）。
 
  ### v0.4.13 变更
 

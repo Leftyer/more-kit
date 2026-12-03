@@ -5,6 +5,7 @@ package kitllm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -115,9 +116,12 @@ func InstallOllama(ctx context.Context, baseURL string) OllamaStatus {
 		}
 	}
 	for range 10 {
-		time.Sleep(pollIntervalMs * time.Millisecond)
-		status := CheckOllama(ctx, baseURL)
-		if status.Running {
+		select {
+		case <-ctx.Done():
+			return OllamaStatus{Message: "等待 Ollama 启动已取消：" + ctx.Err().Error()}
+		case <-time.After(pollIntervalMs * time.Millisecond):
+		}
+		if status := CheckOllama(ctx, baseURL); status.Running {
 			return status
 		}
 	}
@@ -144,6 +148,10 @@ func ValidateOllamaModel(ctx context.Context, baseURL, model string) error {
 	unloadErr := UnloadOllamaModel(cleanupCtx, baseURL, model)
 	if runCtx.Err() != nil || err != nil {
 		logf("[Ollama][ERROR] 模型 %s 运行验证失败: %v %s", model, err, truncateRunes(string(output), 1000))
+		/* 超时多为显存不足或首次加载慢，不能笼统报成不支持，否则用户会误删可用的模型 */
+		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+			return fmt.Errorf("模型 %s 验证超时（45s）：显存不足或首次加载过慢，建议改用更小的模型", model)
+		}
 		if unloadErr != nil {
 			return fmt.Errorf("本机不支持此模型：%s；验证后的内存释放也失败：%w", model, unloadErr)
 		}
@@ -163,14 +171,17 @@ func findOllamaBinary() string {
 	if runtime.GOOS != "windows" {
 		return ""
 	}
-	for _, dir := range []string{os.Getenv("LOCALAPPDATA"), os.Getenv("ProgramFiles")} {
-		if dir == "" {
+	bases := []struct{ root, sub string }{
+		{"LOCALAPPDATA", filepath.Join("Programs", "Ollama")},
+		{"ProgramFiles", "Ollama"},
+		{"ProgramFiles(x86)", "Ollama"},
+	}
+	for _, base := range bases {
+		root := os.Getenv(base.root)
+		if root == "" {
 			continue
 		}
-		candidate := filepath.Join(dir, "Programs", "Ollama", "ollama.exe")
-		if dir == os.Getenv("ProgramFiles") {
-			candidate = filepath.Join(dir, "Ollama", "ollama.exe")
-		}
+		candidate := filepath.Join(root, base.sub, "ollama.exe")
 		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
 			return candidate
 		}

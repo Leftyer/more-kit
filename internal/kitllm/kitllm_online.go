@@ -174,8 +174,16 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 			Status    string `json:"status"`
 			Total     int64  `json:"total"`
 			Completed int64  `json:"completed"`
+			/* Ollama 下载中断时只回一帧 error，不处理会被当成下载成功 */
+			Error string `json:"error"`
 		}
-		if err := json.Unmarshal(line, &chunk); err == nil && onProgress != nil {
+		if err := json.Unmarshal(line, &chunk); err != nil {
+			continue
+		}
+		if chunk.Error != "" {
+			return fmt.Errorf("拉取模型 %s 失败: %s", name, chunk.Error)
+		}
+		if onProgress != nil {
 			onProgress(name, chunk.Status, chunk.Completed, chunk.Total)
 		}
 	}

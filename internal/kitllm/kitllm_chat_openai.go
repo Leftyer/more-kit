@@ -65,10 +65,10 @@ func chatStreamOpenAI(
 		StreamOptions: map[string]any{"include_usage": true}, Tools: tools,
 	}
 	if opts != nil {
-		if v, ok := opts["temperature"].(float64); ok {
+		if v, ok := floatOption(opts, "temperature"); ok {
 			reqBody.Temperature = v
 		}
-		if v, ok := opts["num_predict"].(int); ok {
+		if v, ok := intOption(opts, "num_predict"); ok {
 			reqBody.MaxTokens = v
 		}
 		if v, ok := opts["reasoning_effort"].(string); ok && v != "" {
@@ -123,6 +123,7 @@ func chatStreamOpenAI(
 
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	sawFinish := false
 	for scanner.Scan() {
 		line := scanner.Text()
 		if !strings.HasPrefix(line, "data: ") {
@@ -163,6 +164,7 @@ func chatStreamOpenAI(
 				}
 			}
 			if choice.FinishReason != "" {
+				sawFinish = true
 				if err := onFrame(Frame{Type: frameFinish, Data: choice.FinishReason}); err != nil {
 					return fmt.Errorf("推送结束帧（模型 %s）: %w", model, err)
 				}
@@ -171,6 +173,10 @@ func chatStreamOpenAI(
 	}
 	if err := scanner.Err(); err != nil {
 		return fmt.Errorf("读取 OpenAI SSE 响应流（模型 %s）: %w", model, err)
+	}
+	/* 部分兼容实现给出 finish_reason 后直接关流、不发 [DONE]，此时正文已完整，不能当异常 */
+	if sawFinish {
+		return nil
 	}
 	return io.ErrUnexpectedEOF
 }
