@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.22
+ morekit -v 0.4.23
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.23 变更
+
+用户-组织-角色绑定 4 处缺陷，第 1 处会**静默删掉用户已有绑定**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys_user_org_role.go` | `BindUserOrgRoles` 里 `if seen[key] \|\| existingSet[key] { continue }` 把"已存在的期望组合"直接跳过，没登记进 `seen`；后面的 `toRemove` 判断 `!seen[...]` 就把这些行当陈旧行软删。结果：**重绑时凡是原本就绑着（且仍在勾选里）的组织/角色，全被删掉**，用户保存后权限反而变少 | 先 `seen[key]=true` 登记期望，再判断 `existingSet` 决定是否插 |
+| 同上 | 两份按驱动分支的事务代码（`*pgxpool.Pool` 与 `*sql.DB`），删除走逐条 `UPDATE` 循环，插入两套占位符（`$N` 与 `?`） | 统一走 `kitdb.Transact`，删除复用 `SysUserOrgRoleRepo(tx).BatchRemove`，插入一套 `$N` 占位符两库通用；删掉 `database/sql`、`pgxpool` 两处直接依赖，函数体净减约 60 行 |
+| 同上 | `EditSysUserOrgRole` 与 `EditSysLog` / `EditSysRolePermis` 同类：查原记录只为判存在，随后整行覆盖，半截 payload 把 `userId`/`orgId`/`roleId` 清成空串（绑定变成无效行） | 取回原实体后按非空字段合并 |
+| 同上 | `ClearByUser` 逐条 `Remove`，N 次往返且失败留半清 | 收 id 一次 `BatchRemove`，空列表直接返回成功 |
+
+`BatchAddSysUserOrgRole` 也一并加固：批内按 `user|org|role` 去重、按 `userid IN (...)` 一次取回已有绑定跳过、整批放进一个事务（原来逐条 `Add`，中途失败留半套且会插重）。新增 `pkg/unitTest/morekit_Service_UserOrgRole_test.go` 4 例：只改 `orgId` 时其余字段保留、重绑保留仍在勾选里的既有行且不入重、批量新增批内与跨批都不重复、清空只影响本人。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.22 变更
 
