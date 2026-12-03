@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.21
+ morekit -v 0.4.22
 
 
 # reference
@@ -434,6 +434,20 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.22 变更
+
+分类邻接树与登录快照的 5 处缺陷，第 1 处会**挂住整个请求**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys_category.go` | `EditSysCategory` 顺父链上溯时 `if err != nil \|\| parent == nil { break }`，查库出错被当成"链到头"静默放行；表里历史脏数据已有环时 `for current != ""` 永不退出，请求线程和连接一起挂死 | 区分 `ErrRecordNotFound`（父级不存在，直接报错）与其他错误（回传原因）；上溯加 `maxCategoryDepth=64` 步数上限，超限报"层级异常，可能存在循环引用" |
+| 同上 | 删除菜单节点不留痕，`sys_role_permis` 里指向它的授权变成孤儿行：角色重新登录后权限列表里出现点不开的菜单，`GetSysRolePermisByRole` 也照样返回 | 单删与批删删完后各调一次 `clearRolePermisByMenus`，按 `menuid IN (...)` 一次 `BatchRemove` |
+| 同上 | `BatchRemoveSysCategory` 对每个 id 单独查一次子节点，删 20 条就是 20 次往返 | `SysCategoryDto` 新增 `ParentIdIn`，改成一次 `parentid IN (...)`，命中即报首个冲突父级 |
+| `morekit_global_service.go` | `SyncCurrentUserInfo` 查库失败（含用户不存在）时用请求 DTO 造一个空用户照样 `SetCurrentUserInfo` 并返回成功：审计操作人全变空、`IsActive`/`AccountType` 归零，登录态看起来"正常"但其实没有身份 | `ErrRecordNotFound` 报"未查询到该用户"，其他错误回传原因，都不再写快照 |
+| 同上 | `GlobalService.GetList` 对 `pageSize` 只兜下限不限上限，传 100000 就一次拉全表 | 加 `maxPageSize=500` 上限 |
+
+`SysRolePermisDto` 同步新增 `MenuIdIn`（`db:"-"`，只作查询条件，不影响 wails 绑定）。新增 `pkg/unitTest/morekit_Service_Category_test.go` 4 例：父级不存在必须报错、脏环 20ms 内返回而非挂死、删菜单清授权且不误删他行、不存在的用户不许同步成功。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.21 变更
 

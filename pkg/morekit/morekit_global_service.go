@@ -5,6 +5,7 @@ package morekit
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -18,6 +19,9 @@ import (
 
 /* GlobalService 无状态的全局操作封装，由 ManGlobalService 构造 by:Leftyer dt:2026-10-14 */
 type GlobalService struct{}
+
+/* maxPageSize 通用分页单页上限，防前端传超大 pageSize 一次拉全表 by:Leftyer dt:2026-12-03 */
+const maxPageSize = 500
 
 /* rootRoleCodes 拥有管理权限的角色编码，isRoot 共用同一份集合 by:Leftyer dt:2026-12-03 */
 var rootRoleCodes = map[string]bool{"super_admin": true, "admin": true, "root": true}
@@ -77,10 +81,10 @@ func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIRe
 }
 
 /* SyncCurrentUserInfo 刷新当前操作人快照：
- * 1) 从 sqlite 的 DBManager 重查用户（不走 PG）
+ * 1) 从 sqlite 的 DBManager 重查用户（不走 PG）；查不到或查失败一律失败返回，不伪造空快照
  * 2) 经跨仓映射补齐角色/组织及名称
  * 3) 覆写全局 kitrepository.CurrentUserInfo（审计与 EnrichInfo 的数据源）
- * by:Leftyer dt:2026-10-14 */
+ * by:Leftyer dt:2026-12-03 */
 func (s *GlobalService) SyncCurrentUserInfo(
 	ctx context.Context, model kitrepository.SysUserQuery,
 ) kitutility.APIResult {
@@ -90,7 +94,10 @@ func (s *GlobalService) SyncCurrentUserInfo(
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](model)
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, dto)
 	if err != nil {
-		user = kitmapper.MapperSingle[kitrepository.SysUserDto, *kitrepository.SysUser](dto)
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
+			return fail("未查询到该用户，无法同步登录快照")
+		}
+		return fail("同步用户信息失败：" + err.Error())
 	}
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
 	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = getUserRelevantInfo(ctx, user.Id)
@@ -161,6 +168,10 @@ func (s *GlobalService) GetList(
 	}
 	if pageSize <= 0 {
 		pageSize = 20
+	}
+	/* 上限兜住后端内存：前端传 pageSize=100000 时不许一次拉全表 by:Leftyer dt:2026-12-03 */
+	if pageSize > maxPageSize {
+		pageSize = maxPageSize
 	}
 	return kitrepository.GetCategoryDataList(ctx, tag, page, pageSize, keyword, workspace)
 }

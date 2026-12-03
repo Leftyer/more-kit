@@ -16,6 +16,29 @@ import (
 /* SysCategoryService 分类邻接树服务 by:Leftyer dt:2026-10-14 */
 type SysCategoryService struct{}
 
+/* maxCategoryDepth 父链上溯步数上限，超限视为脏数据成环（与宿主菜单层级经验值一致） by:Leftyer dt:2026-12-03 */
+const maxCategoryDepth = 64
+
+/* clearRolePermisByMenus 删除分类节点后清掉指向它的角色授权，避免矩阵里留下点不开的孤儿菜单 by:Leftyer dt:2026-12-03 */
+func clearRolePermisByMenus(ctx context.Context, menuIds []string) error {
+	if len(menuIds) == 0 {
+		return nil
+	}
+	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
+	list, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{MenuIdIn: menuIds})
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(list))
+	for _, rp := range list {
+		ids = append(ids, rp.Id)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return repo.BatchRemove(ctx, ids)
+}
+
 /* ManSysCategoryService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManSysCategoryService() *SysCategoryService { return &SysCategoryService{} }
 
@@ -147,21 +170,27 @@ func (s *SysCategoryService) EditSysCategory(
 		return fail("查询分类失败：" + err.Error())
 	}
 
-	/* 顺父链上溯，禁止把父级设成自己的子孙 */
+	/* 顺父链上溯，禁止把父级设成自己的子孙；脏数据已含环时按步数上限退出，不能死循环挂住请求 */
 	if dto.ParentId != "" {
 		if dto.ParentId == dto.Id {
 			return fail("父级分类不能选择自己")
 		}
-		current := dto.ParentId
-		for current != "" {
+		current, steps := dto.ParentId, 0
+		for current != "" && steps < maxCategoryDepth {
 			parent, err := repo.GetSingle(ctx, kitrepository.SysCategoryDto{Id: current})
-			if err != nil || parent == nil {
-				break
+			if err != nil {
+				if errors.Is(err, kitrepository.ErrRecordNotFound) {
+					return fail("父级分类不存在")
+				}
+				return fail("查询父级分类失败：" + err.Error())
 			}
 			if parent.ParentId == dto.Id {
 				return fail("不能将父级设置为自己的子分类，避免循环引用")
 			}
-			current = parent.ParentId
+			current, steps = parent.ParentId, steps+1
+		}
+		if current != "" {
+			return fail("父级分类层级异常，可能存在循环引用，请先修正数据")
 		}
 	}
 
@@ -192,7 +221,7 @@ func (s *SysCategoryService) EditSysCategory(
 	}
 }
 
-/* RemoveSysCategory 删除分类：先按 ParentId 探查有无子节点 by:Leftyer dt:2026-10-14 */
+/* RemoveSysCategory 删除分类：先按 ParentId 探查子节点，删完清掉指向它的角色授权 by:Leftyer dt:2026-12-03 */
 func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) kitutility.APIResult {
 	if id == "" {
 		return fail("分类ID不能为空")
@@ -209,21 +238,22 @@ func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) k
 		}
 		return fail("删除分类失败：" + err.Error())
 	}
+	if err := clearRolePermisByMenus(ctx, []string{id}); err != nil {
+		return fail("分类已删除，但清理角色授权失败：" + err.Error())
+	}
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysCategory 批量删除：逐个 id 探查子节点后再整体软删 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysCategory 批量删除：一次 IN 查子节点，删完整批清掉角色授权 by:Leftyer dt:2026-12-03 */
 func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail("分类ID列表不能为空")
 	}
 	repo := kitrepository.SysCategoryRepo(kitrepository.DBManager)
-	for _, id := range ids {
-		if list, err := repo.GetList(ctx, kitrepository.SysCategoryDto{ParentId: id}); err != nil {
-			return fail("检查子分类失败：" + err.Error())
-		} else if len(list) > 0 {
-			return fail("分类 " + id + " 下存在子分类，无法删除")
-		}
+	if list, err := repo.GetList(ctx, kitrepository.SysCategoryDto{ParentIdIn: ids}); err != nil {
+		return fail("检查子分类失败：" + err.Error())
+	} else if len(list) > 0 {
+		return fail("分类 " + list[0].ParentId + " 下存在子分类，无法删除")
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
@@ -233,6 +263,9 @@ func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []s
 			return fail("ID列表为空")
 		}
 		return fail("批量删除分类失败：" + err.Error())
+	}
+	if err := clearRolePermisByMenus(ctx, ids); err != nil {
+		return fail("分类已删除，但清理角色授权失败：" + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
 }

@@ -23,11 +23,12 @@ type SysRolePermis struct {
 	Extensions   string `db:"extensions" json:"extensions"` /* JSON 不透明负载，仓储层不解析 */
 }
 
-/* SysRolePermisDto 查询模型：按 RoleId/ActionId 批量取；无模糊匹配，矩阵只做精确匹配 by:Leftyer dt:2026-10-14 */
+/* SysRolePermisDto 查询模型：按 RoleId/ActionId/MenuId 批量取；无模糊匹配，矩阵只做精确匹配 by:Leftyer dt:2026-12-03 */
 type SysRolePermisDto struct {
 	SysRolePermis
 	RoleIdIn   []string `db:"-" json:"roleIdIn,omitempty"`
 	ActionIdIn []string `db:"-" json:"actionIdIn,omitempty"`
+	MenuIdIn   []string `db:"-" json:"menuIdIn,omitempty"`
 }
 
 /*
@@ -67,7 +68,7 @@ func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
  */
 func buildSysRolePermisWhere(dto SysRolePermisDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("roleid", dto.RoleId).In("roleid", dto.RoleIdIn).Str("menuid", dto.MenuId)
+	w.Str("roleid", dto.RoleId).In("roleid", dto.RoleIdIn).Str("menuid", dto.MenuId).In("menuid", dto.MenuIdIn)
 	w.Int("resourcetype", dto.ResourceType).Str("actionid", dto.ActionId).In("actionid", dto.ActionIdIn)
 	w.Int("datascope", dto.DataScope)
 	return w.args, nil

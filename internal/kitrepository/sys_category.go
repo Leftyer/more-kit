@@ -21,12 +21,13 @@ type SysCategory struct {
 	ParentId       string `db:"parentid" json:"parentId"`
 }
 
-/* SysCategoryDto 查询模型：模糊匹配字段与分类类型 IN 过滤 by:Leftyer dt:2026-10-14 */
+/* SysCategoryDto 查询模型：模糊匹配字段、分类类型 IN 与父级 IN 批量过滤 by:Leftyer dt:2026-12-03 */
 type SysCategoryDto struct {
 	SysCategory
-	TitleLike      string `db:"-" json:"titleLike,omitempty"`
-	TagLike        string `db:"-" json:"tagLike,omitempty"`
-	CategoryTypeIn []int  `db:"-" json:"categoryTypeIn,omitempty"`
+	TitleLike      string   `db:"-" json:"titleLike,omitempty"`
+	TagLike        string   `db:"-" json:"tagLike,omitempty"`
+	CategoryTypeIn []int    `db:"-" json:"categoryTypeIn,omitempty"`
+	ParentIdIn     []string `db:"-" json:"parentIdIn,omitempty"`
 }
 
 /*
@@ -68,7 +69,7 @@ func SysCategoryRepo(db kitdb.DBer) ISysCategoryRepo {
 func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Ints("categorytype", dto.CategoryTypeIn)
-	w.Str("parentid", dto.ParentId).Str("tag", dto.Tag)
+	w.Str("parentid", dto.ParentId).In("parentid", dto.ParentIdIn).Str("tag", dto.Tag)
 	/* 模糊检索组 (1=0 OR title LIKE .. OR tag LIKE ..) by:Leftyer dt:2026-10-14 */
 	w.Group(func(g *Where) { g.OrLike("title", dto.TitleLike).OrLike("tag", dto.TagLike) })
 	w.Int("categorytype", dto.CategoryType).Int("categorystatus", dto.CategoryStatus)
