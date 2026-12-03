@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.11
+ morekit -v 0.4.12
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.12 变更
+
+`MapperSingle` / `MapperBatch` 原来每转一条就走一遍完整 `copier.Copy`：列表页 200 行要 13.8ms。现在按类型对缓存"同名同型字段对照表"，命中后逐字段直搬，只有遇到类型对不上、指针或结构体字段才回落到 copier。
+
+| 场景（200 行） | 改造前 | 改造后 |
+| ---- | ---- | ---- |
+| `SysLog` → `SysLogDto` | 13.8 ms / 125801 次分配 | 0.21 ms / 202 次分配 |
+| 纯标量结构体 | — | 0.037 ms |
+
+哪些字段走直搬是实测定的，不是猜的：copier 默认对切片、映射就是共享底层数组，所以这两类直搬与它等价；指针它会另开内存，结构体它逐字段递归，这两类一律回落。`db:"-"` 的查询槽位与目标独有字段留零值，与 copier 一致。
+
+新增 `mapper_parity_test.go`：把仓储层全部 14 对实体→DTO 逐个跑直搬与 copier 的 `DeepEqual`，字段用反射填成非零值（含切片），空对空的比对不算数。
 
  ### v0.4.11 变更
 
