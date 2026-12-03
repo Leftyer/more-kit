@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.6
+ morekit -v 0.4.7
 
 
 # reference
@@ -423,6 +423,17 @@ internal/...             其余领域实现包（全小写命名）
  ## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
+
+ ### v0.4.7 变更
+
+反射装配与静默失败两处收口，均为内部行为修正，导出 API 不变。
+
+| 位置 | 变更 |
+| ---- | ---- |
+| `BaseRepository.expandFieldsForInsert` / `expandFieldsForUpdate` | 抽出 `baseEntity(rv)`，去掉恒不成立的 `model == nil` 判断（调用方已提前拦截） |
+| `BaseRepository.Add` / `Edit` | 统一走 `baseEntity`，不再各自手写 `FieldByName("BaseEntity").IsValid()` |
+| `SysActionService.AddSysAction` | 同组取最大位值时不再吞 `GetList` 错误：查库失败直接返回"计算操作权限位失败"，避免回落到 `BitFlag=1` 与既有权限位重叠 |
+| `currentRoleIDs` | 换取用户角色失败时补 `Logger`，不再静默返回空角色集（仍按无权限处理，fail-closed 不变） |
 
  ### v0.4.6 变更
 

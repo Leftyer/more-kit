@@ -268,7 +268,10 @@ func currentRoleIDs(ctx context.Context) []string {
 	if u == nil || u.Id == "" {
 		return nil
 	}
-	roles, _, _, _ := getUserRelevantInfo(ctx, u.Id)
+	roles, _, _, err := getUserRelevantInfo(ctx, u.Id)
+	if err != nil {
+		Logger("[currentRoleIDs] 查询当前用户角色失败: %v", err)
+	}
 	return roles
 }
 

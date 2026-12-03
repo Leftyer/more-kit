@@ -116,15 +116,17 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 		return fail("同资源类型及同分组下，操作编码已存在，不能重复添加")
 	}
 
-	/* auto calc bitFlag and sortOrder */
-	dto.BitFlag, dto.SortOrder = 1, 1
-	if list, err := repo.GetList(
+	/* 位值取同组最大值的 2 倍，保证新操作的权限位不与既有位重叠，排序号顺延 */
+	group, err := repo.GetList(
 		ctx, kitrepository.SysActionDto{GroupType: dto.GroupType, ResourceType: dto.ResourceType},
-	); err == nil {
-		for _, item := range list {
-			dto.BitFlag = max(dto.BitFlag, item.BitFlag*2)
-			dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
-		}
+	)
+	if err != nil {
+		return fail("计算操作权限位失败：" + err.Error())
+	}
+	dto.BitFlag, dto.SortOrder = 1, 1
+	for _, item := range group {
+		dto.BitFlag = max(dto.BitFlag, item.BitFlag*2)
+		dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
 	}
 
 	act := kitmapper.MapperSingle[kitrepository.SysActionDto, *kitrepository.SysAction](dto)

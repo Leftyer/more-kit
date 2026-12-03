@@ -197,8 +197,7 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 		return fmt.Errorf("model 不能为空")
 	}
 	now := time.Now().Format(timeLayout)
-	rv := reflect.ValueOf(model).Elem()
-	if base := rv.FieldByName("BaseEntity"); base.IsValid() {
+	if base, err := baseEntity(reflect.ValueOf(model).Elem()); err == nil {
 		setField(base, "Id", uuid.NewV7().String())
 		setField(base, "CTime", now)
 		setField(base, "UTime", now)
@@ -229,9 +228,9 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	if rv.Kind() != reflect.Struct {
 		return ErrEntityBase
 	}
-	base := rv.FieldByName("BaseEntity")
-	if !base.IsValid() {
-		return ErrEntityBase
+	base, err := baseEntity(rv)
+	if err != nil {
+		return err
 	}
 	id := base.FieldByName("Id").String()
 	if id == "" {
@@ -581,16 +580,21 @@ func setField(v reflect.Value, name string, val any) {
 	}
 }
 
-/* Collect insertable fields: always id/ctime/utime/isdeleted first, then db-tagged biz fields */
-func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []any, error) {
-	if model == nil {
-		return nil, nil, fmt.Errorf("model 不能为空")
-	}
-
-	rv := reflect.ValueOf(model).Elem()
+/* baseEntity 取内嵌 BaseEntity 字段，缺失即非法实体 by:Leftyer dt:2026-12-03 */
+func baseEntity(rv reflect.Value) (reflect.Value, error) {
 	base := rv.FieldByName("BaseEntity")
 	if !base.IsValid() {
-		return nil, nil, ErrEntityBase
+		return base, ErrEntityBase
+	}
+	return base, nil
+}
+
+/* Collect insertable fields: always id/ctime/utime/isdeleted first, then db-tagged biz fields */
+func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []any, error) {
+	rv := reflect.ValueOf(model).Elem()
+	base, err := baseEntity(rv)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	fields := []string{"id", colCTime, colUTime, colIsDeleted}
@@ -613,16 +617,11 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	return fields, values, nil
 }
 
-/* Collect updatable SET fragments; skip id/ctime/isdeleted, refresh only biz + utime handled upstream dt:2026-10-13 */
+/* Collect updatable SET fragments; skip id/ctime/isdeleted, utime is refreshed by Edit by:Leftyer dt:2026-12-03 */
 func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []any, error) {
-	if model == nil {
-		return nil, nil, fmt.Errorf("model 不能为空")
-	}
-
 	rv := reflect.ValueOf(model).Elem()
-	base := rv.FieldByName("BaseEntity")
-	if !base.IsValid() {
-		return nil, nil, ErrEntityBase
+	if _, err := baseEntity(rv); err != nil {
+		return nil, nil, err
 	}
 
 	var (
