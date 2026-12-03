@@ -51,6 +51,12 @@ const (
 /* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。
  * 顺序不可调换：种子阶段不依赖全局 DBManager，回填阶段必须已 SetDBManager。 */
 func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
+	if cfg.DBName == "" {
+		return nil, fmt.Errorf("数据库名不能为空")
+	}
+	if cfg.CacheDirName == "" {
+		return nil, fmt.Errorf("缓存目录名不能为空")
+	}
 	if cfg.Logger != nil {
 		DBSetLogger(cfg.Logger)
 		SetManagerLogger(cfg.Logger)
@@ -91,8 +97,10 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 			return nil, fmt.Errorf("初始化数据失败: %w", err)
 		}
 	}
-	/* 版本号每次启动同步，失败只记日志不阻断 */
-	if err := DBUpVersion(context.Background(), db, cfg.Version); err != nil {
+	/* 版本号每次启动同步，失败只记日志不阻断；空版本会把库里已有版本冲成空串，直接跳过 */
+	if cfg.Version == "" {
+		logBootstrap(cfg.Logger, "[DB][UpVersion] 未提供版本号，跳过版本同步")
+	} else if err := DBUpVersion(context.Background(), db, cfg.Version); err != nil {
 		logBootstrap(cfg.Logger, "[DB][UpVersion] 同步版本号失败: %v", err)
 	}
 

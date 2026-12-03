@@ -152,6 +152,10 @@ func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersi
 	}
 
 	latestVersion = config.DicVal
+	if latestVersion == "" {
+		Logger("[CheckLatestVersion] 线上版本配置为空")
+		return "", false, fmt.Errorf("线上版本配置为空")
+	}
 	hasUpdate = kitutility.CompareVersion(currentVersion, latestVersion) < 0
 
 	return latestVersion, hasUpdate, nil

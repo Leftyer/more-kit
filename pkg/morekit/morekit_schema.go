@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"gitee.com/Leftyer/more-kit/internal/kitschema"
 )
 
@@ -46,6 +47,7 @@ func dbInitSchema(ctx context.Context, db DBer, scopes ...string) error {
 /*
  * DBResetTables 逐表执行 DELETE -> 内置 DDL 补建（IF NOT EXISTS，不修改既有结构）-> 宿主种子 SQL。
  * seeds 为表名到种子语句的映射，由宿主提供，库不内置业务数据。
+ * 先整体校验表名再在单事务内执行：中途失败会连 DELETE 一起回滚，不留半清理状态。
  * 返回实际处理完成的表名。
  */
 func DBResetTables(
@@ -53,6 +55,7 @@ func DBResetTables(
 ) ([]string, error) {
 	done := make([]string, 0, len(tables))
 	seen := make(map[string]bool, len(tables))
+	valid := make([]string, 0, len(tables))
 	for _, table := range tables {
 		if !resetTablePattern.MatchString(table) {
 			return done, fmt.Errorf("无效的表名 %q", table)
@@ -61,20 +64,32 @@ func DBResetTables(
 			continue
 		}
 		seen[table] = true
-		if err := DBExecSQL(ctx, db, "DBResetTables-"+table, "DELETE FROM "+table); err != nil {
-			return done, fmt.Errorf("清空 %s 表失败: %w", table, err)
-		}
-		if ddl := kitschema.SQLForTable(table); len(ddl) > 0 {
-			if err := DBExecAll(ctx, db, "DBResetTables-"+table, ddl...); err != nil {
-				return done, fmt.Errorf("补建 %s 表结构失败: %w", table, err)
+		valid = append(valid, table)
+	}
+	if len(valid) == 0 {
+		return done, nil
+	}
+	err := kitdb.Transact(ctx, db, func(tx kitdb.DBer) error {
+		for _, table := range valid {
+			if err := DBExecSQL(ctx, tx, "DBResetTables-"+table, "DELETE FROM "+table); err != nil {
+				return fmt.Errorf("清空 %s 表失败: %w", table, err)
 			}
-		}
-		if sqls := seeds[table]; len(sqls) > 0 {
-			if err := DBExecAll(ctx, db, "DBResetTables-"+table, sqls...); err != nil {
-				return done, fmt.Errorf("重建 %s 种子数据失败: %w", table, err)
+			if ddl := kitschema.SQLForTable(table); len(ddl) > 0 {
+				if err := DBExecAll(ctx, tx, "DBResetTables-"+table, ddl...); err != nil {
+					return fmt.Errorf("补建 %s 表结构失败: %w", table, err)
+				}
 			}
+			if sqls := seeds[table]; len(sqls) > 0 {
+				if err := DBExecAll(ctx, tx, "DBResetTables-"+table, sqls...); err != nil {
+					return fmt.Errorf("重建 %s 种子数据失败: %w", table, err)
+				}
+			}
+			done = append(done, table)
 		}
-		done = append(done, table)
+		return nil
+	})
+	if err != nil {
+		return done, err
 	}
 	return done, nil
 }

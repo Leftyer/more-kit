@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.30
+ morekit -v 0.4.31
 
 
 # reference
@@ -434,6 +434,20 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.31 变更
+
+IAM 门面与启动装配 4 处，第 1 处是一段**永远为 nil 的错误判断**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys.go` | `currentRoleIDs` 写 `roles, _, _, err := getUserRelevantInfo(...)`，但该函数只有 4 个返回值 → `err` 实际被声明成 `[]string`，`if err != nil` 永远为假，查库失败既不记日志也不影响结果，RBAC 侧等于静默失明 | `getUserRelevantInfo` 增加 `err` 返回（第 5 个值），三处调用点显式处理：登录与快照同步失败即返回错误，角色解析失败记日志 |
+| 同上 | `getOrgListByUserId` 用 `if err != nil || len(list) == 0 { return nil }`，查库失败与"该用户没组织"表现一致，`GetUserOrgList` 一律回"暂无数据" | 失败分支单独记 `Logger`，空结果照旧返回 nil |
+| `morekit_bootstrap.go` | `Bootstrap` 不校验 `DBName`、`CacheDirName`，空库名会落到 `.db` 之类的隐式文件名；空版本号还会把库里已经写好的 `CurrtVersion` 覆盖成空串 | 前两项必填校验前置；版本为空跳过同步并记日志 |
+| `morekit_schema.go` | `DBResetTables` 逐表"删表数据 + 补 DDL + 灌种子"，全程无事务：第 3 张表种子写坏时，前 2 张已经被清空，宿主看到的是半重置库 | 先整体校验表名，再在单事务内执行，任一步失败整体回滚（SQLite/PostgreSQL 都支持事务内 DDL） |
+| `morekit_manager.go` | `CheckLatestVersion` 对 `sys_dict` 里空版本值不做判断，`CompareVersion(cur,"")` 返回"当前更新"，前端显示"已是最新" | 空值记日志并显式报错 |
+
+新增 `pkg/unitTest/morekit_ResetTables_test.go` 3 例：坏种子触发整体回滚（原数据仍在、`done` 为空）、非法表名在写操作前被拒、`Bootstrap` 缺库名/缺缓存目录名分别报错。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.30 变更
 

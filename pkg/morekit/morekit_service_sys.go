@@ -66,7 +66,11 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
 	now := time.Now().Format("2006-01-02 15:04:05")
 	result.LastLoginTime = now
-	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = getUserRelevantInfo(ctx, user.Id)
+	roles, orgs, roleNames, orgNames, err := getUserRelevantInfo(ctx, user.Id)
+	if err != nil {
+		return fail("读取用户角色信息失败：" + err.Error())
+	}
+	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = roles, orgs, roleNames, orgNames
 	result.OrgList = getOrgListByUserId(ctx, result.Id)
 	kitrepository.SetCurrentUserInfo(&result)
 
@@ -199,7 +203,12 @@ func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysO
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(
 		ctx, kitrepository.SysUserOrgRoleDto{UserId: userId},
 	)
-	if err != nil || len(list) == 0 {
+	if err != nil {
+		/* 查库失败不能伪装成"该用户没有组织" */
+		Logger("[getOrgListByUserId] 查用户组织失败: %v", err)
+		return nil
+	}
+	if len(list) == 0 {
 		return nil
 	}
 	dtoList := kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, *kitrepository.SysUserOrgRoleDto](list)
@@ -220,10 +229,10 @@ func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysO
 
 /*
  * getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串
- * 供 LoginAsync 与 SyncCurrentUserInfo 回填使用
- * by:Leftyer dt:2026-10-14
+ * 供 LoginAsync 与 SyncCurrentUserInfo 回填使用；查询失败回传错误，由调用方决定是否阻断
+ * by:Leftyer dt:2026-12-03
  */
-func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleNames, orgNames []string) {
+func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleNames, orgNames []string, err error) {
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(
 		ctx, kitrepository.SysUserOrgRoleDto{UserId: userId},
 	)
@@ -266,7 +275,7 @@ func currentRoleIDs(ctx context.Context) []string {
 	if u == nil || u.Id == "" {
 		return nil
 	}
-	roles, _, _, err := getUserRelevantInfo(ctx, u.Id)
+	roles, _, _, _, err := getUserRelevantInfo(ctx, u.Id)
 	if err != nil {
 		Logger("[currentRoleIDs] 查询当前用户角色失败: %v", err)
 	}

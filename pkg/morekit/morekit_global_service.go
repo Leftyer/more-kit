@@ -104,7 +104,11 @@ func (s *GlobalService) SyncCurrentUserInfo(
 		return fail("同步用户信息失败：" + err.Error())
 	}
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
-	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = getUserRelevantInfo(ctx, user.Id)
+	roles, orgs, roleNames, orgNames, err := getUserRelevantInfo(ctx, user.Id)
+	if err != nil {
+		return fail("读取用户角色信息失败：" + err.Error())
+	}
+	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = roles, orgs, roleNames, orgNames
 	result.OrgList = getOrgListByUserId(ctx, user.Id)
 	kitrepository.SetCurrentUserInfo(&result)
 	return kitutility.APIResult{Code: 1, Message: "同步成功", Data: result}
