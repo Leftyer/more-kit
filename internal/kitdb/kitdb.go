@@ -137,10 +137,13 @@ func ColumnTypeOfMeta(metaType string) string {
 	return "TEXT"
 }
 
-/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型（REAL/INTEGER/TEXT） by:Leftyer dt:2026-12-03 */
+/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型（整数 INTEGER/浮点 REAL/布尔 INTEGER/其他 TEXT） by:Leftyer dt:2026-12-03 */
 func ColumnTypeOfValue(value any) string {
 	switch value.(type) {
-	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
+		/* 整数列不能落成 REAL：超过 2^53 的 id/计数会丢精度，主键比较也会变味 */
+		return "INTEGER"
+	case float32, float64:
 		return "REAL"
 	case bool:
 		return "INTEGER"

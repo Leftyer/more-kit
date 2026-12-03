@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.31
+ morekit -v 0.4.32
 
 
 # reference
@@ -434,6 +434,17 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.32 变更
+
+kitdb 2 处，第 1 处会让**整数列落成 REAL**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitdb/kitdb.go` | `ColumnTypeOfValue` 把 int/int8…uint64 与 float32/64 一起归到 `REAL`，动态建表时整型列被声明成浮点：超过 2^53 的 id、计数在 SQLite 的 REAL 亲和性下丢精度，PG 侧真要按 REAL 存取更早失真 | 整数系列单独返回 `INTEGER`，浮点保留 `REAL`，布尔仍 `INTEGER` |
+| `internal/kitdb/sqlite.go` | 库名直接拼进文件路径且无任何校验：`DBName` 为空时生成 `.db` 隐藏文件，传入 `../x` 或带分隔符的值可把库写到配置目录之外 | 新增 `dbNamePattern`（仅字母数字下划线短横线）与空值校验，在建目录、开库之前拒绝 |
+
+新增 `pkg/unitTest/kitdb_type_test.go` 2 例：8 种值到列类型的映射（含 `1<<60` 仍为 INTEGER）、5 种非法库名被拒且合法库名可正常开库。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.31 变更
 

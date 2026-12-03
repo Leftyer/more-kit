@@ -19,6 +19,9 @@ import (
 /* 表名白名单 */
 var tableNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
+/* dbNamePattern 数据库名白名单：库名会拼进文件路径，禁止分隔符与点点 */
+var dbNamePattern = regexp.MustCompile(`^[A-Za-z0-9_\-]+$`)
+
 /* sqliteDB SQLite 连接持有者 by:Leftyer dt:2025-11-19 */
 type sqliteDB struct {
 	db *sql.DB
@@ -38,6 +41,13 @@ func buildDsn(dbPath, dbName, password string) string {
 
 /* openSQLite 打开 SQLite 库并按需建目录 by:Leftyer dt:2025-11-19 */
 func openSQLite(cfg DBConfig) (DBer, error) {
+	/* 库名直接参与文件路径拼接：空名会生成 ".db" 隐藏文件，带 ../ 或分隔符会写出配置目录 */
+	if cfg.DBName == "" {
+		return nil, fmt.Errorf("SQLite 数据库名不能为空")
+	}
+	if !dbNamePattern.MatchString(cfg.DBName) {
+		return nil, fmt.Errorf("SQLite 数据库名 %q 含非法字符，仅允许字母、数字、下划线与短横线", cfg.DBName)
+	}
 	var dbPath string
 	if cfg.ConnStr != "" {
 		dbPath = cfg.ConnStr
