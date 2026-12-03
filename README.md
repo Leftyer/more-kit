@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.25
+ morekit -v 0.4.26
 
 
 # reference
@@ -434,6 +434,21 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.26 变更
+
+角色、操作、字典域 6 处缺陷，第 1 处会**让管理员角色失去删除保护**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys_role.go` | `RemoveSysRole` / `BatchRemoveSysRole` 只按 `IgnoreRootsRole(id)` 的硬编码 UUID 白名单保护保留角色；换机器或重建库后 UUID 重生成，`admin`/`super_admin`/`root` 角色可被直接删除，删完所有管理员集体失去权限 | 新增 `rootRoleCode(roleCode, id)`：以表内 `rolecode` 为准（复用 `rootRoleCodes`），UUID 白名单只作旧库兜底；单删先查实体、批删先按 `idIn` 捞 |
+| 同上 | `BatchRemoveSysRole` 用 `filtered := ids[:0]` 就地改写调用方切片 | 新建切片 |
+| 同上 | 删角色只删 `sys_role`，`sys_role_permis`（该角色全部授权）与 `sys_user_org_role`（用户-角色绑定）全留着：用户带着已删角色的 id，`getMenuIdsByRoleIds` 还会按它算菜单 | 删完调 `clearRoleAssets`，两类各按 `In` 一次 `BatchRemove` |
+| 同上 | `AddSysRole` 算排序号写 `if list, err := ...; err == nil`，查库失败静默按 0 → 新角色插到列表最前 | 显式判错并回传原因 |
+| `morekit_service_sys_action.go` | 删操作只删 `sys_action`，`sys_role_permis` 里 `actionid` 指向它的授权位变成悬空行，矩阵里勾了也点不动 | 单删与批删后调 `clearRolePermisByActions`，按 `actionid IN (...)` 一次 `BatchRemove` |
+| `morekit_service_sys_dict.go` | `AddSysDict` 同类吞错：算排序号时 `err == nil` 才处理，失败就按 1 插到最前 | 显式判错 |
+
+新增 `pkg/unitTest/morekit_Service_RoleAction_test.go` 5 例：`admin` 角色按 rolecode 拦删而普通角色可删、批删不改写入参且保留角色不动、删角色清授权与绑定、删操作清授权位且不误删其他位、新角色排序号顺延。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.25 变更
 

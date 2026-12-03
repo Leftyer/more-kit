@@ -67,10 +67,13 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 	}
 
 	dto.SortOrder = 1
-	if list, err := repo.GetList(ctx, kitrepository.SysDictDto{DicType: dto.DicType}); err == nil {
-		for _, item := range list {
-			dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
-		}
+	/* 排序号取同类型最大值 +1；查库出错不能静默按 1 处理，否则新项会插到列表最前 */
+	siblings, err := repo.GetList(ctx, kitrepository.SysDictDto{DicType: dto.DicType})
+	if err != nil {
+		return fail("获取字典排序失败：" + err.Error())
+	}
+	for _, item := range siblings {
+		dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
 	}
 
 	dict := kitmapper.MapperSingle[kitrepository.SysDictDto, *kitrepository.SysDict](dto)

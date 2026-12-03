@@ -98,13 +98,16 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 		return fail("角色编码已存在，不能重复添加")
 	}
 
-	if list, err := repo.GetList(ctx, kitrepository.SysRoleDto{}); err == nil {
-		maxSort := 0
-		for _, item := range list {
-			maxSort = max(maxSort, item.SortOrder)
-		}
-		dto.SortOrder = maxSort + 1
+	/* 排序号取全表现有最大值 +1；查库出错不能静默按 0 处理，否则新角色会插到列表最前 */
+	list, err = repo.GetList(ctx, kitrepository.SysRoleDto{})
+	if err != nil {
+		return fail("获取角色排序失败：" + err.Error())
 	}
+	maxSort := 0
+	for _, item := range list {
+		maxSort = max(maxSort, item.SortOrder)
+	}
+	dto.SortOrder = maxSort + 1
 
 	role := kitmapper.MapperSingle[kitrepository.SysRoleDto, *kitrepository.SysRole](dto)
 	if err := repo.Add(ctx, role); err != nil {
@@ -166,38 +169,68 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 	}
 }
 
-/* RemoveSysRole 删除角色：保留角色禁止删除 by:Leftyer dt:2026-10-14 */
+/*
+ * rootRoleCode 保留角色判定：以表里的 rolecode 为准（super_admin/admin/root），UUID 白名单只作旧库兜底
+ * 换机器或重建库后角色 UUID 必然重生成，只认白名单会让管理员角色失去删除保护 by:Leftyer dt:2026-12-03
+ */
+func rootRoleCode(roleCode, id string) bool {
+	return rootRoleCodes[roleCode] || kitrepository.IgnoreRootsRole(id)
+}
+
+/* RemoveSysRole 删除角色：保留角色禁止删除，删完清掉该角色的授权与用户绑定 by:Leftyer dt:2026-12-03 */
 func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutility.APIResult {
 	if id == "" {
 		return fail("角色ID不能为空")
 	}
-	if kitrepository.IgnoreRootsRole(id) {
+	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
+	role, err := repo.GetSingle(ctx, kitrepository.SysRoleDto{Id: id})
+	if err != nil {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
+			return fail("未查询到该角色")
+		}
+		return fail("查询角色失败：" + err.Error())
+	}
+	if rootRoleCode(role.RoleCode, id) {
 		return fail("该角色为系统保留角色，禁止删除")
 	}
-	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Remove(ctx, id); err != nil {
+	if err := repo.Remove(ctx, id); err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该角色")
 		}
 		return fail("删除角色失败：" + err.Error())
 	}
+	if err := clearRoleAssets(ctx, []string{id}); err != nil {
+		return fail("角色已删除，但清理授权或用户绑定失败：" + err.Error())
+	}
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysRole 批量删除 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysRole 批量删除：按 rolecode 剔除保留角色，不改写入参切片，删完清授权与绑定 by:Leftyer dt:2026-12-03 */
 func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail("角色ID列表不能为空")
 	}
-	filtered := ids[:0]
+	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
+	roles, err := repo.GetList(ctx, kitrepository.SysRoleDto{IdIn: ids})
+	if err != nil {
+		return fail("查询角色失败：" + err.Error())
+	}
+	rootSet := make(map[string]struct{}, len(roles))
+	for _, role := range roles {
+		if rootRoleCode(role.RoleCode, role.Id) {
+			rootSet[role.Id] = struct{}{}
+		}
+	}
+	filtered := make([]string, 0, len(ids))
 	for _, id := range ids {
-		if !kitrepository.IgnoreRootsRole(id) {
+		if _, isRoot := rootSet[id]; !isRoot {
 			filtered = append(filtered, id)
 		}
 	}
 	if len(filtered) == 0 {
 		return fail("所选角色均为系统保留角色，禁止删除")
 	}
-	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).BatchRemove(ctx, filtered); err != nil {
+	if err := repo.BatchRemove(ctx, filtered); err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到符合条件的角色")
 		}
@@ -206,5 +239,43 @@ func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) k
 		}
 		return fail("批量删除角色失败：" + err.Error())
 	}
+	if err := clearRoleAssets(ctx, filtered); err != nil {
+		return fail("角色已删除，但清理授权或用户绑定失败：" + err.Error())
+	}
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
+}
+
+/* clearRoleAssets 一次清掉角色授权与用户-角色绑定，避免删角色后矩阵与用户权限里留下悬空引用 by:Leftyer dt:2026-12-03 */
+func clearRoleAssets(ctx context.Context, roleIds []string) error {
+	if len(roleIds) == 0 {
+		return nil
+	}
+	permisRepo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
+	permisList, err := permisRepo.GetList(ctx, kitrepository.SysRolePermisDto{RoleIdIn: roleIds})
+	if err != nil {
+		return err
+	}
+	permisIds := make([]string, 0, len(permisList))
+	for _, rp := range permisList {
+		permisIds = append(permisIds, rp.Id)
+	}
+	if len(permisIds) > 0 {
+		if err := permisRepo.BatchRemove(ctx, permisIds); err != nil {
+			return err
+		}
+	}
+
+	bindRepo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)
+	bindList, err := bindRepo.GetList(ctx, kitrepository.SysUserOrgRoleDto{RoleIdIn: roleIds})
+	if err != nil {
+		return err
+	}
+	bindIds := make([]string, 0, len(bindList))
+	for _, uor := range bindList {
+		bindIds = append(bindIds, uor.Id)
+	}
+	if len(bindIds) == 0 {
+		return nil
+	}
+	return bindRepo.BatchRemove(ctx, bindIds)
 }

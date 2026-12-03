@@ -195,12 +195,46 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	}
 }
 
-/* RemoveSysAction 软删除 by:Leftyer dt:2026-10-14 */
+/* RemoveSysAction 软删除，删完清掉引用该操作的授权位 by:Leftyer dt:2026-12-03 */
 func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitutility.APIResult {
-	return kitrepository.CrudRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), id, "操作")
+	res := kitrepository.CrudRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), id, "操作")
+	if res.Code != 1 {
+		return res
+	}
+	if err := clearRolePermisByActions(ctx, []string{id}); err != nil {
+		return fail("操作已删除，但清理角色授权失败：" + err.Error())
+	}
+	return res
 }
 
-/* BatchRemoveSysAction 批量软删除 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysAction 批量软删除，删完整批清掉引用这些操作的授权位 by:Leftyer dt:2026-12-03 */
 func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []string) kitutility.APIResult {
-	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), ids, "操作")
+	res := kitrepository.CrudBatchRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), ids, "操作")
+	if res.Code != 1 {
+		return res
+	}
+	if err := clearRolePermisByActions(ctx, ids); err != nil {
+		return fail("操作已删除，但清理角色授权失败：" + err.Error())
+	}
+	return res
+}
+
+/* clearRolePermisByActions 按 actionid IN 一次清掉授权行，避免删操作后矩阵里留着点不动的位 by:Leftyer dt:2026-12-03 */
+func clearRolePermisByActions(ctx context.Context, actionIds []string) error {
+	if len(actionIds) == 0 {
+		return nil
+	}
+	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
+	list, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{ActionIdIn: actionIds})
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(list))
+	for _, rp := range list {
+		ids = append(ids, rp.Id)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return repo.BatchRemove(ctx, ids)
 }
