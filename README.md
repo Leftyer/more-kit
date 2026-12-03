@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.46
+ morekit -v 0.4.47
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.47 变更
+
+动态分类表写入 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `EditCategoryData` | 宿主习惯把列表接口返回的整行原样回传，`id`/`ctime`/`isdeleted`/`workspace` 被当业务字段拼进 `SET`：`ctime` 被改成旧值会打乱默认倒序，`isdeleted` 被写成 1 等于编辑一次自己删了，`id` 被改则后续按 id 删改全部落空 | 新增 `categoryReservedColumns` 与 `stripCategoryReserved`，SET 前剔掉五个保留列；剔完为空直接拒"没有可更新的字段"（原来会拼出空 `SET` 报语法错） |
+| `addCategoryDataWithDB` | 直接往调用方传入的 `map` 里塞 `workspace`/`id`/`ctime`/`utime`/`isdeleted`：宿主复用同一个 map 循环新增时，第二轮带着上一轮的 id 进来 | 先 `maps.Copy` 出副本再写，入参 map 全程只读 |
+| `ImportCategoryData` | 整文件 `os.ReadFile` 读进内存再解析，没有体积上限，几百 MB 的表格能把进程拖死 | 新增 `categoryImportMaxBytes = 32<<20`，先 `Stat` 后读，超限提示"导入文件不能超过 32 MB" |
+
+新增 `pkg/unitTest/morekit_CategoryEdit_test.go` 2 例：整行回传里塞入 `id=hacked-id`、`ctime=1999-…`、`isdeleted=1` 后业务字段照改、三个保留列原值不动；`AddCategoryData` 前后调用方 map 长度与内容完全不变。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.46 变更
 

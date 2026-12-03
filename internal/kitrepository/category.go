@@ -180,21 +180,24 @@ func addCategoryDataWithDB(
 	if data == nil {
 		data = make(map[string]any)
 	}
+	/* 下面会往 map 里塞 id/ctime/utime，复制一份再写，宿主的入参 map 不能被动过 */
+	row := make(map[string]any, len(data)+5)
+	maps.Copy(row, data)
 	/* 工区隔离：写入工区标识（空串表示数据中心全局数据），同时触发旧表补建
 	   workspace 列 */
-	data["workspace"] = workspace
-	if err := ensureDataKeys(data); err != nil {
+	row["workspace"] = workspace
+	if err := ensureDataKeys(row); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
-	if err := ensureCategoryTableWithDB(ctx, db, tag, data); err != nil {
+	if err := ensureCategoryTableWithDB(ctx, db, tag, row); err != nil {
 		return kitutility.APIResult{Code: 0, Message: "初始化数据表失败：" + err.Error()}
 	}
 	now := time.Now().Format(timeLayout)
-	data["id"] = uuid.NewV7().String()
-	data[colCTime] = now
-	data[colUTime] = now
-	data[colIsDeleted] = 0
-	fields, values := kitdb.SortedValues(data)
+	row["id"] = uuid.NewV7().String()
+	row[colCTime] = now
+	row[colUTime] = now
+	row[colIsDeleted] = 0
+	fields, values := kitdb.SortedValues(row)
 	_, err := db.Exec(
 		ctx,
 		fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", tag, strings.Join(fields, ","), kitdb.Placeholders(len(values))),
@@ -208,6 +211,14 @@ func addCategoryDataWithDB(
 
 /* ImportCategoryData 导入：读文件、解析行，再逐行复用 AddCategoryData 落库 by:Leftyer dt:2026-10-14 */
 func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) kitutility.APIResult {
+	info, err := os.Stat(filePath)
+	if err != nil {
+		return kitutility.APIResult{Code: 0, Message: "读取导入文件失败：" + err.Error()}
+	}
+	/* 导入是整文件读进内存再解析，超限直接拒绝，别让 200MB 的表格把进程拖死 */
+	if info.Size() > categoryImportMaxBytes {
+		return kitutility.APIResult{Code: 0, Message: fmt.Sprintf("导入文件不能超过 %d MB", categoryImportMaxBytes>>20)}
+	}
 	raw, err := os.ReadFile(filePath)
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: "读取导入文件失败：" + err.Error()}
@@ -407,6 +418,26 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 	return nil
 }
 
+/* categoryReservedColumns 动态表由仓储自己维护的列，宿主整行回传时不能进 SET 子句 by:Leftyer dt:2026-12-04 */
+var categoryReservedColumns = map[string]bool{
+	"id": true, colCTime: true, colUTime: true, colIsDeleted: true, "workspace": true,
+}
+
+/* categoryImportMaxBytes 导入文件体积上限，避免一次把超大文件整读进内存 */
+const categoryImportMaxBytes = 32 << 20
+
+/* stripCategoryReserved 复制一份并剔掉保留列，防止宿主回传整行把 id/ctime/isdeleted 一起写进 SET by:Leftyer dt:2026-12-04 */
+func stripCategoryReserved(data map[string]any) map[string]any {
+	clean := make(map[string]any, len(data))
+	for key, value := range data {
+		if categoryReservedColumns[strings.ToLower(key)] {
+			continue
+		}
+		clean[key] = value
+	}
+	return clean
+}
+
 /* ==================== 通用编辑 ==================== */
 /* EditCategoryData 编辑分类数据：拼 SET 片段、刷新 utime、按工作空间限定范围，未命中行必须报错而不是假成功 by:Leftyer dt:2026-10-14 */
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
@@ -418,6 +449,11 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	}
 	if err := ensureDataKeys(data); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
+	}
+	/* 宿主常把列表接口返回的整行原样回传：c.time/isdeleted/workspace 由仓储维护，写进 SET 会把审计列改坏 */
+	data = stripCategoryReserved(data)
+	if len(data) == 0 {
+		return kitutility.APIResult{Code: 0, Message: "没有可更新的字段"}
 	}
 	now := time.Now().Format(timeLayout)
 	fields, values := kitdb.SortedValues(data)
