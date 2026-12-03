@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.7
+ morekit -v 0.4.8
 
 
 # reference
@@ -423,6 +423,33 @@ internal/...             其余领域实现包（全小写命名）
  ## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
+
+ ### v0.4.8 变更
+
+新增 `pkg/kitwails` 子包，把两个宿主里逐字重复的 wails 胶水下沉（原先两仓各一份 `DefaultBoxService` / `OpenDefaultBox` / `assetHandler`）。
+
+```go
+import "gitee.com/Leftyer/more-kit/pkg/kitwails"
+
+kitwails.Logger = domains.Logf                                    /* 沿用宿主日志文件，不设则走 log.Printf */
+app := application.New(application.Options{
+	Assets: application.AssetOptions{Handler: kitwails.AssetHandler(assets, func() bool { return domains.IsDebug })},
+})
+box := kitwails.OpenDefaultBox(app, "/home")
+app.RegisterService(application.NewService(kitwails.ManDefaultBoxService(app, box)))
+```
+
+| 导出 | 说明 |
+| ---- | ---- |
+| `Logger` | 日志出口，宿主注入 `domains.Logf` |
+| `FileQuery` | 保存框参数（`Message` / `Filter` / `FileName`），字段名与宿主原结构一致 |
+| `DefaultBoxService` | `SaveFileBox` / `SelectDirectory` / `OpenInExplorer` / `SetWindowTitle` / `SetWindowSize` / `DefaultBoxControl`，方法名即前端绑定名 |
+| `ManDefaultBoxService` / `OpenDefaultBox` | 构造与 1280×800 无边框居中主窗口 |
+| `AssetHandler(fs, isDebug)` | 静态资源路由，非调试态把无扩展名路径回落到 `index.html` |
+
+`isDebug` 收的是函数而不是布尔值：宿主在 `application.New` **之后**才有 `app.Env.Info().Debug`，构造期取值会恒为 `false`。
+
+依赖隔离：`pkg/morekit` 的依赖图里 wails 为 0 个包，`pkg/kitwails` 单独 36 个，非 UI 宿主只 import core 时不会被拖进 wails；wails 版本固定 `v3.1.0`，与两宿主一致。注意 `DefaultBoxService` 落在新包后 bindings 路径会变，宿主需要重新 `wails3 generate bindings` 并改 `api.ts` 的 import。
 
  ### v0.4.7 变更
 
