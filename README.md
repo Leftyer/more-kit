@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.23
+ morekit -v 0.4.24
 
 
 # reference
@@ -434,6 +434,20 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.24 变更
+
+组织邻接树与启动装配 5 处缺陷：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys_org.go` | `EditSysOrg` 上溯父链写 `if next, err := ...; err == nil { current = next } else { break }`，查库出错被当成"链到头"静默放行，脏数据下的环检测也跟着失效 | 与 `EditSysCategory` 对齐：`ErrRecordNotFound` 视为链结束，其他错误直接回传原因 |
+| 同上 | 删除组织只删 `sys_org` 一行，`sys_user_org_role` 里 `orgid` 指向它的绑定全留着：用户"属于"一个已不存在的组织，按组织展开审批人时还能把人算进来 | 单删与批删删完后调 `clearUserBindsByOrgs`，按 `orgid IN (...)` 一次 `BatchRemove` |
+| 同上 | `BatchRemoveSysOrg` 对每个 id 单独查子节点 | 改用已有的 `SysOrgDto.ParentIdIn`，一次 `parentid IN (...)` |
+| `morekit_bootstrap.go` | 打开 sqlite 后任一步失败（快照表、种子数据）直接 return，连接不关：宿主重试启动会累积句柄并占住库文件（Windows 上表现为删不掉、重命名失败） | 加 `ok` 标志 + `defer`：非成功返回先把 db `Close()` |
+| 同上 | `BootstrapConfig` 文档写"空字段走包内默认值"，但 `EnableShare` 零值 false 直接把共享功能关掉，与包内 `EnableShare = true` 默认相反 | 字段注释改为"零值即关闭，需要共享时必须显式置 true"，不再暗示会自动取默认 |
+
+新增 `pkg/unitTest/morekit_Service_Org_test.go` 4 例：父级不存在报错、父级选子孙报环、删组织清绑定且不误删其他组织、批量删除命中子节点时整批拒绝且不删任何行。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.23 变更
 

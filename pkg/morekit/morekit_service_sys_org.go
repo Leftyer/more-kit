@@ -128,27 +128,31 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 	}
 
 	if dto.ParentId != "" {
-		current, err := repo.GetSingle(ctx, kitrepository.SysOrgDto{Id: dto.ParentId})
+		parent, err := repo.GetSingle(ctx, kitrepository.SysOrgDto{Id: dto.ParentId})
 		if err != nil {
 			if errors.Is(err, kitrepository.ErrRecordNotFound) {
 				return fail("父级组织不存在")
 			}
 			return fail("查询父级组织失败：" + err.Error())
 		}
-		visited := make(map[string]struct{})
-		for current != nil && current.ParentId != "" {
-			if current.ParentId == dto.Id {
+		/* visited 防脏数据成环时死循环；查询失败必须回传原因，不能当成链到头静默放行 */
+		visited := make(map[string]struct{}, 8)
+		for parent != nil && parent.ParentId != "" {
+			if parent.ParentId == dto.Id {
 				return fail("不能将父级设置为自己的子组织，避免循环引用")
 			}
-			if _, ok := visited[current.Id]; ok {
+			if _, ok := visited[parent.Id]; ok {
 				break
 			}
-			visited[current.Id] = struct{}{}
-			if next, err := repo.GetSingle(ctx, kitrepository.SysOrgDto{Id: current.ParentId}); err == nil {
-				current = next
-			} else {
-				break
+			visited[parent.Id] = struct{}{}
+			next, err := repo.GetSingle(ctx, kitrepository.SysOrgDto{Id: parent.ParentId})
+			if err != nil {
+				if errors.Is(err, kitrepository.ErrRecordNotFound) {
+					break
+				}
+				return fail("查询父级组织失败：" + err.Error())
 			}
+			parent = next
 		}
 	}
 
@@ -174,7 +178,7 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 	}
 }
 
-/* RemoveSysOrg 删除组织：存在子节点则拒绝 by:Leftyer dt:2026-10-14 */
+/* RemoveSysOrg 删除组织：存在子节点则拒绝，删完清掉该组织的用户绑定 by:Leftyer dt:2026-12-03 */
 func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.APIResult {
 	if id == "" {
 		return fail("组织ID不能为空")
@@ -193,21 +197,22 @@ func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.
 		}
 		return fail("删除组织失败：" + err.Error())
 	}
+	if err := clearUserBindsByOrgs(ctx, []string{id}); err != nil {
+		return fail("组织已删除，但清理用户组织绑定失败：" + err.Error())
+	}
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysOrg 批量删除：逐个探查子节点 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysOrg 批量删除：一次 IN 查子节点，删完整批清掉用户绑定 by:Leftyer dt:2026-12-03 */
 func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail("组织ID列表不能为空")
 	}
 	repo := kitrepository.SysOrgRepo(kitrepository.DBManager)
-	for _, id := range ids {
-		if children, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentId: id}); err != nil {
-			return fail("检查子组织失败：" + err.Error())
-		} else if len(children) > 0 {
-			return fail("组织 " + id + " 下存在子组织，无法删除")
-		}
+	if children, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentIdIn: ids}); err != nil {
+		return fail("检查子组织失败：" + err.Error())
+	} else if len(children) > 0 {
+		return fail("组织 " + children[0].ParentId + " 下存在子组织，无法删除")
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
@@ -218,7 +223,30 @@ func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kit
 		}
 		return fail("批量删除组织失败：" + err.Error())
 	}
+	if err := clearUserBindsByOrgs(ctx, ids); err != nil {
+		return fail("组织已删除，但清理用户组织绑定失败：" + err.Error())
+	}
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
+}
+
+/* clearUserBindsByOrgs 按 orgid IN 一次清掉 sys_user_org_role，避免删组织后用户仍挂着已删组织 by:Leftyer dt:2026-12-03 */
+func clearUserBindsByOrgs(ctx context.Context, orgIds []string) error {
+	if len(orgIds) == 0 {
+		return nil
+	}
+	repo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)
+	list, err := repo.GetList(ctx, kitrepository.SysUserOrgRoleDto{OrgIdIn: orgIds})
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(list))
+	for _, uor := range list {
+		ids = append(ids, uor.Id)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return repo.BatchRemove(ctx, ids)
 }
 
 /* GetDescendantOrgIds 广度优先遍历子树，含根节点；用 seen 防脏数据成环时死循环 by:Leftyer dt:2026-12-03 */

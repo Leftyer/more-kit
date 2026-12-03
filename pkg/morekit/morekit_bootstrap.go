@@ -19,9 +19,9 @@ type BootstrapConfig struct {
 	Version string
 	/* IsOnline 在线开关，默认离线 */
 	IsOnline bool
-	/* EnableShare 共享功能开关 */
+	/* EnableShare 共享功能开关；零值即关闭，需要共享时宿主必须显式置 true */
 	EnableShare bool
-	/* EnableApproval 审批功能开关 */
+	/* EnableApproval 审批功能开关；关闭时宿主不需要审批域 5 张表 */
 	EnableApproval bool
 	/* Logger 统一日志出口，同时接管 kitdb/仓储/管理器三处 */
 	Logger func(format string, args ...any)
@@ -71,6 +71,13 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("打开数据库失败: %w", err)
 	}
+	/* 后续任一步失败都要关掉刚打开的连接：否则宿主重试会累积句柄并占住 sqlite 文件 */
+	ok := false
+	defer func() {
+		if !ok {
+			_ = db.Close()
+		}
+	}()
 	store, err := NewSQLiteSnapshotStore(db, snapshotTableName)
 	if err != nil {
 		return nil, fmt.Errorf("打开快照表失败: %w", err)
@@ -102,6 +109,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	SetVersion(cfg.Version)
 	SetIsOnline(cfg.IsOnline)
 	SetFeatureFlags(cfg.EnableShare, cfg.EnableApproval)
+	ok = true
 	return &BootstrapResult{DB: db, CachePath: cachePath}, nil
 }
 

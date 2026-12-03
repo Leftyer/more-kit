@@ -27,7 +27,7 @@ func SetPGDBManager(db DBer) { kitrepository.SetPGDBManager(db) }
 /* SetCurrentUserInfo 写入全局登录上下文（存在 kitrepository），非租户隔离 by:Leftyer dt:2026-10-14 */
 func SetCurrentUserInfo(u *SysUserQuery) { kitrepository.SetCurrentUserInfo(u) }
 
-/* GetCurrentUserInfo 读取当前操作人快照（供 SysLog 审计与 EnrichInfo 使用） */
+/* GetCurrentUserInfo 读取当前操作人快照（供 SysLog 审计与 EnrichInfo 使用） by:Leftyer dt:2026-12-03 */
 func GetCurrentUserInfo() *SysUserQuery { return kitrepository.GetCurrentUserInfo() }
 
 /* ColumnMeta 类型别名再导出，宿主无需直接导入 kitrepository by:Leftyer dt:2026-10-14 */
