@@ -75,6 +75,9 @@ func categoryKeywordColumns(tag string) []string {
 	return keys
 }
 
+/* categoryMaxPageSize 动态表分页上限，与仓储层分页口径保持一致，防止宿主传超大 pageSize 拖垮单查询 */
+const categoryMaxPageSize = 500
+
 /* 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2026-10-14 */
 func GetCategoryDataList(
 	ctx context.Context, tag string, page, pageSize int, keyword, workspace string,
@@ -109,6 +112,9 @@ func GetCategoryDataList(
 	}
 	if pageSize <= 0 {
 		pageSize = 8 /* 默认第 1 页、每页 8 条 */
+	}
+	if pageSize > categoryMaxPageSize {
+		pageSize = categoryMaxPageSize
 	}
 
 	var total int64
@@ -402,10 +408,13 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 }
 
 /* ==================== 通用编辑 ==================== */
-/* EditCategoryData 编辑分类数据：拼 SET 片段、刷新 utime、按工作空间限定范围 by:Leftyer dt:2026-10-14 */
+/* EditCategoryData 编辑分类数据：拼 SET 片段、刷新 utime、按工作空间限定范围，未命中行必须报错而不是假成功 by:Leftyer dt:2026-10-14 */
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
 	if !identifierPattern.MatchString(tag) {
 		return kitutility.APIResult{Code: 0, Message: "无效的数据表名"}
+	}
+	if id == "" {
+		return kitutility.APIResult{Code: 0, Message: "ID 不能为空"}
 	}
 	if err := ensureDataKeys(data); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
@@ -418,14 +427,23 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	}
 	sets = append(sets, fmt.Sprintf("utime = $%d", len(values)+1))
 	values = append(values, now, id)
-	where := "id = $" + fmt.Sprint(len(values))
+	where := "id = $" + fmt.Sprint(len(values)) + " AND isdeleted = 0"
 	if workspace != "" {
 		values = append(values, workspace)
 		where += fmt.Sprintf(" AND workspace = $%d", len(values))
 	}
 	query := fmt.Sprintf("UPDATE %s SET %s WHERE %s", tag, strings.Join(sets, ","), where)
-	if _, err := DBManager.Exec(ctx, query, values...); err != nil {
+	result, err := DBManager.Exec(ctx, query, values...)
+	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
+	}
+	/* 行不存在、已删除或不在当前工区时，UPDATE 静默影响 0 行，不能当成功返回 */
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return kitutility.APIResult{Code: 0, Message: err.Error()}
+	}
+	if affected == 0 {
+		return kitutility.APIResult{Code: 0, Message: "当前记录不存在或已删除，请刷新列表后重试"}
 	}
 	return kitutility.APIResult{Code: 1, Message: "编辑成功"}
 }
@@ -439,15 +457,27 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 	if len(ids) == 0 {
 		return kitutility.APIResult{Code: 0, Message: "ID 列表不能为空"}
 	}
-
-	now := time.Now().Format(timeLayout)
-	values := make([]any, 0, len(ids)+1)
-	placeholders := make([]string, len(ids))
-	for i, id := range ids {
+	/* 前端多选可能带重复 id，去重后再比可见行数，否则 COUNT 与入参长度永远对不上 */
+	uniq := make([]string, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
 		id = strings.TrimSpace(id)
 		if id == "" {
 			return kitutility.APIResult{Code: 0, Message: "ID 不能为空"}
 		}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		uniq = append(uniq, id)
+	}
+	ids = uniq
+
+	/* 可见行数校验与 UPDATE 用两套编号：本驱动按 $N 在语句里出现的先后绑定参数 */
+	now := time.Now().Format(timeLayout)
+	values := make([]any, 0, len(ids)+1)
+	placeholders := make([]string, len(ids))
+	for i, id := range ids {
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
 		values = append(values, id)
 	}
@@ -469,12 +499,25 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 		return kitutility.APIResult{Code: 0, Message: "当前记录不存在或已删除，请刷新列表后重试"}
 	}
 
-	utimePlaceholder := fmt.Sprintf("$%d", len(values)+1)
+	/* SET 子句在 WHERE 之前，utime 必须排 $1，id 从 $2 起顺延：SQLite 驱动按出现顺序绑定，
+	   若让 utime 用末尾编号，参数会整体错位，UPDATE 恒不命中（表现为"删除未生效"） */
+	args := make([]any, 0, len(ids)+2)
+	args = append(args, now)
+	idPlaceholders := make([]string, len(ids))
+	for i, id := range ids {
+		idPlaceholders[i] = fmt.Sprintf("$%d", i+2)
+		args = append(args, id)
+	}
+	updateScope := ""
+	if workspace != "" {
+		args = append(args, workspace)
+		updateScope = fmt.Sprintf(" AND workspace = $%d", len(args))
+	}
 	query := fmt.Sprintf(
-		"UPDATE %s SET isdeleted = 1, utime = %s WHERE id IN (%s) AND isdeleted = 0%s", tag, utimePlaceholder,
-		strings.Join(placeholders, ","), scopeWhere,
+		"UPDATE %s SET isdeleted = 1, utime = $1 WHERE id IN (%s) AND isdeleted = 0%s", tag,
+		strings.Join(idPlaceholders, ","), updateScope,
 	)
-	result, err := DBManager.Exec(ctx, query, append(values, now)...)
+	result, err := DBManager.Exec(ctx, query, args...)
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}

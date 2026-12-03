@@ -104,7 +104,10 @@ func LogSql(sql string, args ...any) string {
 	})
 }
 
-/* DataBase-Placeholders 生成 $1,$2,... 占位符串 by:Leftyer dt:2026-10-13 */
+/* Placeholders 生成 $1,$2,... 的占位符串，个数为 n
+ * 注意：SQLite 驱动按参数在语句里出现的先后顺序绑定，拼 SQL 时 $N 必须由小到大顺着出现；
+ * 若 SET 子句里用到末尾编号、WHERE 里才出现低位编号，参数会整体错位（category.RemoveCategoryData 曾因此恒不命中）
+ * by:Leftyer dt:2026-12-04 */
 func Placeholders(n int) string {
 	if n <= 0 {
 		return ""

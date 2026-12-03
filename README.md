@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.42
+ morekit -v 0.4.43
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.43 变更
+
+动态分类数据 3 处（含一条虚构表删除恒失败的硬伤）：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `RemoveCategoryData` | UPDATE 写成 `SET isdeleted = 1, utime = $N … WHERE id IN ($1…)`，`$N` 在语句里**先于** `$1` 出现。SQLite 驱动按参数出现顺序绑定，参数整体错位后 WHERE 实际拿时间串比 id，**一次都命中不了**，删除永远返回"删除未生效，请刷新列表后重试" | 重新编号：`utime = $1`、id 从 `$2` 起顺延、工区条件放最后；校验查询与更新查询各用一套独立编号 |
+| 同上 | 前端多选可能带重复 id，用去重前长度比 `COUNT(*)`，永远对不上 | 入口按去重后的 id 列表再比可见行数 |
+| `EditCategoryData` | 只发 UPDATE 不看影响行数：id 不存在、已软删、或不在当前工区时静默返回"编辑成功"，宿主以为改成功了 | WHERE 补 `isdeleted = 0`，`RowsAffected == 0` 直接返回"当前记录不存在或已删除" |
+| `GetCategoryDataList` | `pageSize` 只处理 `<=0`，没有上限，宿主传 10 万就真的 `LIMIT 100000` | 新增 `categoryMaxPageSize = 500` 封顶 |
+
+`kitdb.Placeholders` 的注释补上驱动绑定规则（`$N` 必须由小到大在语句里出现），避免再写出同类错位 SQL。新增 `pkg/unitTest/morekit_CategoryData_test.go` 4 例与 `morekit_CategoryDelete_test.go` 2 例：超大 `pageSize` 实测每页 500 条、编辑不存在记录失败、编辑已删记录失败、重复 id 去重后删除成功、单行删除真的把 `isdeleted` 置 1 且只剩 1 行可见、工区不匹配时不动数据。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.42 变更
 
