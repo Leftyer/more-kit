@@ -102,10 +102,13 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(
 	}
 
 	dto.SortOrder = 1
-	if list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId}); err == nil {
-		for _, item := range list {
-			dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
-		}
+	/* 排序号取同链最大值 +1；查库出错不能静默按 1 处理，否则新节点会插到链首 */
+	siblings, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId})
+	if err != nil {
+		return fail("获取节点排序失败：" + err.Error())
+	}
+	for _, item := range siblings {
+		dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
 	}
 
 	node := kitmapper.MapperSingle[kitrepository.BizApprovalFlowNodeDto, *kitrepository.BizApprovalFlowNode](dto)
@@ -119,7 +122,7 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(
 	}
 }
 
-/* EditBizApprovalFlowNode 编辑节点：5 个维度零值回填，流程号或节点号变了才重查重 by:Leftyer dt:2026-10-14 */
+/* EditBizApprovalFlowNode 编辑节点：7 个维度零值回填（含流程号、节点号），查重排除自身 by:Leftyer dt:2026-12-03 */
 func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 	ctx context.Context, dto kitrepository.BizApprovalFlowNodeDto,
 ) kitutility.APIResult {
@@ -139,6 +142,12 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 		return fail("查询审批链节点失败：" + err.Error())
 	}
 
+	if dto.FlowId == "" {
+		dto.FlowId = oldNode.FlowId
+	}
+	if dto.NodeId == "" {
+		dto.NodeId = oldNode.NodeId
+	}
 	if dto.NodeType == 0 {
 		dto.NodeType = oldNode.NodeType
 	}
@@ -158,14 +167,13 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 		dto.Operator = oldNode.Operator
 	}
 
-	if dto.FlowId != oldNode.FlowId || dto.NodeId != oldNode.NodeId {
-		list, err := repo.GetList(
-			ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId},
-		)
-		if err != nil {
-			return fail("校验list失败：" + err.Error())
-		}
-		if len(list) > 0 {
+	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
+	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId})
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	for _, e := range list {
+		if e.Id != dto.Id {
 			return fail("该审批链下已存在相同节点标识，不能重复")
 		}
 	}

@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.26
+ morekit -v 0.4.27
 
 
 # reference
@@ -434,6 +434,21 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.27 变更
+
+审批域四个 `Edit` 方法，半截载荷会把业务键清空（节点从审批链上摘掉、待办与记录断链、审批信息与业务脱钩），末处是节点排序号吞错：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_biz_approval_flow_node.go` | `EditBizApprovalFlowNode` 回填了节点类型/排序号/审批方式/组织/人员/操作人，**唯独没回填 `FlowId`、`NodeId`**：前端只提交"改节点名"时 `flowid` 被写成空串，节点当场从审批链上消失，`ResolveApprovers` 按 `flowid` 取节点也再找不到它 | 零值回填补上 `FlowId`、`NodeId` |
+| 同上 | 唯一性重查只在"键变了"时才跑，而键被清空恰好算"变了"，于是拿空 `flowid` 去查，重复与否全看库里有没有别的空链节点 | 回填后改为无条件重查并**排除自身**（`e.Id != dto.Id`），重名重号一律拒 |
+| `morekit_service_biz_approval_task.go` | `EditBizApprovalTask` 没回填 `ApprovalId`、`NodeId`、`Approvaler`：只改任务状态就把待办写成三键全空的孤儿行，审批完成按审批号推进节点会漏掉它 | 三键零值回填；查重改无条件 + 排除自身 |
+| `morekit_service_biz_approval_record.go` | `EditBizApprovalRecord` 没回填 `BizId`、`NodeId`、`Approvaler`：只补审批意见，记录就与业务、节点、审批人全部脱钩，审批留痕查不出来 | 三键零值回填；查重改无条件 + 排除自身 |
+| `morekit_service_biz_approval.go` | `EditBizApproval` 没回填 `BizId`、`FlowId`：只改当前节点就把 `bizid`/`flowid` 清空，业务单再也关联不到审批，且 `dto.BizId != old.BizId` 恒真、查重条件带空值 | 两键零值回填；查重改无条件 + 排除自身 |
+| `morekit_service_biz_approval_flow_node.go` | `AddBizApprovalFlowNode` 算排序号写 `if list, err := ...; err == nil`，查库失败静默按 1 → 新节点插到链首，后续按排序号取"第一个审批节点"会取错人 | 显式判错并回传原因 |
+
+新增 `pkg/unitTest/morekit_Service_ApprovalEdit_test.go` 4 例：节点只改名时 `flowid`/`nodeid` 保留、待办只改状态时审批号/节点号/审批人保留、记录只补意见时三元组保留、审批只改当前节点时 `bizid`/`flowid` 保留。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.26 变更
 

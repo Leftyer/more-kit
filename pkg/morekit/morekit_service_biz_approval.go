@@ -88,7 +88,7 @@ func (s *BizApprovalService) AddBizApproval(
 	}
 }
 
-/* EditBizApproval 编辑审批：5 个维度零值回填旧记录，业务号或流程号变了才重查重 by:Leftyer dt:2026-10-14 */
+/* EditBizApproval 编辑审批：7 个维度零值回填（含业务号、流程号），查重排除自身 by:Leftyer dt:2026-12-03 */
 func (s *BizApprovalService) EditBizApproval(
 	ctx context.Context, dto kitrepository.BizApprovalDto,
 ) kitutility.APIResult {
@@ -105,6 +105,12 @@ func (s *BizApprovalService) EditBizApproval(
 		return fail("查询审批信息失败：" + err.Error())
 	}
 
+	if dto.BizId == "" {
+		dto.BizId = oldApproval.BizId
+	}
+	if dto.FlowId == "" {
+		dto.FlowId = oldApproval.FlowId
+	}
 	if dto.ApprovalType == 0 {
 		dto.ApprovalType = oldApproval.ApprovalType
 	}
@@ -124,14 +130,13 @@ func (s *BizApprovalService) EditBizApproval(
 		dto.Operator = oldApproval.Operator
 	}
 
-	if dto.BizId != oldApproval.BizId || dto.FlowId != oldApproval.FlowId {
-		list, err := repo.GetList(
-			ctx, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId},
-		)
-		if err != nil {
-			return fail("校验list失败：" + err.Error())
-		}
-		if len(list) > 0 {
+	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
+	list, err := repo.GetList(ctx, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId})
+	if err != nil {
+		return fail("校验list失败：" + err.Error())
+	}
+	for _, e := range list {
+		if e.Id != dto.Id {
 			return fail("该业务下同一审批链已存在审批信息，不能重复添加")
 		}
 	}
