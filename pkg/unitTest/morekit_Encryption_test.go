@@ -3,7 +3,11 @@
 package unitTest
 
 import (
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"fmt"
+	"strings"
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
@@ -600,4 +604,93 @@ func BenchmarkEncBcryptVerify(b *testing.B) {
 		_ = morekit.EncBcryptVerify(password, hash)
 	}
 	fmt.Println(`========== BenchmarkEncBcryptVerify End ==========`)
+}
+
+/*
+ * TestEncBcryptLongPassword 超过 72 字节的口令也要能注册与校验
+ * 旧实现直接把原文交给 bcrypt，24 个汉字以上就报英文原文错误，改密与建号被拦
+ * by:Leftyer dt:2026-12-03
+ */
+func TestEncBcryptLongPassword(t *testing.T) {
+	fmt.Println(`========== TestEncBcryptLongPassword Begin ==========`)
+	long := strings.Repeat("长口令abc", 20)
+	hash, err := morekit.EncBcryptHash(long)
+	if err != nil {
+		t.Fatalf("长口令哈希失败: %v", err)
+	}
+	if !morekit.EncBcryptVerify(long, hash) {
+		t.Fatal("长口令校验应通过")
+	}
+	if morekit.EncBcryptVerify(long+"x", hash) {
+		t.Fatal("错误口令不得通过")
+	}
+	/* 只保留前 80 字节的前缀也必须判否，证明没有被截断成前 72 字节 */
+	if morekit.EncBcryptVerify(long[:80], hash) {
+		t.Fatal("超长口令的前缀不得通过校验")
+	}
+	/* 72 字节边界仍然原样进 bcrypt，与历史哈希保持同一算法 */
+	boundary := strings.Repeat("a", 72)
+	bHash, err := morekit.EncBcryptHash(boundary)
+	if err != nil || !morekit.EncBcryptVerify(boundary, bHash) {
+		t.Fatalf("72 字节边界口令失败: %v", err)
+	}
+	fmt.Println(`========== TestEncBcryptLongPassword End ==========`)
+}
+
+/* TestEncArgon2idRejectsOversizedParams 超大内存参数的哈希串必须直接报错，不能真去申请几 GB by:Leftyer dt:2026-12-03 */
+func TestEncArgon2idRejectsOversizedParams(t *testing.T) {
+	fmt.Println(`========== TestEncArgon2idRejectsOversizedParams Begin ==========`)
+	salt := base64.RawStdEncoding.EncodeToString(make([]byte, 16))
+	huge := "$argon2id$v=19$m=4194304,t=3,p=4$" + salt + "$" + salt
+	if _, err := morekit.EncArgon2idVerify("pwd", huge); err == nil {
+		t.Fatal("超出上限的 argon2 参数必须报错")
+	}
+	hash, err := morekit.EncArgon2idHash("pwd")
+	if err != nil {
+		t.Fatalf("argon2id hash err:%v", err)
+	}
+	ok, err := morekit.EncArgon2idVerify("pwd", hash)
+	if err != nil || !ok {
+		t.Fatalf("正常哈希不得被上限误拦: ok=%v err=%v", ok, err)
+	}
+	fmt.Println(`========== TestEncArgon2idRejectsOversizedParams End ==========`)
+}
+
+/*
+ * TestRsaDecryptAcceptsPKCS8 openssl genpkey 产出的 PKCS8 私钥也要能解
+ * 本库自己产的是 PKCS1，只认 PKCS1 会让外部生成的密钥对直接不可用
+ * by:Leftyer dt:2026-12-03
+ */
+func TestRsaDecryptAcceptsPKCS8(t *testing.T) {
+	fmt.Println(`========== TestRsaDecryptAcceptsPKCS8 Begin ==========`)
+	pri, pub, err := morekit.EncRsaGenerateKey(2048)
+	if err != nil {
+		t.Fatalf("生成密钥失败: %v", err)
+	}
+	block, _ := pem.Decode([]byte(pri))
+	if block == nil {
+		t.Fatal("PKCS1 私钥解析失败")
+	}
+	key, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+	if err != nil {
+		t.Fatalf("解析 PKCS1 失败: %v", err)
+	}
+	pkcs8, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatalf("转 PKCS8 失败: %v", err)
+	}
+	pkcs8Pem := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: pkcs8}))
+
+	cipherText, err := morekit.EncRsaEncrypt("pkcs8-payload", pub)
+	if err != nil {
+		t.Fatalf("加密失败: %v", err)
+	}
+	plain, err := morekit.EncRsaDecrypt(cipherText, pkcs8Pem)
+	if err != nil {
+		t.Fatalf("PKCS8 私钥解密失败: %v", err)
+	}
+	if plain != "pkcs8-payload" {
+		t.Fatalf("解密结果不符: %q", plain)
+	}
+	fmt.Println(`========== TestRsaDecryptAcceptsPKCS8 End ==========`)
 }

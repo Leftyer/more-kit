@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.19
+ morekit -v 0.4.20
 
 
 # reference
@@ -434,6 +434,21 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.20 变更
+
+`internal/kitfile` 与 `internal/kitencryption` 的 6 处缺陷，第 1 处是**用户改密会失败**级别：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kitencryption.go` | `BcryptHash` 把口令原文直接交给 bcrypt，而 bcrypt 只吃 72 字节、新版 `x/crypto` 对超长入参**直接返回错误**。24 个汉字（72 字节 ≈ 24 汉字）以上的口令在注册/改密时被拦，且错误是英文原文透传给用户 | 新增 `bcryptInput`：≤72 字节原样，超长先取 SHA256 十六进制（64 字节）；哈希与校验同一规则，历史短口令哈希完全不受影响 |
+| `kitencryption.go` | `Argon2idVerify` 直接采信哈希串里的 `m=` 参数，被改成 `m=4194304` 就会真去申请 4GB 内存 | 加 `argon2MaxMemory/Time/Parallel` 上限（m≤1M、t≤32、p≤32），越界直接报错 |
+| `kitencryption.go` | `RsaDecrypt` 只认 PKCS1，`openssl genpkey` 产出的 PKCS8 私钥解不了 | PKCS1 失败后回退 `ParsePKCS8PrivateKey`，非 RSA 明确报错 |
+| `kitencryption.go` | `Base64URLEncode` 注释写"不含 +/="，实际用的 `URLEncoding` 保留 `=` 补位 | 改注释为实际行为，并指明需要无补位时用 `RawURLEncoding` |
+| `kitfile.go` | `SafeFileName("..")` 原样返回 `..`，拼进导出路径会跑到父目录；结尾的点与空格在 Windows 上还会被吞掉 | 纯点/纯空白名一律回退 `export`，并 `TrimRight(". ")` |
+| `kitfile.go` | 三个覆盖写（`WriteFile` 非追加、`WriteJSON`、`WriteGob`）直接 `os.WriteFile`/`os.Create`，写到一半失败就把原文件截成半截；`uploadLargeFile` 的 `.part` 用 `os.Create` 落到 0644，与小文件的 `0o600` 不一致；`IsFolderExist` 建目录还用 `os.ModePerm` | 覆盖写统一走 `WriteAtomic`（内存编码 + 同目录临时文件 + 改名），`.part` 改 `0o600`，建目录改 `dirPerm` |
+
+新增 4 个用例：240 字节口令可哈希可校验、且其 80 字节前缀必须判否（证明没被截断）、72 字节边界仍走原算法；`m=4194304` 的 argon2 哈希串必须报错而正常哈希不受影响；PKCS8 私钥解密成功；`SafeFileName` 对 `..` / `...` / ` .. ` 回退 `export`、`a.` 修剪成 `a`。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.19 变更
 

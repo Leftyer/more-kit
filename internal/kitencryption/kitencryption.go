@@ -285,7 +285,7 @@ func Base64Decode(str string) (string, error) {
 	return string(data), err
 }
 
-/* Base64URLEncode URL 安全 Base64 编码，用于 JWT、URL 路径与文件名（不含 +/=） by:Leftyer dt:2025-11-01 */
+/* Base64URLEncode URL 安全 Base64 编码，不含 +/ 但保留 = 补位（需完全无补位请用 RawURLEncoding） by:Leftyer dt:2026-12-03 */
 func Base64URLEncode(str string) string {
 	if str == "" {
 		return ""
@@ -356,9 +356,18 @@ func RsaDecrypt(cipherText, priKey string) (string, error) {
 	if block == nil {
 		return "", errors.New("invalid private key")
 	}
+	/* 兼容 openssl genpkey 产出的 PKCS8，本库 RsaGenerateKey 产出的仍是 PKCS1 */
 	privateKey, err := x509.ParsePKCS1PrivateKey(block.Bytes)
 	if err != nil {
-		return "", err
+		parsed, pkcs8Err := x509.ParsePKCS8PrivateKey(block.Bytes)
+		if pkcs8Err != nil {
+			return "", err
+		}
+		rsaKey, ok := parsed.(*rsa.PrivateKey)
+		if !ok {
+			return "", errors.New("private key is not RSA")
+		}
+		privateKey = rsaKey
 	}
 	data, err := base64.StdEncoding.DecodeString(cipherText)
 	if err != nil {
@@ -431,6 +440,17 @@ func UrlDecode(str string) (string, error) {
 
 /*##################################### 口令哈希 开始 #####################################*/
 
+/*
+ * argon2id 校验侧的参数上限：库里的哈希串若被人改成 m=4G 这类值，argon2 会直接申请数 GB 内存
+ * 上限取本库生成值的数量级（m=64MB t=3 p=4）再留 4~8 倍余量，正常哈希不会越界
+ * by:Leftyer dt:2026-12-03
+ */
+const (
+	argon2MaxMemory   = 1 << 20
+	argon2MaxTime     = 32
+	argon2MaxParallel = 32
+)
+
 /* Argon2idHash 口令哈希，OWASP 2024 首选，m=64MB t=3 p=4，盐与参数内嵌结果 by:Leftyer dt:2025-11-01 */
 func Argon2idHash(password string) (string, error) {
 	if password == "" {
@@ -467,6 +487,10 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	if memory == 0 || time == 0 || parallelism == 0 {
 		return false, errors.New("invalid argon2 params")
 	}
+	/* 参数来自库里的哈希串，超出上限的 m 会让 argon2 直接申请数 GB 内存，先拦住 */
+	if memory > argon2MaxMemory || time > argon2MaxTime || parallelism > argon2MaxParallel {
+		return false, errors.New("argon2 params out of range")
+	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
 	if err != nil {
 		return false, fmt.Errorf("解码 Argon2 salt: %w", err)
@@ -485,12 +509,15 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	return false, nil
 }
 
-/* BcryptHash Bcrypt 口令哈希（老方案），cost=12，超 72 字节截断，长口令需先摘要 by:Leftyer dt:2025-11-01 */
+/* bcryptMaxInput bcrypt 实际参与运算的最大字节数，超出部分会被丢弃或直接报错 by:Leftyer dt:2026-12-03 */
+const bcryptMaxInput = 72
+
+/* BcryptHash Bcrypt 口令哈希（老方案），cost=12 by:Leftyer dt:2026-12-03 */
 func BcryptHash(password string) (string, error) {
 	if password == "" {
 		return "", errors.New("empty password")
 	}
-	bytes, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+	bytes, err := bcrypt.GenerateFromPassword(bcryptInput(password), 12)
 	if err != nil {
 		return "", err
 	}
@@ -502,8 +529,22 @@ func BcryptVerify(password, hash string) bool {
 	if password == "" || hash == "" {
 		return false
 	}
-	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+	err := bcrypt.CompareHashAndPassword([]byte(hash), bcryptInput(password))
 	return err == nil
+}
+
+/*
+ * bcryptInput 生成 bcrypt 入参：不足 72 字节原样返回，超长先取 SHA256 十六进制（64 字节）
+ * bcrypt 本身只取前 72 字节，新版 x/crypto 对超长入参直接报错——24 个汉字以上的口令
+ * 会以英文原文错误把改密拦住；先摘要后长度恒定，且历史上从未成功存过超长口令，不影响旧哈希
+ * by:Leftyer dt:2026-12-03
+ */
+func bcryptInput(password string) []byte {
+	if len(password) <= bcryptMaxInput {
+		return []byte(password)
+	}
+	sum := sha256.Sum256([]byte(password))
+	return []byte(hex.EncodeToString(sum[:]))
 }
 
 /*##################################### 口令哈希 结束 #####################################*/

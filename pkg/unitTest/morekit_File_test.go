@@ -459,6 +459,12 @@ func TestSafeFileName(t *testing.T) {
 		`a/b:c*d?e"f<g>h|i`: `a_b_c_d_e_f_g_h_i`,
 		"":                  "export",
 		"正常名字.dfd":          "正常名字.dfd",
+		/* 纯点与折叠后为空的名字必须回退，否则拼进路径会跑到父目录 */
+		"..":     "export",
+		"...":    "export",
+		" .. ":   "export",
+		"a.":     "a",
+		"report": "report",
 	}
 	for in, want := range cases {
 		if got := morekit.FileSafeName(in); got != want {

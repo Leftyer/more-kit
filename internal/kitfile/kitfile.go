@@ -44,7 +44,7 @@ type UploadResult struct {
 func IsFolderExist(path string, isClear int) bool {
 	if st, err := os.Stat(path); err != nil {
 		if os.IsNotExist(err) {
-			return os.MkdirAll(path, os.ModePerm) == nil
+			return os.MkdirAll(path, dirPerm) == nil
 		}
 		return false
 	} else if !st.IsDir() {
@@ -218,7 +218,8 @@ func WriteFile(filePath string, content string, isAppend bool) error {
 		}
 		return nil
 	}
-	return os.WriteFile(filePath, []byte(content), filePerm)
+	/* 覆盖写走临时文件加改名，写到一半失败不会把原文件截断成半截 */
+	return WriteAtomic(filePath, []byte(content), filePerm)
 }
 
 /* ReadJSON 把 JSON 文件解到指定结构体 by:Leftyer dt:2025-11-01 */
@@ -232,13 +233,13 @@ func ReadJSON[T any](path string) (*T, error) {
 	return &zero, err
 }
 
-/* WriteJSON 把结构体序列化成带缩进的 JSON 落盘 by:Leftyer dt:2025-11-01 */
+/* WriteJSON 把结构体序列化成带缩进的 JSON 落盘，覆盖写走原子替换 by:Leftyer dt:2026-12-03 */
 func WriteJSON[T any](path string, obj T) error {
 	b, err := json.MarshalIndent(obj, "", "  ")
 	if err != nil {
 		return fmt.Errorf("序列化 JSON 文件 %s: %w", path, err)
 	}
-	return os.WriteFile(path, b, filePerm)
+	return WriteAtomic(path, b, filePerm)
 }
 
 /* ReadGob 把 gob 编码文件解到指定结构体 by:Leftyer dt:2025-03-10 */
@@ -256,14 +257,13 @@ func ReadGob[T any](path string) (*T, error) {
 	return &t, nil
 }
 
-/* WriteGob 把结构体以 gob 编码落盘 by:Leftyer dt:2025-03-10 */
+/* WriteGob 把结构体以 gob 编码落盘，先在内存编码再原子替换 by:Leftyer dt:2026-12-03 */
 func WriteGob[T any](path string, v T) error {
-	f, err := os.Create(path)
-	if err != nil {
-		return fmt.Errorf("创建 gob 文件 %s: %w", path, err)
+	buf := new(bytes.Buffer)
+	if err := gob.NewEncoder(buf).Encode(v); err != nil {
+		return fmt.Errorf("编码 gob 文件 %s: %w", path, err)
 	}
-	defer func() { _ = f.Close() }()
-	return gob.NewEncoder(f).Encode(v)
+	return WriteAtomic(path, buf.Bytes(), filePerm)
 }
 
 /* UploadFile 上传总入口：校验、落临时区、按大小分流、返回元信息 by:Leftyer dt:2025-11-01 */
@@ -356,7 +356,8 @@ func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName string) error {
 	partPath := filepath.Join(tempDir, fileName+".part")
 
-	tmpFile, err := os.Create(partPath)
+	/* 与小文件一致用 0o600：os.Create 会按 umask 落到 0644，上传件的可读范围被放大 */
+	tmpFile, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return fmt.Errorf("创建临时分片文件 %s: %w", partPath, err)
 	}
@@ -400,12 +401,15 @@ func BuildFileName(ext string) string {
 	return dateStr + ext
 }
 
-/* SafeFileName 清理非法文件名字符，结果为空时回退 export by:Leftyer dt:2026-09-21 */
+/* SafeFileName 清理非法文件名字符；空名、纯点、纯空白一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2026-12-03 */
 func SafeFileName(name string) string {
 	name = strings.NewReplacer(
 		"/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_",
 	).Replace(name)
-	if name == "" {
+	name = strings.TrimSpace(name)
+	/* "." 与 ".." 是目录引用，拼进路径会跑到父目录；Windows 还会吞掉结尾的点与空格 */
+	name = strings.TrimRight(name, ". ")
+	if name == "" || strings.Trim(name, ".") == "" {
 		return "export"
 	}
 	return name
