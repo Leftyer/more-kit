@@ -26,7 +26,6 @@ const (
 	colUTime      = "utime"
 	colIsDeleted  = "isdeleted"
 	colTypeString = "string"
-	colTypeNumber = "number"
 )
 
 /* 单条查询的统一成功文案，与 pkg/morekit 的 msgQueryOK 保持同一措辞 */
@@ -56,7 +55,6 @@ var (
 	ErrEmptyList      = errors.New("列表为空！")
 	ErrInvalidID      = errors.New("ID不能为空！")
 	ErrEntityBase     = errors.New("实体必须嵌入BaseEntity")
-	ErrSqlEmpty       = errors.New("传入SQL语句不能为空")
 )
 
 /* Repository logger; defaults to log.Printf, overridable by consumer by:Leftyer dt:2026-10-13 */

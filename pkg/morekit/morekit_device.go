@@ -4,7 +4,7 @@ package morekit
 
 import (
 	"gitee.com/Leftyer/more-kit/internal/kitdevice"
-	"github.com/shirou/gopsutil/host"
+	"github.com/shirou/gopsutil/v3/host"
 )
 
 /*---------------  Device Area ---------------*/

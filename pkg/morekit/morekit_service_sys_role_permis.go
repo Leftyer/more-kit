@@ -264,8 +264,5 @@ func EnsureRoleMenuGrants(ctx context.Context) (int, error) {
 		}
 		total += n
 	}
-	if total > 0 {
-		Logger("[EnsureRoleMenuGrants] 回填角色菜单授权 %d 条", total)
-	}
 	return total, nil
 }

@@ -98,11 +98,6 @@ type pgResult struct{ cmdTag pgconn.CommandTag }
 /* PostgreSQL-RowsAffected-return affected rows by:Leftyer dt:2025-11-19 */
 func (r pgResult) RowsAffected() (int64, error) { return r.cmdTag.RowsAffected(), nil }
 
-/* PostgreSQL-LastInsertId-unsupported for PostgreSQL by:Leftyer dt:2025-11-19 */
-func (r pgResult) LastInsertId() (int64, error) {
-	return 0, fmt.Errorf("postgresql does not support LastInsertId")
-}
-
 /* pgRows PostgreSQL rows wrapper by:Leftyer dt:2025-11-19 */
 type pgRows struct{ pgx.Rows }
 

@@ -28,8 +28,6 @@ var (
 	ErrInvalidID = kitrepository.ErrInvalidID
 	/* Repository-ErrEntityBase by:Leftyer dt:2026-10-13 */
 	ErrEntityBase = kitrepository.ErrEntityBase
-	/* Repository-ErrSqlEmpty by:Leftyer dt:2026-10-13 */
-	ErrSqlEmpty = kitrepository.ErrSqlEmpty
 )
 
 /* Repository-BaseRepo by:Leftyer dt:2026-10-13 */

@@ -8,8 +8,10 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -247,17 +249,8 @@ func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleN
 			onm[v.OrgInfo.OrgName] = struct{}{}
 		}
 	}
-	toSlice := func(m map[string]struct{}) []string {
-		s := make([]string, 0, len(m))
-		for k := range m {
-			s = append(s, k)
-		}
-		return s
-	}
-	roles = toSlice(rm)
-	orgs = toSlice(om)
-	roleNames = toSlice(rnm)
-	orgNames = toSlice(onm)
+	roles, orgs = slices.Sorted(maps.Keys(rm)), slices.Sorted(maps.Keys(om))
+	roleNames, orgNames = slices.Sorted(maps.Keys(rnm)), slices.Sorted(maps.Keys(onm))
 	return
 }
 

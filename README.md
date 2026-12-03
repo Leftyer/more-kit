@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.3
+ morekit -v 0.4.4
 
 
 # reference
@@ -29,7 +29,6 @@ The `morekit` CLI exposes the following sub-commands (run `morekit -h` for full 
 | ------------ | ------------------------------------------------- |
 | `version`    | show version (`-v` / `-version`)                  |
 | `device`     | device / platform utilities                       |
-| `comp`       | lossless image compression                        |
 | `folder`     | folder copy / check / clear                       |
 | `file`       | file read / write / copy / check                  |
 | `json`       | json read / write                                 |
@@ -412,7 +411,7 @@ All public entry points are exposed by `pkg/morekit`; consumers do not import `i
 
  ## Project Layout
  ```
-cmd/morekit              morekit CLI 入口（14 个子命令）
+cmd/morekit              morekit CLI 入口（12 个子命令）
 pkg/morekit              对外门面包（按 Area 拆分为 morekit_*.go）
 pkg/unitTest             单元测试
 internal/kitschema       内置 sys/biz 表 DDL（单一来源，编译期嵌入）
@@ -424,6 +423,18 @@ internal/...             其余领域实现包（全小写命名）
  ## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
+
+ ### v0.4.4 移除
+
+| 已移除 | 替代 |
+| ------ | ---- |
+| `morekit.ErrSqlEmpty` / `kitrepository.ErrSqlEmpty` | 无任何调用方，需要时用 `ErrEmptyList` 或自定义 error |
+| `kitrepository.RegisterCategoryColumns` | `morekit.SetCategoryColumns`（整体替换，持写锁） |
+| `kitdb.DBResult.LastInsertId` | 主键统一由 `uuid.NewV7()` 生成，调用方不再回读自增 id |
+
+依赖收敛：`github.com/shirou/gopsutil`（无版本后缀的旧路径）→ `github.com/shirou/gopsutil/v3 v3.24.5`，避免同一二进制同时链接两份 gopsutil 与两份 `wmi` / `go-ole`。
+
+登录上下文 `roles` / `orgs` / `roleNames` / `orgNames` 改为 `slices.Sorted(maps.Keys(...))` 输出，顺序稳定可比对。
 
  ## License
  MIT – see [LICENSE](LICENSE) for details.

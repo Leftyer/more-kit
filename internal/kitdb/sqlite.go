@@ -165,7 +165,6 @@ func (d *sqliteDB) QueryRow(ctx context.Context, query string, args ...any) Row 
 type sqliteResult struct{ sql.Result }
 
 func (r sqliteResult) RowsAffected() (int64, error) { return r.Result.RowsAffected() }
-func (r sqliteResult) LastInsertId() (int64, error) { return r.Result.LastInsertId() }
 
 /* SQLite-rows wrapper by:Leftyer dt:2025-11-19 */
 type sqliteRows struct{ *sql.Rows }

@@ -55,7 +55,6 @@ type ColumnInfo struct {
 /* DataBase-DBResult-define by:Leftyer dt:2025-11-19 */
 type DBResult interface {
 	RowsAffected() (int64, error)
-	LastInsertId() (int64, error)
 }
 
 /* DataBase-Rows-define by:Leftyer dt:2025-11-19 */

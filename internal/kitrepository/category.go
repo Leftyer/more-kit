@@ -40,25 +40,7 @@ var CategoryColumnMap = map[string][]ColumnMeta{}
 /* categoryColumnMu 保护 CategoryColumnMap 的并发读写 */
 var categoryColumnMu sync.RWMutex
 
-/* RegisterCategoryColumns 注册或覆盖某类数据表的导出列定义（启动期调用）；列名非法时丢弃该列 by:Leftyer dt:2026-12-03 */
-func RegisterCategoryColumns(tag string, columns []ColumnMeta) {
-	if tag == "" {
-		return
-	}
-	valid := make([]ColumnMeta, 0, len(columns))
-	for _, column := range columns {
-		if column.Key != "" && !identifierPattern.MatchString(column.Key) {
-			Logger("[CategoryColumns] 忽略非法列名 %q (tag=%s)", column.Key, tag)
-			continue
-		}
-		valid = append(valid, column)
-	}
-	categoryColumnMu.Lock()
-	defer categoryColumnMu.Unlock()
-	CategoryColumnMap[tag] = valid
-}
-
-/* SetCategoryColumns 整体替换导出列定义，持写锁与注册路径共用同一把锁 by:Leftyer dt:2026-12-03 */
+/* SetCategoryColumns 整体替换导出列定义，持写锁；读取统一走 CategoryColumns 的读锁 by:Leftyer dt:2026-12-03 */
 func SetCategoryColumns(m map[string][]ColumnMeta) {
 	categoryColumnMu.Lock()
 	defer categoryColumnMu.Unlock()
@@ -373,7 +355,7 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 	known := map[string]bool{
 		"id": true, colCTime: true, colUTime: true, colIsDeleted: true, "remark": true, "workspace": true,
 	}
-	for _, column := range CategoryColumnMap[tag] {
+	for _, column := range CategoryColumns(tag) {
 		if identifierPattern.MatchString(column.Key) && !known[column.Key] {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnType(column.Type)))
 			known[column.Key] = true
