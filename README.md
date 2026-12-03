@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.14
+ morekit -v 0.4.15
 
 
 # reference
@@ -434,6 +434,24 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.15 变更
+
+`internal/kittextedit`、`internal/kitschema`、`internal/kitdevice`、`internal/kitlang`、`pkg/kitwails` 的缺陷扫查，7 处修完，无签名变动，宿主无需改代码。
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kittextedit_apply.go` | append 到空文件（或纯空白文件）时先写 `"\n\n"`，结果文件以两个空行开头 | 空白内容直接落正文；非空文件仍是前后各一空行分段 |
+| `kittextedit_project.go` | `ApplyProject` 的 `prepared.data` 只在写入前赋值、从未读取 | 删掉该字段 |
+| `kittextedit.go` | 传来 JSON 数组等非法形态时，`single` 解析失败的 err 被忽略，报成"第 1 项参数不符合 replace 操作协议" | 解析失败直接报原始 JSON 错误 |
+| `kitdevice.go` | `StartProcess` 启动后不 `Wait` 也不 `Release`，每次调用泄漏一个进程句柄 | `Start` 成功后 `Process.Release()`，与 `kitwails.OpenInExplorer` 一致 |
+| `kitschema.go` | 只剥离 `/* */`，`--` 行注释原样进入 SQL；注释里一旦出现分号，`strings.Split(..., ";")` 会把 DDL 拦腰切断 | 新增 `lineCommentPattern` 剥掉 `--` 到行尾，DDL 干净后再切分 |
+| `kitlang.go` | 通用定位函数的错误文案带 `validate_project:` 前缀，指向具体调用方，误导排查 | 去掉前缀 |
+| `kitwails.go` | 无扩展名深链回落到 `index.html` 时只改 `URL.Path`，`RawPath` 残留会让带转义的路径仍按旧值取资源 | 同时清 `URL.RawPath` |
+
+注：`--` 剥离后，最终执行的建表语句不再带注释，语义不变但 SQL 文本变短；`kitschema` 的 `SQL()` / `Tables()` 结果顺序与条数不变。
+
+新增测试：`internal/kitschema/kitschema_test.go` 3 例（每条 DDL 必须解析出表名且无注释残留、作用域之和等于全量、表名去重且能取到单表 DDL），`kittextedit_project_test.go` 增加 1 例（空文件/单换行/非空文件三种追加形态与幂等）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 六个包全绿。
 
  ### v0.4.14 变更
 

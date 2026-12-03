@@ -94,7 +94,6 @@ func ValidateProject(root string, entries []FileEdits, maxBytes int64) error {
 func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, error) {
 	type prepared struct {
 		entry    FileEdits
-		data     []byte
 		mode     os.FileMode
 		realPath string
 		updated  string
@@ -111,7 +110,7 @@ func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, e
 			return nil, fmt.Errorf("试运行 %s: %w", entry.Path, err)
 		}
 		plans = append(plans, prepared{
-			entry: entry, data: data, mode: mode, realPath: realPath, updated: updated, changed: changed,
+			entry: entry, mode: mode, realPath: realPath, updated: updated, changed: changed,
 		})
 	}
 	changedFiles := make([]string, 0, len(plans))

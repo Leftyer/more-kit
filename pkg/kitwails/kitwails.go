@@ -174,6 +174,8 @@ func AssetHandler(fs embed.FS, isDebug func() bool) http.HandlerFunc {
 			urlPath := r.URL.Path
 			if !strings.HasPrefix(urlPath, "/api") && !strings.HasPrefix(urlPath, "/wails") && path.Ext(urlPath) == "" {
 				r.URL.Path = "/"
+				/* RawPath 会与改写后的 Path 冲突，一并清掉，否则带转义的深链仍按旧路径取资源 */
+				r.URL.RawPath = ""
 			}
 		}
 		server.ServeHTTP(w, r)

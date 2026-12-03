@@ -58,9 +58,11 @@ func Parse(raw string) ([]Edit, error) {
 	}
 	if len(document.Edits) == 0 {
 		var single editJSON
-		if err := json.Unmarshal(
-			[]byte(raw), &single,
-		); err != nil || single.Mode != "" || single.Old != "" || single.New != nil {
+		/* 裸单条对象形态也要接受；这里解不出来说明不是 JSON，直接报原始错误，别让下游报"参数不符合" */
+		if err := json.Unmarshal([]byte(raw), &single); err != nil {
+			return nil, fmt.Errorf("修改单不是有效 JSON：%w", err)
+		}
+		if single.Mode != "" || single.Old != "" || single.New != nil {
 			document.Edits = []editJSON{single}
 		}
 	}

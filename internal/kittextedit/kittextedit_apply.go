@@ -16,7 +16,13 @@ func Apply(data []byte, edits []Edit) (string, int, error) {
 			if strings.Contains(text, edit.New) {
 				continue
 			}
-			text = strings.TrimRight(text, "\r\n") + "\n\n" + strings.Trim(edit.New, "\r\n") + "\n"
+			block := strings.Trim(edit.New, "\r\n")
+			/* 空文件或纯空白文件直接落内容，否则会被前置两个换行顶出空行 */
+			if strings.TrimSpace(text) == "" {
+				text = block + "\n"
+			} else {
+				text = strings.TrimRight(text, "\r\n") + "\n\n" + block + "\n"
+			}
 			changed++
 			continue
 		}

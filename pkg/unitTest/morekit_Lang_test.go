@@ -82,7 +82,7 @@ func TestLangFindGoCommandNotFound(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", "")
 	t.Setenv("ProgramFiles", "")
 	_, err := morekit.LangFindGoCommand()
-	want := "validate_project: 未找到 Go，请确认已安装并加入 PATH 或设置 GOROOT"
+	want := "未找到 Go，请确认已安装并加入 PATH 或设置 GOROOT"
 	if err == nil || err.Error() != want {
 		t.Fatalf("全部未命中错误不符：got=%v want=%q", err, want)
 	}

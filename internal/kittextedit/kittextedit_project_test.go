@@ -80,3 +80,28 @@ func TestApplyProjectTwoPhase(t *testing.T) {
 		t.Fatalf("应用成功后试运行必须通过：%v", err)
 	}
 }
+
+/* TestApplyAppendEmptyFile 空文件追加不得先顶出空行，非空文件保持前后各一空行分段 */
+func TestApplyAppendEmptyFile(t *testing.T) {
+	edits, err := Parse(`{"edits":[{"mode":"append","new":"func Extra() {}"}]}`)
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	for content, want := range map[string]string{
+		"":            "func Extra() {}\n",
+		"\n":          "func Extra() {}\n",
+		"package a\n": "package a\n\nfunc Extra() {}\n",
+	} {
+		text, changed, err := Apply([]byte(content), edits)
+		if err != nil {
+			t.Fatalf("追加失败：%v", err)
+		}
+		if changed != 1 || text != want {
+			t.Fatalf("输入 %q 追加结果 %q（changed=%d），期望 %q", content, text, changed, want)
+		}
+	}
+	/* 已存在同样内容时视为已应用，不重复追加 */
+	if _, changed, err := Apply([]byte("func Extra() {}\n"), edits); err != nil || changed != 0 {
+		t.Fatalf("重复追加应幂等，changed=%d err=%v", changed, err)
+	}
+}

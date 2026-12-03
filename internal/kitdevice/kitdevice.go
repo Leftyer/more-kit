@@ -154,5 +154,6 @@ func StartProcess(exePath string, args []string, workDir string) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start process failed: %w", err)
 	}
-	return nil
+	/* 本函数只负责拉起，不 Wait；必须 Release 掉句柄，否则每次调用泄漏一个进程句柄 */
+	return cmd.Process.Release()
 }

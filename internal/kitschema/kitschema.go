@@ -26,6 +26,9 @@ var tableRefPattern = regexp.MustCompile(`(?i)\b(?:TABLE|ON)\s+(?:IF\s+NOT\s+EXI
 /* blockCommentPattern 剥离 DDL 注释，避免注释中的 ON/TABLE 干扰表名解析 */
 var blockCommentPattern = regexp.MustCompile(`(?s)/\*.*?\*/`)
 
+/* lineCommentPattern 剥离 -- 行注释；否则注释里出现分号会把一条 DDL 拦腰切断 */
+var lineCommentPattern = regexp.MustCompile(`(?m)--[^\n]*`)
+
 /* Statement 单条可执行 DDL 及其归属表 */
 type Statement struct {
 	Table string
@@ -37,7 +40,8 @@ var statements = splitStatements(designerSQL)
 
 /* splitStatements 以分号切分 DDL，并解析所属表名 */
 func splitStatements(raw string) []Statement {
-	parts := strings.Split(blockCommentPattern.ReplaceAllString(raw, "\n"), ";")
+	cleaned := lineCommentPattern.ReplaceAllString(blockCommentPattern.ReplaceAllString(raw, "\n"), "")
+	parts := strings.Split(cleaned, ";")
 	out := make([]Statement, 0, len(parts))
 	for _, part := range parts {
 		stmt := strings.TrimSpace(part)

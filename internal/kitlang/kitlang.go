@@ -33,5 +33,5 @@ func FindGoCommand() (string, error) {
 			return candidate, nil
 		}
 	}
-	return "", fmt.Errorf("validate_project: 未找到 Go，请确认已安装并加入 PATH 或设置 GOROOT")
+	return "", fmt.Errorf("未找到 Go，请确认已安装并加入 PATH 或设置 GOROOT")
 }
