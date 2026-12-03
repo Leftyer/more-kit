@@ -407,7 +407,7 @@ func getPaginationParams(dto any) (int, int) {
 
 /* indirectValue 解引用到非指针值；nil 指针返回零值，调用方按 Kind 判断 */
 func indirectValue(rv reflect.Value) reflect.Value {
-	for rv.Kind() == reflect.Ptr {
+	for rv.Kind() == reflect.Pointer {
 		if rv.IsNil() {
 			return reflect.Value{}
 		}

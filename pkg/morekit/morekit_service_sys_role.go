@@ -111,6 +111,10 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 	if err := repo.Add(ctx, role); err != nil {
 		return fail("新增角色失败：" + err.Error())
 	}
+	/* 默认菜单授权：新角色开箱可用，管理员再按需收回；失败不回滚，如实告知 */
+	if _, err := grantRoleMenus(ctx, role.Id); err != nil {
+		return fail("角色已创建但默认授权失败：" + err.Error())
+	}
 	return kitutility.APIResult{
 		Code: 1, Message: msgCreateOK,
 		Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role),

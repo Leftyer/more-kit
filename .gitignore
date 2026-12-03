@@ -16,6 +16,7 @@
 # Go workspace
 vendor/
 
+
 # IDE
 .workbuddy
 .idea/
@@ -28,3 +29,4 @@ vendor/
 .DS_Store
 Thumbs.db
 Daily.txt
+go.sum

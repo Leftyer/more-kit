@@ -5,8 +5,9 @@ package kitdb
 import (
 	"context"
 	"fmt"
+	"maps"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -118,11 +119,7 @@ func Placeholders(n int) string {
 
 /* DataBase-SortedValues 按键排序返回字段名与对应值（稳定构造 INSERT/UPDATE） by:Leftyer dt:2026-10-13 */
 func SortedValues(data map[string]any) ([]string, []any) {
-	fields := make([]string, 0, len(data))
-	for field := range data {
-		fields = append(fields, field)
-	}
-	sort.Strings(fields)
+	fields := slices.Sorted(maps.Keys(data))
 	values := make([]any, len(fields))
 	for i, field := range fields {
 		values[i] = data[field]

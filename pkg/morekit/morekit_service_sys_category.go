@@ -29,7 +29,8 @@ func (s *SysCategoryService) GetSysCategorySingle(
 
 /*
  * GetSysCategoryList: GLOBAL RBAC GATE.
- * Non-root: IdIn = getMenuIdsByRoleIds(ctx, query.Roles).
+ * Non-root: IdIn = getMenuIdsByRoleIds(ctx, query.Roles); empty grant set denies (returns empty list),
+ * never falls through to "no filter" (BuildWhere skips IN when idIn is empty).
  * Root (admin/root) bypasses menu filter entirely.
  * Sort literal 'categorytype,sortorder' (legacy colname, do not rename).
  * by:Leftyer dt:2026-10-14
@@ -41,7 +42,9 @@ func (s *SysCategoryService) GetSysCategoryList(
 	dto.SortField = `categorytype,sortorder`
 	dto.SortType = orderAsc
 	if len(query.Roles) > 0 && !isRoot(ctx, query.Roles) {
-		dto.IdIn = getMenuIdsByRoleIds(ctx, query.Roles)
+		if dto.IdIn = getMenuIdsByRoleIds(ctx, query.Roles); len(dto.IdIn) == 0 {
+			return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: []*kitrepository.SysCategoryDto{}}
+		}
 	}
 	list, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(ctx, dto)
 	if err != nil {

@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.0
+ morekit -v 0.4.1
 
 
 # reference

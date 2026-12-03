@@ -263,8 +263,8 @@ func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleN
 
 /*
  * getMenuIdsByRoleIds (unexported):
- * RBAC matrix reader. Joins sys_role_permis + sys_category(type 2,3).
- * NOTE: sys_menu repo absent (v1.1); cats are stand-in until then.
+ * RBAC matrix reader: sys_role_permis grants only, no category fallback
+ * (blanket "all type 2/3" made every grant list non-empty and nulled the gate).
  * Seen-set de-dupe. All sqlite.
  * by:Leftyer dt:2026-10-14
  */
@@ -279,23 +279,13 @@ func getMenuIdsByRoleIds(ctx context.Context, roleIds []string) []string {
 		Logger("[getMenuIdsByRoleIds] 查权限失败: %v", err)
 		return []string{}
 	}
-	cats, _ := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(
-		ctx, kitrepository.SysCategoryDto{CategoryTypeIn: []int{2, 3}},
-	)
-
-	seen := make(map[string]bool, len(perms)+len(cats))
-	result := make([]string, 0, len(perms)+len(cats))
-	appendId := func(id string) {
-		if id != "" && !seen[id] {
-			seen[id] = true
-			result = append(result, id)
-		}
-	}
+	seen := make(map[string]bool, len(perms))
+	result := make([]string, 0, len(perms))
 	for _, p := range perms {
-		appendId(p.MenuId)
-	}
-	for _, c := range cats {
-		appendId(c.Id)
+		if p.MenuId != "" && !seen[p.MenuId] {
+			seen[p.MenuId] = true
+			result = append(result, p.MenuId)
+		}
 	}
 	return result
 }
