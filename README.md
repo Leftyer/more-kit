@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.51
+ morekit -v 0.4.52
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.52 变更
+
+RSA 密钥格式与 Argon2 变体 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `RsaSign` | 只按 PKCS1 解析私钥：`RsaDecrypt` 早在 v0.4.20 就补了 PKCS8 回退，签名这边没跟上，`openssl genpkey` 生成的私钥能解密却签不了名 | 抽出 `parseRsaPrivateKey`（PKCS1 → PKCS8 回退），`RsaSign` 与 `RsaDecrypt` 共用 |
+| `RsaEncrypt` / `RsaVerify` | 只认 PKIX(SPKI) 公钥，`openssl rsa -RSAPublicKey_out` 产出的 `RSA PUBLIC KEY` 块直接报"解析 RSA 公钥" | 抽出 `parseRsaPublicKey`（PKIX 失败回退 PKCS1），加密与验签共用；错误信息仍指向 PKIX 失败原因 |
+| `Argon2idVerify` | 不校验算法标识，`$argon2i$`/`$argon2d$` 的哈希被当 argon2id 校验，算出必然不等，最后只表现为"密码错误"，排查无从下手 | 先校验 `argon2id` 与 `v=19`，不符直接返回 `unsupported argon2 variant` |
+
+新增 `internal/kitencryption/kitencryption_test.go` 3 例：PKCS8 私钥能签名、验签、解密；PKCS1 公钥块能加密与验签（PKIX 公钥结果一致）；argon2id 正常哈希通过、把标识改成 `argon2i` 后返回变体错误。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 八个包全绿（新增 `internal/kitencryption` 测试包）。
 
  ### v0.4.51 变更
 

@@ -323,6 +323,40 @@ func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 	return priKey, pubKey, nil
 }
 
+/* parseRsaPublicKey 兼容 PKIX(SPKI) 与 PKCS1 两种公钥 PEM；openssl rsa -RSAPublicKey_out 出的是后者 by:Leftyer dt:2026-12-04 */
+func parseRsaPublicKey(der []byte) (*rsa.PublicKey, error) {
+	parsed, err := x509.ParsePKIXPublicKey(der)
+	if err == nil {
+		key, ok := parsed.(*rsa.PublicKey)
+		if !ok {
+			return nil, errors.New("public key is not RSA")
+		}
+		return key, nil
+	}
+	/* 退化到 PKCS1：老工具链只吐 "RSA PUBLIC KEY" 块，直接按 PKIX 解析会失败 */
+	key, pkcs1Err := x509.ParsePKCS1PublicKey(der)
+	if pkcs1Err != nil {
+		return nil, fmt.Errorf("解析 RSA 公钥: %w", err)
+	}
+	return key, nil
+}
+
+/* parseRsaPrivateKey 兼容 PKCS1 与 PKCS8；openssl genpkey 默认出 PKCS8，只有前者会让签名直接失败 by:Leftyer dt:2026-12-04 */
+func parseRsaPrivateKey(der []byte) (*rsa.PrivateKey, error) {
+	if key, err := x509.ParsePKCS1PrivateKey(der); err == nil {
+		return key, nil
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(der)
+	if err != nil {
+		return nil, err
+	}
+	key, ok := parsed.(*rsa.PrivateKey)
+	if !ok {
+		return nil, errors.New("private key is not RSA")
+	}
+	return key, nil
+}
+
 /* RsaEncrypt RSA-OAEP（SHA256）加密，用于加密对称密钥与短载荷 by:Leftyer dt:2025-11-01 */
 func RsaEncrypt(plainText, pubKey string) (string, error) {
 	if plainText == "" || pubKey == "" {
@@ -332,13 +366,9 @@ func RsaEncrypt(plainText, pubKey string) (string, error) {
 	if block == nil {
 		return "", errors.New("invalid public key")
 	}
-	pubInterface, err := x509.ParsePKIXPublicKey(block.Bytes)
+	pub, err := parseRsaPublicKey(block.Bytes)
 	if err != nil {
-		return "", fmt.Errorf("解析 RSA 公钥: %w", err)
-	}
-	pub, ok := pubInterface.(*rsa.PublicKey)
-	if !ok {
-		return "", errors.New("public key is not RSA")
+		return "", err
 	}
 	cipherData, err := rsa.EncryptOAEP(sha256.New(), rand.Reader, pub, []byte(plainText), nil)
 	if err != nil {
@@ -356,18 +386,9 @@ func RsaDecrypt(cipherText, priKey string) (string, error) {
 	if block == nil {
 		return "", errors.New("invalid private key")
 	}
-	/* 兼容 openssl genpkey 产出的 PKCS8，本库 RsaGenerateKey 产出的仍是 PKCS1 */
-	privateKey, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+	privateKey, err := parseRsaPrivateKey(block.Bytes)
 	if err != nil {
-		parsed, pkcs8Err := x509.ParsePKCS8PrivateKey(block.Bytes)
-		if pkcs8Err != nil {
-			return "", err
-		}
-		rsaKey, ok := parsed.(*rsa.PrivateKey)
-		if !ok {
-			return "", errors.New("private key is not RSA")
-		}
-		privateKey = rsaKey
+		return "", err
 	}
 	data, err := base64.StdEncoding.DecodeString(cipherText)
 	if err != nil {
@@ -389,7 +410,8 @@ func RsaSign(data, priKey string) (string, error) {
 	if block == nil {
 		return "", errors.New("invalid private key")
 	}
-	privateKey, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+	/* 与 RsaDecrypt 同一套解析：openssl genpkey 出的 PKCS8 私钥也要能签 */
+	privateKey, err := parseRsaPrivateKey(block.Bytes)
 	if err != nil {
 		return "", err
 	}
@@ -411,13 +433,9 @@ func RsaVerify(data, sign, pubKey string) error {
 	if block == nil {
 		return errors.New("invalid public key")
 	}
-	pubInterface, err := x509.ParsePKIXPublicKey(block.Bytes)
+	pub, err := parseRsaPublicKey(block.Bytes)
 	if err != nil {
-		return fmt.Errorf("解析 RSA 公钥: %w", err)
-	}
-	pub, ok := pubInterface.(*rsa.PublicKey)
-	if !ok {
-		return errors.New("public key is not RSA")
+		return err
 	}
 	h := sha256.New()
 	h.Write([]byte(data))
@@ -474,6 +492,10 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	parts := strings.Split(encodedHash, "$")
 	if len(parts) != 6 {
 		return false, errors.New("invalid hash format")
+	}
+	/* 只认 argon2id + v=19：其它变体（argon2i/argon2d）用 IDKey 算出来必定不等，早点说清楚而不是报"密码错" */
+	if parts[1] != "argon2id" || parts[2] != "v=19" {
+		return false, errors.New("unsupported argon2 variant")
 	}
 	var memory, time uint32
 	var parallelism uint8
