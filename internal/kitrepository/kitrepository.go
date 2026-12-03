@@ -56,7 +56,17 @@ var (
 	ErrEmptyList      = errors.New("列表为空！")
 	ErrInvalidID      = errors.New("ID不能为空！")
 	ErrEntityBase     = errors.New("实体必须嵌入BaseEntity")
+	ErrDBUnavailable  = errors.New("数据库未初始化")
 )
+
+/* ensureDB 仓储的库句柄由宿主启动时注入，未注入时所有方法都要早退，不能等到调用空接口才 panic by:Leftyer dt:2026-12-04 */
+func (b *BaseRepository[T, DTO]) ensureDB() error {
+	if b.db == nil {
+		Logger("[BaseRepository][ERROR] : 数据库未初始化，表 %s 的操作已拒绝", b.table)
+		return ErrDBUnavailable
+	}
+	return nil
+}
 
 /* 仓储层日志函数，默认 log.Printf，可由调用方替换 by:Leftyer dt:2026-10-13 */
 var Logger = log.Printf
@@ -98,6 +108,9 @@ func (b *BaseRepository[T, DTO]) buildQuery(dto DTO, selectSQL string) (string, 
 
 /* GetSingle 按条件查一条，无结果返回 ErrRecordNotFound by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, error) {
+	if err := b.ensureDB(); err != nil {
+		return nil, err
+	}
 	query, args, err := b.buildQuery(dto, `SELECT * FROM %s `)
 	if err != nil {
 		Logger("[GetSingle][ERROR] : %v", err)
@@ -117,6 +130,9 @@ func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, er
 
 /* GetCount 统计符合条件的总行数 by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, error) {
+	if err := b.ensureDB(); err != nil {
+		return 0, err
+	}
 	query, args, err := b.buildQuery(dto, `SELECT COUNT(1) FROM %s `)
 	if err != nil {
 		Logger("[GetCount][ERROR] : %v", err)
@@ -128,6 +144,9 @@ func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, 
 
 /* GetList 列表查询，按 DTO 追加 ORDER BY 与可选 LIMIT/OFFSET by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, error) {
+	if err := b.ensureDB(); err != nil {
+		return nil, err
+	}
 	query, args, err := b.buildQuery(dto, `SELECT * FROM %s `)
 	if err != nil {
 		Logger("[GetList][ERROR] : %v", err)
@@ -157,6 +176,9 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 
 /* GetPage 分页查询，用 COUNT(*) OVER() 一次取总数，默认第 1 页每页 8 条 by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutility.PageResult[T], error) {
+	if err := b.ensureDB(); err != nil {
+		return kitutility.PageResult[T]{}, err
+	}
 	query, args, err := b.buildQuery(dto, `SELECT *, COUNT(*) OVER() AS total FROM %s `)
 	if err != nil {
 		Logger("[GetPage][ERROR] : %v", err)
@@ -206,6 +228,9 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	if err != nil {
 		return err
 	}
+	if err := b.ensureDB(); err != nil {
+		return err
+	}
 	setField(base, "Id", uuid.NewV7().String())
 	setField(base, "CTime", now)
 	setField(base, "UTime", now)
@@ -243,6 +268,9 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	if id == "" {
 		return ErrInvalidID
 	}
+	if err := b.ensureDB(); err != nil {
+		return err
+	}
 	now := time.Now().Format(timeLayout)
 	setField(base, "UTime", now)
 	sets, values, err := b.expandFieldsForUpdate(model)
@@ -271,6 +299,9 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 
 /* Remove 按 id 软删除单条 by:Leftyer dt:2026-10-13 */
 func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
+	if err := b.ensureDB(); err != nil {
+		return err
+	}
 	if id == "" {
 		return ErrInvalidID
 	}
@@ -301,6 +332,9 @@ const maxPageSize = 500
 
 /* BatchRemove 按 id 列表批量软删除，空列表直接拒绝；超过 SQLite 变量上限时分片执行 by:Leftyer dt:2026-12-04 */
 func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) error {
+	if err := b.ensureDB(); err != nil {
+		return err
+	}
 	if len(ids) == 0 {
 		return ErrEmptyList
 	}
@@ -668,6 +702,12 @@ func baseEntity(rv reflect.Value) (reflect.Value, error) {
 	if !base.IsValid() {
 		return base, ErrEntityBase
 	}
+	/* 内嵌了 BaseEntity 但字段不全时，反射取值会 panic 或写入 "<invalid Value>"，这里一次判死 */
+	for _, name := range []string{"Id", "CTime", "UTime", "IsDeleted"} {
+		if !base.FieldByName(name).IsValid() {
+			return base, ErrEntityBase
+		}
+	}
 	return base, nil
 }
 
@@ -678,12 +718,8 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	if err != nil {
 		return nil, nil, err
 	}
-	/* 内嵌了 BaseEntity 但字段不全时，反射取值会 panic 或写入 "<invalid Value>"，这里直接判死 */
 	idField, ctimeField := base.FieldByName("Id"), base.FieldByName("CTime")
 	utimeField, deletedField := base.FieldByName("UTime"), base.FieldByName("IsDeleted")
-	if !idField.IsValid() || !ctimeField.IsValid() || !utimeField.IsValid() || !deletedField.IsValid() {
-		return nil, nil, ErrEntityBase
-	}
 
 	fields := []string{"id", colCTime, colUTime, colIsDeleted}
 	values := []any{

@@ -124,7 +124,10 @@ func LogInfo(ctx context.Context, msg string, logType int, title ...string) {
 	Log(ctx, msg, 2, logType, title...)
 }
 
-/* Log 写审计日志，标题超过 32 字截断，最终由 ManSysLogService().AddSysLog 落库 by:Leftyer dt:2026-10-14 */
+/* logTitleMax 审计日志标题库表长度上限，显式标题与消息截断共用 by:Leftyer dt:2026-12-04 */
+const logTitleMax = 32
+
+/* Log 写审计日志，标题超过 32 字截断（显式标题同规则），最终由 ManSysLogService().AddSysLog 落库 by:Leftyer dt:2026-10-14 */
 func Log(ctx context.Context, msg string, logLevel int, logType int, title ...string) {
 	if msg == "" {
 		return
@@ -132,8 +135,10 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	t := msg
 	if len(title) > 0 && title[0] != "" {
 		t = title[0]
-	} else if runes := []rune(msg); len(runes) > 32 {
-		t = string(runes[:32])
+	}
+	/* 宿主自传的标题不截断时，PG 的 varchar(32) 会让整条日志写入失败 */
+	if runes := []rune(t); len(runes) > logTitleMax {
+		t = string(runes[:logTitleMax])
 	}
 	if logLevel == 0 {
 		logLevel = 1

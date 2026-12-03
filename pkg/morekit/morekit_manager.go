@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
@@ -124,8 +125,14 @@ func SetIsOnline(b bool) { IsOnline = b }
 /* SetFeatureFlags 开关领域功能；审批关闭时不需要 BizApproval 相关表 by:Leftyer dt:2026-10-14 */
 func SetFeatureFlags(share, approval bool) { EnableShare, EnableApproval = share, approval }
 
-/* SetManagerLogger 替换日志函数；下游中文业务日志内容保持原样 by:Leftyer dt:2026-10-14 */
-func SetManagerLogger(fn func(format string, args ...any)) { Logger = fn }
+/* SetManagerLogger 替换日志函数；传 nil 时保留默认 log.Printf，避免下游调用点空指针 by:Leftyer dt:2026-12-04 */
+func SetManagerLogger(fn func(format string, args ...any)) {
+	if fn == nil {
+		Logger = log.Printf
+		return
+	}
+	Logger = fn
+}
 
 /*---------------  版本升级检查 ---------------*/
 
@@ -141,6 +148,11 @@ func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersi
 	}
 	if kitrepository.PGDBManager == nil {
 		return "", false, fmt.Errorf("未配置在线数据库，无法检查更新")
+	}
+	/* 当前版本为空时 CompareVersion 恒为 -1，会误报“有更新”，必须先拦 */
+	if strings.TrimSpace(currentVersion) == "" {
+		Logger("[CheckLatestVersion] 当前版本号为空，无法比对")
+		return "", false, fmt.Errorf("当前版本号为空")
 	}
 	sysDictRepo := kitrepository.SysDictRepo(kitrepository.PGDBManager)
 	dto := kitrepository.SysDictDto{Dickey: "LASTESTVERSION"}

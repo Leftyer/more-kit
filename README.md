@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.39
+ morekit -v 0.4.40
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.40 变更
+
+库句柄与审计日志兜底 4 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitrepository` | `BaseRepository` 八个方法直接读 `b.db`，宿主漏调 `SetDBManager` 或传了 nil 时，`GetSingle`/`GetPage`/`Add`/`BatchRemove` 会对空接口调方法，宿主界面当场 panic | 新增 `ErrDBUnavailable` 与 `ensureDB()`，八个方法入口早退并落一条 `Logger`；`baseEntity` 补齐 `Id`/`CTime`/`UTime`/`IsDeleted` 四字段完整性校验，且排在校验库句柄之前，实体写错字段名仍报 `ErrEntityBase` |
+| `pkg/morekit` 的 `SetManagerLogger` | 传 `nil` 会把包级 `Logger` 置成 nil 函数，之后 `CheckLatestVersion`/`GetSysInfo`/`Log` 的失败路径一调就空指针 panic | 与 v0.4.35 的 `RepositorySetLogger` 同规则：`nil` 回落到 `log.Printf` |
+| 同上，`Log` | 只有消息正文按 32 字截断，宿主自传的 `title` 原样落库；PG 侧 `sys_log.logtitle` 是 `varchar(32)`，超长会让整条审计日志写入失败 | 抽出 `logTitleMax = 32`，显式标题与消息共用同一截断 |
+| `pkg/morekit` 的 `CheckLatestVersion` | 不校验 `currentVersion`，空串进 `CompareVersion("", latest)` 恒为 -1，宿主没设版本时永久误报"有更新" | 空版本直接返回错误并记日志，不再比对 |
+
+新增 `pkg/unitTest/morekit_DBGuard_test.go` 3 例：`SysUserRepo(nil)` 的 `GetSingle`/`GetPage`/`Add`/`BatchRemove` 返回 `ErrDBUnavailable` 不 panic、库未注入且日志函数置 nil 时 `Log` 正常返回、显式 50 字标题落库后 `logtitle` 为 32 字。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.39 变更
 
