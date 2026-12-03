@@ -289,12 +289,19 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 	return kitutility.APIResult{Code: 1, Message: "保存成功", Data: flowId}
 }
 
+/* 审批方式取值，与 biz_approval_flow_node.approver_type 的库注释一致 by:Leftyer dt:2026-12-03 */
+const (
+	approverTypeOrg  = 1
+	approverTypeUser = 2
+)
+
 /*
  * ResolveApprovers 解析审批人：
  * 1) 按排序号取第一个审批节点（类型 2），没有就取第一个节点
- * 2) 先按组织展开绑定用户，再并入显式指定的用户 id，去重
- * 3) 经用户仓储补齐信息，返回前清除口令字段
- * by:Leftyer dt:2026-10-14
+ * 2) 按节点审批方式取值：1=组织展开绑定用户，2=只取显式人员，3=两侧合并，0（历史数据）两侧都取
+ * 3) 去重后经用户仓储补齐信息，返回前清除口令字段
+ * 注意：必须按 approver_type 过滤，否则节点里残留的另一侧 id 会把范围外的用户算成审批人
+ * by:Leftyer dt:2026-12-03
  */
 func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId string) kitutility.APIResult {
 	if flowId == "" {
@@ -343,16 +350,18 @@ func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId st
 		}
 	}
 
-	if target.OrgIds != "" {
-		if rels, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(
+	if target.OrgIds != "" && target.ApproverType != approverTypeUser {
+		rels, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(
 			ctx, kitrepository.SysUserOrgRoleDto{OrgIdIn: splitIds(target.OrgIds)},
-		); err == nil {
-			for _, r := range rels {
-				appendUser(r.UserId)
-			}
+		)
+		if err != nil {
+			return fail("展开组织审批人失败：" + err.Error())
+		}
+		for _, r := range rels {
+			appendUser(r.UserId)
 		}
 	}
-	if target.UserIds != "" {
+	if target.UserIds != "" && target.ApproverType != approverTypeOrg {
 		for _, uid := range splitIds(target.UserIds) {
 			appendUser(uid)
 		}

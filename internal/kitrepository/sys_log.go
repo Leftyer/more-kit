@@ -92,18 +92,11 @@ func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 	if len(list) == 0 {
 		return
 	}
-	ids := make([]string, 0, len(list))
-	seen := make(map[string]struct{}, len(list))
+	raw := make([]string, 0, len(list))
 	for _, v := range list {
-		if v.Operator == "" {
-			continue
-		}
-		if _, ok := seen[v.Operator]; ok {
-			continue
-		}
-		seen[v.Operator] = struct{}{}
-		ids = append(ids, v.Operator)
+		raw = append(raw, v.Operator)
 	}
+	ids := dedupNonEmpty(raw)
 	if len(ids) == 0 {
 		return
 	}

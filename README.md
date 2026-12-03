@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.18
+ morekit -v 0.4.19
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.19 变更
+
+审批域与全库 `EnrichInfo` 的 3 处缺陷，第 1 处是**审批权限被放大**的语义问题：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_biz_approval_flow.go` | `ResolveApprovers` 完全不看节点的 `approver_type`（1=组织 2=人员 3=混合）：人员型节点只要 `org_ids` 还留着旧值，整组织的人都会被算成审批人；组织型节点同理会把残留的个人 id 并入。等于**节点配的是两个人，实际审批人是一整个部门** | 按 `approver_type` 分流：`1` 只展开组织、`2` 只取显式人员、`3` 两侧合并；`0`（历史数据未设）保持原来的两侧都取 |
+| 同上 | 组织展开写成 `if rels, err := ...; err == nil`，**查询失败被静默吞掉**，最后误报"该审批链的审批节点未配置有效的审批人"——把表缺失/库故障伪装成配置错误 | 查询失败直接返回"展开组织审批人失败：<原因>" |
+| `sys_log.go` + 5 个 `biz_approval*.go` | 六处 `EnrichInfo` 收集操作人 id 都不去重，整页列表同几个人时占位符个数与行数同阶，大批量列表会顶穿 SQLite 单语句参数上限（v0.4.18 只修了 `sys_log` 一处，其余五处漏了） | 抽出 `dedupNonEmpty`（过滤空串 + 保序去重），六处统一调用，同一份实现 |
+
+新增 `pkg/unitTest/morekit_KitRepository_Biz_test.go` 3 例：人员型节点带残留组织 id 时组织成员不得进审批人、混合型节点两侧都要取、`sys_user_org_role` 表被删后必须报"展开组织审批人失败"而不是"未配置有效审批人"。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.18 变更
 

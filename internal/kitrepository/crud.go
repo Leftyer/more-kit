@@ -157,3 +157,24 @@ func setSort(dto any, field, typ string) {
 		f.SetString(typ)
 	}
 }
+
+/*
+ * dedupNonEmpty 过滤空串并按首次出现顺序去重，供各 EnrichInfo 批量补齐前收集 id
+ * 整页审计/审批列表常是同几个人，不去重会让占位符个数顶穿 sqlite 单语句参数上限
+ * by:Leftyer dt:2026-12-03
+ */
+func dedupNonEmpty(ids []string) []string {
+	seen := make(map[string]struct{}, len(ids))
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out
+}

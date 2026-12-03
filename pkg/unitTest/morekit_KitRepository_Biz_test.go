@@ -5,9 +5,11 @@ package unitTest
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -265,4 +267,122 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	_ = repo.BatchRemove(ctx, []string{one.Id})
 	kitRepoCount(t, repo, kitrepository.BizApprovalTaskDto{}, 0)
 	fmt.Println(`========== TestKitRepositoryBizApprovalTask End ==========`)
+}
+
+/* withBizServiceDB 建审批 5 表 + 系统表的临时库并注入全局句柄，用例结束还原 by:Leftyer dt:2026-12-03 */
+func withBizServiceDB(t *testing.T) morekit.DBer {
+	t.Helper()
+	db := newKitRepoBizDB(t)
+	if err := execKitRepoSchema(db, kitRepoSysSchema); err != nil {
+		t.Fatalf("建系统表失败: %v", err)
+	}
+	previous := kitrepository.DBManager
+	morekit.SetDBManager(db)
+	t.Cleanup(func() { morekit.SetDBManager(previous) })
+	return db
+}
+
+/* seedApproverFixture 建两个用户、一条组织关系与一个审批节点，返回用户 id by:Leftyer dt:2026-12-03 */
+func seedApproverFixture(
+	t *testing.T, db morekit.DBer, approverType int, orgIds, userIds string,
+) (string, string) {
+	t.Helper()
+	ctx := context.Background()
+	userRepo := kitrepository.SysUserRepo(db)
+	inOrg := &kitrepository.SysUser{AccountNo: "in_org", IsActive: 1, AccountType: 2}
+	explicit := &kitrepository.SysUser{AccountNo: "explicit", IsActive: 1, AccountType: 2}
+	for _, u := range []*kitrepository.SysUser{inOrg, explicit} {
+		if err := userRepo.Add(ctx, u); err != nil {
+			t.Fatalf("写入用户失败: %v", err)
+		}
+	}
+	if err := kitrepository.SysUserOrgRoleRepo(db).Add(
+		ctx, &kitrepository.SysUserOrgRole{UserId: inOrg.Id, OrgId: "orgA"},
+	); err != nil {
+		t.Fatalf("写入组织关系失败: %v", err)
+	}
+	node := &kitrepository.BizApprovalFlowNode{
+		FlowId: "flow1", NodeName: "部门审批", NodeId: "node_1", NodeType: 2, SortOrder: 1,
+		ApproverType: approverType, OrgIds: orgIds, UserIds: userIds, Operator: inOrg.Id,
+	}
+	if userIds == "$EXPLICIT" {
+		node.UserIds = explicit.Id
+	}
+	if orgIds == "$ORG" {
+		node.OrgIds = "orgA"
+	}
+	if err := kitrepository.BizApprovalFlowNodeRepo(db).Add(ctx, node); err != nil {
+		t.Fatalf("写入审批节点失败: %v", err)
+	}
+	return inOrg.Id, explicit.Id
+}
+
+/* resolveApproverIds 调 ResolveApprovers 并取出补齐后的审批人 id 集合 by:Leftyer dt:2026-12-03 */
+func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutility.APIResult) {
+	t.Helper()
+	res := morekit.ManBizApprovalFlowService().ResolveApprovers(context.Background(), flowId)
+	got := make(map[string]bool)
+	users, ok := res.Data.([]kitrepository.SysUserDto)
+	if !ok {
+		return got, res
+	}
+	for _, u := range users {
+		got[u.Id] = true
+	}
+	return got, res
+}
+
+/*
+ * TestResolveApproversHonorsApproverType 审批方式为 2（人员）时，组织里残留的 id 不得算进审批人
+ * 旧实现不区分 approver_type，会把整个组织的人一起放进来，等于扩大审批权限
+ * by:Leftyer dt:2026-12-03
+ */
+func TestResolveApproversHonorsApproverType(t *testing.T) {
+	db := withBizServiceDB(t)
+	inOrg, explicit := seedApproverFixture(t, db, 2, "$ORG", "$EXPLICIT")
+
+	got, res := resolveApproverIds(t, "flow1")
+	if res.Code != 1 {
+		t.Fatalf("解析审批人失败: %s", res.Message)
+	}
+	if !got[explicit] {
+		t.Fatalf("显式指定的人员必须在审批人里")
+	}
+	if got[inOrg] {
+		t.Fatalf("人员型节点不得把组织成员算成审批人")
+	}
+}
+
+/* TestResolveApproversMixedType 审批方式为 3（混合）时两侧都取 by:Leftyer dt:2026-12-03 */
+func TestResolveApproversMixedType(t *testing.T) {
+	db := withBizServiceDB(t)
+	inOrg, explicit := seedApproverFixture(t, db, 3, "$ORG", "$EXPLICIT")
+
+	got, res := resolveApproverIds(t, "flow1")
+	if res.Code != 1 {
+		t.Fatalf("解析审批人失败: %s", res.Message)
+	}
+	if !got[inOrg] || !got[explicit] {
+		t.Fatalf("混合型节点应并入组织成员与显式人员，实际 %v", got)
+	}
+}
+
+/*
+ * TestResolveApproversOrgQueryErrorSurfaces 组织表查询失败必须报真实原因
+ * 旧实现 `if err == nil` 吞掉错误，最终误报“审批节点未配置有效的审批人”
+ * by:Leftyer dt:2026-12-03
+ */
+func TestResolveApproversOrgQueryErrorSurfaces(t *testing.T) {
+	db := withBizServiceDB(t)
+	seedApproverFixture(t, db, 1, "$ORG", "")
+	if _, err := db.Exec(context.Background(), `DROP TABLE sys_user_org_role`); err != nil {
+		t.Fatalf("删表失败: %v", err)
+	}
+	_, res := resolveApproverIds(t, "flow1")
+	if res.Code == 1 {
+		t.Fatalf("组织表查询失败时不得返回成功")
+	}
+	if !strings.Contains(res.Message, "展开组织审批人失败") {
+		t.Fatalf("应报组织展开失败的真实原因，实际: %s", res.Message)
+	}
 }

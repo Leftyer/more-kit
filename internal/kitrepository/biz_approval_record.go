@@ -82,12 +82,11 @@ func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordD
 	if len(list) == 0 {
 		return
 	}
-	ids := make([]string, 0, len(list))
+	raw := make([]string, 0, len(list))
 	for _, v := range list {
-		if v.Operator != "" {
-			ids = append(ids, v.Operator)
-		}
+		raw = append(raw, v.Operator)
 	}
+	ids := dedupNonEmpty(raw)
 	if len(ids) == 0 {
 		return
 	}
