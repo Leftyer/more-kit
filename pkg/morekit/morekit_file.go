@@ -21,9 +21,9 @@ type (
 	UploadResult = kitfile.UploadResult
 )
 
-/* File-IsExist by:Leftyer dt:2025-11-01 */
+/* File-IsExist 已废弃，语义是"路径存在"但不区分文件与目录，请改用 PathExists by:Leftyer dt:2025-11-01 */
 func FileIsExist(path string) bool {
-	return kitfile.IsFileExist(path)
+	return kitfile.PathExists(path)
 }
 
 /* File-Copy by:Leftyer dt:2025-11-01 */
@@ -46,9 +46,24 @@ func FileWrite(filePath string, content string, isAppend bool) error {
 	return kitfile.WriteFile(filePath, content, isAppend)
 }
 
-/* Folder-IsExist by:Leftyer dt:2025-11-01 */
+/* Folder-IsExist 已废弃，它会创建目录并按 isClear 清空内容；只判断存在请用 DirExists by:Leftyer dt:2025-11-01 */
 func FolderIsExist(path string, isClear int) bool {
 	return kitfile.IsFolderExist(path, isClear)
+}
+
+/** PathExists 判断路径是否存在（文件或目录皆可），空串判否 */
+func PathExists(path string) bool {
+	return kitfile.PathExists(path)
+}
+
+/** DirExists 判断是否为已存在目录，不创建不清理 */
+func DirExists(path string) bool {
+	return kitfile.DirExists(path)
+}
+
+/** ExpandEnvPath 展开 %VAR% 与 $VAR 两种写法，未定义变量保持原样 */
+func ExpandEnvPath(raw string) string {
+	return kitfile.ExpandEnvPath(raw)
 }
 
 /* Folder-Copy by:Leftyer dt:2025-11-01 */

@@ -97,10 +97,45 @@ func ClearFolder(path string) error {
 	return os.MkdirAll(path, dirPerm)
 }
 
-/* Check whether the target file path exists by:Leftyer dt:2025-11-01 */
-func IsFileExist(path string) bool {
+/* PathExists 判断路径是否存在（文件或目录皆可），空串直接判否 by:Leftyer dt:2026-12-03 */
+func PathExists(path string) bool {
+	if strings.TrimSpace(path) == "" {
+		return false
+	}
 	_, err := os.Stat(path)
 	return err == nil
+}
+
+/* DirExists 判断路径是否为已存在目录，不创建不清理 by:Leftyer dt:2026-12-03 */
+func DirExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+/* envExpandPass %VAR% 展开轮数，覆盖 PATH 这类嵌套写法 by:Leftyer dt:2026-12-03 */
+const envExpandPass = 6
+
+/* ExpandEnvPath 同时展开 %VAR% 与 $VAR 两种写法，未定义的变量保持原样而不是被吞成空串 by:Leftyer dt:2026-12-03 */
+func ExpandEnvPath(raw string) string {
+	value := raw
+	/* 一轮只换一个 %VAR%，最多 envExpandPass 轮 */
+	for range envExpandPass {
+		head, rest, ok := strings.Cut(value, "%")
+		if !ok {
+			break
+		}
+		name, tail, ok := strings.Cut(rest, "%")
+		if !ok {
+			break
+		}
+		if replacement, found := os.LookupEnv(name); found {
+			value = head + replacement + tail
+			continue
+		}
+		/* 未定义变量用 NUL 占位冻结，最后还原成 % */
+		value = head + "\x00" + name + "\x00" + tail
+	}
+	return strings.ReplaceAll(os.ExpandEnv(value), "\x00", "%")
 }
 
 /* Copy a single file (non-buffered, legacy helper) by:Leftyer dt:2025-11-01 */

@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.8
+ morekit -v 0.4.9
 
 
 # reference
@@ -102,7 +102,16 @@ _ = morekit.ProcessStart("/bin/sleep", []string{"1"}, "")
 
 # /*---------------  Folder Area ---------------*/
 
-# Folder exist 0:no clear 1:clear
+# Path exist (file or dir, empty string is false)
+_ = morekit.PathExists("/tmp")
+
+# Dir exist (no mkdir, no clear)
+_ = morekit.DirExists("/tmp")
+
+# Expand %VAR% and $VAR, undefined vars stay as-is
+_ = morekit.ExpandEnvPath("%USERPROFILE%/AppData")
+
+# Folder exist 0:no clear 1:clear (deprecated, use DirExists)
 _ = morekit.FolderIsExist("/tmp", 0)
 
 # Folder copy
@@ -423,6 +432,21 @@ internal/...             其余领域实现包（全小写命名）
  ## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
+
+语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.9 变更
+
+补齐宿主里各自手写的路径与单位工具，宿主可以直接删掉自己的副本。
+
+| 导出 | 语义 |
+| ---- | ---- |
+| `PathExists(path)` | 路径存在（文件或目录都算），空串与纯空白判否 |
+| `DirExists(path)` | 是否为已存在目录，不创建也不清理 |
+| `ExpandEnvPath(raw)` | 同时展开 `%VAR%` 与 `$VAR`，未定义变量保持原样（不会被吞成空串） |
+| `MB(bytes)` | 字节转 MB，向下取整 |
+
+`FileIsExist` 内部改调 `PathExists`（`internal/kitfile.IsFileExist` 已删），行为不变。
 
  ### v0.4.8 变更
 

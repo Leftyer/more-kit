@@ -35,7 +35,7 @@ func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath End ==========`)
 }
 
-/* TestUnit-CompareVersion by:Leftyer dt:2026-09-21 */
+/* TestCompareVersion 版本比较 by:Leftyer dt:2026-09-21 */
 func TestCompareVersion(t *testing.T) {
 	fmt.Println(`========== TestCompareVersion Begin ==========`)
 	cases := []struct {
