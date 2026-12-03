@@ -92,10 +92,16 @@ func GetCategoryDataList(
 		if keys := categoryKeywordColumns(tag); len(keys) > 0 {
 			ors := make([]string, 0, len(keys))
 			for _, key := range keys {
+				/* 列名来自宿主注入的列定义，不是编译期常量，拼进 SQL 前必须过标识符白名单 */
+				if !identifierPattern.MatchString(key) {
+					continue
+				}
 				args = append(args, "%"+keyword+"%")
 				ors = append(ors, fmt.Sprintf("LOWER(%s) LIKE LOWER($%d)", key, len(args)))
 			}
-			where += " AND (" + strings.Join(ors, " OR ") + ")"
+			if len(ors) > 0 {
+				where += " AND (" + strings.Join(ors, " OR ") + ")"
+			}
 		}
 	}
 	if page < 1 {

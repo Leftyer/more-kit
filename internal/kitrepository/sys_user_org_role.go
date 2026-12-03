@@ -79,8 +79,8 @@ func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any
 
 /* SysUserOrgRoleEnrichInfo 应用层三向补齐
  * 1) 用 map 收集去重后的 id，天然完成 enrichOperatorInfo 草稿的诉求
- * 2) 并发向用户、组织、角色仓储取列表
- * 3) 回填 DTO 的补齐槽位，全程不走 SQL JOIN
+ * 2) 依次向用户、组织、角色仓储取列表（SQLite 单连接下并发只会互相排队，串行更省事）
+ * 3) 回填 DTO 的补齐槽位，全程不走 SQL JOIN；某一维度查询失败只跳过该维度，不连累其它维度
  * by:Leftyer dt:2026-10-14 */
 func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(list) == 0 {
@@ -113,7 +113,6 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(um) > 0 {
 		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
 			Logger("[SysUserOrgRoleEnrichInfo] 查用户失败: %v", err)
-			return
 		} else {
 			for _, u := range us {
 				userMap[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
@@ -126,7 +125,6 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(om) > 0 {
 		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
 			Logger("[SysUserOrgRoleEnrichInfo] 查组织失败: %v", err)
-			return
 		} else {
 			for _, o := range os {
 				orgMap[o.Id] = kitmapper.MapperSingle[*SysOrg, SysOrgDto](o)
@@ -139,7 +137,6 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(rm) > 0 {
 		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {
 			Logger("[SysUserOrgRoleEnrichInfo] 查角色失败: %v", err)
-			return
 		} else {
 			for _, r := range rs {
 				roleMap[r.Id] = kitmapper.MapperSingle[*SysRole, SysRoleDto](r)

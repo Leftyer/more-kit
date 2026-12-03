@@ -538,11 +538,40 @@ func expandStructAllFields[T any](model *T) []any {
 	fields := dbFields(reflect.TypeOf(model).Elem())
 	rv := reflect.ValueOf(model).Elem()
 	dest := make([]any, 0, len(fields))
-	for _, f := range fields {
+	/* 槽位整块预分配，扫码时不再逐列开堆，指针也因此保持稳定 */
+	slots := make([]nullStringSlot, len(fields))
+	for i, f := range fields {
 		/* 缓存的是索引路径而不是字段值，扫描目标仍需按行取地址 */
-		dest = append(dest, rv.FieldByIndex(f.path).Addr().Interface())
+		fv := rv.FieldByIndex(f.path)
+		/* 可空 TEXT 列（remark/avatar 等）扫进 string 会直接报 converting NULL to string，统一兜成空串 */
+		if fv.Kind() == reflect.String {
+			slots[i] = nullStringSlot{dst: fv}
+			dest = append(dest, &slots[i])
+			continue
+		}
+		dest = append(dest, fv.Addr().Interface())
 	}
 	return dest
+}
+
+/* nullStringSlot 把 NULL / []byte / string 都收进字符串字段，避免可空列打断整表扫描 */
+type nullStringSlot struct {
+	dst reflect.Value
+}
+
+/* Scan 实现 sql.Scanner；NULL 落为空串，与仓储层"空值即空串"的既有约定一致 */
+func (s *nullStringSlot) Scan(value any) error {
+	switch v := value.(type) {
+	case nil:
+		s.dst.SetString("")
+	case string:
+		s.dst.SetString(v)
+	case []byte:
+		s.dst.SetString(string(v))
+	default:
+		return fmt.Errorf("无法把 %T 写入字符串字段", value)
+	}
+	return nil
 }
 
 /* dbField 一个带 db 标签的字段：列名 + 索引路径 */

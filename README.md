@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.16
+ morekit -v 0.4.17
 
 
 # reference
@@ -434,6 +434,20 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.17 变更
+
+仓储层查询路径的 3 处缺陷，其中第 1 处是**整表列表直接报错**级别的：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kitrepository.go` | 可空 `TEXT` 列（`remark` / `avatar` / `wkno` 等）只要有一行是 `NULL`，扫进 `string` 字段就报 `converting NULL to string is unsupported`，**整张表的列表查询全部失败**（外部 SQL 或历史数据写入 `NULL` 就会踩中） | 字符串字段的扫描目标改为 `nullStringSlot`，实现 `sql.Scanner`：`NULL` → 空串，`string` / `[]byte` 正常落值；槽位按行整块预分配，保持指针稳定 |
+| `sys_user_org_role.go` | 三向补齐里任一维度查询失败就 `return`，前面已查好的用户信息一起丢掉；注释还写着"并发取列表"，实际是串行 | 单维度失败只记日志、跳过该维度，其余照常回填；注释按实际串行说明（SQLite 单连接下并发只会互相排队） |
+| `category.go` | 关键字检索把宿主注入的列名直接拼进 `LOWER(%s)`，列定义里出现非法列名就是注入面 | 拼 SQL 前过 `identifierPattern` 白名单，非法列名跳过；全部被跳过时不写 `AND (...)` 空条件 |
+
+性能代价（诚实记一笔）：字符串字段多了 `reflect` 写回与 `Scanner` 间接调用，单行扫描目标构造 **392ns → 467ns（+75ns/行）**，200 行列表多花约 15µs。换来的是任何可空列不再打断查询，这个交换值得。
+
+新增 `internal/kitrepository/repository_robust_test.go` 3 例：非法关键字列不得变成恒真条件（未命中必须返回 0 行）、组织/角色表缺失时用户信息仍要补齐、`NULL` 列落为空串且列表查询成功。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.16 变更
 
