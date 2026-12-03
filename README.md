@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.9
+ morekit -v 0.4.10
 
 
 # reference
@@ -434,6 +434,36 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.10 变更
+
+宿主 `InitConfig` 里那段 40 行、每个宿主逐字复制一遍的启动流程收进 `morekit.Bootstrap`：开库 → 首次建表写种子 → 同步版本号 → 回填 RBAC 菜单授权 → 注入运行时配置。
+
+```go
+res, err := morekit.Bootstrap(morekit.BootstrapConfig{
+	DBName:       "moreDaily",
+	CacheDirName: domains.CacheDirName,
+	DBPassword:   domains.GlobalId,
+	Version:      domains.Version,
+	Logger:       domains.Logf,
+	InitData:     InitDBData, /* 建宿主自有表 + 写种子，nil 表示无 */
+})
+if err != nil {
+	return err
+}
+domains.DBManager, domains.CachePath = res.DB, res.CachePath
+```
+
+| 字段 | 说明 |
+| ---- | ---- |
+| `DBName` / `CacheDirName` / `DBPassword` | sqlite 库名、AppData 子目录、加密口令 |
+| `Version` | 每次启动写入 `sys_dict`，失败只记日志不阻断 |
+| `IsOnline` / `EnableShare` / `EnableApproval` | 运行时开关，默认全关 |
+| `Logger` | 一次接管 `kitdb` / 仓储 / 管理器三处日志，不再需要宿主 `init()` 里单独设 |
+| `BootStateKey` / `RbacStateKey` | 首次初始化与授权回填的标记键，留空走 `application_bootstrap` / `rbac_menu_grant_v1` |
+| `InitData` | `func(ctx, db) error`，种子失败直接阻断启动，避免空库被记成"已初始化" |
+
+顺序是硬约束：种子阶段只用传入的 `db`，回填阶段此前必须已 `SetDBManager`。会话性失败（版本同步、授权回填）不阻断，仍按原样只打日志。
 
  ### v0.4.9 变更
 

@@ -1,0 +1,113 @@
+/* morekit_bootstrap.go 宿主启动装配：建库、首次种子、版本同步、RBAC 回填、运行时配置 by:Leftyer dt:2026-12-03 */
+
+package morekit
+
+import (
+	"context"
+	"fmt"
+)
+
+/* BootstrapConfig 宿主启动入参；空字段走包内默认值 */
+type BootstrapConfig struct {
+	/* DBName sqlite 库名，必填 */
+	DBName string
+	/* CacheDirName AppData 下的缓存子目录名，必填 */
+	CacheDirName string
+	/* DBPassword sqlite 加密口令 */
+	DBPassword string
+	/* Version 当前版本，每次启动写入 sys_dict */
+	Version string
+	/* IsOnline 在线开关，默认离线 */
+	IsOnline bool
+	/* EnableShare 共享功能开关 */
+	EnableShare bool
+	/* EnableApproval 审批功能开关 */
+	EnableApproval bool
+	/* Logger 统一日志出口，同时接管 kitdb/仓储/管理器三处 */
+	Logger func(format string, args ...any)
+	/* BootStateKey 首次初始化标记键，默认 application_bootstrap */
+	BootStateKey string
+	/* RbacStateKey 菜单授权回填标记键，默认 rbac_menu_grant_v1 */
+	RbacStateKey string
+	/* InitData 建宿主自有表并写种子；种子失败会阻断启动，nil 表示无宿主表 */
+	InitData func(ctx context.Context, db DBer) error
+}
+
+/* BootstrapResult 启动产物 */
+type BootstrapResult struct {
+	/* DB 已打开的 sqlite 连接 */
+	DB DBer
+	/* CachePath 缓存目录绝对路径 */
+	CachePath string
+}
+
+/* 启动流程里的固定键名与快照表名 */
+const (
+	bootStateKeyDefault = `application_bootstrap`
+	rbacStateKeyDefault = `rbac_menu_grant_v1`
+	snapshotTableName   = `app_state`
+)
+
+/* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。
+ * 顺序不可调换：种子阶段不依赖全局 DBManager，回填阶段必须已 SetDBManager。 */
+func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
+	if cfg.Logger != nil {
+		DBSetLogger(cfg.Logger)
+		SetManagerLogger(cfg.Logger)
+		RepositorySetLogger(cfg.Logger)
+	}
+	if cfg.BootStateKey == "" {
+		cfg.BootStateKey = bootStateKeyDefault
+	}
+	if cfg.RbacStateKey == "" {
+		cfg.RbacStateKey = rbacStateKeyDefault
+	}
+
+	cachePath, err := AppDataPath(cfg.CacheDirName)
+	if err != nil {
+		return nil, fmt.Errorf("获取缓存目录失败: %w", err)
+	}
+	db, err := DBCore(DBConfig{DBType: "sqlite", DBName: cfg.DBName, ConnStr: cachePath, Password: cfg.DBPassword})
+	if err != nil {
+		return nil, fmt.Errorf("打开数据库失败: %w", err)
+	}
+	store, err := NewSQLiteSnapshotStore(db, snapshotTableName)
+	if err != nil {
+		return nil, fmt.Errorf("打开快照表失败: %w", err)
+	}
+
+	/* 首次启动初始化：种子失败直接阻断，避免空库被记成「已完成」而后永远补不上 */
+	if cfg.InitData != nil {
+		if _, err := SnapshotInitOnce(store, cfg.BootStateKey, func() error {
+			return cfg.InitData(context.Background(), db)
+		}); err != nil {
+			return nil, fmt.Errorf("初始化数据失败: %w", err)
+		}
+	}
+	/* 版本号每次启动同步，失败只记日志不阻断 */
+	if err := DBUpVersion(context.Background(), db, cfg.Version); err != nil {
+		logBootstrap(cfg.Logger, "[DB][UpVersion] 同步版本号失败: %v", err)
+	}
+
+	SetDBManager(db)
+	/* 一次性回填：RBAC 只认 sys_role_permis 后，既有角色补齐全量菜单，升级不变样 */
+	if _, err := SnapshotInitOnce(store, cfg.RbacStateKey, func() error {
+		_, err := EnsureRoleMenuGrants(context.Background())
+		return err
+	}); err != nil {
+		logBootstrap(cfg.Logger, "[DB][Bootstrap] 回填角色菜单授权失败: %v", err)
+	}
+
+	SetCachePath(cachePath)
+	SetVersion(cfg.Version)
+	SetIsOnline(cfg.IsOnline)
+	SetFeatureFlags(cfg.EnableShare, cfg.EnableApproval)
+	return &BootstrapResult{DB: db, CachePath: cachePath}, nil
+}
+
+/* logBootstrap 宿主没注入 Logger 时静默，避免默认 log 把可忽略失败打到 stderr */
+func logBootstrap(fn func(format string, args ...any), format string, args ...any) {
+	if fn != nil {
+		fn(format, args...)
+	}
+}
