@@ -45,7 +45,7 @@ func DBSortedValues(data map[string]any) ([]string, []any) {
 
 /* Database-ColumnType by:Leftyer dt:2026-10-13 */
 func DBColumnType(value any) string {
-	return kitdb.ColumnType(value)
+	return kitdb.ColumnTypeOfValue(value)
 }
 
 /** DBSetLogger 注入初始化 SQL 的失败日志 */

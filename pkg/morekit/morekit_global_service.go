@@ -19,6 +19,9 @@ import (
 /* GlobalService: stateless HTTP-callable ops wrapper, built by ManGlobalService by:Leftyer dt:2026-10-14 */
 type GlobalService struct{}
 
+/* rootRoleCodes 拥有管理权限的角色编码，isRoot 共用同一份集合 by:Leftyer dt:2026-12-03 */
+var rootRoleCodes = map[string]bool{"super_admin": true, "admin": true, "root": true}
+
 /* ManGlobalService : constructor for the global service singleton by:Leftyer dt:2026-10-14 */
 func ManGlobalService() *GlobalService {
 	return &GlobalService{}
@@ -117,14 +120,13 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	} else if runes := []rune(msg); len(runes) > 32 {
 		t = string(runes[:32])
 	}
-	lv, lt := logLevel, logType
-	if lv == 0 {
-		lv = 1
+	if logLevel == 0 {
+		logLevel = 1
 	}
-	if lt == 0 {
-		lt = 1
+	if logType == 0 {
+		logType = 1
 	}
-	ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: lv, LogType: lt, LogDescription: msg})
+	ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg})
 }
 
 /* isRoot: role-code membership check (super_admin / admin / root) over sqlite DBManager by:Leftyer dt:2026-10-14 */
@@ -137,9 +139,8 @@ func isRoot(ctx context.Context, roleIds []string) bool {
 		Logger("[isRoot] 查角色失败: %v", err)
 		return false
 	}
-	adminCodes := map[string]bool{"super_admin": true, "admin": true, "root": true}
 	for _, r := range list {
-		if adminCodes[r.RoleCode] {
+		if rootRoleCodes[r.RoleCode] {
 			return true
 		}
 	}

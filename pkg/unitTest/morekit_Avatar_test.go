@@ -16,10 +16,10 @@ import (
 func prepareAvatarDir(t *testing.T) {
 	t.Helper()
 	dir := filepath.Join(tmp, "avatar", strings.NewReplacer("/", "_").Replace(t.Name()))
-	if err := os.MkdirAll(filepath.Join(dir, "Avatar"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "Avatar"), 0o755); err != nil {
 		t.Fatalf("创建头像目录失败: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "Avatar", "u1.png"), []byte("png-bytes"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "Avatar", "u1.png"), []byte("png-bytes"), 0o644); err != nil {
 		t.Fatalf("写入测试头像失败: %v", err)
 	}
 	morekit.CachePath = dir

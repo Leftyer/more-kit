@@ -314,7 +314,7 @@ func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	if _, err := io.Copy(buf, src); err != nil {
 		return fmt.Errorf("读入上传文件 %s: %w", file.Filename, err)
 	}
-	return os.WriteFile(dst, buf.Bytes(), 0600)
+	return os.WriteFile(dst, buf.Bytes(), 0o600)
 }
 
 /* Stream to .part then atomic rename; fallback to copy on cross-fs by:Leftyer dt:2025-11-01 */

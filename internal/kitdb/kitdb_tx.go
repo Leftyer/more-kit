@@ -92,19 +92,11 @@ func (d sqlTxDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo,
 }
 func (d sqlTxDB) Close() error { return nil }
 func (d sqlTxDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
-	res, err := d.tx.ExecContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	return sqliteResult{res}, nil
+	return d.tx.ExecContext(ctx, query, args...)
 }
 func (d sqlTxDB) Query(ctx context.Context, query string, args ...any) (Rows, error) {
-	rows, err := d.tx.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	return sqliteRows{rows}, nil
+	return d.tx.QueryContext(ctx, query, args...)
 }
 func (d sqlTxDB) QueryRow(ctx context.Context, query string, args ...any) Row {
-	return sqliteRow{d.tx.QueryRowContext(ctx, query, args...)}
+	return d.tx.QueryRowContext(ctx, query, args...)
 }

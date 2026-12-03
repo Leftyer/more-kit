@@ -47,7 +47,7 @@ func SetDBManager(db kitdb.DBer) { DBManager = db }
 func SetPGDBManager(db kitdb.DBer) { PGDBManager = db }
 
 /* Soft-delete WHERE clause constant by:Leftyer dt:2026-10-13 */
-var isdeletedWhere = ` t.isdeleted = 0 `
+const isdeletedWhere = ` t.isdeleted = 0 `
 
 /* Centralized sentinel errors for repository layer by:Leftyer dt:2026-10-13 */
 var (
@@ -252,7 +252,11 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 		Logger("[Edit][ERROR] : %v", err)
 		return fmt.Errorf("更新 %s 表记录 %s: %w", b.table, id, err)
 	}
-	rows, _ := result.RowsAffected()
+	rows, err := result.RowsAffected()
+	if err != nil {
+		Logger("[Edit][ERROR] : %v", err)
+		return fmt.Errorf("读取 %s 表更新结果 %s: %w", b.table, id, err)
+	}
 	if rows <= 0 {
 		return ErrRecordNotFound
 	}
@@ -272,7 +276,11 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 		Logger("[Remove][ERROR] : %v", err)
 		return fmt.Errorf("删除 %s 表记录 %s: %w", b.table, id, err)
 	}
-	rows, _ := res.RowsAffected()
+	rows, err := res.RowsAffected()
+	if err != nil {
+		Logger("[Remove][ERROR] : %v", err)
+		return fmt.Errorf("读取 %s 表删除结果 %s: %w", b.table, id, err)
+	}
 	if rows <= 0 {
 		return ErrRecordNotFound
 	}
@@ -292,7 +300,8 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 		if id == "" {
 			return fmt.Errorf("第%d个ID为空", i+1)
 		}
-		ph[i], args = fmt.Sprintf("$%d", i+2), append(args, id)
+		ph[i] = fmt.Sprintf("$%d", i+2)
+		args = append(args, id)
 	}
 	sql := fmt.Sprintf(
 		`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","),
@@ -302,7 +311,12 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 		Logger("[BatchRemove][ERROR] : %v", err)
 		return fmt.Errorf("批量删除 %s 表记录: %w", b.table, err)
 	}
-	if rows, _ := res.RowsAffected(); rows <= 0 {
+	rows, err := res.RowsAffected()
+	if err != nil {
+		Logger("[BatchRemove][ERROR] : %v", err)
+		return fmt.Errorf("读取 %s 表批量删除结果: %w", b.table, err)
+	}
+	if rows <= 0 {
 		return ErrRecordNotFound
 	}
 	return nil

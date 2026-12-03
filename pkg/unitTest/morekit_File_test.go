@@ -22,7 +22,7 @@ const (
 )
 
 func init() {
-	_ = os.MkdirAll(tmp, 0755)
+	_ = os.MkdirAll(tmp, 0o755)
 }
 
 /* TestUnit-FolderIsExist by:Leftyer dt:2025-11-01 */
@@ -36,7 +36,7 @@ func TestFolderIsExist(t *testing.T) {
 /* TestBenchmark-FolderIsExist by:Leftyer dt:2025-11-01 */
 func BenchmarkFolderIsExist(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderIsExist Begin ==========`)
-	_ = os.MkdirAll(tmp, 0755)
+	_ = os.MkdirAll(tmp, 0o755)
 	defer func() { _ = os.RemoveAll(tmp) }()
 	for b.Loop() {
 		_ = morekit.FolderIsExist(tmp, 0)
@@ -49,8 +49,8 @@ func TestFolderCopy(t *testing.T) {
 	fmt.Println(`========== TestFolderCopy Begin ==========`)
 	src := filepath.Join(tmp, "input")
 	dst := filepath.Join(tmp, "output")
-	_ = os.MkdirAll(filepath.Join(src, "sub"), 0755)
-	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte("test"), 0644)
+	_ = os.MkdirAll(filepath.Join(src, "sub"), 0o755)
+	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte("test"), 0o644)
 
 	fmt.Printf(`SourcePath:=>%s`+"\n", src)
 	fmt.Printf(`TargetPath:=>%s`+"\n", dst)
@@ -66,8 +66,8 @@ func BenchmarkFolderCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderCopy Begin ==========`)
 	src := filepath.Join(tmp, "benchSrc")
 	dst := filepath.Join(tmp, "benchDst")
-	_ = os.MkdirAll(filepath.Join(src, "sub"), 0755)
-	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte(fileBenchDir), 0644)
+	_ = os.MkdirAll(filepath.Join(src, "sub"), 0o755)
+	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte(fileBenchDir), 0o644)
 
 	for i := 0; b.Loop(); i++ {
 		_ = morekit.FolderCopy(src, fmt.Sprintf("%s%d", dst, i))
@@ -79,8 +79,8 @@ func BenchmarkFolderCopy(b *testing.B) {
 func TestFolderClear(t *testing.T) {
 	fmt.Println(`========== TestFolderClear Begin ==========`)
 	target := filepath.Join(tmp, "output")
-	_ = os.MkdirAll(filepath.Join(target, "sub"), 0755)
-	_ = os.WriteFile(filepath.Join(target, "f.txt"), []byte("clear"), 0644)
+	_ = os.MkdirAll(filepath.Join(target, "sub"), 0o755)
+	_ = os.WriteFile(filepath.Join(target, "f.txt"), []byte("clear"), 0o644)
 
 	fmt.Printf(`TargetPath:=>%s`+"\n", target)
 	if err := morekit.FolderClear(target); err != nil {
@@ -95,8 +95,8 @@ func BenchmarkFolderClear(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderClear Begin ==========`)
 	src := filepath.Join(tmp, "benchClear")
 	dst := filepath.Join(tmp, "benchClearOut")
-	_ = os.MkdirAll(filepath.Join(src, "sub"), 0755)
-	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte(fileBenchDir), 0644)
+	_ = os.MkdirAll(filepath.Join(src, "sub"), 0o755)
+	_ = os.WriteFile(filepath.Join(src, "f.txt"), []byte(fileBenchDir), 0o644)
 
 	for b.Loop() {
 		_ = morekit.FolderCopy(src, dst)
@@ -109,7 +109,7 @@ func BenchmarkFolderClear(b *testing.B) {
 func TestFileIsExist(t *testing.T) {
 	fmt.Println(`========== TestFileIsExist Begin ==========`)
 	f := filepath.Join(tmp, "test.txt")
-	_ = os.WriteFile(f, []byte("x"), 0644)
+	_ = os.WriteFile(f, []byte("x"), 0o644)
 
 	fmt.Printf(`FilePath:=>%s`+"\n", f)
 	fmt.Printf(`IsExist:=>%t`+"\n", morekit.FileIsExist(f))
@@ -120,7 +120,7 @@ func TestFileIsExist(t *testing.T) {
 func BenchmarkFileIsExist(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileIsExist Begin ==========`)
 	f := filepath.Join(tmp, "benchExist.txt")
-	_ = os.WriteFile(f, []byte("x"), 0644)
+	_ = os.WriteFile(f, []byte("x"), 0o644)
 	defer func() { _ = os.Remove(f) }()
 
 	for b.Loop() {
@@ -134,7 +134,7 @@ func TestFileCopy(t *testing.T) {
 	fmt.Println(`========== TestFileCopy Begin ==========`)
 	src := filepath.Join(tmp, "test.txt")
 	dst := filepath.Join(tmp, "test-copy.txt")
-	_ = os.WriteFile(src, []byte("copy"), 0644)
+	_ = os.WriteFile(src, []byte("copy"), 0o644)
 
 	fmt.Printf(`SourcePath:=>%s`+"\n", src)
 	fmt.Printf(`TargetPath:=>%s`+"\n", dst)
@@ -150,7 +150,7 @@ func BenchmarkFileCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileCopy Begin ==========`)
 	src := filepath.Join(tmp, "benchSrc.txt")
 	dst := filepath.Join(tmp, "benchDst.txt")
-	_ = os.WriteFile(src, []byte(fileBenchDir), 0644)
+	_ = os.WriteFile(src, []byte(fileBenchDir), 0o644)
 	defer func() { _ = os.Remove(src) }()
 
 	for i := 0; b.Loop(); i++ {
@@ -163,7 +163,7 @@ func BenchmarkFileCopy(b *testing.B) {
 func TestFileRead(t *testing.T) {
 	fmt.Println(`========== TestFileRead Begin ==========`)
 	f := filepath.Join(tmp, "test.txt")
-	_ = os.WriteFile(f, []byte("line1\nline2"), 0644)
+	_ = os.WriteFile(f, []byte("line1\nline2"), 0o644)
 
 	fmt.Printf(`ReadPath:=>%s`+"\n", f)
 	s, err := morekit.FileRead(f)
@@ -182,7 +182,7 @@ func TestFileRead(t *testing.T) {
 func BenchmarkFileRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.txt")
-	_ = os.WriteFile(f, []byte("benchmark"), 0644)
+	_ = os.WriteFile(f, []byte("benchmark"), 0o644)
 	defer func() { _ = os.Remove(f) }()
 
 	for b.Loop() {
@@ -200,7 +200,7 @@ func TestFileReadLarge(t *testing.T) {
 第一行文本内容
 第二行测试数据
 第三行示例文字
-第四行末尾内容`), 0644)
+第四行末尾内容`), 0o644)
 	fmt.Printf(`ReadLarge Path:=>%s`+"\n", f)
 	s, err := morekit.FileReadLarge(f)
 	if err != nil {
@@ -216,7 +216,7 @@ func BenchmarkFileReadLarge(b *testing.B) {
 	f := filepath.Join(tmp, "bench_large.txt")
 	/* 构造测试文本 */
 	buf := make([]byte, 1024*1024)
-	_ = os.WriteFile(f, buf, 0644)
+	_ = os.WriteFile(f, buf, 0o644)
 	defer func() { _ = os.Remove(f) }()
 	for b.Loop() {
 		_, _ = morekit.FileReadLarge(f)
@@ -228,7 +228,7 @@ func BenchmarkFileReadLarge(b *testing.B) {
 func TestFileWrite(t *testing.T) {
 	fmt.Println(`========== TestFileWrite Begin ==========`)
 	f := filepath.Join(tmp, "test.txt")
-	_ = os.WriteFile(f, []byte("old"), 0644)
+	_ = os.WriteFile(f, []byte("old"), 0o644)
 
 	fmt.Printf(`WritePath:=>%s`+"\n", f)
 	if err := morekit.FileWrite(f, "Less can be more.", false); err != nil {
@@ -277,7 +277,7 @@ func BenchmarkBuildFileName(b *testing.B) {
 func TestJsonRead(t *testing.T) {
 	fmt.Println(`========== TestJsonRead Begin ==========`)
 	f := filepath.Join(tmp, "test.json")
-	_ = os.WriteFile(f, []byte(`{"Name":"Leftyer","Age":18}`), 0644)
+	_ = os.WriteFile(f, []byte(`{"Name":"Leftyer","Age":18}`), 0o644)
 
 	fmt.Printf(`JsonReadPath:=>%s`+"\n", f)
 	type U struct {
@@ -296,7 +296,7 @@ func TestJsonRead(t *testing.T) {
 func BenchmarkJsonRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonRead Begin ==========`)
 	f := filepath.Join(tmp, "benchRead.json")
-	_ = os.WriteFile(f, []byte(`{"Name":"Leftyer","Age":99}`), 0644)
+	_ = os.WriteFile(f, []byte(`{"Name":"Leftyer","Age":99}`), 0o644)
 	defer func() { _ = os.Remove(f) }()
 
 	type U struct {

@@ -18,7 +18,7 @@ func TestTplLoad(t *testing.T) {
 	outFile := filepath.Join(tmp, "out.txt")
 
 	tplContent := `Hello {{.Name}}!`
-	if err := os.WriteFile(tplFile, []byte(tplContent), 0644); err != nil {
+	if err := os.WriteFile(tplFile, []byte(tplContent), 0o644); err != nil {
 		t.Fatalf("write tpl: %v", err)
 	}
 
@@ -53,7 +53,7 @@ func BenchmarkTplLoad(b *testing.B) {
 	outFile := filepath.Join(tmpDir, "bench.out")
 
 	tplContent := `Benchmark {{.ID}}`
-	if err := os.WriteFile(tplFile, []byte(tplContent), 0644); err != nil {
+	if err := os.WriteFile(tplFile, []byte(tplContent), 0o644); err != nil {
 		b.Fatalf("write tpl: %v", err)
 	}
 

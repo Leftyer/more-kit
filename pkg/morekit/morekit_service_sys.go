@@ -119,7 +119,7 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	}
 
 	dir := filepath.Join(CachePath, "Avatar")
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fail("创建目录失败：" + err.Error())
 	}
 	ext = strings.ToLower(ext)
@@ -134,7 +134,7 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	filename := userId + ext
 	path := filepath.Join(dir, filename)
 
-	if err := os.WriteFile(path, fileData, 0644); err != nil {
+	if err := os.WriteFile(path, fileData, 0o644); err != nil {
 		return fail("保存头像失败：" + err.Error())
 	}
 
@@ -149,6 +149,11 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 
 	LogInfo(ctx, fmt.Sprintf("⌈%s⌋修改头像成功", user.AccountNo), 2, "操作日志")
 	return kitutility.APIResult{Code: 1, Message: "头像修改成功", Data: user.Avatar}
+}
+
+/* avatarMimes 头像扩展名到 MIME 的固定映射，避免每次请求重建 map by:Leftyer dt:2026-12-03 */
+var avatarMimes = map[string]string{
+	".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",
 }
 
 /* GetAvatar : accept both '/Avatar/x.png' and 'x.png'; strip dir to block traversal. by:Leftyer dt:2026-10-14 */
@@ -166,9 +171,7 @@ func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.
 		return fail("读取头像失败")
 	}
 	ext := strings.ToLower(filepath.Ext(name))
-	mime := map[string]string{
-		".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",
-	}[ext]
+	mime := avatarMimes[ext]
 	if mime == "" {
 		mime = "application/octet-stream"
 	}

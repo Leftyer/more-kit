@@ -126,16 +126,20 @@ func SortedValues(data map[string]any) ([]string, []any) {
 	return fields, values
 }
 
-/* DataBase-ColumnType 根据 Go 值推断 SQL 列类型（REAL/INTEGER/TEXT） by:Leftyer dt:2026-10-13 */
-func ColumnType(value any) string {
-	switch v := value.(type) {
-	case string:
-		if v == "number" {
-			return "REAL"
-		}
-		if v == "boolean" {
-			return "INTEGER"
-		}
+/* DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型，供动态建表使用 by:Leftyer dt:2026-12-03 */
+func ColumnTypeOfMeta(metaType string) string {
+	switch metaType {
+	case "number":
+		return "REAL"
+	case "boolean":
+		return "INTEGER"
+	}
+	return "TEXT"
+}
+
+/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型（REAL/INTEGER/TEXT） by:Leftyer dt:2026-12-03 */
+func ColumnTypeOfValue(value any) string {
+	switch value.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
 		return "REAL"
 	case bool:

@@ -47,7 +47,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 		}
 		dbPath = filepath.Join(dir, "data")
 	}
-	if err := os.MkdirAll(dbPath, 0755); err != nil {
+	if err := os.MkdirAll(dbPath, 0o755); err != nil {
 		return nil, fmt.Errorf("创建 SQLite 目录 %s 失败: %w", dbPath, err)
 	}
 
@@ -140,38 +140,15 @@ func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInf
 
 /* SQLite-Exec-execute SQL by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
-	res, err := d.db.ExecContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	return sqliteResult{res}, nil
+	return d.db.ExecContext(ctx, query, args...)
 }
 
 /* SQLite-Query-query rows by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) Query(ctx context.Context, query string, args ...any) (Rows, error) {
-	rows, err := d.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	return sqliteRows{rows}, nil
+	return d.db.QueryContext(ctx, query, args...)
 }
 
 /* SQLite-QueryRow-query single row by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) QueryRow(ctx context.Context, query string, args ...any) Row {
-	return sqliteRow{d.db.QueryRowContext(ctx, query, args...)}
+	return d.db.QueryRowContext(ctx, query, args...)
 }
-
-/* SQLite-result wrapper by:Leftyer dt:2025-11-19 */
-type sqliteResult struct{ sql.Result }
-
-func (r sqliteResult) RowsAffected() (int64, error) { return r.Result.RowsAffected() }
-
-/* SQLite-rows wrapper by:Leftyer dt:2025-11-19 */
-type sqliteRows struct{ *sql.Rows }
-
-func (r sqliteRows) Close() error { return r.Rows.Close() }
-
-/* SQLite-row wrapper by:Leftyer dt:2025-11-19 */
-type sqliteRow struct{ *sql.Row }
-
-func (r sqliteRow) Scan(dest ...any) error { return r.Row.Scan(dest...) }

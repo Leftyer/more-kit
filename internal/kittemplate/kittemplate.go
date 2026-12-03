@@ -26,7 +26,7 @@ func LoadTpl(model TmplConfig) error {
 	if err := tpl.Execute(&buf, model.Meta); err != nil {
 		return fmt.Errorf("template render failed: %w", err)
 	}
-	if err := os.WriteFile(model.GenPath, buf.Bytes(), 0644); err != nil {
+	if err := os.WriteFile(model.GenPath, buf.Bytes(), 0o644); err != nil {
 		return fmt.Errorf("generate failed: %w", err)
 	}
 	return nil

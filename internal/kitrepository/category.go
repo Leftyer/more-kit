@@ -357,13 +357,13 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 	}
 	for _, column := range CategoryColumns(tag) {
 		if identifierPattern.MatchString(column.Key) && !known[column.Key] {
-			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnType(column.Type)))
+			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnTypeOfMeta(column.Type)))
 			known[column.Key] = true
 		}
 	}
 	for name, value := range data {
 		if identifierPattern.MatchString(name) && !known[name] {
-			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, name, kitdb.ColumnType(value)))
+			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, name, kitdb.ColumnTypeOfValue(value)))
 			known[name] = true
 		}
 	}
@@ -386,7 +386,7 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 			continue
 		}
 		if _, err := db.Exec(
-			ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", tag, name, kitdb.ColumnType(value)),
+			ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", tag, name, kitdb.ColumnTypeOfValue(value)),
 		); err != nil {
 			return fmt.Errorf("动态数据表 %s 追加列 %s: %w", tag, name, err)
 		}

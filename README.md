@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.4
+ morekit -v 0.4.5
 
 
 # reference
@@ -423,6 +423,16 @@ internal/...             其余领域实现包（全小写命名）
  ## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
+
+ ### v0.4.5 变更
+
+| 变更 | 说明 |
+| ---- | ---- |
+| `kitdb.ColumnType` 拆分 | `ColumnTypeOfMeta("number"/"boolean")` 处理列元数据类型名，`ColumnTypeOfValue(v)` 按 Go 值推断；不再用“字符串等于 number”做类型重载 |
+| 删除 sqlite 三个转发包装 | `sqliteResult` / `sqliteRows` / `sqliteRow` 只做纯转发，`sql.Rows`、`sql.Row`、`sql.Result` 直接满足 `Rows`/`Row`/`DBResult`，已改为直接返回；`pgRows.Close` 因 `pgx.Rows.Close()` 无返回值仍需保留 |
+| 结果集错误不再吞掉 | `Edit` / `Remove` / `BatchRemove` 的 `RowsAffected()` 错误改为返回，不再 `rows, _ :=` 静默当成 0 行 |
+| 全仓八进制权限 | `0755` / `0644` / `0600` 统一为 `0o755` / `0o644` / `0o600` |
+| 热路径去重复分配 | 头像 MIME 表、`isRoot` 的超级管理员角色集合提到包级变量；`Log` 去掉 `lv/lt` 临时变量 |
 
  ### v0.4.4 移除
 

@@ -27,7 +27,7 @@ func AppDataPath(appName string) (string, error) {
 		}
 	}
 	full := filepath.Join(base, appName)
-	return full, os.MkdirAll(full, 0755)
+	return full, os.MkdirAll(full, 0o755)
 }
 
 /* APIResult: legacy wire envelope. NOTE: Code is float64 for historical reasons, do not widen. */
