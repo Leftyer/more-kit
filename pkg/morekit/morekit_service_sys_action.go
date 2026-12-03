@@ -87,6 +87,9 @@ func (s *SysActionService) GetSysActionGrouped(
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: groups}
 }
 
+/* maxActionBit 权限位上限：位掩码按 2 倍递推，越过此值继续左移会与既有位重叠或回绕成负数 by:Leftyer dt:2026-12-04 */
+const maxActionBit = 1 << 30
+
 /*
  * AddSysAction 新增操作：
  * 唯一性范围是（操作编码, 资源类型, 分组类型）
@@ -124,6 +127,10 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	}
 	dto.BitFlag, dto.SortOrder = 1, 1
 	for _, item := range group {
+		/* 到顶再乘 2 会溢出成负数或撞回已有位，宁可拒绝新增也不写坏授权矩阵 */
+		if item.BitFlag >= maxActionBit {
+			return fail(fmt.Sprintf("同资源同分组下的操作已达权限位上限（%d），请换分组后再新增", maxActionBit))
+		}
 		dto.BitFlag = max(dto.BitFlag, item.BitFlag*2)
 		dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
 	}
@@ -148,6 +155,10 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	}
 	if dto.ActName == "" {
 		return fail("操作名称不能为空")
+	}
+	/* 权限位由宿主直传时也要落在上限内，否则位运算与前端取反都会错 */
+	if dto.BitFlag < 0 || dto.BitFlag > maxActionBit {
+		return fail(fmt.Sprintf("权限位必须在 1 ~ %d 之间", maxActionBit))
 	}
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 

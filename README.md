@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.41
+ morekit -v 0.4.42
 
 
 # reference
@@ -434,6 +434,17 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.42 变更
+
+审计标题与权限位兜底 2 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `AddSysLog` / `EditSysLog` | v0.4.40 只让包级 `Log()` 截断标题，宿主直接调 `AddSysLog`/`EditSysLog` 传长标题时原样落库，PG 的 `varchar(32)` 会让整条日志写入失败（审计直接丢） | 抽出 `clipLogTitle`，`Log` / `AddSysLog` / `EditSysLog` 三处共用，按字符截到 32 字 |
+| `AddSysAction` / `EditSysAction` | 权限位按同组最大值乘 2 递推，没有任何上限：同组累计到 `1<<30` 之后再新增，`*2` 溢出成负数或被 `max(1, …)` 拉回 1，新操作与既有位撞车，授权矩阵从此判错 | 新增 `maxActionBit = 1<<30`；同组已有位到顶时拒绝新增并提示换分组；`EditSysAction` 对宿主直传的 `BitFlag` 也做 1 ~ `maxActionBit` 区间校验 |
+
+新增 `pkg/unitTest/morekit_LogAction_test.go` 4 例：`AddSysLog` 传 50 字标题落库为 32 字、`EditSysLog` 补录长标题同样截断到 32 字、同组已有 `1<<30` 位时新增被拒且文案点明上限、`EditSysAction` 传负位被拒。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.41 变更
 
