@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.43
+ morekit -v 0.4.44
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.44 变更
+
+账号生命周期兜底 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `UpAvatar` | 不限体积：宿主传几十 MB 原图也照收，`GetAvatar` 再把整张图 base64 塞进接口返回，界面直接卡住 | 新增 `avatarMaxBytes = 4<<20`，超限直接拒绝并提示"头像文件不能超过 4 MB" |
+| `UpPwd` | 不校验新旧密码是否相同，白算一次 bcrypt 还把同一份哈希重写回库 | 原密码校验通过后加一条`新密码不能与原密码相同` |
+| `getOrgListByUserId` | 组织列表来自 map 遍历，顺序随机：同一份数据每次刷新下拉框顺序都在跳 | 组装后按组织 id 排序，`GetUserOrgList` / `SyncCurrentUserInfo` / 登录回填统一拿到稳定顺序 |
+
+新增 `pkg/unitTest/morekit_Iam_test.go` 4 例：4MB+1 字节头像被拒且文案点明上限、正常头像落盘后 `Avatar` 回填为 `/Avatar/<id>.png`（大小写扩展名归一）、新旧密码相同被拒、三个组织的用户在连续 5 次查询里顺序完全一致。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.43 变更
 

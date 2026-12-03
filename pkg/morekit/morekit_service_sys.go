@@ -82,6 +82,9 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 /* avatarIdPattern 头像落盘文件名用的 userId 白名单：uuid 只含字母、数字、下划线与短横线 */
 var avatarIdPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
+/* avatarMaxBytes 头像体积上限：头像最终以 base64 塞进接口返回，几十 MB 的原图会把宿主界面卡死 by:Leftyer dt:2026-12-04 */
+const avatarMaxBytes = 4 << 20
+
 /* UpPwd 改密：校验原密码 → Bcrypt 哈希 → 落库，并记审计日志 by:Leftyer dt:2026-10-14 */
 func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) kitutility.APIResult {
 	if userId == "" {
@@ -104,6 +107,9 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	if !kitencryption.BcryptVerify(oldPwd, user.AccountPwd) {
 		return fail("原密码错误")
 	}
+	if oldPwd == newPwd {
+		return fail("新密码不能与原密码相同")
+	}
 	hash, err := kitencryption.BcryptHash(newPwd)
 	if err != nil {
 		return fail("密码加密失败：" + err.Error())
@@ -124,6 +130,9 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	}
 	if len(fileData) == 0 {
 		return fail("文件内容不能为空")
+	}
+	if len(fileData) > avatarMaxBytes {
+		return fail(fmt.Sprintf("头像文件不能超过 %d MB", avatarMaxBytes>>20))
 	}
 	/* userId 会直接拼成落盘文件名，带分隔符或 .. 就能把文件写到缓存目录之外 */
 	if !avatarIdPattern.MatchString(userId) {
@@ -235,6 +244,8 @@ func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysO
 	for _, org := range orgMap {
 		orgList = append(orgList, org)
 	}
+	/* orgMap 遍历无序，不排序每次刷新顺序都在跳，前端下拉会晃 */
+	slices.SortFunc(orgList, func(a, b kitrepository.SysOrgDto) int { return strings.Compare(a.Id, b.Id) })
 	return orgList
 }
 
