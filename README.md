@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.40
+ morekit -v 0.4.41
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.41 变更
+
+审批节点配置自洽 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `SaveApprovalFlow` / `AddBizApprovalFlowNode` | 只校验"组织与人员不能同时为空"，不看 `approver_type`：审批方式选了 1（组织）却只填人员、选了 3（混合）却只填一侧，照样保存成功，到 `ResolveApprovers` 才解析不出审批人 | 抽出 `checkApprovalNode`，按 1 组织 / 2 人员 / 3 混合 / 0 历史（两侧都取）分别要求对应侧 id 非空，保存与新增共用同一口径；新保存的审批节点仍禁止 `approver_type=0`，该值只留给历史数据 |
+| `EditBizApprovalFlowNode` | 编辑只做零值回填、不做类型校验：把发起节点（类型 1）改成审批节点（类型 2）而没配审批人，或把审批方式改成混合却没补另一侧，全部放行 | 回填之后统一走 `checkApprovalNode`，改类型/改方式产生的半截配置在保存前拦住；真正改挂载链时还要求目标审批链存在 |
+| `AddBizApprovalFlowNode` | 不校验 `flow_id` 是否存在，随便传一个 id 都能落库，产生永远解析不到、也不会被整链保存覆盖掉的孤儿节点 | 新增前先 `GetSingle` 查审批链，不存在直接拒绝 |
+
+新增 `pkg/unitTest/morekit_ApprovalNodeRule_test.go` 4 例：组织型节点只配人员被拒且文案点明缺组织、发起节点改成混合审批且无人员被拒、孤儿 `flow_id` 被拒、整链保存混合节点缺一侧被拒且事务回滚后流程不残留。既有 `TestEditBizApprovalFlowNodeKeepsKeys` 改为先造审批链再挂节点。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.40 变更
 

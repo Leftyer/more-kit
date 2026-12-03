@@ -81,13 +81,20 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(
 	if dto.NodeType <= 0 {
 		return fail("节点类型不能为空")
 	}
-	if dto.NodeType == 2 {
-		if dto.ApproverType <= 0 {
-			return fail("审批节点必须选择审批方式（组织/人员/混合）")
+	if dto.NodeType == nodeTypeApprove && dto.ApproverType <= 0 {
+		return fail("审批节点必须选择审批方式（组织/人员/混合）")
+	}
+	if err := checkApprovalNode(dto.NodeName, dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds); err != nil {
+		return fail(err.Error())
+	}
+	/* 节点必须挂在已存在的审批链上，否则写进去的行永远解析不到 */
+	if _, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetSingle(
+		ctx, kitrepository.BizApprovalFlowDto{Id: dto.FlowId},
+	); err != nil {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
+			return fail("审批链不存在：" + dto.FlowId)
 		}
-		if dto.OrgIds == "" && dto.UserIds == "" {
-			return fail("审批节点至少需要配置一个组织或人员")
-		}
+		return fail("查询审批链失败：" + err.Error())
 	}
 
 	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
@@ -165,6 +172,20 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 	}
 	if dto.Operator == "" {
 		dto.Operator = oldNode.Operator
+	}
+	/* 回填之后再校验：把发起节点改成审批节点、或改审批方式却没配对应 id，都要在这里拦住 */
+	if err := checkApprovalNode(dto.NodeName, dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds); err != nil {
+		return fail(err.Error())
+	}
+	if dto.FlowId != oldNode.FlowId {
+		if _, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetSingle(
+			ctx, kitrepository.BizApprovalFlowDto{Id: dto.FlowId},
+		); err != nil {
+			if errors.Is(err, kitrepository.ErrRecordNotFound) {
+				return fail("审批链不存在：" + dto.FlowId)
+			}
+			return fail("查询审批链失败：" + err.Error())
+		}
 	}
 
 	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */

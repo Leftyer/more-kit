@@ -256,19 +256,15 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 		}
 
 		for i, n := range nodes {
-			if n.NodeName == "" {
-				return fmt.Errorf("第 %d 个节点名称不能为空", i+1)
-			}
 			if n.NodeType <= 0 {
-				n.NodeType = 2
+				n.NodeType = nodeTypeApprove
 			}
-			if n.NodeType == 2 {
-				if n.ApproverType <= 0 {
-					return fmt.Errorf("审批节点「%s」必须选择审批方式（组织/人员/混合）", n.NodeName)
-				}
-				if n.OrgIds == "" && n.UserIds == "" {
-					return fmt.Errorf("审批节点「%s」至少需要配置一个组织或人员", n.NodeName)
-				}
+			/* 新保存的审批节点必须显式选审批方式，approver_type=0 只留给历史数据 */
+			if n.NodeType == nodeTypeApprove && n.ApproverType <= 0 {
+				return fmt.Errorf("第 %d 个节点「%s」必须选择审批方式（组织/人员/混合）", i+1, n.NodeName)
+			}
+			if err := checkApprovalNode(n.NodeName, n.NodeType, n.ApproverType, n.OrgIds, n.UserIds); err != nil {
+				return fmt.Errorf("第 %d 个节点%w", i+1, err)
 			}
 			node := kitmapper.MapperSingle[kitrepository.BizApprovalFlowNodeDto, *kitrepository.BizApprovalFlowNode](n)
 			node.FlowId = flowId
@@ -291,9 +287,46 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 
 /* 审批方式取值，与 biz_approval_flow_node.approver_type 的库注释一致 by:Leftyer dt:2026-12-03 */
 const (
-	approverTypeOrg  = 1
-	approverTypeUser = 2
+	nodeTypeApprove   = 2
+	approverTypeOrg   = 1
+	approverTypeUser  = 2
+	approverTypeMixed = 3
 )
+
+/*
+ * checkApprovalNode 审批节点配置自洽校验：名称非空；类型 2 的节点必须按审批方式配上对应一侧的 id
+ * 1=组织展开、2=显式人员、3=两侧混合、0=历史数据（两侧都取，至少一侧非空）
+ * 与 ResolveApprovers 的取值口径严格同源，避免"保存成功却解析不出审批人" by:Leftyer dt:2026-12-04
+ */
+func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds string) error {
+	if name == "" {
+		return fmt.Errorf("名称不能为空")
+	}
+	if nodeType != nodeTypeApprove {
+		return nil
+	}
+	switch approverType {
+	case approverTypeOrg:
+		if orgIds == "" {
+			return fmt.Errorf("「%s」审批方式为组织，必须配置组织", name)
+		}
+	case approverTypeUser:
+		if userIds == "" {
+			return fmt.Errorf("「%s」审批方式为人员，必须配置人员", name)
+		}
+	case approverTypeMixed:
+		if orgIds == "" || userIds == "" {
+			return fmt.Errorf("「%s」审批方式为混合，必须同时配置组织与人员", name)
+		}
+	case 0:
+		if orgIds == "" && userIds == "" {
+			return fmt.Errorf("「%s」至少需要配置一个组织或人员", name)
+		}
+	default:
+		return fmt.Errorf("「%s」审批方式只能是 1 组织 / 2 人员 / 3 混合", name)
+	}
+	return nil
+}
 
 /*
  * ResolveApprovers 解析审批人：

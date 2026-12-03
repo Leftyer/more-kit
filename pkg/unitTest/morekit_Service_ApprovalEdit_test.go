@@ -15,14 +15,15 @@ func TestEditBizApprovalFlowNodeKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
 	svc := morekit.ManBizApprovalFlowNodeService()
+	flowId := kitSeedApprovalFlow(t, ctx, "节点编辑流程")
 	if res := svc.AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{
-		FlowId: "flow1", NodeName: "发起", NodeId: "node_1", NodeType: 1,
+		FlowId: flowId, NodeName: "发起", NodeId: "node_1", NodeType: 1,
 	}); res.Code != 1 {
 		t.Fatalf("新增节点失败: %v", res.Message)
 	}
 
 	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: "flow1"})
+	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId})
 	if err != nil || len(list) != 1 {
 		t.Fatalf("查节点失败: err=%v len=%d", err, len(list))
 	}
@@ -37,9 +38,25 @@ func TestEditBizApprovalFlowNodeKeepsKeys(t *testing.T) {
 	if err != nil {
 		t.Fatalf("回查节点失败: %v", err)
 	}
-	if got.FlowId != "flow1" || got.NodeId != "node_1" || got.NodeName != "部门审批" {
+	if got.FlowId != flowId || got.NodeId != "node_1" || got.NodeName != "部门审批" {
 		t.Fatalf("编辑清掉了业务键: flow=%q node=%q name=%q", got.FlowId, got.NodeId, got.NodeName)
 	}
+}
+
+/* kitSeedApprovalFlow 造一条审批链，返回其 id；节点新增现在要求审批链已存在 by:Leftyer dt:2026-12-04 */
+func kitSeedApprovalFlow(t *testing.T, ctx context.Context, name string) string {
+	t.Helper()
+	res := morekit.ManBizApprovalFlowService().AddBizApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{
+		FlowName: name, OrgId: "org1", BizType: 1, FlowType: 1,
+	})
+	if res.Code != 1 {
+		t.Fatalf("造审批链失败: %s", res.Message)
+	}
+	dto, ok := res.Data.(kitrepository.BizApprovalFlowDto)
+	if !ok {
+		t.Fatalf("新增审批链返回类型异常: %T", res.Data)
+	}
+	return dto.Id
 }
 
 /* TestEditBizApprovalTaskKeepsKeys 只改任务状态时审批号、节点号、审批人必须保留 by:Leftyer dt:2026-12-03 */
