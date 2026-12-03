@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.27
+ morekit -v 0.4.28
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.28 变更
+
+门面层 4 处静默问题，第 1 处会在无参调用时**把整张用户表捞回来**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_sys_helper.go` | `GetSysUserDtoMapByIds` 直接把 `ids` 塞给 `SysUserDto.IdIn`，而 `Where.InAny` 对空切片是跳过条件 → 传空 id 列表（如日志里一个操作人都没有时）会 `SELECT` 全表用户再转成 map，既是白干一次全表扫，也把无关用户数据带进内存 | 先过滤空串并去重，空集直接返回空 map |
+| `morekit_global_service.go` | `GetSysInfo` 查本地 `sys_dict` 写 `if dict, err := ...; err == nil`，查库真失败时被当成"没配产品名"静默降级，界面上产品名直接空白且无任何痕迹 | 区分 `ErrRecordNotFound`（正常缺配置）与其他错误（记 `Logger` 日志） |
+| 同上 | `Log` 调 `AddSysLog` 丢弃返回结果：审计日志落库失败（表缺失、磁盘满、库锁）时调用方以为写成功，事后查日志才发现"什么都没记" | 检查 `res.Code`，失败走 `Logger` 留痕，调用方行为不变 |
+| `morekit_llm.go` | `LLMNewResolver` 形参写成 `_ context.Context` 却内部硬编码 `context.Background()`，调用方传的 ctx、超时与取消信息全部丢弃 | 直接透传调用方 ctx |
+
+新增 `pkg/unitTest/morekit_GlobalService_test.go` 2 例：空/纯空串/重复 id 的用户映射（空列表必须返回空 map，重复 id 只回一条）、日志表缺失时 `Log` 不 panic 且走日志通道报错。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.27 变更
 

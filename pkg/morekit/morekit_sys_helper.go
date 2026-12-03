@@ -46,7 +46,20 @@ func GetSysCategoryListByType(ctx context.Context, categoryType int) ([]SysCateg
  * by:Leftyer dt:2026-10-14
  */
 func GetSysUserDtoMapByIds(ctx context.Context, ids []string) (map[string]SysUserDto, error) {
-	users, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserDto{IdIn: ids})
+	/* 空列表直接空返回：IdIn 为空时 Where 会跳过条件，变成把整张用户表捞回来 */
+	clean := make([]string, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return map[string]SysUserDto{}, nil
+	}
+	users, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserDto{IdIn: clean})
 	if err != nil {
 		return nil, err
 	}

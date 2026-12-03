@@ -69,8 +69,8 @@ func LLMListModels(ctx context.Context, provider, baseURL, apiKey string) ([]str
 }
 
 /* LLMNewResolver 装配角色路由并拒绝重复角色 */
-func LLMNewResolver(_ context.Context, models []LLMModelEntry) (*LLMResolver, error) {
-	return kitllm.NewResolver(context.Background(), models)
+func LLMNewResolver(ctx context.Context, models []LLMModelEntry) (*LLMResolver, error) {
+	return kitllm.NewResolver(ctx, models)
 }
 
 /* LLMCheckOllama 检测 Ollama 安装与 API 服务状态 */

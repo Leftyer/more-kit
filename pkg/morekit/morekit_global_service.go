@@ -39,11 +39,15 @@ func (s *GlobalService) GetCachePath(ctx context.Context) kitutility.APIResult {
 /* GetSysInfo 先查本地 sys_dict（离线可用），在线时才回落到 PG by:Leftyer dt:2026-10-14 */
 func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
 	productName := ""
+	/* sqlite 查失败要留痕：只把"没配过"当空值，真出错不能静默退化成空白产品名 */
 	if kitrepository.DBManager != nil {
-		if dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(
+		dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(
 			ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"},
-		); err == nil {
+		)
+		if err == nil {
 			productName = dict.DicVal
+		} else if !errors.Is(err, kitrepository.ErrRecordNotFound) {
+			Logger("[GetSysInfo] 本地配置查询失败: %v", err)
 		}
 	}
 	if productName == "" && IsOnline && kitrepository.PGDBManager != nil {
@@ -133,7 +137,12 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	if logType == 0 {
 		logType = 1
 	}
-	ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg})
+	/* 审计日志落库失败不能再静默，否则"日志丢了"这件事本身查不到 */
+	if res := ManSysLogService().AddSysLog(
+		ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg},
+	); res.Code != 1 {
+		Logger("[Log] 审计日志落库失败: %v", res.Message)
+	}
 }
 
 /* isRoot 判断角色编码是否属于管理角色（super_admin / admin / root），走 sqlite by:Leftyer dt:2026-10-14 */
