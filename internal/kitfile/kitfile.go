@@ -339,7 +339,7 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 	}, nil
 }
 
-/* uploadSmallFile 小文件走内存缓冲落盘 by:Leftyer dt:2025-11-01 */
+/* uploadSmallFile 小文件直接流式落盘；不读进内存，避免 UploadMode=1 或阈值调大时把大文件整块驻留 by:Leftyer dt:2026-12-04 */
 func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	src, err := file.Open()
 	if err != nil {
@@ -347,11 +347,20 @@ func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	}
 	defer func() { _ = src.Close() }()
 
-	buf := new(bytes.Buffer)
-	if _, err := io.Copy(buf, src); err != nil {
-		return fmt.Errorf("读入上传文件 %s: %w", file.Filename, err)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
 	}
-	return os.WriteFile(dst, buf.Bytes(), 0o600)
+	if _, err := io.Copy(out, src); err != nil {
+		_ = out.Close()
+		_ = os.Remove(dst)
+		return fmt.Errorf("写入上传文件 %s: %w", dst, err)
+	}
+	if err := out.Close(); err != nil {
+		_ = os.Remove(dst)
+		return fmt.Errorf("关闭上传文件 %s: %w", dst, err)
+	}
+	return nil
 }
 
 /* uploadLargeFile 流式写 .part 再原子改名，跨盘时回退整文件复制 by:Leftyer dt:2025-11-01 */

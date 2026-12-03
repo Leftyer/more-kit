@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.37
+ morekit -v 0.4.38
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.38 变更
+
+上传/文件读取/导出 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitfile` | `uploadSmallFile` 把整个上传件读进 `bytes.Buffer` 再落盘：`UploadMode=1` 强制小文件或宿主把阈值调大时，一个 GB 级文件会把内存吃满 | 改成 `io.Copy` 流式直写目标文件，失败时删掉半截文件；内存占用与文件大小解耦 |
+| 同上 | `ReadProjectTextFile` 拿 `info.Size() > maxBytes` 判超限，`maxBytes<=0`（调用方不限制）时任何有内容的文件都被判“类型或大小不受支持” | `maxBytes>0` 才判超限，`<=0` 视为不限制 |
+| `internal/kitexport` | `ExportAndSave` 用 `os.WriteFile` 直接写目标路径，写到一半失败会留下半截文件（其余写盘路径早已原子化） | 改走 `kitfile.WriteAtomic`，临时文件加改名 |
+
+新增 `pkg/unitTest` 3 例：`UploadMode=1` 下 32KB 上传件落盘内容逐字节一致、`maxBytes=0` 可读 `maxBytes=4` 被拒、另存为后目录里只剩目标文件且内容含数据。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.37 变更
 

@@ -4,6 +4,8 @@ package unitTest
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
@@ -34,6 +36,35 @@ func TestExcelBuildSingleSheet(t *testing.T) {
 	}
 	if cell, err := f.GetCellValue("明细", "A2"); err != nil || cell != "a" {
 		t.Fatalf("A2 应为 a，实际: %q err=%v", cell, err)
+	}
+}
+
+/* TestExportAndSaveAtomic 另存为走原子写：目标目录里不能残留临时文件，内容与内存导出一致 by:Leftyer dt:2026-12-04 */
+func TestExportAndSaveAtomic(t *testing.T) {
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "报表.csv")
+	req := morekit.ExportRequest{
+		Title: "报表", Format: "csv",
+		Columns: []morekit.ExportColumn{{Key: "name", Title: "名称"}},
+		Rows:    []map[string]any{{"name": "甲"}},
+	}
+	res := morekit.ExportAndSave(req, dest)
+	if res.Code != 1 {
+		t.Fatalf("另存失败: %s", res.Message)
+	}
+	data, err := os.ReadFile(dest)
+	if err != nil {
+		t.Fatalf("读回失败: %v", err)
+	}
+	if !bytes.Contains(data, []byte("甲")) {
+		t.Fatalf("文件内容不含数据: %q", string(data))
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("列目录失败: %v", err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "报表.csv" {
+		t.Fatalf("目录里应只有目标文件，实际: %v", entries)
 	}
 }
 

@@ -4,7 +4,6 @@ package kitexport
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitfile"
@@ -64,7 +63,7 @@ func ExportAndSave(req ExportRequest, destPath string) kitutility.APIResult {
 	if destPath == "" {
 		return kitutility.APIResult{Code: 1, Message: "导出成功", Data: result}
 	}
-	if err := os.WriteFile(destPath, result.Data, 0o644); err != nil {
+	if err := kitfile.WriteAtomic(destPath, result.Data, 0o644); err != nil {
 		return kitutility.Fail("写入文件失败：" + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: "保存成功", Data: map[string]string{"path": destPath}}

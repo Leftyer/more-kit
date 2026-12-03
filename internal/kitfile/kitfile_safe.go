@@ -35,7 +35,11 @@ func ReadProjectTextFile(root, target string, maxBytes int64) ([]byte, os.FileMo
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, 0, "", fmt.Errorf("目标路径不是普通文件")
 	}
-	if !IsTextFile(info.Name()) || info.Size() > maxBytes {
+	if !IsTextFile(info.Name()) {
+		return nil, 0, "", fmt.Errorf("目标文件类型或大小不受支持")
+	}
+	/* maxBytes<=0 表示调用方不限制大小；否则任何正数字节都会被判超限，读不到文件 */
+	if maxBytes > 0 && info.Size() > maxBytes {
 		return nil, 0, "", fmt.Errorf("目标文件类型或大小不受支持")
 	}
 	data, err := os.ReadFile(realPath)

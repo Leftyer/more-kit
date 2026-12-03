@@ -5,6 +5,8 @@ package unitTest
 import (
 	"bytes"
 	"mime/multipart"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
@@ -47,6 +49,39 @@ func TestUploadFileRejectsEscape(t *testing.T) {
 	}
 	if res.SavePath != "docs/"+res.SavedName && res.SavePath != `docs\`+res.SavedName {
 		t.Fatalf("SavePath 应与磁盘位置一致: %q", res.SavePath)
+	}
+}
+
+/* TestUploadSmallFileStreamed UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） by:Leftyer dt:2026-12-04 */
+func TestUploadSmallFileStreamed(t *testing.T) {
+	root := t.TempDir()
+	cfg := morekit.FileConfig{UploadRoot: root, UploadMode: 1}
+	payload := bytes.Repeat([]byte("more-kit"), 4096)
+	res, err := morekit.FileUploadWithConfig(cfg, "docs", newUploadHeader(t, "big.bin", payload))
+	if err != nil {
+		t.Fatalf("强制小文件上传失败: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, "docs", res.SavedName))
+	if err != nil {
+		t.Fatalf("读回上传文件失败: %v", err)
+	}
+	if !bytes.Equal(got, payload) {
+		t.Fatalf("落盘内容不一致: got %d bytes want %d", len(got), len(payload))
+	}
+}
+
+/* TestReadProjectTextFileUnlimited maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 by:Leftyer dt:2026-12-04 */
+func TestReadProjectTextFileUnlimited(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "note.go")
+	if err := os.WriteFile(path, []byte("package main\n"), 0o644); err != nil {
+		t.Fatalf("写测试文件失败: %v", err)
+	}
+	if _, _, _, err := morekit.FileReadProjectTextFile(root, "note.go", 0); err != nil {
+		t.Fatalf("不限大小读取失败: %v", err)
+	}
+	if _, _, _, err := morekit.FileReadProjectTextFile(root, "note.go", 4); err == nil {
+		t.Fatal("超限读取应被拒绝")
 	}
 }
 
