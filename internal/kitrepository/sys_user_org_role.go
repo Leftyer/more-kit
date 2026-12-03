@@ -1,5 +1,4 @@
-/* kitRepositorySysUserOrgRole.go Triadic Assignment Repository (user × org × role) + cross-repo EnrichInfo
-   by:Leftyer dt:2026-10-14 */
+/* sys_user_org_role.go 用户 × 组织 × 角色三元绑定仓储，含跨仓 EnrichInfo by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -12,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity: one membership row binding exactly one user to one org with one role by:Leftyer dt:2026-10-14 */
+/* SysUserOrgRole 表实体：一条绑定把单个用户、单个组织、单个角色绑在一起 by:Leftyer dt:2026-10-14 */
 type SysUserOrgRole struct {
 	kitutility.BaseEntity
 	UserId string `db:"userid" json:"userId"`
@@ -21,9 +20,9 @@ type SysUserOrgRole struct {
 }
 
 /*
-  - DTO: 3-way IN-lists + hydrated view-models. UserInfo/RoleInfo/OrgInfo populated ONLY by EnrichInfo (not
-    SQL) by:Leftyer dt:2026-10-14
-*/
+ * SysUserOrgRoleDto 查询模型：三向 IN 集合加补齐用的视图对象，UserInfo/RoleInfo/OrgInfo 只由 EnrichInfo 填充
+ * by:Leftyer dt:2026-10-14
+ */
 type SysUserOrgRoleDto struct {
 	SysUserOrgRole
 	UserIdIn []string   `db:"-" json:"userIdIn,omitempty"`
@@ -35,9 +34,9 @@ type SysUserOrgRoleDto struct {
 }
 
 /*
- * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; hydrated view structs
- * shadowed as pointers (json omitempty has no effect on struct values) — they are hydrate-only, never WHERE
- * terms by:Leftyer dt:2026-11-19
+ * SysUserOrgRoleQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
+ * 补齐用的视图结构影子成指针（json 的 omitempty 对结构体值无效），只做补齐，不参与 WHERE
+ * by:Leftyer dt:2026-11-19
  */
 type SysUserOrgRoleQuery struct {
 	SysUserOrgRoleDto
@@ -50,26 +49,26 @@ type SysUserOrgRoleQuery struct {
 	OrgInfo  *SysOrgDto  `db:"-" json:"orgInfo,omitempty"`
 }
 
-/** ISysUserOrgRoleRepo: triadic membership repository contract by:Leftyer dt:2026-10-14 */
+/* ISysUserOrgRoleRepo 三元绑定仓储接口 by:Leftyer dt:2026-10-14 */
 type ISysUserOrgRoleRepo interface {
 	IBaseRepository[SysUserOrgRole, SysUserOrgRoleDto]
 }
 
-/** sysUserOrgRoleRepo: concrete implementation by:Leftyer dt:2026-10-14 */
+/* sysUserOrgRoleRepo 三元绑定仓储实现 by:Leftyer dt:2026-10-14 */
 type sysUserOrgRoleRepo struct {
 	*BaseRepository[SysUserOrgRole, SysUserOrgRoleDto]
 }
 
-/** Constructor: instantiate a typed SysUserOrgRole repository by:Leftyer dt:2026-10-14 */
+/* SysUserOrgRoleRepo 构造三元绑定仓储 by:Leftyer dt:2026-10-14 */
 func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
 	base := BaseRepo[SysUserOrgRole](db, "sys_user_org_role", buildSysUserOrgRoleWhere)
 	return &sysUserOrgRoleRepo{BaseRepository: base}
 }
 
 /*
-  - buildSysUserOrgRoleWhere: exact-match FK predicates only; NO (1=0) fuzzy (assignment rows are not
-    text-searched) by:Leftyer dt:2026-10-14
-*/
+ * buildSysUserOrgRoleWhere 只拼外键精确匹配条件，不加 (1=0) 模糊组，因为绑定行不参与文本搜索
+ * by:Leftyer dt:2026-10-14
+ */
 func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("userid", dto.UserId).In("userid", dto.UserIdIn)
@@ -78,11 +77,10 @@ func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any
 	return w.args, nil
 }
 
-/* SysUserOrgRoleEnrichInfo: app-layer 3-way join.
- * 1) collect distinct ids via map (natural dedup, realization of enrichOperatorInfo draft)
- * 2) fan-out GetList to User/Org/Role repos
- * 3) back-fill DTO hydrate slots. NO SQL JOINs here.
- * Logger strings are business Chinese, left untouched per repo convention.
+/* SysUserOrgRoleEnrichInfo 应用层三向补齐
+ * 1) 用 map 收集去重后的 id，天然完成 enrichOperatorInfo 草稿的诉求
+ * 2) 并发向用户、组织、角色仓储取列表
+ * 3) 回填 DTO 的补齐槽位，全程不走 SQL JOIN
  * by:Leftyer dt:2026-10-14 */
 func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(list) == 0 {
@@ -110,7 +108,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		return s
 	}
 
-	/* UserInfo */
+	/* 用户信息 */
 	userMap := make(map[string]SysUserDto)
 	if len(um) > 0 {
 		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
@@ -123,7 +121,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		}
 	}
 
-	/* OrgInfo */
+	/* 组织信息 */
 	orgMap := make(map[string]SysOrgDto)
 	if len(om) > 0 {
 		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
@@ -136,7 +134,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		}
 	}
 
-	/* RoleInfo */
+	/* 角色信息 */
 	roleMap := make(map[string]SysRoleDto)
 	if len(rm) > 0 {
 		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {

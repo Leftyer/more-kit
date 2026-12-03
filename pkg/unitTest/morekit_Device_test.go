@@ -1,4 +1,4 @@
-/* morekit_Device_test.go Test-define by:Leftyer dt:2025-11-01 */
+/* morekit_Device_test.go 文件头注释 by:Leftyer dt:2025-11-01 */
 
 package unitTest
 

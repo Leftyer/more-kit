@@ -11,18 +11,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== service_biz_approval_record.go : immutable-ish audit trail of decisions
-   ========================== by:Leftyer dt:2026-10-14 */
+/* ========================== 审批记录（近似不可变的决策流水） ========================== by:Leftyer dt:2026-10-14 */
 
-/* BizApprovalRecordService by:Leftyer dt:2026-10-14 */
+/* BizApprovalRecordService 审批记录服务 by:Leftyer dt:2026-10-14 */
 type BizApprovalRecordService struct{}
 
-/* ManBizApprovalRecordService : constructor by:Leftyer dt:2026-10-14 */
+/* ManBizApprovalRecordService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManBizApprovalRecordService() *BizApprovalRecordService {
 	return &BizApprovalRecordService{}
 }
 
-/* GetBizApprovalRecordSingle by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalRecordSingle 单条查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) GetBizApprovalRecordSingle(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
@@ -32,7 +31,7 @@ func (s *BizApprovalRecordService) GetBizApprovalRecordSingle(
 		})
 }
 
-/* GetBizApprovalRecordList by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalRecordList 列表查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) GetBizApprovalRecordList(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
@@ -44,7 +43,7 @@ func (s *BizApprovalRecordService) GetBizApprovalRecordList(
 	)
 }
 
-/* GetBizApprovalRecordCount by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalRecordCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) GetBizApprovalRecordCount(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
@@ -53,7 +52,7 @@ func (s *BizApprovalRecordService) GetBizApprovalRecordCount(
 	)
 }
 
-/* GetBizApprovalRecordPage by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalRecordPage 分页查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) GetBizApprovalRecordPage(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
@@ -63,7 +62,7 @@ func (s *BizApprovalRecordService) GetBizApprovalRecordPage(
 		})
 }
 
-/* AddBizApprovalRecord : dup scope (BizId,NodeId,Approvaler) by:Leftyer dt:2026-10-14 */
+/* AddBizApprovalRecord 新增记录：按业务号、节点号、审批人三元组查重 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) AddBizApprovalRecord(
 	ctx context.Context, dto kitrepository.BizApprovalRecordDto,
 ) kitutility.APIResult {
@@ -102,7 +101,7 @@ func (s *BizApprovalRecordService) AddBizApprovalRecord(
 	}
 }
 
-/* EditBizApprovalRecord : zero-fill 3 dims; re-dup on triplet change by:Leftyer dt:2026-10-14 */
+/* EditBizApprovalRecord 编辑记录：3 个维度零值回填，三元组变了才重查重 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) EditBizApprovalRecord(
 	ctx context.Context, dto kitrepository.BizApprovalRecordDto,
 ) kitutility.APIResult {
@@ -151,12 +150,12 @@ func (s *BizApprovalRecordService) EditBizApprovalRecord(
 	}
 }
 
-/* RemoveBizApprovalRecord by:Leftyer dt:2026-10-14 */
+/* RemoveBizApprovalRecord 软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) RemoveBizApprovalRecord(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), id, "审批记录")
 }
 
-/* BatchRemoveBizApprovalRecord by:Leftyer dt:2026-10-14 */
+/* BatchRemoveBizApprovalRecord 批量软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalRecordService) BatchRemoveBizApprovalRecord(
 	ctx context.Context, ids []string,
 ) kitutility.APIResult {

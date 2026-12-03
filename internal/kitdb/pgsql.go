@@ -1,4 +1,4 @@
-/* kitDB_Pgsql.go PostgreSQL-define by:Leftyer dt:2025-11-01 */
+/* pgsql.go PostgreSQL 驱动适配层 by:Leftyer dt:2025-11-01 */
 
 package kitdb
 
@@ -12,10 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-/* pgDB PostgreSQL connection holder by:Leftyer dt:2025-11-19 */
+/* pgDB PostgreSQL 连接持有者 by:Leftyer dt:2025-11-19 */
 type pgDB struct{ pool *pgxpool.Pool }
 
-/* PostgreSQL-openPostgreSQL-define by:Leftyer dt:2025-11-19 */
+/* openPostgreSQL 建立 PostgreSQL 连接池 by:Leftyer dt:2025-11-19 */
 func openPostgreSQL(cfg DBConfig) (DBer, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -41,13 +41,13 @@ func openPostgreSQL(cfg DBConfig) (DBer, error) {
 	return &pgDB{pool}, nil
 }
 
-/* PostgreSQL-Raw-return underlying pool by:Leftyer dt:2025-11-19 */
+/* pgDB.Raw 返回底层连接池 by:Leftyer dt:2025-11-19 */
 func (d *pgDB) Raw() any { return d.pool }
 
-/* PostgreSQL-Close-close connection pool by:Leftyer dt:2025-11-19 */
+/* pgDB.Close 关闭连接池 by:Leftyer dt:2025-11-19 */
 func (d *pgDB) Close() error { d.pool.Close(); return nil }
 
-/* PostgreSQL-GetTableNames-fetch all public table names by:Leftyer dt:2025-11-19 */
+/* pgDB.GetTableNames 取 public 下全部表名 by:Leftyer dt:2025-11-19 */
 func (d *pgDB) GetTableNames(ctx context.Context) ([]string, error) {
 	rows, err := d.pool.Query(ctx, `SELECT table_name FROM information_schema.tables
 		WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`)
@@ -67,7 +67,7 @@ func (d *pgDB) GetTableNames(ctx context.Context) ([]string, error) {
 	return list, rows.Err()
 }
 
-/* PostgreSQL-GetTableColumns-fetch column metadata for given table by:Leftyer dt:2025-11-19 */
+/* pgDB.GetTableColumns 取指定表的列元信息 by:Leftyer dt:2025-11-19 */
 func (d *pgDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
 	rows, err := d.pool.Query(ctx, `SELECT column_name,data_type,udt_name,is_nullable,column_default,ordinal_position
 		FROM information_schema.columns
@@ -92,25 +92,25 @@ func (d *pgDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, e
 	return list, rows.Err()
 }
 
-/* pgResult PostgreSQL exec result wrapper by:Leftyer dt:2025-11-19 */
+/* pgResult 写操作结果包装 by:Leftyer dt:2025-11-19 */
 type pgResult struct{ cmdTag pgconn.CommandTag }
 
-/* PostgreSQL-RowsAffected-return affected rows by:Leftyer dt:2025-11-19 */
+/* pgResult.RowsAffected 返回影响行数 by:Leftyer dt:2025-11-19 */
 func (r pgResult) RowsAffected() (int64, error) { return r.cmdTag.RowsAffected(), nil }
 
-/* pgRows PostgreSQL rows wrapper by:Leftyer dt:2025-11-19 */
+/* pgRows 多行结果集包装 by:Leftyer dt:2025-11-19 */
 type pgRows struct{ pgx.Rows }
 
-/* PostgreSQL-Close-close rows by:Leftyer dt:2025-11-19 */
+/* pgRows.Close 关闭结果集 by:Leftyer dt:2025-11-19 */
 func (r pgRows) Close() error { r.Rows.Close(); return nil }
 
-/* pgRow PostgreSQL single row wrapper by:Leftyer dt:2025-11-19 */
+/* pgRow 单行结果包装 by:Leftyer dt:2025-11-19 */
 type pgRow struct{ row pgx.Row }
 
-/* PostgreSQL-RowScan-scan single row by:Leftyer dt:2025-11-19 */
+/* pgRow.RowScan 扫描单行 by:Leftyer dt:2025-11-19 */
 func (r pgRow) Scan(dest ...any) error { return r.row.Scan(dest...) }
 
-/* PostgreSQL-Exec-execute SQL by:Leftyer dt:2025-11-19 */
+/* pgDB.Exec 执行写语句 by:Leftyer dt:2025-11-19 */
 func (d *pgDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
 	tag, err := d.pool.Exec(ctx, query, args...)
 	if err != nil {
@@ -119,7 +119,7 @@ func (d *pgDB) Exec(ctx context.Context, query string, args ...any) (DBResult, e
 	return pgResult{cmdTag: tag}, nil
 }
 
-/* PostgreSQL-Query-query rows by:Leftyer dt:2025-11-19 */
+/* pgDB.Query 执行查询 by:Leftyer dt:2025-11-19 */
 func (d *pgDB) Query(ctx context.Context, query string, args ...any) (Rows, error) {
 	rows, err := d.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -128,7 +128,7 @@ func (d *pgDB) Query(ctx context.Context, query string, args ...any) (Rows, erro
 	return pgRows{Rows: rows}, nil
 }
 
-/* PostgreSQL-QueryRow-query single row by:Leftyer dt:2025-11-19 */
+/* pgDB.QueryRow 查询单行 by:Leftyer dt:2025-11-19 */
 func (d *pgDB) QueryRow(ctx context.Context, query string, args ...any) Row {
 	return pgRow{row: d.pool.QueryRow(ctx, query, args...)}
 }

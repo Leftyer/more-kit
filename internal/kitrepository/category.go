@@ -1,5 +1,4 @@
-/* kitRepositoryCategory.go Dynamic Category Data Repository (Excel/CSV/JSON import-export + lazy table
-   bootstrap) by:Leftyer dt:2026-10-14 */
+/* category.go 动态分类数据仓储（Excel/CSV/JSON 导入导出 + 懒建表） by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -24,7 +23,7 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-/* ColumnMeta mirrors UI column definition for export templates by:Leftyer dt:2026-10-14 */
+/* ColumnMeta 导出模板用的列定义，与前端列配置一致 by:Leftyer dt:2026-10-14 */
 type ColumnMeta struct {
 	Key   string `json:"key"`
 	Title string `json:"title"`
@@ -33,7 +32,8 @@ type ColumnMeta struct {
 }
 
 /*
-CategoryColumnMap: tag -> ordered export columns. Keys are db column names, Titles are UI labels.
+CategoryColumnMap 标签到导出列的有序映射：键为库列名，Titles 为界面显示名
+by:Leftyer dt:2026-10-14
 */
 var CategoryColumnMap = map[string][]ColumnMeta{}
 
@@ -55,9 +55,9 @@ func CategoryColumns(tag string) []ColumnMeta {
 	return CategoryColumnMap[tag]
 }
 
-/* ===================== Export helpers (Excel/CSV/JSON/SQL skeleton) ===================== */
+/* ===================== 导出辅助（Excel/CSV/JSON/SQL 骨架） ===================== */
 
-/** categoryKeywordColumns 取该 tag 前两个字符串列作为关键字检索列 */
+/* categoryKeywordColumns 取该 tag 前两个字符串列作为关键字检索列 */
 func categoryKeywordColumns(tag string) []string {
 	categoryColumnMu.RLock()
 	defer categoryColumnMu.RUnlock()
@@ -75,7 +75,7 @@ func categoryKeywordColumns(tag string) []string {
 	return keys
 }
 
-/** 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2026-10-14 */
+/* 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2026-10-14 */
 func GetCategoryDataList(
 	ctx context.Context, tag string, page, pageSize int, keyword, workspace string,
 ) kitutility.APIResult {
@@ -102,7 +102,7 @@ func GetCategoryDataList(
 		page = 1
 	}
 	if pageSize <= 0 {
-		pageSize = 8 /* default page=1, size=8 */
+		pageSize = 8 /* 默认第 1 页、每页 8 条 */
 	}
 
 	var total int64
@@ -194,7 +194,7 @@ func addCategoryDataWithDB(
 	return kitutility.APIResult{Code: 1, Message: "新增成功"}
 }
 
-/** ImportCategoryData: read file -> parse rows -> replay AddCategoryData row by row by:Leftyer dt:2026-10-14 */
+/* ImportCategoryData 导入：读文件、解析行，再逐行复用 AddCategoryData 落库 by:Leftyer dt:2026-10-14 */
 func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) kitutility.APIResult {
 	raw, err := os.ReadFile(filePath)
 	if err != nil {
@@ -218,7 +218,7 @@ func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) ki
 	return kitutility.APIResult{Code: 1, Message: fmt.Sprintf("导入成功，共 %d 条", len(rows))}
 }
 
-/** parseCategoryRows: dispatch by ext (.json/.csv/.xlsx); auto-detect UTF-8/GBK for CSV by:Leftyer dt:2026-10-14 */
+/* parseCategoryRows 按扩展名分流（.json/.csv/.xlsx），CSV 自动识别 UTF-8 或 GBK by:Leftyer dt:2026-10-14 */
 func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, error) {
 	ext := strings.ToLower(filepath.Ext(filePath))
 	switch ext {
@@ -239,7 +239,7 @@ func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, erro
 		}
 		return normalizeCategoryRows(tag, rows)
 	case ".csv":
-		/* Auto-detect encoding: UTF-8 (with/without BOM) or GBK to avoid mojibake; see kitencoding.DecodeText */
+		/* 自动识别编码：UTF-8（含/不含 BOM）或 GBK，避免中文乱码，见 kitencoding.DecodeText by:Leftyer dt:2026-12-03 */
 		content, derr := kitencoding.DecodeText(raw)
 		if derr != nil {
 			return nil, derr
@@ -269,7 +269,7 @@ func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, erro
 	}
 }
 
-/** recordsToRows: header row -> db keys via categoryColumnKey, skip empty headers by:Leftyer dt:2026-10-14 */
+/* recordsToRows 表头经 categoryColumnKey 映射为库列名，空表头跳过 by:Leftyer dt:2026-10-14 */
 func recordsToRows(tag string, records [][]string) ([]map[string]any, error) {
 	if len(records) < 2 {
 		return nil, fmt.Errorf("导入文件必须包含表头和数据")
@@ -299,7 +299,7 @@ func recordsToRows(tag string, records [][]string) ([]map[string]any, error) {
 	return rows, nil
 }
 
-/** normalizeCategoryRows: strip id/ctime/utime/isdeleted/remark, remap UI-title -> db-key by:Leftyer dt:2026-10-14 */
+/* normalizeCategoryRows 去掉 id/ctime/utime/isdeleted/remark，并把界面标题映射回库列名 by:Leftyer dt:2026-10-14 */
 func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any, error) {
 	result := make([]map[string]any, 0, len(rows))
 	for i, source := range rows {
@@ -319,7 +319,7 @@ func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any,
 	return result, nil
 }
 
-/** categoryColumnKey: resolve either db-key or UI-title against CategoryColumnMap by:Leftyer dt:2026-10-14 */
+/* categoryColumnKey 库列名或界面标题统一解析成 CategoryColumnMap 里的键 by:Leftyer dt:2026-10-14 */
 func categoryColumnKey(tag, name string) (string, bool) {
 	for _, column := range CategoryColumns(tag) {
 		if column.Key == name || column.Title == name {
@@ -329,7 +329,7 @@ func categoryColumnKey(tag, name string) (string, bool) {
 	return "", false
 }
 
-/* identifierPattern: sanitize table/column identifiers before DDL by:Leftyer dt:2026-10-14 */
+/* identifierPattern 建表前校验表名与列名标识符 by:Leftyer dt:2026-10-14 */
 var identifierPattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
 /* ensureDataKeys: 每个 key 都会拼进列名（INSERT 列表 / SET 子句），必须在这里拦住非标识符 */
@@ -396,7 +396,7 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 }
 
 /* ==================== 通用编辑 ==================== */
-/** EditCategoryData: build SET fragments, bump utime, scope by workspace by:Leftyer dt:2026-10-14 */
+/* EditCategoryData 编辑分类数据：拼 SET 片段、刷新 utime、按工作空间限定范围 by:Leftyer dt:2026-10-14 */
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
 	if !identifierPattern.MatchString(tag) {
 		return kitutility.APIResult{Code: 0, Message: "无效的数据表名"}
@@ -425,8 +425,7 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 }
 
 /* ==================== 通用删除（逻辑删除） ==================== */
-/* * RemoveCategoryData: soft-delete with workspace scope, validate visible count before UPDATE by:Leftyer
-   dt:2026-10-14 */
+/* RemoveCategoryData 软删除，按工作空间限定范围，UPDATE 前先校验可见记录数 by:Leftyer dt:2026-10-14 */
 func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace string) kitutility.APIResult {
 	if !identifierPattern.MatchString(tag) {
 		return kitutility.APIResult{Code: 0, Message: "无效的数据表名"}

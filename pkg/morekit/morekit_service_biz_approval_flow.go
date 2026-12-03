@@ -14,18 +14,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== service_biz_approval_flow.go : flow + node replace engine + approver resolver
-   ========================== by:Leftyer dt:2026-10-14 */
+/* ========================== 审批流 + 节点整体替换 + 审批人解析 ========================== by:Leftyer dt:2026-10-14 */
 
-/* BizApprovalFlowService by:Leftyer dt:2026-10-14 */
+/* BizApprovalFlowService 审批流服务 by:Leftyer dt:2026-10-14 */
 type BizApprovalFlowService struct{}
 
-/* ManBizApprovalFlowService : constructor by:Leftyer dt:2026-10-14 */
+/* ManBizApprovalFlowService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManBizApprovalFlowService() *BizApprovalFlowService {
 	return &BizApprovalFlowService{}
 }
 
-/* GetBizApprovalFlowSingle by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowSingle 单条查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowSingle(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -34,7 +33,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowSingle(
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
-/* GetBizApprovalFlowList by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowList 列表查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowList(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -43,7 +42,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowList(
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
-/* GetBizApprovalFlowCount by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowCount(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -51,7 +50,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowCount(
 	return kitrepository.CrudGetCount(ctx, repo, query, entityApprovalFlow)
 }
 
-/* GetBizApprovalFlowPage by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowPage 分页查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowPage(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -60,7 +59,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowPage(
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
-/* AddBizApprovalFlow : (FlowName,OrgId) uniqueness, Operator stamp by:Leftyer dt:2026-10-14 */
+/* AddBizApprovalFlow 新增流程：流程名与组织组合唯一，自动写入操作人 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) AddBizApprovalFlow(
 	ctx context.Context, dto kitrepository.BizApprovalFlowDto,
 ) kitutility.APIResult {
@@ -99,7 +98,7 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(
 	}
 }
 
-/* EditBizApprovalFlow : zero-fill OrgId/BizType/FlowType/Operator; re-dup on dim change by:Leftyer dt:2026-10-14 */
+/* EditBizApprovalFlow 编辑流程：组织/业务类型/流程类型/操作人零值回填，维度变了才重查重 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) EditBizApprovalFlow(
 	ctx context.Context, dto kitrepository.BizApprovalFlowDto,
 ) kitutility.APIResult {
@@ -154,22 +153,22 @@ func (s *BizApprovalFlowService) EditBizApprovalFlow(
 	}
 }
 
-/* RemoveBizApprovalFlow by:Leftyer dt:2026-10-14 */
+/* RemoveBizApprovalFlow 软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) RemoveBizApprovalFlow(ctx context.Context, id string) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudRemove(ctx, repo, id, entityApprovalFlow)
 }
 
-/* BatchRemoveBizApprovalFlow by:Leftyer dt:2026-10-14 */
+/* BatchRemoveBizApprovalFlow 批量软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context, ids []string) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudBatchRemove(ctx, repo, ids, entityApprovalFlow)
 }
 
 /*
- * SaveApprovalFlow : upsert flow + wholesale node replace.
- * New: Add flow -> gen flowId. Edit: Edit flow -> soft-del old nodes -> rebuild.
- * NodeType=2 default approval node. nodeId fallback 'node_N'. SortOrder = i+1.
+ * SaveApprovalFlow 保存流程：流程本身 upsert，节点整体替换
+ * 新增走 Add 并生成流程号；编辑走 Edit，先软删旧节点再重建
+ * 节点类型默认 2（审批节点），nodeId 缺省用 'node_N'，排序号取 i+1
  * 整链在单事务内完成，审计操作人取自 kitrepository.CurrentOperatorID()。
  * by:Leftyer dt:2026-10-14
  */
@@ -291,10 +290,10 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 }
 
 /*
- * ResolveApprovers :
- * 1) pick first NodeType=2 by SortOrder, fallback to absolute first node.
- * 2) expand OrgIds via SysUserOrgRole, then append explicit UserIds, dedupe.
- * 3) hydrate via SysUserRepo, strip pwd.
+ * ResolveApprovers 解析审批人：
+ * 1) 按排序号取第一个审批节点（类型 2），没有就取第一个节点
+ * 2) 先按组织展开绑定用户，再并入显式指定的用户 id，去重
+ * 3) 经用户仓储补齐信息，返回前清除口令字段
  * by:Leftyer dt:2026-10-14
  */
 func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId string) kitutility.APIResult {

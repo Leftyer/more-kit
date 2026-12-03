@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.12
+ morekit -v 0.4.13
 
 
 # reference
@@ -434,6 +434,25 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.13 变更
+
+纯注释与文档整理，无任何行为变更，宿主无需改代码。全仓 116 个 Go 文件 +932 / -963，净减 31 行，减的全是重复与空话。
+
+统一后的注释规则（全仓一致，共四类）：
+
+| 位置 | 形式 | 示例 |
+| ---- | ---- | ---- |
+| 文件头 | `/* <真实文件名> <中文一句话职责> by:Leftyer dt:YYYY-MM-DD */` | `/* kitrepository.go 泛型仓储：查询 / 分页 / 增删改与反射字段缓存 by:Leftyer dt:2026-10-13 */` |
+| 符号 | `/* <Symbol> <中文职责> by:Leftyer dt:... */` | `/* GetPage 分页查询，用 COUNT(*) OVER() 一次取总数 by:Leftyer dt:2026-10-13 */` |
+| 多行 | `/*` + 续行 ` * ` | `SaveApprovalFlow` / `QueryAuditShadow` |
+| 分区横幅 | `/*---------------  中文  ---------------*/` | `/*---------------  数据库  ---------------*/` |
+
+三处硬约束：全仓不再出现 `/**`（301 处收成 `/*`）；不出现行首 `//`，仅保留 `//go:build`、`//go:embed` 两条编译指令；文件头不再写与真实文件名不符的名字（原 `kitRepositorySysUser.go`、`service_sys_*.go` 这类把旧路径抄进注释的 17 个文件头已按真实文件名重写）。
+
+翻译范围：`internal/*` 360 行英文散文全部中文化（`kitdb` 40 行、`kitfile` 32 行、`kitencryption` 30 行、`kitrepository` 160 行、其余零散），`pkg/morekit` 服务层说明同步中文化。**例外**：`pkg/morekit` 门面层保留 `/* Encryption-Md5 by:Leftyer ... */` 这类「模块-函数名」纯标识标签——它们只重复函数名、语义由被调用的 `internal` 实现承载，翻译过来是重复信息，故不动。
+
+校验：`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 四个测试包（`internal/kitmapper`、`internal/kitrepository`、`internal/kittextedit`、`pkg/unitTest`）全绿。
 
  ### v0.4.12 变更
 

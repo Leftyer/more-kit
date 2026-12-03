@@ -30,11 +30,11 @@ func CurrentOperatorID() string {
 	return ""
 }
 
-/* ========================== Generic CRUD Engine ========================== by:Leftyer dt:2026-10-14 */
+/* ========================== 泛型 CRUD 引擎 ========================== by:Leftyer dt:2026-10-14 */
 
 /*
- * CrudGetSingle: T=Entity, D=DTO, Q=Query.
- * post hooks are the EnrichInfo/hydrate injection point consumed by SysUserOrgRole etc.
+ * CrudGetSingle 单条查询：T 为实体、D 为 DTO、Q 为查询条件
+ * post 钩子是 EnrichInfo/补齐字段的注入点，由 SysUserOrgRole 等调用方使用
  * by:Leftyer dt:2026-10-14
  */
 func CrudGetSingle[T any, D any, Q any](
@@ -56,8 +56,8 @@ func CrudGetSingle[T any, D any, Q any](
 }
 
 /*
- * CrudGetList: empty sortField => repo default ordering.
- * setSort reflect-writes only if DTO has SortField/SortType string fields.
+ * CrudGetList 列表查询：sortField 为空时用仓储默认排序
+ * 仅当 DTO 具备 SortField/SortType 两个字符串字段时，setSort 才反射写入
  * by:Leftyer dt:2026-10-14
  */
 func CrudGetList[T any, D any, Q any](
@@ -78,7 +78,7 @@ func CrudGetList[T any, D any, Q any](
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
 }
 
-/* CrudGetCount: total-only, no hydrate/post-hook path by:Leftyer dt:2026-10-14 */
+/* CrudGetCount 只查总数，不走补齐与 post 钩子 by:Leftyer dt:2026-10-14 */
 func CrudGetCount[T any, D any, Q any](
 	ctx context.Context, repo IBaseRepository[T, D], query Q, name string,
 ) kitutility.APIResult {
@@ -91,7 +91,8 @@ func CrudGetCount[T any, D any, Q any](
 }
 
 /*
- * CrudGetPage: wraps kitutility.PageResult[D]. post-hook fires AFTER mapper, BEFORE APIResult.
+ * CrudGetPage 分页查询，返回 kitutility.PageResult[D]
+ * post 钩子在转换之后、封装 APIResult 之前触发
  * by:Leftyer dt:2026-10-14
  */
 func CrudGetPage[T any, D any, Q any](
@@ -109,7 +110,7 @@ func CrudGetPage[T any, D any, Q any](
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
 }
 
-/* CrudRemove: soft-delete single. ErrRecordNotFound -> friendly empty msg by:Leftyer dt:2026-10-14 */
+/* CrudRemove 软删除单条，记录不存在时返回友好提示 by:Leftyer dt:2026-10-14 */
 func CrudRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], id, name string) kitutility.APIResult {
 	if id == "" {
 		return kitutility.Fail(name + "ID不能为空")
@@ -123,7 +124,7 @@ func CrudRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], i
 	return kitutility.APIResult{Code: 1, Message: "删除成功"}
 }
 
-/* CrudBatchRemove: handles both ErrRecordNotFound and ErrEmptyList sentinel branches by:Leftyer dt:2026-10-14 */
+/* CrudBatchRemove 批量软删除，分别处理记录不存在与空列表两个哨兵错误 by:Leftyer dt:2026-10-14 */
 func CrudBatchRemove[T any, D any](
 	ctx context.Context, repo IBaseRepository[T, D], ids []string, name string,
 ) kitutility.APIResult {
@@ -143,8 +144,8 @@ func CrudBatchRemove[T any, D any](
 }
 
 /*
- * setSort: reflect-write onto DTO. Ignores missing/inaccessible fields silently.
- * NOTE: relies on legacy column names (SortField/SortType); do not rename.
+ * setSort 反射写入 DTO 的排序字段，字段缺失或不可写时静默跳过
+ * 依赖历史字段名 SortField/SortType，不要改名
  * by:Leftyer dt:2026-10-14
  */
 func setSort(dto any, field, typ string) {

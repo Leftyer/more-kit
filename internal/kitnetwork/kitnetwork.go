@@ -1,4 +1,4 @@
-/* kitnetwork.go Network-define by:Leftyer dt:2025-11-21 */
+/* kitnetwork.go 网络端口工具 by:Leftyer dt:2025-11-21 */
 
 package kitnetwork
 
@@ -7,7 +7,7 @@ import (
 	"net"
 )
 
-/* Network-IsPortActivate by:Leftyer dt:2025-11-21 */
+/* IsPortActivate 判断本机端口是否已被占用 by:Leftyer dt:2025-11-21 */
 func IsPortActivate(port int) bool {
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
@@ -17,7 +17,7 @@ func IsPortActivate(port int) bool {
 	return false
 }
 
-/* Network-GetFreePort by:Leftyer dt:2025-11-21 */
+/* GetFreePort 在预设端口段内取一个可用端口 by:Leftyer dt:2025-11-21 */
 func GetFreePort() int {
 	ranges := [][2]int{{50000, 60000}, {40000, 49999}, {30000, 39999}, {20000, 29999}, {10000, 19999}, {2000, 9999}}
 	for _, rg := range ranges {

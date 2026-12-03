@@ -11,40 +11,39 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== service_sys_org.go : org adjacency tree ========================== by:Leftyer
-   dt:2026-10-14 */
+/* ========================== 组织邻接树 ========================== by:Leftyer dt:2026-10-14 */
 
-/* SysOrgService : org domain service by:Leftyer dt:2026-10-14 */
+/* SysOrgService 组织域服务 by:Leftyer dt:2026-10-14 */
 type SysOrgService struct{}
 
-/* ManSysOrgService : constructor by:Leftyer dt:2026-10-14 */
+/* ManSysOrgService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManSysOrgService() *SysOrgService {
 	return &SysOrgService{}
 }
 
-/* GetSysOrgSingle by:Leftyer dt:2026-10-14 */
+/* GetSysOrgSingle 单条查询 by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) GetSysOrgSingle(ctx context.Context, query kitrepository.SysOrgQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysOrgRepo(kitrepository.DBManager), query, "组织")
 }
 
-/* GetSysOrgList : sortorder asc (legacy colname) by:Leftyer dt:2026-10-14 */
+/* GetSysOrgList 按 sortorder 升序（历史列名） by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) GetSysOrgList(ctx context.Context, query kitrepository.SysOrgQuery) kitutility.APIResult {
 	return kitrepository.CrudGetList(
 		ctx, kitrepository.SysOrgRepo(kitrepository.DBManager), query, "组织", "sortorder", orderAsc,
 	)
 }
 
-/* GetSysOrgCount by:Leftyer dt:2026-10-14 */
+/* GetSysOrgCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) GetSysOrgCount(ctx context.Context, query kitrepository.SysOrgQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysOrgRepo(kitrepository.DBManager), query, "组织")
 }
 
-/* GetSysOrgPage by:Leftyer dt:2026-10-14 */
+/* GetSysOrgPage 分页查询 by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) GetSysOrgPage(ctx context.Context, query kitrepository.SysOrgQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysOrgRepo(kitrepository.DBManager), query, "组织")
 }
 
-/* AddSysOrg : OrgCode uniqueness + parent exist + auto SortOrder by:Leftyer dt:2026-10-14 */
+/* AddSysOrg 新增组织：组织编码唯一 + 校验父级存在 + 排序号自增 by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgDto) kitutility.APIResult {
 	if dto.OrgCode == "" {
 		return fail("组织编码不能为空")
@@ -99,7 +98,7 @@ func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgD
 	}
 }
 
-/* EditSysOrg : cycle guard with visited set + OrgCode re-dup by:Leftyer dt:2026-10-14 */
+/* EditSysOrg 编辑组织：用 visited 集合防环，改编码时重查唯一 by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrgDto) kitutility.APIResult {
 	if dto.Id == "" {
 		return fail("组织ID不能为空")
@@ -175,7 +174,7 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 	}
 }
 
-/* RemoveSysOrg : reject if children exist by:Leftyer dt:2026-10-14 */
+/* RemoveSysOrg 删除组织：存在子节点则拒绝 by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.APIResult {
 	if id == "" {
 		return fail("组织ID不能为空")
@@ -197,7 +196,7 @@ func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysOrg : per-id child probe loop by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysOrg 批量删除：逐个探查子节点 by:Leftyer dt:2026-10-14 */
 func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail("组织ID列表不能为空")
@@ -222,7 +221,7 @@ func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kit
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
 }
 
-/* GetDescendantOrgIds : BFS tree walker, root inclusive; seen 防脏数据成环时死循环 by:Leftyer dt:2026-12-03 */
+/* GetDescendantOrgIds 广度优先遍历子树，含根节点；用 seen 防脏数据成环时死循环 by:Leftyer dt:2026-12-03 */
 func GetDescendantOrgIds(ctx context.Context, rootOrgId string) ([]string, error) {
 	var result []string
 	queue := []string{rootOrgId}

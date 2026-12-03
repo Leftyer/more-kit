@@ -1,5 +1,4 @@
-/* kitRepositorySysCategory.go Category Dictionary Repository (adjacency-list tree under sys_category)
-   by:Leftyer dt:2026-10-14 */
+/* sys_category.go 分类字典仓储（sys_category 邻接表树） by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -10,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model: single category node in the parentid adjacency tree by:Leftyer dt:2026-10-14 */
+/* SysCategory 表实体：按 parentid 组织的邻接表分类节点 by:Leftyer dt:2026-10-14 */
 type SysCategory struct {
 	kitutility.BaseEntity
 	Title          string `db:"title" json:"title"`
@@ -22,7 +21,7 @@ type SysCategory struct {
 	ParentId       string `db:"parentid" json:"parentId"`
 }
 
-/** DTO: fuzzy-search payloads and IN-list filters for categorytype by:Leftyer dt:2026-10-14 */
+/* SysCategoryDto 查询模型：模糊匹配字段与分类类型 IN 过滤 by:Leftyer dt:2026-10-14 */
 type SysCategoryDto struct {
 	SysCategory
 	TitleLike      string `db:"-" json:"titleLike,omitempty"`
@@ -31,10 +30,10 @@ type SysCategoryDto struct {
 }
 
 /*
-  - Query wrapper: carries RBAC visibility hints (Roles/OrgId); NOT yet applied in buildSysCategoryWhere.
-    Filter fields are shadowed with omitempty so bindings emit them optional; zero value still means no filter.
-    by:Leftyer dt:2026-11-19
-*/
+ * SysCategoryQuery 查询包装：带 RBAC 可见性提示（Roles/OrgId），尚未在 buildSysCategoryWhere 生效
+ * 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；零值仍表示不过滤
+ * by:Leftyer dt:2026-11-19
+ */
 type SysCategoryQuery struct {
 	SysCategoryDto
 	kitutility.QueryAuditShadow
@@ -49,23 +48,23 @@ type SysCategoryQuery struct {
 	OrgId          string   `db:"-" json:"orgId,omitempty"`
 }
 
-/** ISysCategoryRepo: category dictionary repository contract by:Leftyer dt:2026-10-14 */
+/* ISysCategoryRepo 分类字典仓储接口 by:Leftyer dt:2026-10-14 */
 type ISysCategoryRepo interface {
 	IBaseRepository[SysCategory, SysCategoryDto]
 }
 
-/** sysCategoryRepo: concrete implementation by:Leftyer dt:2026-10-14 */
+/* sysCategoryRepo 分类字典仓储实现 by:Leftyer dt:2026-10-14 */
 type sysCategoryRepo struct {
 	*BaseRepository[SysCategory, SysCategoryDto]
 }
 
-/** Constructor: instantiate a typed SysCategory repository by:Leftyer dt:2026-10-14 */
+/* SysCategoryRepo 构造分类字典仓储 by:Leftyer dt:2026-10-14 */
 func SysCategoryRepo(db kitdb.DBer) ISysCategoryRepo {
 	base := BaseRepo[SysCategory](db, "sys_category", buildSysCategoryWhere)
 	return &sysCategoryRepo{BaseRepository: base}
 }
 
-/** buildSysCategoryWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
+/* buildSysCategoryWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-14 */
 func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Ints("categorytype", dto.CategoryTypeIn)

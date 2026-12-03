@@ -11,18 +11,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* service_biz_approval.go : biz approval info + operator stamp (kitrepository.CurrentOperatorID()) by:Leftyer
-   dt:2026-10-14 */
+/* morekit_service_biz_approval.go 业务审批实例 + 操作人自动写入（kitrepository.CurrentOperatorID()） by:Leftyer dt:2026-10-14 */
 
-/* BizApprovalService : approval info domain service by:Leftyer dt:2026-10-14 */
+/* BizApprovalService 审批实例域服务 by:Leftyer dt:2026-10-14 */
 type BizApprovalService struct{}
 
-/* ManBizApprovalService : constructor by:Leftyer dt:2026-10-14 */
+/* ManBizApprovalService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManBizApprovalService() *BizApprovalService {
 	return &BizApprovalService{}
 }
 
-/* GetBizApprovalSingle : post-hook BizApprovalEnrichInfo by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalSingle 单条查询，查完由 BizApprovalEnrichInfo 补关联信息 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) GetBizApprovalSingle(
 	ctx context.Context, query kitrepository.BizApprovalQuery,
 ) kitutility.APIResult {
@@ -30,7 +29,7 @@ func (s *BizApprovalService) GetBizApprovalSingle(
 		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
 }
 
-/* GetBizApprovalList : full list with enrich by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalList 全量列表，附关联信息 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) GetBizApprovalList(
 	ctx context.Context, query kitrepository.BizApprovalQuery,
 ) kitutility.APIResult {
@@ -38,14 +37,14 @@ func (s *BizApprovalService) GetBizApprovalList(
 		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
 }
 
-/* GetBizApprovalCount by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) GetBizApprovalCount(
 	ctx context.Context, query kitrepository.BizApprovalQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, "审批信息")
 }
 
-/* GetBizApprovalPage : paged + enrich by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalPage 分页列表，附关联信息 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) GetBizApprovalPage(
 	ctx context.Context, query kitrepository.BizApprovalQuery,
 ) kitutility.APIResult {
@@ -53,7 +52,7 @@ func (s *BizApprovalService) GetBizApprovalPage(
 		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
 }
 
-/* AddBizApproval : uniqueness (BizId,FlowId); Operator auto-stamped by:Leftyer dt:2026-10-14 */
+/* AddBizApproval 新增审批：业务号与流程号组合唯一，操作人自动写入 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) AddBizApproval(
 	ctx context.Context, dto kitrepository.BizApprovalDto,
 ) kitutility.APIResult {
@@ -89,7 +88,7 @@ func (s *BizApprovalService) AddBizApproval(
 	}
 }
 
-/* EditBizApproval : zero-fill 5 dims from old; re-dup only on (BizId,FlowId) change by:Leftyer dt:2026-10-14 */
+/* EditBizApproval 编辑审批：5 个维度零值回填旧记录，业务号或流程号变了才重查重 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) EditBizApproval(
 	ctx context.Context, dto kitrepository.BizApprovalDto,
 ) kitutility.APIResult {
@@ -147,12 +146,12 @@ func (s *BizApprovalService) EditBizApproval(
 	}
 }
 
-/* RemoveBizApproval : soft delete by:Leftyer dt:2026-10-14 */
+/* RemoveBizApproval 软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) RemoveBizApproval(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), id, "审批信息")
 }
 
-/* BatchRemoveBizApproval : soft delete batch by:Leftyer dt:2026-10-14 */
+/* BatchRemoveBizApproval 批量软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalService) BatchRemoveBizApproval(ctx context.Context, ids []string) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), ids, "审批信息")
 }

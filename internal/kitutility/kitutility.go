@@ -1,4 +1,4 @@
-/* kitutility.go Cross-cutting utilities, base entities, and pagination contracts by:Leftyer dt:2025-11-01 */
+/* kitutility.go 通用工具、基础实体与分页契约 by:Leftyer dt:2025-11-01 */
 
 package kitutility
 
@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-/* AppDataPath: OS-aware config-dir resolver (Win:AppData / Darwin:Library/AS / Linux:XDG or ~/.config) dt:2025-03-10 */
+/* AppDataPath 按操作系统解析配置目录（Win 用 AppData，Darwin 用 Library/AS，Linux 用 XDG 或 ~/.config） by:Leftyer dt:2025-03-10 */
 func AppDataPath(appName string) (string, error) {
 	var base string
 	switch runtime.GOOS {
@@ -30,33 +30,33 @@ func AppDataPath(appName string) (string, error) {
 	return full, os.MkdirAll(full, 0o755)
 }
 
-/* APIResult: legacy wire envelope. NOTE: Code is float64 for historical reasons, do not widen. */
+/* APIResult 统一返回信封；Code 因历史原因用 float64 表示，不要放宽为其他类型 by:Leftyer dt:2025-11-01 */
 type APIResult struct {
 	Code    float64 `json:"code"`
 	Message string  `json:"message"`
 	Data    any     `json:"data"`
 }
 
-/* Fail: shorthand error APIResult (Code:0 convention) by:Leftyer dt:2026-10-15 */
+/* Fail 构造失败返回（约定 Code 为 0） by:Leftyer dt:2026-10-15 */
 func Fail(message string) APIResult {
 	return APIResult{Code: 0, Message: message}
 }
 
-/** BaseIdEntity: identity root for ALL persisted entities (consumed by 22 repo files) by:Leftyer dt:2026-06-29 */
+/* BaseIdEntity 全部持久化实体的标识根基（22 个仓储文件引用） by:Leftyer dt:2026-06-29 */
 type BaseIdEntity struct {
 	Id string `db:"id" json:"id"`
 }
 
-/** BasePageEntity: pagination carrier, NOT a db column (db:"-") by:Leftyer dt:2026-06-29 */
+/* BasePageEntity 分页载体，不落库（db:"-"） by:Leftyer dt:2026-06-29 */
 type BasePageEntity struct {
 	BaseIdEntity
 	Page_Index int `db:"-" json:"pageIndex,omitempty"`
 	Page_Size  int `db:"-" json:"pageSize,omitempty"`
 }
 
-/** BaseEntity: full audit+query-hydrate base. Inherited by every Sys* struct.
- * IsDeleted is json-hidden (never leak soft-delete to wire).
- * IdIn/BeginCTime/EndCTime/SortField/SortType are the SOURCE of BuildWhere() params.
+/* BaseEntity 审计字段与查询补齐基类，所有 Sys* 结构体内嵌
+ * IsDeleted 不进 JSON，软删标记不外泄到接口
+ * IdIn/BeginCTime/EndCTime/SortField/SortType 是 BuildWhere() 取参来源
  * by:Leftyer dt:2026-06-29 */
 type BaseEntity struct {
 	BasePageEntity
@@ -65,7 +65,7 @@ type BaseEntity struct {
 	IsDeleted int    `db:"isdeleted" json:"-"`
 	Remark    string `db:"remark" json:"remark"`
 
-	/* --- Query-only hydrate slots (never persisted) --- */
+	/* --- 仅查询用的补齐槽位，永不落库 --- */
 	IdIn       []string `db:"-" json:"idIn,omitempty"`
 	BeginCTime string   `db:"-" json:"beginCTime,omitempty"`
 	EndCTime   string   `db:"-" json:"endCTime,omitempty"`
@@ -74,11 +74,11 @@ type BaseEntity struct {
 }
 
 /*
- * QueryAuditShadow: audit-field shadow layer for Query structs.
- * Re-declares Id/CTime/UTime/Remark with omitempty so Wails bindings emit them as optional (?),
- * letting callers pass only the fields they filter by (e.g. { title: kw }) instead of a full zero-value DTO.
- * json unmarshal and copier both resolve the outer (shadow) field first; mapper Query->Dto copies by
- * field name, so repository WHERE semantics (zero value = no filter) are unchanged.
+ * QueryAuditShadow 查询结构体的审计字段影子层
+ * 重声明 Id/CTime/UTime/Remark 并带 omitempty，让 Wails 绑定把它们生成为可选（?）
+ * 调用方只传自己要过滤的字段即可（如 { title: kw }），不必拼完整零值 DTO
+ * json 反序列化与 copier 都先命中外层影子字段，映射器 Query->Dto 按字段名拷
+ * 仓储层 WHERE 语义不变：零值即不过滤
  * by:Leftyer dt:2026-11-19
  */
 type QueryAuditShadow struct {
@@ -89,15 +89,15 @@ type QueryAuditShadow struct {
 }
 
 /*
-  - PageResult[T]: generic paginated response wrapper (List is pointer-slice, Total from COUNT(*)) by:Leftyer
-    dt:2026-06-29
-*/
+ * PageResult[T] 泛型分页返回：List 是指针切片，Total 来自 COUNT(*)
+ * by:Leftyer dt:2026-06-29
+ */
 type PageResult[T any] struct {
 	List  []*T  `json:"list"`
 	Total int64 `json:"total"`
 }
 
-/* CompareVersion: semver-lite compare, -1 older / 0 equal / 1 newer, missing = 0 by:Leftyer dt:2026-09-21 */
+/* CompareVersion 轻量版本比较：-1 更旧、0 相同、1 更新，缺失段按 0 处理 by:Leftyer dt:2026-09-21 */
 func CompareVersion(cur, latest string) int {
 	cp, lp := strings.Split(cur, "."), strings.Split(latest, ".")
 	for i := range max(len(cp), len(lp)) {
@@ -118,7 +118,7 @@ func CompareVersion(cur, latest string) int {
 	return 0
 }
 
-/* ToString: nil-safe any->string. Stringer impls honored, fallthrough to %v. by:Leftyer dt:2026-10-13 */
+/* ToString 任意值转字符串，nil 安全；实现 Stringer 的走其方法，否则回退 %v by:Leftyer dt:2026-10-13 */
 func ToString(v any) string {
 	if v == nil {
 		return ""
@@ -133,7 +133,7 @@ func ToString(v any) string {
 	}
 }
 
-/* SqlQuote: LEGACY string escaper. SUPERSEDED by $N parameterized queries in repo layer.
- * Kept for runHelp/seed scripts only. DO NOT use in new WHERE builders.
+/* SqlQuote 历史字符串转义工具，已被仓储层的 $N 参数化查询取代
+ * 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用
  * by:Leftyer dt:2026-10-13 */
 func SqlQuote(v any) string { return "'" + strings.ReplaceAll(ToString(v), "'", "''") + "'" }

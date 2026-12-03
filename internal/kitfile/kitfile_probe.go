@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-/** TextExts 允许读取和修改的项目文本文件扩展名 */
+/* TextExts 允许读取和修改的项目文本文件扩展名 */
 var TextExts = map[string]bool{
 	".go": true, ".js": true, ".ts": true, ".tsx": true, ".jsx": true, ".py": true,
 	".java": true, ".c": true, ".cpp": true, ".h": true, ".cs": true, ".rs": true,
@@ -18,13 +18,13 @@ var TextExts = map[string]bool{
 	".html": true, ".css": true, ".scss": true, ".env": true,
 }
 
-/** Exists 判断路径是否存在且不是目录 */
+/* Exists 判断路径是否存在且不是目录 */
 func Exists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()
 }
 
-/** IsTextFile 判断文件名是否属于允许修改的项目文本类型 */
+/* IsTextFile 判断文件名是否属于允许修改的项目文本类型 */
 func IsTextFile(name string) bool {
 	if name == "Dockerfile" || name == "Makefile" || strings.HasPrefix(name, ".env") {
 		return true

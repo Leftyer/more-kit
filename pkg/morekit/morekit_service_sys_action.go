@@ -12,23 +12,22 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* service_sys_action.go : IAM action/permission-bit domain service (bitmask + group aggregation) by:Leftyer
-   dt:2026-10-14 */
+/* morekit_service_sys_action.go 权限位（操作点）域服务：位掩码与分组聚合 by:Leftyer dt:2026-10-14 */
 
-/* SysActionService : action-bit service wrapper by:Leftyer dt:2026-10-14 */
+/* SysActionService 权限位服务封装 by:Leftyer dt:2026-10-14 */
 type SysActionService struct{}
 
-/* ManSysActionService : constructor by:Leftyer dt:2026-10-14 */
+/* ManSysActionService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManSysActionService() *SysActionService { return &SysActionService{} }
 
-/* GetSysActionSingle : delegates to generic crudGetSingle by:Leftyer dt:2026-10-14 */
+/* GetSysActionSingle 转调通用单条查询 by:Leftyer dt:2026-10-14 */
 func (s *SysActionService) GetSysActionSingle(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作")
 }
 
-/* GetSysActionList : default sortorder asc (legacy colname, no underscore). by:Leftyer dt:2026-10-14 */
+/* GetSysActionList 默认按 sortorder 升序（历史列名，无下划线） by:Leftyer dt:2026-10-14 */
 func (s *SysActionService) GetSysActionList(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
@@ -37,14 +36,14 @@ func (s *SysActionService) GetSysActionList(
 	)
 }
 
-/* GetSysActionCount : total-only by:Leftyer dt:2026-10-14 */
+/* GetSysActionCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *SysActionService) GetSysActionCount(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作")
 }
 
-/* GetSysActionPage : paged action list by:Leftyer dt:2026-10-14 */
+/* GetSysActionPage 分页查询操作列表 by:Leftyer dt:2026-10-14 */
 func (s *SysActionService) GetSysActionPage(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
@@ -52,9 +51,9 @@ func (s *SysActionService) GetSysActionPage(
 }
 
 /*
- * GetSysActionGrouped: (ResourceType,GroupType) composite key aggregation.
- * SortField raw SQL literal 'grouptype,sortorder' (legacy colnames, do not rename).
- * This is the ONLY non-generic list shape in Action domain.
+ * GetSysActionGrouped 按（资源类型, 分组类型）复合键聚合
+ * SortField 直接写 'grouptype,sortorder'（历史列名，不要改名）
+ * 这是操作域里唯一不用通用查询形态的列表
  * by:Leftyer dt:2026-10-14
  */
 func (s *SysActionService) GetSysActionGrouped(
@@ -89,10 +88,10 @@ func (s *SysActionService) GetSysActionGrouped(
 }
 
 /*
- * AddSysAction:
- * uniqueness scope = (ActCode, ResourceType, GroupType).
- * BitFlag auto-walk: 1<<n via item.BitFlag*2. SortOrder auto-increment.
- * NOTE: bitmath lives in service layer, NOT in repo. 使用内置 max 计算排序号。
+ * AddSysAction 新增操作：
+ * 唯一性范围是（操作编码, 资源类型, 分组类型）
+ * 权限位按同组最大值乘 2 递推，排序号顺延；位运算留在服务层，不进仓储
+ * 用内置 max 计算排序号
  * by:Leftyer dt:2026-10-14
  */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
@@ -104,7 +103,7 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	}
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 
-	/* dup-check under same resource+group */
+	/* 同资源、同分组下查重 */
 	list, err := repo.GetList(
 		ctx,
 		kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType},
@@ -139,7 +138,7 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	}
 }
 
-/* EditSysAction: zero-value fill from oldAct; re-check uniqueness only if key dims changed by:Leftyer dt:2026-10-14 */
+/* EditSysAction 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 by:Leftyer dt:2026-10-14 */
 func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
 	if dto.Id == "" {
 		return fail("操作ID不能为空")
@@ -196,12 +195,12 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	}
 }
 
-/* RemoveSysAction : soft-delete by:Leftyer dt:2026-10-14 */
+/* RemoveSysAction 软删除 by:Leftyer dt:2026-10-14 */
 func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), id, "操作")
 }
 
-/* BatchRemoveSysAction : soft-delete batch by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysAction 批量软删除 by:Leftyer dt:2026-10-14 */
 func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []string) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), ids, "操作")
 }

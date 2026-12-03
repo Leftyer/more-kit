@@ -1,4 +1,4 @@
-/* kitdevice.go Device-define by:Leftyer dt:2025-11-01 */
+/* kitdevice.go 本机设备信息（CPU/内存/磁盘/网卡） by:Leftyer dt:2025-11-01 */
 
 package kitdevice
 
@@ -21,7 +21,7 @@ import (
 /* 字节转 GB 的换算基数，避免 1024 连除在两处重复 */
 const bytesPerGB = 1024 * 1024 * 1024
 
-/* Device-get Info-define by:Leftyer dt:2025-11-01 */
+/* GetDeviceInfo 取主机完整信息 by:Leftyer dt:2025-11-01 */
 func GetDeviceInfo() *host.InfoStat {
 	if hostInfo, err := host.Info(); err == nil && hostInfo.HostID != "" {
 		return hostInfo
@@ -29,7 +29,7 @@ func GetDeviceInfo() *host.InfoStat {
 	return nil
 }
 
-/* Device-get Id-define by:Leftyer dt:2025-11-01 */
+/* GetDeviceId 取设备唯一标识 by:Leftyer dt:2025-11-01 */
 func GetDeviceId() string {
 	info := GetDeviceInfo()
 	if info == nil {
@@ -38,7 +38,7 @@ func GetDeviceId() string {
 	return info.HostID
 }
 
-/* Device-get Name-define by:Leftyer dt:2025-11-01 */
+/* GetDeviceName 取主机名 by:Leftyer dt:2025-11-01 */
 func GetDeviceName() string {
 	info := GetDeviceInfo()
 	if info == nil {
@@ -47,7 +47,7 @@ func GetDeviceName() string {
 	return info.Hostname
 }
 
-/* Device-get BootTime-define by:Leftyer dt:2025-11-01 */
+/* GetBootTime 取开机时间 by:Leftyer dt:2025-11-01 */
 func GetBootTime() time.Time {
 	if t, err := host.BootTime(); err == nil {
 		return time.Unix(int64(t), 0)
@@ -55,7 +55,7 @@ func GetBootTime() time.Time {
 	return time.Time{}
 }
 
-/* Device-get BIOS-UUID-define by:Leftyer dt:2025-11-01 */
+/* GetBIOSUUID 取 BIOS UUID by:Leftyer dt:2025-11-01 */
 func GetBIOSUUID() string {
 	info := GetDeviceInfo()
 	if info == nil {
@@ -64,7 +64,7 @@ func GetBIOSUUID() string {
 	return info.HostID
 }
 
-/* Device-get CPU-Name-define by:Leftyer dt:2025-11-01 */
+/* GetCPUName 取 CPU 型号 by:Leftyer dt:2025-11-01 */
 func GetCPUName() string {
 	if cpus, err := cpu.Info(); err == nil && len(cpus) > 0 {
 		return cpus[0].ModelName
@@ -72,7 +72,7 @@ func GetCPUName() string {
 	return ""
 }
 
-/* Device-get CPU-Cores-define by:Leftyer dt:2025-11-01 */
+/* GetCPUCores 取物理核心数 by:Leftyer dt:2025-11-01 */
 func GetCPUCores() int {
 	if cnt, err := cpu.Counts(true); err == nil {
 		return cnt
@@ -80,7 +80,7 @@ func GetCPUCores() int {
 	return 0
 }
 
-/* Device-get Memory-GB-define by:Leftyer dt:2025-11-01 */
+/* GetMemoryGB 取物理内存（GB） by:Leftyer dt:2025-11-01 */
 func GetMemoryGB() float64 {
 	if vm, err := mem.VirtualMemory(); err == nil {
 		return float64(vm.Total) / bytesPerGB
@@ -88,7 +88,7 @@ func GetMemoryGB() float64 {
 	return 0
 }
 
-/* Device-get Disk-TotalGB-define by:Leftyer dt:2025-11-01 */
+/* GetDiskTotalGB 取磁盘总容量（GB） by:Leftyer dt:2025-11-01 */
 func GetDiskTotalGB() float64 {
 	if d, err := disk.Usage("/"); err == nil {
 		return float64(d.Total) / bytesPerGB
@@ -96,7 +96,7 @@ func GetDiskTotalGB() float64 {
 	return 0
 }
 
-/* Device-get IP-List-define by:Leftyer dt:2025-11-01 */
+/* GetIPList 取本机全部 IPv4 地址 by:Leftyer dt:2025-11-01 */
 func GetIPList() []string {
 	var ips []string
 	if ifs, err := gopsnet.Interfaces(); err == nil {
@@ -112,7 +112,7 @@ func GetIPList() []string {
 	return ips
 }
 
-/* Device-get MAC-List-define by:Leftyer dt:2025-11-01 */
+/* GetMACList 取本机有效网卡 MAC 地址 by:Leftyer dt:2025-11-01 */
 func GetMACList() []string {
 	var macs []string
 	if ifs, err := gopsnet.Interfaces(); err == nil {
@@ -125,7 +125,7 @@ func GetMACList() []string {
 	return macs
 }
 
-/* Device-get Default-IP-define by:Leftyer dt:2025-11-01 */
+/* GetDefaultIP 取默认出口网卡 IP by:Leftyer dt:2025-11-01 */
 func GetDefaultIP() string {
 	conn, err := net.Dial("udp", "8.8.8.8:80")
 	if err != nil {
@@ -138,7 +138,7 @@ func GetDefaultIP() string {
 	return ""
 }
 
-/* Device-start external process by:Leftyer dt:2025-11-01 */
+/* StartProcess 启动外部进程并挂到指定工作目录 by:Leftyer dt:2025-11-01 */
 func StartProcess(exePath string, args []string, workDir string) error {
 	if exePath == "" {
 		return fmt.Errorf("executable path is empty")

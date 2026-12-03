@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** exportTestRequest 构造包含逗号和单引号的固定导出样本 */
+/* exportTestRequest 构造包含逗号和单引号的固定导出样本 */
 func exportTestRequest(format string) morekit.ExportRequest {
 	return morekit.ExportRequest{
 		Format: format,
@@ -27,7 +27,7 @@ func exportTestRequest(format string) morekit.ExportRequest {
 	}
 }
 
-/** TestExportFourFormats 验证四种格式均生成正确文件签名、正文和安全文件名 */
+/* TestExportFourFormats 验证四种格式均生成正确文件签名、正文和安全文件名 */
 func TestExportFourFormats(t *testing.T) {
 	formats := morekit.ExportFormats()
 	list, ok := formats.Data.([]morekit.ExportFormatInfo)
@@ -66,7 +66,7 @@ func TestExportFourFormats(t *testing.T) {
 	}
 }
 
-/** TestExportEmptyRowsAndSave 验证空 rows、内存导出和另存为两条交付路径 */
+/* TestExportEmptyRowsAndSave 验证空 rows、内存导出和另存为两条交付路径 */
 func TestExportEmptyRowsAndSave(t *testing.T) {
 	req := exportTestRequest("sql")
 	req.Rows = nil

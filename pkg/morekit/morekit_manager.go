@@ -11,35 +11,35 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/*---------------  Manager / Model Area ---------------*/
+/*---------------  管理器与模型 ---------------*/
 /*
- * Host-side Facade: bridges app bootstrap -> kitRepository internals.
- * This is the ONLY surface imported by main/cmd; repo internals stay unexported.
+ * 宿主侧门面：把应用启动流程接到 kitRepository 内部实现。
+ * main/cmd 只允许导入这一层；仓储内部实现保持不导出。
  * by:Leftyer dt:2026-10-14
  */
 
-/* Inject sqlite-backed DBManager into the kitRepository package (singleton wiring) by:Leftyer dt:2026-10-14 */
+/* SetDBManager 注入 sqlite 版 DBManager（单例接线） by:Leftyer dt:2026-10-14 */
 func SetDBManager(db DBer) { kitrepository.SetDBManager(db) }
 
-/* Inject postgresql-backed DBManager (dual-dialect support; see kitRepositoryState.go) by:Leftyer dt:2026-10-14 */
+/* SetPGDBManager 注入 postgresql 版 DBManager（双数据库方言支持） by:Leftyer dt:2026-10-14 */
 func SetPGDBManager(db DBer) { kitrepository.SetPGDBManager(db) }
 
-/* SetCurrentUserInfo: set global login context (stored in kitrepository), not tenant-safe by:Leftyer dt:2026-10-14 */
+/* SetCurrentUserInfo 写入全局登录上下文（存在 kitrepository），非租户隔离 by:Leftyer dt:2026-10-14 */
 func SetCurrentUserInfo(u *SysUserQuery) { kitrepository.SetCurrentUserInfo(u) }
 
-/* GetCurrentUserInfo: read current operator snapshot (fed into SysLog audit trail + EnrichInfo) */
+/* GetCurrentUserInfo 读取当前操作人快照（供 SysLog 审计与 EnrichInfo 使用） */
 func GetCurrentUserInfo() *SysUserQuery { return kitrepository.GetCurrentUserInfo() }
 
-/* ColumnMeta: type-alias re-export so host packages need not import kitRepository directly by:Leftyer dt:2026-10-14 */
+/* ColumnMeta 类型别名再导出，宿主无需直接导入 kitrepository by:Leftyer dt:2026-10-14 */
 type ColumnMeta = kitrepository.ColumnMeta
 
-/* SetCategoryColumnMap: inject adjacency-list column defs for SysCategory dynamic queries; shares the registry write lock by:Leftyer dt:2026-12-03 */
+/* SetCategoryColumnMap 注入分类表邻接表列定义，供 SysCategory 动态查询；与注册表共用写锁 by:Leftyer dt:2026-12-03 */
 func SetCategoryColumnMap(m map[string][]ColumnMeta) { kitrepository.SetCategoryColumns(m) }
 
-/*---------------  Sys Domain Type Exports ---------------*/
+/*---------------  系统域类型导出 ---------------*/
 /*
- * Re-export surface for IAM domain types.
- * All declarations are type aliases (=), not new structs; memory layout lives in kitrepository.
+ * IAM 域类型的再导出面。
+ * 全部是类型别名（=）而非新结构体，内存布局仍在 kitrepository。
  * by:Leftyer dt:2026-10-14
  */
 type (
@@ -72,10 +72,10 @@ type (
 	SysUserOrgRoleQuery = kitrepository.SysUserOrgRoleQuery
 )
 
-/*---------------  BizApproval Domain Type Exports ---------------*/
+/*---------------  审批域类型导出 ---------------*/
 /*
- * Re-export surface for approval workflow types.
- * Gated by EnableApproval=false at bootstrap; tables may be absent in lite deployments.
+ * 审批流类型的再导出面。
+ * 由启动期 EnableApproval 开关控制；精简部署下相关表可能不存在。
  * by:Leftyer dt:2026-10-14
  */
 type (
@@ -96,9 +96,9 @@ type (
 	BizApprovalTaskQuery     = kitrepository.BizApprovalTaskQuery
 )
 
-/*---------------  Runtime Configuration (injected by host bootstrap) ---------------*/
+/*---------------  运行时配置（由宿主启动时注入） ---------------*/
 /*
- * Mutate ONLY at startup. Not per-request safe.
+ * 只在启动期赋值，运行期不是并发安全的。
  * by:Leftyer dt:2026-10-14
  */
 var (
@@ -109,30 +109,30 @@ var (
 	EnableApproval = false
 )
 
-/* Default manager logger uses stdlib log.Printf. Overridden via SetManagerLogger. by:Leftyer dt:2026-10-14 */
+/* Logger 默认走标准库 log.Printf，可用 SetManagerLogger 替换 by:Leftyer dt:2026-10-14 */
 var Logger = log.Printf
 
-/* Set cache root directory consumed by AppDataPath resolution by:Leftyer dt:2026-10-14 */
+/* SetCachePath 设置缓存根目录，AppDataPath 据此解析 by:Leftyer dt:2026-10-14 */
 func SetCachePath(p string) { CachePath = p }
 
-/* Set application semver; compared against sys_dict value in CheckLatestVersion by:Leftyer dt:2026-10-14 */
+/* SetVersion 设置应用版本号，CheckLatestVersion 会与 sys_dict 中的值比对 by:Leftyer dt:2026-10-14 */
 func SetVersion(v string) { Version = v }
 
-/* Gate network calls including CheckLatestVersion. Offline mode returns early. by:Leftyer dt:2026-10-14 */
+/* SetIsOnline 控制是否发起网络请求（含 CheckLatestVersion），离线模式直接返回 by:Leftyer dt:2026-10-14 */
 func SetIsOnline(b bool) { IsOnline = b }
 
-/* Toggle domain features. Approval=false means BizApproval tables are not required. by:Leftyer dt:2026-10-14 */
+/* SetFeatureFlags 开关领域功能；审批关闭时不需要 BizApproval 相关表 by:Leftyer dt:2026-10-14 */
 func SetFeatureFlags(share, approval bool) { EnableShare, EnableApproval = share, approval }
 
-/* Swap the wire logger. Chinese business log strings are preserved as-is downstream. by:Leftyer dt:2026-10-14 */
+/* SetManagerLogger 替换日志函数；下游中文业务日志内容保持原样 by:Leftyer dt:2026-10-14 */
 func SetManagerLogger(fn func(format string, args ...any)) { Logger = fn }
 
-/*---------------  Version Upgrade Check ---------------*/
+/*---------------  版本升级检查 ---------------*/
 
 /*
- * CheckLatestVersion queries sys_dict over PG (not sqlite).
- * IsOnline=false short-circuits without network access.
- * Spelling 'LASTESTVERSION' matches the live DB row (missing T); do not rename in code.
+ * CheckLatestVersion 走 PG 查 sys_dict（不是 sqlite）。
+ * IsOnline=false 时直接短路，不触网。
+ * 'LASTESTVERSION' 少一个 T，但线上库就是这条记录，代码里不要改拼写。
  * by:Leftyer dt:2026-10-14
  */
 func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersion string, hasUpdate bool, err error) {

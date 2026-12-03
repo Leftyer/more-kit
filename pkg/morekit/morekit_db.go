@@ -8,9 +8,9 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
 )
 
-/*---------------  Database Area ---------------*/
+/*---------------  数据库 ---------------*/
 
-/* DataBase-type-define by:Leftyer dt:2025-11-01 */
+/* 数据库类型常量 by:Leftyer dt:2025-11-01 */
 const (
 	DBTypePostgreSQL = kitdb.DBTypePostgreSQL
 	DBTypeSQLite     = kitdb.DBTypeSQLite
@@ -48,17 +48,17 @@ func DBColumnType(value any) string {
 	return kitdb.ColumnTypeOfValue(value)
 }
 
-/** DBSetLogger 注入初始化 SQL 的失败日志 */
+/* DBSetLogger 注入初始化 SQL 的失败日志 */
 func DBSetLogger(fn func(format string, args ...any)) {
 	kitdb.SetLogger(fn)
 }
 
-/** DBExecSQL 执行单条初始化 SQL，失败时记录 tag 日志 */
+/* DBExecSQL 执行单条初始化 SQL，失败时记录 tag 日志 */
 func DBExecSQL(ctx context.Context, db DBer, tag string, query string, args ...any) error {
 	return kitdb.ExecSQL(ctx, db, tag, query, args...)
 }
 
-/** DBExecAll 顺序执行初始化 SQL，遇错即停 */
+/* DBExecAll 顺序执行初始化 SQL，遇错即停 */
 func DBExecAll(ctx context.Context, db DBer, tag string, queries ...string) error {
 	return kitdb.ExecAll(ctx, db, tag, queries...)
 }

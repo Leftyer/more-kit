@@ -35,7 +35,7 @@ const (
 	onlineUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 )
 
-/** GetOnlineModels 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag */
+/* GetOnlineModels 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag */
 func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page int) (*OnlineModelsResult, error) {
 	offline := &OnlineModelsResult{List: []string{}, HasMore: false, Offline: true}
 	if page < 1 {
@@ -144,7 +144,7 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	return &OnlineModelsResult{List: uniqueModels, HasMore: hasMore, Offline: false}, nil
 }
 
-/** PullModel 流式拉取模型，并通过回调上报原始字节进度 */
+/* PullModel 流式拉取模型，并通过回调上报原始字节进度 */
 func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgress) error {
 	jsonBody, _ := json.Marshal(map[string]any{"name": name, "stream": true})
 	req, err := http.NewRequestWithContext(
@@ -182,7 +182,7 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 	return scanner.Err()
 }
 
-/** DeleteModel 删除本地模型文件 */
+/* DeleteModel 删除本地模型文件 */
 func DeleteModel(ctx context.Context, baseURL, name string) error {
 	jsonBody, _ := json.Marshal(map[string]any{"name": name})
 	req, err := http.NewRequestWithContext(

@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc"
 )
 
-/*---------------  GRPC Area ---------------*/
+/*---------------  gRPC ---------------*/
 
 /* GRPC-CallOptions by:Leftyer dt:2026-10-13 */
 func GrpcCallOptions(maxMsgSize int) []grpc.CallOption {

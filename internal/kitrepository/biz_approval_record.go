@@ -1,4 +1,4 @@
-/* repository_BizApprovalRecord.go Approval Audit-Trail Repository by:Leftyer dt:2026-10-13 */
+/* biz_approval_record.go 审批流转记录仓储（审计留痕） by:Leftyer dt:2026-10-13 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model for a single approval action record (audit trail) by:Leftyer dt:2026-10-13 */
+/* BizApprovalRecord 表实体：单条审批动作记录，构成审计流水 by:Leftyer dt:2026-10-13 */
 type BizApprovalRecord struct {
 	kitutility.BaseEntity
 	BizId           string `db:"biz_id"          json:"bizId"`
@@ -26,7 +26,7 @@ type BizApprovalRecord struct {
 	Operator        string `db:"operator"        json:"operator"`
 }
 
-/** DTO: query filters, LIKE/IN sets and operator join payload by:Leftyer dt:2026-10-13 */
+/* BizApprovalRecordDto 查询模型：过滤条件、LIKE/IN 集合与操作人补齐载荷 by:Leftyer dt:2026-10-13 */
 type BizApprovalRecordDto struct {
 	BizApprovalRecord
 	BizIdIn             []string   `db:"-" json:"bizIdIn,omitempty"`
@@ -42,28 +42,28 @@ type BizApprovalRecordDto struct {
 	OperatorInfo        SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-13 */
+/* BizApprovalRecordQuery 查询包装，预留扩展 by:Leftyer dt:2026-10-13 */
 type BizApprovalRecordQuery struct {
 	BizApprovalRecordDto
 }
 
-/** IBizApprovalRecordRepo: approval audit-trail repository contract by:Leftyer dt:2026-10-13 */
+/* IBizApprovalRecordRepo 审批记录仓储接口 by:Leftyer dt:2026-10-13 */
 type IBizApprovalRecordRepo interface {
 	IBaseRepository[BizApprovalRecord, BizApprovalRecordDto]
 }
 
-/** bizApprovalRecordRepo: concrete implementation by:Leftyer dt:2026-10-13 */
+/* bizApprovalRecordRepo 审批记录仓储实现 by:Leftyer dt:2026-10-13 */
 type bizApprovalRecordRepo struct {
 	*BaseRepository[BizApprovalRecord, BizApprovalRecordDto]
 }
 
-/** Constructor: instantiate a typed BizApprovalRecord repository by:Leftyer dt:2026-10-13 */
+/* BizApprovalRecordRepo 构造审批记录仓储 by:Leftyer dt:2026-10-13 */
 func BizApprovalRecordRepo(db kitdb.DBer) IBizApprovalRecordRepo {
 	base := BaseRepo[BizApprovalRecord](db, "biz_approval_record", buildBizApprovalRecordWhere)
 	return &bizApprovalRecordRepo{BaseRepository: base}
 }
 
-/** buildBizApprovalRecordWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
+/* buildBizApprovalRecordWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-13 */
 func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("biz_id", dto.BizId).In("biz_id", dto.BizIdIn).Like("biz_id", dto.BizIdLike)
@@ -77,7 +77,7 @@ func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) 
 	return w.args, nil
 }
 
-/** Enrich approval-audit-trail list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
+/* BizApprovalRecordEnrichInfo 经用户仓储补齐审批记录列表的操作人信息 by:Leftyer dt:2026-10-13 */
 func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordDto) {
 	if len(list) == 0 {
 		return

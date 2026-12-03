@@ -1,5 +1,4 @@
-/* kitRepositorySysLog.go Audit-Log Repository (runtime operator enrichment, write-once read-many) by:Leftyer
-   dt:2026-10-14 */
+/* sys_log.go 审计日志仓储（运行时补操作人，一次写入多次读取） by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -12,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model: persisted audit-log row (operator stored as raw user-id string) by:Leftyer dt:2026-10-14 */
+/* SysLog 表实体：落库的审计日志行，操作人存原始用户 id 字符串 by:Leftyer dt:2026-10-14 */
 type SysLog struct {
 	kitutility.BaseEntity
 	LogTitle       string `db:"logtitle" json:"logTitle"`
@@ -22,7 +21,7 @@ type SysLog struct {
 	LogType        int    `db:"logtype" json:"logType"`
 }
 
-/** DTO: query filters + hydrated OperatorInfo (populated post-query, never persisted) by:Leftyer dt:2026-10-14 */
+/* SysLogDto 查询模型：过滤条件与操作人信息，查询后补齐、永不落库 by:Leftyer dt:2026-10-14 */
 type SysLogDto struct {
 	SysLog
 	CtimeStart   string     `db:"-" json:"ctimeStart,omitempty"`
@@ -35,8 +34,8 @@ type SysLogDto struct {
 }
 
 /*
- * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; OperatorInfo shadowed
- * as pointer (json omitempty has no effect on struct values) — it is hydrate-only, never a WHERE term.
+ * SysLogQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
+ * OperatorInfo 影子成指针（json 的 omitempty 对结构体值无效），仅用于补齐，不参与 WHERE
  * by:Leftyer dt:2026-11-19
  */
 type SysLogQuery struct {
@@ -50,23 +49,23 @@ type SysLogQuery struct {
 	OperatorInfo   *SysUserDto `db:"-" json:"operatorInfo,omitempty"`
 }
 
-/** ISysLogRepo: audit-log repository contract by:Leftyer dt:2026-10-14 */
+/* ISysLogRepo 审计日志仓储接口 by:Leftyer dt:2026-10-14 */
 type ISysLogRepo interface {
 	IBaseRepository[SysLog, SysLogDto]
 }
 
-/** sysLogRepo: concrete implementation by:Leftyer dt:2026-10-14 */
+/* sysLogRepo 审计日志仓储实现 by:Leftyer dt:2026-10-14 */
 type sysLogRepo struct {
 	*BaseRepository[SysLog, SysLogDto]
 }
 
-/** Constructor: instantiate a typed SysLog repository by:Leftyer dt:2026-10-14 */
+/* SysLogRepo 构造审计日志仓储 by:Leftyer dt:2026-10-14 */
 func SysLogRepo(db kitdb.DBer) ISysLogRepo {
 	base := BaseRepo[SysLog](db, "sys_log", buildSysLogWhere)
 	return &sysLogRepo{BaseRepository: base}
 }
 
-/** buildSysLogWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
+/* buildSysLogWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-14 */
 func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	/* 关键字横跨日志标题与操作员账号（子查询沿用内联 SQL） by:Leftyer dt:2026-10-14 */
@@ -84,7 +83,7 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	return w.args, nil
 }
 
-/* SysLogEnrichInfo: hydrate operator info after list query; ids not deduped (legacy) by:Leftyer dt:2026-10-14 */
+/* SysLogEnrichInfo 列表查出后补齐操作人信息，id 不去重（沿用历史实现） by:Leftyer dt:2026-10-14 */
 func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 	if len(list) == 0 {
 		return

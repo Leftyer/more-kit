@@ -1,4 +1,4 @@
-/* kittemplate.go Template-define by:Leftyer dt:2025-11-01 */
+/* kittemplate.go 模板加载 by:Leftyer dt:2025-11-01 */
 
 package kittemplate
 
@@ -9,14 +9,14 @@ import (
 	"text/template"
 )
 
-/* Template-Config by:Leftyer dt:2025-03-10 */
+/* TmplConfig 模板配置（模板文件路径） by:Leftyer dt:2025-03-10 */
 type TmplConfig struct {
 	TplPath string
 	GenPath string
 	Meta    any
 }
 
-/* Template-LoadTpl by:Leftyer dt:2025-03-10 */
+/* LoadTpl 解析并缓存模板文件 by:Leftyer dt:2025-03-10 */
 func LoadTpl(model TmplConfig) error {
 	tpl, err := template.ParseFiles(model.TplPath)
 	if err != nil {

@@ -1,5 +1,4 @@
-/* kitRepositorySysDict.go Flat KV Dictionary Repository (sys_dict: key/value lookup by dicType) by:Leftyer
-   dt:2026-10-14 */
+/* sys_dict.go 扁平键值字典仓储（按 dicType 查 key/value） by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -10,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model: single dictionary entry (key/value pair under a dicType bucket) by:Leftyer dt:2026-10-14 */
+/* SysDict 表实体：单条字典项，按 dicType 分桶的键值对 by:Leftyer dt:2026-10-14 */
 type SysDict struct {
 	kitutility.BaseEntity
 	Dickey    string `db:"dickey" json:"dickey"`
@@ -19,7 +18,7 @@ type SysDict struct {
 	SortOrder int    `db:"sortorder" json:"sortOrder"`
 }
 
-/** DTO: IN-list for batch key fetch and fuzzy-search payloads by:Leftyer dt:2026-10-14 */
+/* SysDictDto 查询模型：批量取键的 IN 集合与模糊匹配字段 by:Leftyer dt:2026-10-14 */
 type SysDictDto struct {
 	SysDict
 	DickeyIn   []string `db:"-" json:"dickeyIn,omitempty"`
@@ -28,8 +27,9 @@ type SysDictDto struct {
 }
 
 /*
- * Query wrapper (mirrors SysAction/SysCategory shape). Filter fields shadowed with omitempty so bindings
- * emit them optional; zero value still means no filter by:Leftyer dt:2026-11-19
+ * SysDictQuery 查询包装，形式与 SysAction/SysCategory 一致
+ * 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；零值仍表示不过滤
+ * by:Leftyer dt:2026-11-19
  */
 type SysDictQuery struct {
 	SysDictDto
@@ -40,23 +40,23 @@ type SysDictQuery struct {
 	SortOrder int    `db:"-" json:"sortOrder,omitempty"`
 }
 
-/** ISysDictRepo: flat dictionary repository contract by:Leftyer dt:2026-10-14 */
+/* ISysDictRepo 扁平字典仓储接口 by:Leftyer dt:2026-10-14 */
 type ISysDictRepo interface {
 	IBaseRepository[SysDict, SysDictDto]
 }
 
-/** sysDictRepo: concrete implementation by:Leftyer dt:2026-10-14 */
+/* sysDictRepo 字典仓储实现 by:Leftyer dt:2026-10-14 */
 type sysDictRepo struct {
 	*BaseRepository[SysDict, SysDictDto]
 }
 
-/** Constructor: instantiate a typed SysDict repository by:Leftyer dt:2026-10-14 */
+/* SysDictRepo 构造字典仓储 by:Leftyer dt:2026-10-14 */
 func SysDictRepo(db kitdb.DBer) ISysDictRepo {
 	base := BaseRepo[SysDict](db, "sys_dict", buildSysDictWhere)
 	return &sysDictRepo{BaseRepository: base}
 }
 
-/** buildSysDictWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
+/* buildSysDictWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-14 */
 func buildSysDictWhere(dto SysDictDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("dickey", dto.Dickey).In("dickey", dto.DickeyIn)

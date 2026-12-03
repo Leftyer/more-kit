@@ -1,4 +1,4 @@
-/* kitDB_Sqlite.go SQLite-define by:Leftyer dt:2025-11-19 */
+/* sqlite.go SQLite 驱动适配层 by:Leftyer dt:2025-11-19 */
 
 package kitdb
 
@@ -18,12 +18,12 @@ import (
 /* 表名白名单 */
 var tableNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-/* SQLite-connection holder by:Leftyer dt:2025-11-19 */
+/* sqliteDB SQLite 连接持有者 by:Leftyer dt:2025-11-19 */
 type sqliteDB struct {
 	db *sql.DB
 }
 
-/* SQLite-buildDsn-construct dsn with optional encryption by:Leftyer dt:2025-11-19 */
+/* buildDsn 拼装连接串，口令非空时带上加密参数 by:Leftyer dt:2025-11-19 */
 func buildDsn(dbPath, dbName, password string) string {
 	dsn := filepath.Join(dbPath, dbName+".db")
 	if password != "" {
@@ -35,7 +35,7 @@ func buildDsn(dbPath, dbName, password string) string {
 	return dsn
 }
 
-/* SQLite-openSQLite-define by:Leftyer dt:2025-11-19 */
+/* openSQLite 打开 SQLite 库并按需建目录 by:Leftyer dt:2025-11-19 */
 func openSQLite(cfg DBConfig) (DBer, error) {
 	var dbPath string
 	if cfg.ConnStr != "" {
@@ -76,15 +76,15 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	return &sqliteDB{db: db}, nil
 }
 
-/* SQLite-Raw-return underlying *sql.DB by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) Raw() any { return d.db }
 
-/* SQLite-Close-close db and cached stmts by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Close 关闭库与缓存语句 by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) Close() error {
 	return d.db.Close()
 }
 
-/* SQLite-GetTableNames-fetch all user tables by:Leftyer dt:2025-11-19 */
+/* sqliteDB.GetTableNames 取全部用户表名 by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
 	rows, err := d.db.QueryContext(ctx,
 		`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
@@ -104,7 +104,7 @@ func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
 	return list, rows.Err()
 }
 
-/* SQLite-GetTableColumns-fetch pragma table_info by:Leftyer dt:2025-11-19 */
+/* sqliteDB.GetTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
 	if !tableNamePattern.MatchString(tbl) {
 		return nil, fmt.Errorf("无效的表名 %q", tbl)
@@ -138,17 +138,17 @@ func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInf
 	return list, rows.Err()
 }
 
-/* SQLite-Exec-execute SQL by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Exec 执行写语句 by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
 	return d.db.ExecContext(ctx, query, args...)
 }
 
-/* SQLite-Query-query rows by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Query 执行查询 by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) Query(ctx context.Context, query string, args ...any) (Rows, error) {
 	return d.db.QueryContext(ctx, query, args...)
 }
 
-/* SQLite-QueryRow-query single row by:Leftyer dt:2025-11-19 */
+/* sqliteDB.QueryRow 查询单行 by:Leftyer dt:2025-11-19 */
 func (d *sqliteDB) QueryRow(ctx context.Context, query string, args ...any) Row {
 	return d.db.QueryRowContext(ctx, query, args...)
 }

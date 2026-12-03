@@ -11,7 +11,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-/** TestYAMLDuration 验证时长字符串、纳秒整数、非法字符串和空字符串 */
+/* TestYAMLDuration 验证时长字符串、纳秒整数、非法字符串和空字符串 */
 func TestYAMLDuration(t *testing.T) {
 	tests := []struct {
 		name    string

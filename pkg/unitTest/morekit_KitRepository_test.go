@@ -1,5 +1,4 @@
-/* morekit_KitRepository_test.go : 9-table sqlite in-mem CRUD harness + seedKitRepoCRUD generic by:Leftyer
-   dt:2026-10-14 */
+/* morekit_KitRepository_test.go 九张系统表的内存 sqlite 增删改查夹具与通用种子函数 by:Leftyer dt:2026-10-14 */
 
 package unitTest
 
@@ -25,7 +24,7 @@ const (
 	repoBenchTable = "bench"
 )
 
-/* kitRepoSysSchema : 9 system repo DDL, column order matches model struct by:Leftyer dt:2026-10-14 */
+/* kitRepoSysSchema 九张系统表建表语句，列顺序与模型结构体一致 by:Leftyer dt:2026-10-14 */
 const kitRepoSysSchema = `CREATE TABLE IF NOT EXISTS sys_dict (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
   dickey TEXT, dicval TEXT, dictype INTEGER, sortorder INTEGER
@@ -64,7 +63,7 @@ CREATE TABLE IF NOT EXISTS sys_category (
 );
 `
 
-/* execKitRepoSchema : split DDL by semicolon and exec sequentially (Go1.21 strings.SplitSeq) */
+/* execKitRepoSchema 按分号切分建表语句后逐条执行（Go1.21 strings.SplitSeq） by:Leftyer dt:2026-10-14 */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
 	ctx := context.Background()
 	for stmt := range strings.SplitSeq(schema, ";") {
@@ -79,7 +78,7 @@ func execKitRepoSchema(db morekit.DBer, schema string) error {
 	return nil
 }
 
-/* newKitRepoSysDB : temp sqlite dir + 9-table bootstrap, t.Cleanup closes handle by:Leftyer dt:2026-10-14 */
+/* newKitRepoSysDB 建临时 sqlite 目录并初始化九张表，t.Cleanup 里关闭句柄 by:Leftyer dt:2026-10-14 */
 func newKitRepoSysDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "kitrepo_sys", ConnStr: t.TempDir()}
@@ -95,7 +94,7 @@ func newKitRepoSysDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/* kitModelId : reflect read BaseEntity.Id from pointer model by:Leftyer dt:2026-10-14 */
+/* kitModelId 反射读取指针模型里的 BaseEntity.Id by:Leftyer dt:2026-10-14 */
 func kitModelId(model any) string {
 	rv := reflect.ValueOf(model)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -107,7 +106,7 @@ func kitModelId(model any) string {
 	return ""
 }
 
-/* kitSetDtoId : reflect set DTO.BaseEntity.Id by:Leftyer dt:2026-10-14 */
+/* kitSetDtoId 反射写入 DTO 的 BaseEntity.Id by:Leftyer dt:2026-10-14 */
 func kitSetDtoId(dto any, id string) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -118,7 +117,7 @@ func kitSetDtoId(dto any, id string) {
 	}
 }
 
-/* kitSetDtoPage : reflect set Page_Index / Page_Size on DTO by:Leftyer dt:2026-10-14 */
+/* kitSetDtoPage 反射写入 DTO 的 Page_Index 与 Page_Size by:Leftyer dt:2026-10-14 */
 func kitSetDtoPage(dto any, index, size int) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -134,9 +133,9 @@ func kitSetDtoPage(dto any, index, size int) {
 }
 
 /*
- * seedKitRepoCRUD : generic full CRUD (Add/GetCount/GetSingle/GetList/GetPage/Edit).
- * Returns m1 (post-Edit) and m2 (untouched second record) for downstream DTO-filter asserts.
- * NOTE: no soft-delete inside seed; caller owns Remove lifecycle.
+ * seedKitRepoCRUD 通用全流程增删改查：Add/GetCount/GetSingle/GetList/GetPage/Edit
+ * 返回 m1（已编辑）与 m2（未动的第二条），供后续按 DTO 过滤断言使用
+ * 种子阶段不做软删，删除生命周期由调用方自己管理
  * by:Leftyer dt:2026-10-14
  */
 func seedKitRepoCRUD[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[T, DTO], newModel func() *T) (*T, *T) {
@@ -185,7 +184,7 @@ func seedKitRepoCRUD[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[
 	return got, m2
 }
 
-/* kitRepoCount : assert exact GetCount result by:Leftyer dt:2026-10-14 */
+/* kitRepoCount 断言 GetCount 的精确结果 by:Leftyer dt:2026-10-14 */
 func kitRepoCount[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[T, DTO], dto DTO, want int64) {
 	t.Helper()
 	ctx := context.Background()
@@ -198,7 +197,7 @@ func kitRepoCount[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[T, 
 	}
 }
 
-/* TestKitRepositorySysDict : Dickey/DicValLike/DicTypeIn assertions by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysDict 校验 Dickey/DicValLike/DicTypeIn 三类过滤 by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysDict(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysDict Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -240,7 +239,7 @@ func TestKitRepositorySysDict(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysDict End ==========`)
 }
 
-/* TestKitRepositorySysUser : AccountLike/IsActive/AccountType filters by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysUser 校验 AccountLike/IsActive/AccountType 过滤 by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysUser(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysUser Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -279,7 +278,7 @@ func TestKitRepositorySysUser(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysUser End ==========`)
 }
 
-/* TestKitRepositorySysLog : OperatorIn/LogTitleLike/LogLevel by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysLog 校验 OperatorIn/LogTitleLike/LogLevel 过滤 by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysLog(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysLog Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -315,7 +314,7 @@ func TestKitRepositorySysLog(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysLog End ==========`)
 }
 
-/* TestKitRepositorySysRole : RoleCodeIn/RoleNameLike, seq1=admin seq2=user by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysRole 校验 RoleCodeIn/RoleNameLike，序号 1 为 admin、2 为 user by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysRole(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysRole Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -350,7 +349,7 @@ func TestKitRepositorySysRole(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysRole End ==========`)
 }
 
-/* TestKitRepositorySysOrg : OrgCodeIn/OrgNameLike/OrgLevel/ParentId tree dims by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysOrg 校验 OrgCodeIn/OrgNameLike/OrgLevel/ParentId 四个树维度 by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysOrg(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysOrg Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -393,7 +392,7 @@ func TestKitRepositorySysOrg(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysOrg End ==========`)
 }
 
-/* TestKitRepositorySysAction : ActCodeIn/ActNameLike/ResourceType, BitFlag not asserted here */
+/* TestKitRepositorySysAction 校验 ActCodeIn/ActNameLike/ResourceType，此处不断言 BitFlag by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysAction(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysAction Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -436,7 +435,7 @@ func TestKitRepositorySysAction(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysAction End ==========`)
 }
 
-/* TestKitRepositorySysRolePermis : RoleIdIn/MenuId/DataScope by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysRolePermis 校验 RoleIdIn/MenuId/DataScope 过滤 by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysRolePermis(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysRolePermis Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -475,7 +474,7 @@ func TestKitRepositorySysRolePermis(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysRolePermis End ==========`)
 }
 
-/* TestKitRepositorySysUserOrgRole : UserIdIn/OrgIdIn/RoleId exact by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysUserOrgRole 校验 UserIdIn/OrgIdIn 与 RoleId 精确匹配 by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysUserOrgRole(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysUserOrgRole Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -511,7 +510,7 @@ func TestKitRepositorySysUserOrgRole(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysUserOrgRole End ==========`)
 }
 
-/* TestKitRepositorySysCategory : TitleLike/TagLike/TypeIn/Status/ParentId by:Leftyer dt:2026-10-14 */
+/* TestKitRepositorySysCategory 校验 TitleLike/TagLike/TypeIn/Status/ParentId 过滤 by:Leftyer dt:2026-10-14 */
 func TestKitRepositorySysCategory(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysCategory Begin ==========`)
 	db := newKitRepoSysDB(t)
@@ -559,8 +558,8 @@ func TestKitRepositorySysCategory(t *testing.T) {
 }
 
 /*
- * BenchmarkKitRepositorySysDict :
- * legacy: DBCore err swallowed via _ (v1.1 debt). b.Loop() requires Go1.24 toolchain.
+ * BenchmarkKitRepositorySysDict 字典仓储基准测试
+ * 历史问题：DBCore 的错误被下划线丢弃（v1.1 遗留）；b.Loop() 需 Go1.24 工具链
  * by:Leftyer dt:2026-10-14
  */
 func BenchmarkKitRepositorySysDict(b *testing.B) {

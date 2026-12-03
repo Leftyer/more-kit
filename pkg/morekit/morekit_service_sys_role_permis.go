@@ -12,18 +12,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== service_sys_role_permis.go : role-permis matrix ==========================
-   by:Leftyer dt:2026-10-14 */
+/* ========================== 角色权限矩阵 ========================== by:Leftyer dt:2026-10-14 */
 
-/* SysRolePermisService by:Leftyer dt:2026-10-14 */
+/* SysRolePermisService 角色权限矩阵服务 by:Leftyer dt:2026-10-14 */
 type SysRolePermisService struct{}
 
-/* ManSysRolePermisService : constructor by:Leftyer dt:2026-10-14 */
+/* ManSysRolePermisService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManSysRolePermisService() *SysRolePermisService {
 	return &SysRolePermisService{}
 }
 
-/* GetSysRolePermisSingle by:Leftyer dt:2026-10-14 */
+/* GetSysRolePermisSingle 单条查询 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) GetSysRolePermisSingle(
 	ctx context.Context, query kitrepository.SysRolePermisQuery,
 ) kitutility.APIResult {
@@ -32,7 +31,7 @@ func (s *SysRolePermisService) GetSysRolePermisSingle(
 	)
 }
 
-/* GetSysRolePermisList by:Leftyer dt:2026-10-14 */
+/* GetSysRolePermisList 列表查询 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) GetSysRolePermisList(
 	ctx context.Context, query kitrepository.SysRolePermisQuery,
 ) kitutility.APIResult {
@@ -41,7 +40,7 @@ func (s *SysRolePermisService) GetSysRolePermisList(
 	)
 }
 
-/* GetSysRolePermisCount by:Leftyer dt:2026-10-14 */
+/* GetSysRolePermisCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) GetSysRolePermisCount(
 	ctx context.Context, query kitrepository.SysRolePermisQuery,
 ) kitutility.APIResult {
@@ -50,7 +49,7 @@ func (s *SysRolePermisService) GetSysRolePermisCount(
 	)
 }
 
-/* GetSysRolePermisPage by:Leftyer dt:2026-10-14 */
+/* GetSysRolePermisPage 分页查询 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) GetSysRolePermisPage(
 	ctx context.Context, query kitrepository.SysRolePermisQuery,
 ) kitutility.APIResult {
@@ -59,7 +58,7 @@ func (s *SysRolePermisService) GetSysRolePermisPage(
 	)
 }
 
-/* GetSysRolePermisByRole : aggregate per role, sort literal resourcetype,ctime by:Leftyer dt:2026-10-14 */
+/* GetSysRolePermisByRole 按角色聚合授权，排序字面量 resourcetype,ctime by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) GetSysRolePermisByRole(ctx context.Context, roleId string) kitutility.APIResult {
 	if roleId == "" {
 		return fail("角色ID不能为空")
@@ -76,7 +75,7 @@ func (s *SysRolePermisService) GetSysRolePermisByRole(ctx context.Context, roleI
 	}
 }
 
-/* AddSysRolePermis by:Leftyer dt:2026-10-14 */
+/* AddSysRolePermis 新增授权 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) AddSysRolePermis(
 	ctx context.Context, dto kitrepository.SysRolePermisDto,
 ) kitutility.APIResult {
@@ -96,7 +95,7 @@ func (s *SysRolePermisService) AddSysRolePermis(
 	}
 }
 
-/* BatchAddSysRolePermis by:Leftyer dt:2026-10-14 */
+/* BatchAddSysRolePermis 批量新增授权 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) BatchAddSysRolePermis(
 	ctx context.Context, dtos []kitrepository.SysRolePermisDto,
 ) kitutility.APIResult {
@@ -126,7 +125,7 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(
 	return kitutility.APIResult{Code: 1, Message: "批量新增成功"}
 }
 
-/* EditSysRolePermis by:Leftyer dt:2026-10-14 */
+/* EditSysRolePermis 编辑授权 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) EditSysRolePermis(
 	ctx context.Context, dto kitrepository.SysRolePermisDto,
 ) kitutility.APIResult {
@@ -151,14 +150,14 @@ func (s *SysRolePermisService) EditSysRolePermis(
 	}
 }
 
-/* RemoveSysRolePermis by:Leftyer dt:2026-10-14 */
+/* RemoveSysRolePermis 删除授权 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) RemoveSysRolePermis(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(
 		ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), id, "角色权限记录",
 	)
 }
 
-/* ClearByRole : soft-delete all per role by:Leftyer dt:2026-10-14 */
+/* ClearByRole 清空指定角色的全部授权（软删） by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) ClearByRole(ctx context.Context, roleId string) kitutility.APIResult {
 	if roleId == "" {
 		return fail("角色ID不能为空")
@@ -178,7 +177,7 @@ func (s *SysRolePermisService) ClearByRole(ctx context.Context, roleId string) k
 	return kitutility.APIResult{Code: 1, Message: "清除成功"}
 }
 
-/* BatchRemoveSysRolePermis by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysRolePermis 批量删除授权 by:Leftyer dt:2026-10-14 */
 func (s *SysRolePermisService) BatchRemoveSysRolePermis(ctx context.Context, ids []string) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(
 		ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), ids, "角色权限记录",

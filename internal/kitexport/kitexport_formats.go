@@ -12,7 +12,7 @@ const (
 	exportSQL  = "sql"
 )
 
-/** ExportFormats 返回 Excel、CSV、JSON、SQL 的扩展名和 MIME 描述 */
+/* ExportFormats 返回 Excel、CSV、JSON、SQL 的扩展名和 MIME 描述 */
 func ExportFormats() kitutility.APIResult {
 	return kitutility.APIResult{Code: 1, Message: "查询成功", Data: []ExportFormatInfo{
 		{

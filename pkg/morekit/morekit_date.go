@@ -6,7 +6,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitdate"
 )
 
-/*---------------  Date Area ---------------*/
+/*---------------  日期 ---------------*/
 
 /* Date-FormatDay by:Leftyer dt:2025-11-01 */
 func DateFormatDay(d string) string {

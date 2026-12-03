@@ -1,4 +1,4 @@
-/* morekit_DB_test.go Test-define by:Leftyer dt:2025-11-01 */
+/* morekit_DB_test.go 文件头注释 by:Leftyer dt:2025-11-01 */
 
 package unitTest
 
@@ -161,7 +161,7 @@ func TestDBLogSql(t *testing.T) {
 	fmt.Println(`========== TestDBLogSql End ==========`)
 }
 
-/** newExecTestDB 创建独立 SQLite 数据库验证初始化语句执行 */
+/* newExecTestDB 创建独立 SQLite 数据库验证初始化语句执行 */
 func newExecTestDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "exec", ConnStr: t.TempDir()})
@@ -173,7 +173,7 @@ func newExecTestDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/** TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 */
+/* TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 */
 func TestDBExecSQL(t *testing.T) {
 	db := newExecTestDB(t)
 	if err := morekit.DBExecSQL(
@@ -194,7 +194,7 @@ func TestDBExecSQL(t *testing.T) {
 	}
 }
 
-/** TestDBExecAll 验证顺序执行及中途失败后不执行后续语句 */
+/* TestDBExecAll 验证顺序执行及中途失败后不执行后续语句 */
 func TestDBExecAll(t *testing.T) {
 	db := newExecTestDB(t)
 	ctx := context.Background()

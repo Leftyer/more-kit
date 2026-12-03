@@ -8,7 +8,7 @@ import (
 	"runtime"
 )
 
-/** GoInstallCandidates 返回 PATH 与 GOROOT 均未命中时使用的平台安装路径 */
+/* GoInstallCandidates 返回 PATH 与 GOROOT 均未命中时使用的平台安装路径 */
 func GoInstallCandidates(name string) []string {
 	switch runtime.GOOS {
 	case "windows":

@@ -6,7 +6,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kittemplate"
 )
 
-/*---------------  Template Area ---------------*/
+/*---------------  模板 ---------------*/
 
 /* Template-TmplConfig by:Leftyer dt:2025-11-19 */
 type TmplConfig = kittemplate.TmplConfig

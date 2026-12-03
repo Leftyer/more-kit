@@ -1,4 +1,4 @@
-/* kitRepositorySysAction.go Operation / Permission-Bit Repository by:Leftyer dt:2026-10-14 */
+/* sys_action.go 操作权限位仓储 by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -9,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model for a permission action code (bitmask + resource grouping) by:Leftyer dt:2026-10-14 */
+/* SysAction 表实体：权限动作码，按资源分组、按位权组合 by:Leftyer dt:2026-10-14 */
 type SysAction struct {
 	kitutility.BaseEntity
 	ActCode      string `db:"actcode" json:"actCode"`
@@ -20,7 +20,7 @@ type SysAction struct {
 	SortOrder    int    `db:"sortorder" json:"sortOrder"`
 }
 
-/** DTO: query filters, act-code/act-name IN sets and LIKE payloads by:Leftyer dt:2026-10-14 */
+/* SysActionDto 查询模型：过滤条件、动作码/动作名 IN 集合与模糊匹配字段 by:Leftyer dt:2026-10-14 */
 type SysActionDto struct {
 	SysAction
 	ActNameIn   []string `db:"-" json:"actNameIn,omitempty"`
@@ -30,8 +30,8 @@ type SysActionDto struct {
 }
 
 /*
- * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; zero value still
- * means no filter by:Leftyer dt:2026-11-19
+ * SysActionQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
+ * 零值仍表示不过滤 by:Leftyer dt:2026-11-19
  */
 type SysActionQuery struct {
 	SysActionDto
@@ -44,23 +44,23 @@ type SysActionQuery struct {
 	SortOrder    int    `db:"-" json:"sortOrder,omitempty"`
 }
 
-/** ISysActionRepo: permission-bit repository contract by:Leftyer dt:2026-10-14 */
+/* ISysActionRepo 权限动作仓储接口 by:Leftyer dt:2026-10-14 */
 type ISysActionRepo interface {
 	IBaseRepository[SysAction, SysActionDto]
 }
 
-/** sysActionRepo: concrete implementation by:Leftyer dt:2026-10-14 */
+/* sysActionRepo 权限动作仓储实现 by:Leftyer dt:2026-10-14 */
 type sysActionRepo struct {
 	*BaseRepository[SysAction, SysActionDto]
 }
 
-/** Constructor: instantiate a typed SysAction repository by:Leftyer dt:2026-10-14 */
+/* SysActionRepo 构造权限动作仓储 by:Leftyer dt:2026-10-14 */
 func SysActionRepo(db kitdb.DBer) ISysActionRepo {
 	base := BaseRepo[SysAction](db, "sys_action", buildSysActionWhere)
 	return &sysActionRepo{BaseRepository: base}
 }
 
-/** buildSysActionWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
+/* buildSysActionWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-14 */
 func buildSysActionWhere(dto SysActionDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("actname", dto.ActName).Str("actcode", dto.ActCode)

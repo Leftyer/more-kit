@@ -1,4 +1,4 @@
-/* kitencryption.go Encryption-define by:Leftyer dt:2025-11-01 */
+/* kitencryption.go 摘要 / 对称加解密 / 非对称签名 / 口令哈希 by:Leftyer dt:2025-11-01 */
 
 package kitencryption
 
@@ -39,7 +39,7 @@ var (
 	errCipherMisaligned = errors.New("cipherText not block aligned")
 )
 
-/* Compute MD5 hex digest; use for file checksum / cache key only, NEVER for password storage */
+/* Md5Str 计算 MD5 十六进制摘要，只用于文件校验和缓存键，严禁用于口令存储 by:Leftyer dt:2026-12-03 */
 func Md5Str(str string) string {
 	if str == "" {
 		return ""
@@ -48,7 +48,7 @@ func Md5Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/* SHA1 digest for Git-style IDs / legacy compat, never for passwords by:Leftyer dt:2025-11-01 */
+/* Sha1Str SHA1 摘要，仅用于类 Git 短标识与老系统兼容，严禁用于口令 by:Leftyer dt:2025-11-01 */
 func Sha1Str(str string) string {
 	if str == "" {
 		return ""
@@ -57,7 +57,7 @@ func Sha1Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/* SHA256 digest for API signing / integrity / fingerprints, never for passwords by:Leftyer dt:2025-11-01 */
+/* Sha256Str SHA256 摘要，用于接口签名、完整性校验与指纹，严禁用于口令 by:Leftyer dt:2025-11-01 */
 func Sha256Str(str string) string {
 	if str == "" {
 		return ""
@@ -66,7 +66,7 @@ func Sha256Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/* SHA512 digest for signing / TLS1.3 / long checksums, never for passwords by:Leftyer dt:2025-11-01 */
+/* Sha512Str SHA512 摘要，用于签名、TLS1.3 与长校验和，严禁用于口令 by:Leftyer dt:2025-11-01 */
 func Sha512Str(str string) string {
 	if str == "" {
 		return ""
@@ -75,17 +75,17 @@ func Sha512Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/* HMAC-SHA256; use for API request signing / JWT / Webhook verification / tamper-proofing by:Leftyer dt:2025-11-01 */
+/* HmacSha256Str HMAC-SHA256，用于接口签名、JWT、回调校验与防篡改 by:Leftyer dt:2025-11-01 */
 func HmacSha256Str(str, key string) string {
 	return hmacHex(sha256.New, str, key)
 }
 
-/* HMAC-SHA512; use for high-security API signing / financial transaction verification by:Leftyer dt:2025-11-01 */
+/* HmacSha512Str HMAC-SHA512，用于高安全接口签名与交易验签 by:Leftyer dt:2025-11-01 */
 func HmacSha512Str(str, key string) string {
 	return hmacHex(sha512.New, str, key)
 }
 
-/* hmacHex: compute HMAC with given hash func and return hex-encoded digest by:Leftyer dt:2026-09-21 */
+/* hmacHex 按传入哈希函数算 HMAC 并返回十六进制摘要 by:Leftyer dt:2026-09-21 */
 func hmacHex(newHash func() hash.Hash, str, key string) string {
 	if str == "" || key == "" {
 		return ""
@@ -95,7 +95,7 @@ func hmacHex(newHash func() hash.Hash, str, key string) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-/* AES-GCM encrypt; preferred for DB fields / config files / transport payloads by:Leftyer dt:2025-11-01 */
+/* AesGcmEncrypt AES-GCM 加密，库内首选：库字段、配置文件、传输载荷 by:Leftyer dt:2025-11-01 */
 func AesGcmEncrypt(plainText, key string) (string, error) {
 	if plainText == "" || key == "" {
 		return "", errEmptyInput
@@ -116,7 +116,7 @@ func AesGcmEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(cipherText), nil
 }
 
-/* AES-GCM decrypt by:Leftyer dt:2025-11-01 */
+/* AesGcmDecrypt AES-GCM 解密 by:Leftyer dt:2025-11-01 */
 func AesGcmDecrypt(cipherText, key string) (string, error) {
 	if cipherText == "" || key == "" {
 		return "", errEmptyInput
@@ -145,7 +145,7 @@ func AesGcmDecrypt(cipherText, key string) (string, error) {
 	return string(plainText), nil
 }
 
-/* AES-CBC encrypt; legacy/3rd-party compat only, fallback when GCM is unavailable by:Leftyer dt:2025-11-01 */
+/* AesCbcEncrypt AES-CBC 加密，仅用于老系统与第三方兼容，GCM 不可用时兜底 by:Leftyer dt:2025-11-01 */
 func AesCbcEncrypt(plainText, key string) (string, error) {
 	if plainText == "" || key == "" {
 		return "", errEmptyInput
@@ -168,7 +168,7 @@ func AesCbcEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(append(iv, padText...)), nil
 }
 
-/* AES-CBC decrypt by:Leftyer dt:2025-11-01 */
+/* AesCbcDecrypt AES-CBC 解密 by:Leftyer dt:2025-11-01 */
 func AesCbcDecrypt(cipherText, key string) (string, error) {
 	if cipherText == "" || key == "" {
 		return "", errEmptyInput
@@ -215,7 +215,7 @@ func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
 	return data[:len(data)-padding], nil
 }
 
-/* DES encrypt; LEGACY SYSTEMS ONLY. DES is broken, do NOT use in production by:Leftyer dt:2025-11-01 */
+/* DesEncrypt DES 加密，仅限对接老系统；DES 已被攻破，生产禁用 by:Leftyer dt:2025-11-01 */
 func DesEncrypt(plainText, key string) (string, error) {
 	if plainText == "" || key == "" {
 		return "", errEmptyInput
@@ -238,7 +238,7 @@ func DesEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(append(iv, padText...)), nil
 }
 
-/* DES decrypt by:Leftyer dt:2025-11-01 */
+/* DesDecrypt DES 解密 by:Leftyer dt:2025-11-01 */
 func DesDecrypt(cipherText, key string) (string, error) {
 	if cipherText == "" || key == "" {
 		return "", errEmptyInput
@@ -268,7 +268,7 @@ func DesDecrypt(cipherText, key string) (string, error) {
 	return string(plain), nil
 }
 
-/* Std Base64 encode; binary-to-text / URL param / config file storage by:Leftyer dt:2025-11-01 */
+/* Base64Encode 标准 Base64 编码，用于二进制转文本、URL 参数与配置文件存储 by:Leftyer dt:2025-11-01 */
 func Base64Encode(str string) string {
 	if str == "" {
 		return ""
@@ -276,7 +276,7 @@ func Base64Encode(str string) string {
 	return base64.StdEncoding.EncodeToString([]byte(str))
 }
 
-/* Std Base64 decode by:Leftyer dt:2025-11-01 */
+/* Base64Decode 标准 Base64 解码 by:Leftyer dt:2025-11-01 */
 func Base64Decode(str string) (string, error) {
 	if str == "" {
 		return "", nil
@@ -285,7 +285,7 @@ func Base64Decode(str string) (string, error) {
 	return string(data), err
 }
 
-/* Base64URL encode; JWT / URL path params / filename-safe (no +/=) by:Leftyer dt:2025-11-01 */
+/* Base64URLEncode URL 安全 Base64 编码，用于 JWT、URL 路径与文件名（不含 +/=） by:Leftyer dt:2025-11-01 */
 func Base64URLEncode(str string) string {
 	if str == "" {
 		return ""
@@ -293,7 +293,7 @@ func Base64URLEncode(str string) string {
 	return base64.URLEncoding.EncodeToString([]byte(str))
 }
 
-/* Base64URL decode by:Leftyer dt:2025-11-01 */
+/* Base64URLDecode URL 安全 Base64 解码 by:Leftyer dt:2025-11-01 */
 func Base64URLDecode(str string) (string, error) {
 	if str == "" {
 		return "", nil
@@ -302,7 +302,7 @@ func Base64URLDecode(str string) (string, error) {
 	return string(data), err
 }
 
-/* Generate RSA key pair (PEM); use for digital signatures / key exchange / PKI by:Leftyer dt:2025-11-01 */
+/* RsaGenerateKey 生成 RSA 密钥对（PEM），用于数字签名、密钥交换与 PKI by:Leftyer dt:2025-11-01 */
 func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 	if bits <= 0 {
 		bits = 2048
@@ -323,7 +323,7 @@ func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 	return priKey, pubKey, nil
 }
 
-/* RSA-OAEP encrypt (SHA256); encrypt symmetric keys / short payloads by:Leftyer dt:2025-11-01 */
+/* RsaEncrypt RSA-OAEP（SHA256）加密，用于加密对称密钥与短载荷 by:Leftyer dt:2025-11-01 */
 func RsaEncrypt(plainText, pubKey string) (string, error) {
 	if plainText == "" || pubKey == "" {
 		return "", errEmptyInput
@@ -347,7 +347,7 @@ func RsaEncrypt(plainText, pubKey string) (string, error) {
 	return base64.StdEncoding.EncodeToString(cipherData), nil
 }
 
-/* RSA-OAEP decrypt (SHA256) by:Leftyer dt:2025-11-01 */
+/* RsaDecrypt RSA-OAEP（SHA256）解密 by:Leftyer dt:2025-11-01 */
 func RsaDecrypt(cipherText, priKey string) (string, error) {
 	if cipherText == "" || priKey == "" {
 		return "", errEmptyInput
@@ -371,7 +371,7 @@ func RsaDecrypt(cipherText, priKey string) (string, error) {
 	return string(plainData), nil
 }
 
-/* RSA-PKCS1v15 sign (SHA256); software signing / API auth / cert issuance by:Leftyer dt:2025-11-01 */
+/* RsaSign RSA-PKCS1v15（SHA256）签名，用于软件签名、接口认证与发证 by:Leftyer dt:2025-11-01 */
 func RsaSign(data, priKey string) (string, error) {
 	if data == "" || priKey == "" {
 		return "", errEmptyInput
@@ -393,7 +393,7 @@ func RsaSign(data, priKey string) (string, error) {
 	return base64.StdEncoding.EncodeToString(signData), nil
 }
 
-/* RSA-PKCS1v15 verify (SHA256) by:Leftyer dt:2025-11-01 */
+/* RsaVerify RSA-PKCS1v15（SHA256）验签 by:Leftyer dt:2025-11-01 */
 func RsaVerify(data, sign, pubKey string) error {
 	if data == "" || sign == "" || pubKey == "" {
 		return errEmptyInput
@@ -419,19 +419,19 @@ func RsaVerify(data, sign, pubKey string) error {
 	return rsa.VerifyPKCS1v15(pub, crypto.SHA256, h.Sum(nil), signData)
 }
 
-/* URL-encode; HTTP query string / form data encoding by:Leftyer dt:2025-11-01 */
+/* UrlEncode URL 转义，用于查询串与表单编码 by:Leftyer dt:2025-11-01 */
 func UrlEncode(str string) string {
 	return url.QueryEscape(str)
 }
 
-/* URL-decode by:Leftyer dt:2025-11-01 */
+/* UrlDecode URL 反转义 by:Leftyer dt:2025-11-01 */
 func UrlDecode(str string) (string, error) {
 	return url.QueryUnescape(str)
 }
 
-/*##################################### Password Hash Begin #####################################*/
+/*##################################### 口令哈希 开始 #####################################*/
 
-/* Argon2id password hash; OWASP 2024 pick, m=64MB t=3 p=4, salt+params embedded by:Leftyer dt:2025-11-01 */
+/* Argon2idHash 口令哈希，OWASP 2024 首选，m=64MB t=3 p=4，盐与参数内嵌结果 by:Leftyer dt:2025-11-01 */
 func Argon2idHash(password string) (string, error) {
 	if password == "" {
 		return "", errors.New("empty password")
@@ -446,7 +446,7 @@ func Argon2idHash(password string) (string, error) {
 	return fmt.Sprintf("$argon2id$v=19$m=65536,t=3,p=4$%s$%s", b64Salt, b64Hash), nil
 }
 
-/* Argon2id verify by:Leftyer dt:2025-11-01 */
+/* Argon2idVerify 校验口令与 Argon2id 哈希是否匹配 by:Leftyer dt:2025-11-01 */
 func Argon2idVerify(password, encodedHash string) (bool, error) {
 	if password == "" || encodedHash == "" {
 		return false, errEmptyInput
@@ -485,7 +485,7 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	return false, nil
 }
 
-/* Bcrypt password hash (legacy), cost=12, truncates >72B: pre-hash long pwd by:Leftyer dt:2025-11-01 */
+/* BcryptHash Bcrypt 口令哈希（老方案），cost=12，超 72 字节截断，长口令需先摘要 by:Leftyer dt:2025-11-01 */
 func BcryptHash(password string) (string, error) {
 	if password == "" {
 		return "", errors.New("empty password")
@@ -497,7 +497,7 @@ func BcryptHash(password string) (string, error) {
 	return string(bytes), nil
 }
 
-/* Bcrypt verify by:Leftyer dt:2025-11-01 */
+/* BcryptVerify 校验口令与 Bcrypt 哈希是否匹配 by:Leftyer dt:2025-11-01 */
 func BcryptVerify(password, hash string) bool {
 	if password == "" || hash == "" {
 		return false
@@ -506,4 +506,4 @@ func BcryptVerify(password, hash string) bool {
 	return err == nil
 }
 
-/*##################################### Password Hash End #####################################*/
+/*##################################### 口令哈希 结束 #####################################*/

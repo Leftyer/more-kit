@@ -1,5 +1,4 @@
-/* morekit_Repository_test.go : generic BaseRepository + BuildWhere harness (legacy 10-13 snapshot) by:Leftyer
-   dt:2026-10-13 */
+/* morekit_Repository_test.go 泛型仓储与条件构建夹具（10-13 历史快照） by:Leftyer dt:2026-10-13 */
 
 package unitTest
 
@@ -12,13 +11,13 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* repoTestEntity : minimal test model embedding BaseEntity by:Leftyer dt:2026-10-13 */
+/* repoTestEntity 最小测试模型，内嵌 BaseEntity by:Leftyer dt:2026-10-13 */
 type repoTestEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-/* repoTestDto : query DTO; NameLike/SortField/SortType are non-DB projection dims by:Leftyer dt:2026-10-13 */
+/* repoTestDto 查询模型，NameLike/SortField/SortType 是不落库的投影维度 by:Leftyer dt:2026-10-13 */
 type repoTestDto struct {
 	repoTestEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -27,9 +26,8 @@ type repoTestDto struct {
 }
 
 /*
- * buildRepoTestWhere :
- * Id exact match + NameLike ILIKE-equivalent ($N placeholder, sqlite dialect).
- * ph counter closure; no sort injection here (SortField handled by repo layer).
+ * buildRepoTestWhere 构建测试条件：Id 精确匹配加 NameLike 模糊（等价 ILIKE，$N 占位、sqlite 方言）
+ * 占位序号由闭包自增；此处不注入排序，SortField 由仓储层处理
  * by:Leftyer dt:2026-10-13
  */
 func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
@@ -51,7 +49,7 @@ func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/* newRepoTest : temp sqlite dir, bootstrap repo_test table, return typed BaseRepository by:Leftyer dt:2026-10-13 */
+/* newRepoTest 建临时 sqlite 目录并初始化 repo_test 表，返回指定类型的仓储 by:Leftyer dt:2026-10-13 */
 func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestDto] {
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "repo_test", ConnStr: t.TempDir()}
 	db, err := morekit.DBCore(cfg)
@@ -75,13 +73,13 @@ func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestD
 	return morekit.BaseRepo[repoTestEntity](db, "repo_test", buildRepoTestWhere)
 }
 
-/* TestRepository : full lifecycle Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2026-10-13 */
+/* TestRepository 全生命周期用例 Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2026-10-13 */
 func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository Begin ==========`)
 	repo := newRepoTest(t)
 	ctx := context.Background()
 
-	/* Add */
+	/* 新增 */
 	m1 := &repoTestEntity{Name: "张三"}
 	if err := repo.Add(ctx, m1); err != nil {
 		t.Fatalf("Add fail: %v", err)
@@ -94,12 +92,12 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("Add fail: %v", err)
 	}
 
-	/* GetCount */
+	/* 统计 */
 	if total, err := repo.GetCount(ctx, repoTestDto{}); err != nil || total != 2 {
 		t.Fatalf("GetCount=%d err=%v want 2", total, err)
 	}
 
-	/* GetSingle */
+	/* 单条查询 */
 	dto := repoTestDto{
 		Id: m1.Id}
 	one, err := repo.GetSingle(ctx, dto)
@@ -110,7 +108,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("GetSingle name=%q want 张三", one.Name)
 	}
 
-	/* GetList : NameLike filters to m1 only */
+	/* 列表查询：NameLike 只命中 m1 */
 	list, err := repo.GetList(ctx, repoTestDto{NameLike: "张"})
 	if err != nil {
 		t.Fatalf("GetList fail: %v", err)
@@ -119,7 +117,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("GetList len=%d want 1", len(list))
 	}
 
-	/* GetPage */
+	/* 分页查询 */
 	pageDto := repoTestDto{
 		Page_Index: 1,
 		Page_Size:  10}
@@ -131,7 +129,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("GetPage total=%d len=%d want 2/2", page.Total, len(page.List))
 	}
 
-	/* Edit : rename m1 */
+	/* 编辑：改 m1 名称 */
 	m1.Name = "张三改"
 	if err := repo.Edit(ctx, m1); err != nil {
 		t.Fatalf("Edit fail: %v", err)
@@ -141,7 +139,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf("Edit 后 name=%q want 张三改", one.Name)
 	}
 
-	/* Remove : drop m2, expect count=1 */
+	/* 删除：删 m2，期望总数剩 1 */
 	if err := repo.Remove(ctx, m2.Id); err != nil {
 		t.Fatalf("Remove fail: %v", err)
 	}
@@ -153,11 +151,11 @@ func TestRepository(t *testing.T) {
 }
 
 /*
- * TestBuildWhere :
- * case1: id + IN + BETWEEN (full sql)
- * case2: begin-only ctime >=
- * case3: end-only ctime <=
- * placeholder numbering resets per sb; sb.Reset() between cases.
+ * TestBuildWhere 条件构建用例
+ * 场景一：id 精确 + IN + BETWEEN（完整语句）
+ * 场景二：只给起始时间，即 ctime >=
+ * 场景三：只给结束时间，即 ctime <=
+ * 占位序号每个 Builder 重新计数，用例之间靠 sb.Reset() 复位
  * by:Leftyer dt:2026-10-13
  */
 func TestBuildWhere(t *testing.T) {
@@ -185,9 +183,9 @@ func TestBuildWhere(t *testing.T) {
 }
 
 /*
- * BenchmarkRepository :
- * legacy: DBCore err swallowed via _ (same v1.1 debt as 9-table bench).
- * b.Loop() requires Go1.24 toolchain. Table DDL inlined, no schema harness reuse.
+ * BenchmarkRepository 仓储基准测试
+ * 历史问题：DBCore 的错误被下划线丢弃，与九表基准同一处遗留
+ * b.Loop() 需 Go1.24 工具链；建表语句内联，不复用夹具
  * by:Leftyer dt:2026-10-13
  */
 func BenchmarkRepository(b *testing.B) {

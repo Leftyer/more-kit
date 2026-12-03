@@ -8,7 +8,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
-/*---------------  Repository Area ---------------*/
+/*---------------  仓储 ---------------*/
 
 type (
 	/* Repository-IBaseRepository by:Leftyer dt:2026-10-13 */

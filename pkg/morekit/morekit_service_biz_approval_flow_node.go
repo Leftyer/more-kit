@@ -11,18 +11,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== service_biz_approval_flow_node.go : flow-node leaf ==========================
-   by:Leftyer dt:2026-10-14 */
+/* ========================== 审批流节点（叶子节点） ========================== by:Leftyer dt:2026-10-14 */
 
-/* BizApprovalFlowNodeService by:Leftyer dt:2026-10-14 */
+/* BizApprovalFlowNodeService 审批流节点服务 by:Leftyer dt:2026-10-14 */
 type BizApprovalFlowNodeService struct{}
 
-/* ManBizApprovalFlowNodeService : constructor by:Leftyer dt:2026-10-14 */
+/* ManBizApprovalFlowNodeService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManBizApprovalFlowNodeService() *BizApprovalFlowNodeService {
 	return &BizApprovalFlowNodeService{}
 }
 
-/* GetBizApprovalFlowNodeSingle by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowNodeSingle 单条查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeSingle(
 	ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery,
 ) kitutility.APIResult {
@@ -33,7 +32,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeSingle(
 		})
 }
 
-/* GetBizApprovalFlowNodeList : sort_order asc (legacy snake_case colname in DB) by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowNodeList 列表查询，按 sort_order 升序（库里是历史下划线列名） by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeList(
 	ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery,
 ) kitutility.APIResult {
@@ -46,7 +45,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeList(
 	)
 }
 
-/* GetBizApprovalFlowNodeCount by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowNodeCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeCount(
 	ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery,
 ) kitutility.APIResult {
@@ -55,7 +54,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeCount(
 	)
 }
 
-/* GetBizApprovalFlowNodePage by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowNodePage 分页查询 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodePage(
 	ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery,
 ) kitutility.APIResult {
@@ -66,7 +65,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodePage(
 		})
 }
 
-/* AddBizApprovalFlowNode : (FlowId,NodeId) dup; auto SortOrder; NodeType=2 guard by:Leftyer dt:2026-10-14 */
+/* AddBizApprovalFlowNode 新增节点：流程号与节点号组合查重，排序号自增，校验节点类型 2 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(
 	ctx context.Context, dto kitrepository.BizApprovalFlowNodeDto,
 ) kitutility.APIResult {
@@ -120,7 +119,7 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(
 	}
 }
 
-/* EditBizApprovalFlowNode : zero-fill 5 dims; re-dup on (FlowId,NodeId) change by:Leftyer dt:2026-10-14 */
+/* EditBizApprovalFlowNode 编辑节点：5 个维度零值回填，流程号或节点号变了才重查重 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 	ctx context.Context, dto kitrepository.BizApprovalFlowNodeDto,
 ) kitutility.APIResult {
@@ -181,14 +180,14 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(
 	}
 }
 
-/* RemoveBizApprovalFlowNode by:Leftyer dt:2026-10-14 */
+/* RemoveBizApprovalFlowNode 软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) RemoveBizApprovalFlowNode(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(
 		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), id, entityApprovalFlowNode,
 	)
 }
 
-/* BatchRemoveBizApprovalFlowNode by:Leftyer dt:2026-10-14 */
+/* BatchRemoveBizApprovalFlowNode 批量软删除 by:Leftyer dt:2026-10-14 */
 func (s *BizApprovalFlowNodeService) BatchRemoveBizApprovalFlowNode(
 	ctx context.Context, ids []string,
 ) kitutility.APIResult {

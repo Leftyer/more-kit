@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-/** Ollama /api/chat 请求体 */
+/* Ollama /api/chat 请求体 */
 type chatRequest struct {
 	Model     string         `json:"model"`
 	Messages  []Message      `json:"messages"`
@@ -26,7 +26,7 @@ type chatRequest struct {
 	Think     *bool          `json:"think,omitempty"`
 }
 
-/** Ollama NDJSON 单行响应 */
+/* Ollama NDJSON 单行响应 */
 type ollamaChunk struct {
 	Message struct {
 		Role      string     `json:"role"`
@@ -40,7 +40,7 @@ type ollamaChunk struct {
 	EvalCount       int    `json:"eval_count"`
 }
 
-/** chatStreamOllama 解析 Ollama /api/chat NDJSON；format 与 tools 互斥 */
+/* chatStreamOllama 解析 Ollama /api/chat NDJSON；format 与 tools 互斥 */
 func chatStreamOllama(
 	ctx context.Context,
 	baseURL, model string,

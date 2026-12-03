@@ -1,4 +1,4 @@
-/* kitmapper.go Mapper-define by:Leftyer dt:2025-11-01 */
+/* kitmapper.go 结构体映射（同名字段拷贝） by:Leftyer dt:2025-11-01 */
 
 package kitmapper
 
@@ -29,9 +29,9 @@ type mapperPlanEntry struct {
 }
 
 /* mapperPlanCache 缓存同名同型标量字段的对照表，列表接口逐行转换不再重复解析 by:Leftyer dt:2026-12-03 */
-var mapperPlanCache sync.Map /* map[mapperPlanKey]mapperPlanEntry */
+var mapperPlanCache sync.Map /* 键 mapperPlanKey，值 mapperPlanEntry */
 
-/** Mapper Single-define by:Leftyer dt: 2026-08-06 */
+/* MapperSingle 单条结构体转换，命中对照表则逐字段直搬 by:Leftyer dt:2026-08-06 */
 func MapperSingle[Src any, Dst any](src Src) Dst {
 	var dst Dst
 	dstVal := reflect.ValueOf(&dst).Elem()
@@ -61,7 +61,7 @@ func MapperSingle[Src any, Dst any](src Src) Dst {
 	return dst
 }
 
-/** Mapper Batch 逐元素转换切片，保持输入顺序 by:Leftyer dt: 2026-08-06 */
+/* Mapper Batch 逐元素转换切片，保持输入顺序 by:Leftyer dt: 2026-08-06 */
 func MapperBatch[Src any, Dst any](src []Src) []Dst {
 	if len(src) == 0 {
 		return []Dst{}

@@ -6,7 +6,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitnetwork"
 )
 
-/*---------------  Network Area ---------------*/
+/*---------------  网络端口 ---------------*/
 
 /* Network-IsPortActivate by:Leftyer dt:2025-11-21 */
 func NetworkIsPortActivate(port int) bool {

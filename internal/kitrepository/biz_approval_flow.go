@@ -1,4 +1,4 @@
-/* repository_BizApprovalFlow.go Approval Chain Repository by:Leftyer dt:2026-10-13 */
+/* biz_approval_flow.go 审批链定义仓储 by:Leftyer dt:2026-10-13 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model for approval flow definition by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlow 表实体：审批流定义 by:Leftyer dt:2026-10-13 */
 type BizApprovalFlow struct {
 	kitutility.BaseEntity
 	FlowName string `db:"flow_name" json:"flowName"`
@@ -21,7 +21,7 @@ type BizApprovalFlow struct {
 	Operator string `db:"operator"   json:"operator"`
 }
 
-/** DTO: adds query conditions and operator join payload by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowDto 查询模型：附加查询条件与操作人补齐载荷 by:Leftyer dt:2026-10-13 */
 type BizApprovalFlowDto struct {
 	BizApprovalFlow
 	FlowNameLike string     `db:"-" json:"flowNameLike,omitempty"`
@@ -31,28 +31,28 @@ type BizApprovalFlowDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowQuery 查询包装，预留扩展 by:Leftyer dt:2026-10-13 */
 type BizApprovalFlowQuery struct {
 	BizApprovalFlowDto
 }
 
-/** IBizApprovalFlowRepo: approval chain repository contract by:Leftyer dt:2026-10-13 */
+/* IBizApprovalFlowRepo 审批流仓储接口 by:Leftyer dt:2026-10-13 */
 type IBizApprovalFlowRepo interface {
 	IBaseRepository[BizApprovalFlow, BizApprovalFlowDto]
 }
 
-/** bizApprovalFlowRepo: concrete implementation by:Leftyer dt:2026-10-13 */
+/* bizApprovalFlowRepo 审批流仓储实现 by:Leftyer dt:2026-10-13 */
 type bizApprovalFlowRepo struct {
 	*BaseRepository[BizApprovalFlow, BizApprovalFlowDto]
 }
 
-/** Constructor: instantiate a typed BizApprovalFlow repository by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowRepo 构造审批流仓储 by:Leftyer dt:2026-10-13 */
 func BizApprovalFlowRepo(db kitdb.DBer) IBizApprovalFlowRepo {
 	base := BaseRepo[BizApprovalFlow](db, "biz_approval_flow", buildBizApprovalFlowWhere)
 	return &bizApprovalFlowRepo{BaseRepository: base}
 }
 
-/** buildBizApprovalFlowWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
+/* buildBizApprovalFlowWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-13 */
 func buildBizApprovalFlowWhere(dto BizApprovalFlowDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("flow_name", dto.FlowName).Like("flow_name", dto.FlowNameLike)
@@ -62,7 +62,7 @@ func buildBizApprovalFlowWhere(dto BizApprovalFlowDto, sb *strings.Builder) ([]a
 	return w.args, nil
 }
 
-/** Enrich approval-flow list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowEnrichInfo 经用户仓储补齐审批流列表的操作人信息 by:Leftyer dt:2026-10-13 */
 func BizApprovalFlowEnrichInfo(ctx context.Context, list []*BizApprovalFlowDto) {
 	if len(list) == 0 {
 		return

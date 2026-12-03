@@ -1,4 +1,4 @@
-/* kitencoding.go Encoding-define by:Leftyer dt:2026-09-21 */
+/* kitencoding.go 文本编码转换（UTF-8/GBK） by:Leftyer dt:2026-09-21 */
 
 package kitencoding
 
@@ -9,7 +9,7 @@ import (
 	"golang.org/x/text/transform"
 )
 
-/* Auto-detect text encoding: strip UTF-8 BOM, pass through valid UTF-8, otherwise decode as GBK */
+/* DecodeText 自动识别编码：去掉 UTF-8 BOM，本身是合法 UTF-8 直接返回，否则按 GBK 解码 by:Leftyer dt:2026-12-03 */
 func DecodeText(raw []byte) (string, error) {
 	if len(raw) == 0 {
 		return "", nil
@@ -27,7 +27,7 @@ func DecodeText(raw []byte) (string, error) {
 	return string(b), nil
 }
 
-/* Encode UTF-8 string into GBK bytes by:Leftyer dt:2026-09-21 */
+/* EncodeGBK 把 UTF-8 字符串编码成 GBK 字节 by:Leftyer dt:2026-09-21 */
 func EncodeGBK(s string) ([]byte, error) {
 	return simplifiedchinese.GBK.NewEncoder().Bytes([]byte(s))
 }

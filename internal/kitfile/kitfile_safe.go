@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-/** ReadProjectTextFile 解析真实路径并读取项目内的普通文本文件，maxBytes 为允许的最大字节数 */
+/* ReadProjectTextFile 解析真实路径并读取项目内的普通文本文件，maxBytes 为允许的最大字节数 */
 func ReadProjectTextFile(root, target string, maxBytes int64) ([]byte, os.FileMode, string, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {

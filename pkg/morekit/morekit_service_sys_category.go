@@ -11,16 +11,15 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== service_sys_category.go : adjacency-list + RBAC gate ==========================
-   by:Leftyer dt:2026-10-14 */
+/* ========================== 分类邻接树 + RBAC 权限闸门 ========================== by:Leftyer dt:2026-10-14 */
 
-/* SysCategoryService : category/adjacency-tree service by:Leftyer dt:2026-10-14 */
+/* SysCategoryService 分类邻接树服务 by:Leftyer dt:2026-10-14 */
 type SysCategoryService struct{}
 
-/* ManSysCategoryService : constructor by:Leftyer dt:2026-10-14 */
+/* ManSysCategoryService 构造函数 by:Leftyer dt:2026-10-14 */
 func ManSysCategoryService() *SysCategoryService { return &SysCategoryService{} }
 
-/* GetSysCategorySingle : generic single by:Leftyer dt:2026-10-14 */
+/* GetSysCategorySingle 通用单条查询 by:Leftyer dt:2026-10-14 */
 func (s *SysCategoryService) GetSysCategorySingle(
 	ctx context.Context, query kitrepository.SysCategoryQuery,
 ) kitutility.APIResult {
@@ -28,13 +27,12 @@ func (s *SysCategoryService) GetSysCategorySingle(
 }
 
 /*
- * GetSysCategoryList: GLOBAL RBAC GATE.
- * Roles come from the server-side login snapshot only: query.Roles is caller-controlled and a forged
- * admin role id would otherwise pass isRoot.
- * Non-root: IdIn = getMenuIdsByRoleIds(ctx, roles); empty grant set denies (returns empty list),
- * never falls through to "no filter" (BuildWhere skips IN when idIn is empty).
- * Root (admin/root) bypasses menu filter entirely.
- * Sort literal 'categorytype,sortorder' (legacy colname, do not rename).
+ * GetSysCategoryList 全局权限闸门：
+ * 角色只从服务端登录快照取：query.Roles 由调用方控制，伪造管理员角色 id 就能骗过 isRoot
+ * 非根角色：IdIn 取该角色的菜单授权；授权为空直接返回空列表，绝不退化成不过滤
+ * （BuildWhere 在 idIn 为空时会跳过 IN 条件）
+ * 根角色（admin/root）不受菜单过滤
+ * 排序字面量 'categorytype,sortorder'（历史列名，不要改名）
  * by:Leftyer dt:2026-12-03
  */
 func (s *SysCategoryService) GetSysCategoryList(
@@ -59,21 +57,21 @@ func (s *SysCategoryService) GetSysCategoryList(
 	}
 }
 
-/* GetSysCategoryCount by:Leftyer dt:2026-10-14 */
+/* GetSysCategoryCount 只查总数 by:Leftyer dt:2026-10-14 */
 func (s *SysCategoryService) GetSysCategoryCount(
 	ctx context.Context, query kitrepository.SysCategoryQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, "分类")
 }
 
-/* GetSysCategoryPage by:Leftyer dt:2026-10-14 */
+/* GetSysCategoryPage 分页查询 by:Leftyer dt:2026-10-14 */
 func (s *SysCategoryService) GetSysCategoryPage(
 	ctx context.Context, query kitrepository.SysCategoryQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, "分类")
 }
 
-/* AddSysCategory: parent-existence check + (Tag,CategoryType) uniqueness by:Leftyer dt:2026-10-14 */
+/* AddSysCategory 新增分类：校验父级存在 + 标识与类型组合唯一 by:Leftyer dt:2026-10-14 */
 func (s *SysCategoryService) AddSysCategory(
 	ctx context.Context, dto kitrepository.SysCategoryDto,
 ) kitutility.APIResult {
@@ -120,7 +118,7 @@ func (s *SysCategoryService) AddSysCategory(
 	}
 }
 
-/* EditSysCategory: cycle-reference guard + tag-uniqueness re-check excluding self by:Leftyer dt:2026-10-14 */
+/* EditSysCategory 编辑分类：防循环引用，改标识时排除自身重查唯一 by:Leftyer dt:2026-10-14 */
 func (s *SysCategoryService) EditSysCategory(
 	ctx context.Context, dto kitrepository.SysCategoryDto,
 ) kitutility.APIResult {
@@ -149,7 +147,7 @@ func (s *SysCategoryService) EditSysCategory(
 		return fail("查询分类失败：" + err.Error())
 	}
 
-	/* cycle-reference walk: reject child becoming ancestor of itself */
+	/* 顺父链上溯，禁止把父级设成自己的子孙 */
 	if dto.ParentId != "" {
 		if dto.ParentId == dto.Id {
 			return fail("父级分类不能选择自己")
@@ -167,7 +165,7 @@ func (s *SysCategoryService) EditSysCategory(
 		}
 	}
 
-	/* tag uniqueness only if key dims actually changed */
+	/* 仅当标识或类型真的变了才查重 */
 	if dto.Tag != oldCate.Tag || dto.CategoryType != oldCate.CategoryType {
 		tagQuery := kitrepository.SysCategoryDto{Tag: dto.Tag}
 		if dto.CategoryType > 0 {
@@ -194,7 +192,7 @@ func (s *SysCategoryService) EditSysCategory(
 	}
 }
 
-/* RemoveSysCategory: reject if any child nodes exist (ParentId probe) by:Leftyer dt:2026-10-14 */
+/* RemoveSysCategory 删除分类：先按 ParentId 探查有无子节点 by:Leftyer dt:2026-10-14 */
 func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) kitutility.APIResult {
 	if id == "" {
 		return fail("分类ID不能为空")
@@ -214,7 +212,7 @@ func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) k
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysCategory: child-probe loop per id before batch soft-delete by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysCategory 批量删除：逐个 id 探查子节点后再整体软删 by:Leftyer dt:2026-10-14 */
 func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail("分类ID列表不能为空")

@@ -1,4 +1,4 @@
-/* morekit_Encoding_test.go Test-define by:Leftyer dt:2026-09-21 */
+/* morekit_Encoding_test.go 文件头注释 by:Leftyer dt:2026-09-21 */
 
 package unitTest
 

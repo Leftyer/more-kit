@@ -7,7 +7,7 @@ import (
 	excelize "github.com/xuri/excelize/v2"
 )
 
-/*---------------  Excel Area ---------------*/
+/*---------------  Excel 导出 ---------------*/
 
 /* Excel-NewFile by:Leftyer dt:2026-10-13 */
 func ExcelNewFile(sheet string, header []any) *excelize.File {

@@ -18,7 +18,7 @@ var (
 	tagsClient = &http.Client{Timeout: 5 * time.Second}
 )
 
-/** ListModels 获取模型列表（Ollama 走 tags，云端走 v1/models） */
+/* ListModels 获取模型列表（Ollama 走 tags，云端走 v1/models） */
 func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string, error) {
 	if strings.ToLower(provider) == "ollama" {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/tags", nil)

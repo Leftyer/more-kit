@@ -21,22 +21,22 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* service_sys.go : IAM operator lifecycle (login/pwd/avatar/hydrate). Runtime auth root. by:Leftyer dt:2026-10-14 */
+/* morekit_service_sys.go IAM 操作员生命周期（登录/改密/头像/信息回填），运行期鉴权根 by:Leftyer dt:2026-10-14 */
 
-/* SysService : IAM domain service wrapper by:Leftyer dt:2026-10-14 */
+/* SysService IAM 域服务封装 by:Leftyer dt:2026-10-14 */
 type SysService struct{}
 
-/* ManSysService : constructor (called by ManSysLogService chain + Log hot-path) by:Leftyer dt:2026-10-14 */
+/* ManSysService 构造函数（ManSysLogService 链路与 Log 热路径都会调） by:Leftyer dt:2026-10-14 */
 func ManSysService() *SysService { return &SysService{} }
 
 /*
- * LoginAsync:
- * 1) account resolution over sqlite DBManager (AccountNo/Phone/WkNo triad)
- * 2) BcryptVerify, IsActive sentinel, CleanSysUserPwd (pwd-sanitization)
- * 3) hydrate Roles/Orgs via getUserRelevantInfo + getOrgListByUserId
- * 4) MUTATE kitrepository.CurrentUserInfo (this IS the login-context writer)
- * 5) audit trail via LogInfo
- * NOTE: LastLoginTime is in-memory only; DB column is dead (see v1.1 backlog)
+ * LoginAsync 登录：
+ * 1) 走 sqlite 按账号/手机号/工号三选一解析用户
+ * 2) 校验 Bcrypt 口令与 IsActive 状态，成功后清除口令字段
+ * 3) 经 getUserRelevantInfo 与 getOrgListByUserId 回填角色/组织
+ * 4) 覆写 kitrepository.CurrentUserInfo（登录上下文的唯一写入点）
+ * 5) 经 LogInfo 记审计日志
+ * 注意：LastLoginTime 只存在内存里，库里那一列已废弃（见 v1.1 待办）
  * by:Leftyer dt:2026-10-14
  */
 func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
@@ -74,7 +74,7 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	return kitutility.APIResult{Code: 1, Message: "登录成功", Data: result}
 }
 
-/* UpPwd : oldPwd verify -> BcryptHash -> Edit. Audit logged. by:Leftyer dt:2026-10-14 */
+/* UpPwd 改密：校验原密码 → Bcrypt 哈希 → 落库，并记审计日志 by:Leftyer dt:2026-10-14 */
 func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) kitutility.APIResult {
 	if userId == "" {
 		return fail("用户ID不能为空")
@@ -109,7 +109,7 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	return kitutility.APIResult{Code: 1, Message: "密码修改成功"}
 }
 
-/* UpAvatar : writes to CachePath/Avatar, updates user.Avatar DB field. by:Leftyer dt:2026-10-14 */
+/* UpAvatar 头像写入 CachePath/Avatar，同时更新 user.Avatar 字段 by:Leftyer dt:2026-10-14 */
 func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byte, ext string) kitutility.APIResult {
 	if userId == "" {
 		return fail("用户ID不能为空")
@@ -156,7 +156,7 @@ var avatarMimes = map[string]string{
 	".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",
 }
 
-/* GetAvatar : accept both '/Avatar/x.png' and 'x.png'; strip dir to block traversal. by:Leftyer dt:2026-10-14 */
+/* GetAvatar 同时接受 '/Avatar/x.png' 与 'x.png'；只取文件名，防目录穿越 by:Leftyer dt:2026-10-14 */
 func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.APIResult {
 	if filename == "" || strings.Contains(filename, "..") {
 		return fail("非法文件名")
@@ -180,7 +180,7 @@ func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.
 	}
 }
 
-/* GetUserOrgList : public wrapper around private getOrgListByUserId by:Leftyer dt:2026-10-14 */
+/* GetUserOrgList 包一层 getOrgListByUserId 的对外方法 by:Leftyer dt:2026-10-14 */
 func (s *SysService) GetUserOrgList(ctx context.Context, userId string) kitutility.APIResult {
 	result := getOrgListByUserId(ctx, userId)
 	if len(result) == 0 {
@@ -190,9 +190,9 @@ func (s *SysService) GetUserOrgList(ctx context.Context, userId string) kitutili
 }
 
 /*
- * getOrgListByUserId (unexported):
- * UORRepo -> MapperBatch -> SysUserOrgRoleEnrichInfo (2nd real EnrichInfo impl)
- * de-dupe via orgMap[id]. Feeds SyncCurrentUserInfo.OrgList.
+ * getOrgListByUserId 查用户所属组织：
+ * UOR 仓储 → 批量映射 → SysUserOrgRoleEnrichInfo 补组织信息
+ * 用 orgMap 按组织 id 去重，供 SyncCurrentUserInfo.OrgList 使用
  * by:Leftyer dt:2026-10-14
  */
 func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysOrgDto {
@@ -219,9 +219,8 @@ func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysO
 }
 
 /*
- * getUserRelevantInfo (unexported):
- * THE enrichOperatorInfo draft, finally materialized. 4-string-slice return.
- * Drives LoginAsync + SyncCurrentUserInfo hydration.
+ * getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串
+ * 供 LoginAsync 与 SyncCurrentUserInfo 回填使用
  * by:Leftyer dt:2026-10-14
  */
 func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleNames, orgNames []string) {
@@ -258,9 +257,8 @@ func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleN
 }
 
 /*
- * currentRoleIDs (unexported):
- * Role ids of the logged-in operator read from the server-side snapshot; nil when not logged in.
- * RBAC must never trust caller-supplied role ids.
+ * currentRoleIDs 从服务端登录快照读当前操作人的角色 id，未登录返回 nil
+ * RBAC 一律不信任调用方传来的角色 id
  * by:Leftyer dt:2026-12-03
  */
 func currentRoleIDs(ctx context.Context) []string {
@@ -276,10 +274,10 @@ func currentRoleIDs(ctx context.Context) []string {
 }
 
 /*
- * getMenuIdsByRoleIds (unexported):
- * RBAC matrix reader: sys_role_permis grants only, no category fallback
- * (blanket "all type 2/3" made every grant list non-empty and nulled the gate).
- * Seen-set de-dupe. All sqlite.
+ * getMenuIdsByRoleIds 按角色 id 读菜单 id：
+ * 只认 sys_role_permis 里的授权，不做分类兜底
+ * （曾因"类型 2/3 全给"导致任何角色都有授权，权限闸门形同虚设）
+ * 用 seen 集合去重，全部走 sqlite
  * by:Leftyer dt:2026-10-14
  */
 func getMenuIdsByRoleIds(ctx context.Context, roleIds []string) []string {

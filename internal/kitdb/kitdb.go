@@ -1,4 +1,4 @@
-/* kitdb.go DataBase-define by:Leftyer dt:2025-11-19 */
+/* kitdb.go 数据库统一抽象（PostgreSQL/SQLite） by:Leftyer dt:2025-11-19 */
 
 package kitdb
 
@@ -12,24 +12,24 @@ import (
 	"strings"
 )
 
-/* DataBase-type-define by:Leftyer dt:2025-11-01 */
+/* 数据库类型常量 by:Leftyer dt:2025-11-01 */
 const (
 	DBTypePostgreSQL = "postgresql"
 	DBTypeSQLite     = "sqlite"
 )
 
-/* DataBase-Config-define by:Leftyer dt:2025-11-01 */
+/* DBConfig 数据库连接配置 by:Leftyer dt:2025-11-01 */
 type DBConfig struct {
-	DBType      string /* Database type: postgresql or sqlite */
-	ConnStr     string /* Connection string */
-	DBName      string /* Database name, required only for sqlite */
-	Password    string /* Only SQLite encryption is required */
-	MaxOpenConn int    /* Maximum open connections */
+	DBType      string /* 数据库类型：postgresql 或 sqlite */
+	ConnStr     string /* 连接串 */
+	DBName      string /* 数据库名，仅 sqlite 需要 */
+	Password    string /* 口令，仅 SQLite 加密时需要 */
+	MaxOpenConn int    /* 最大连接数 */
 	MaxIdleConn int    /* Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
 }
 
-/* DataBase-DBer-define by:Leftyer dt:2025-11-19 */
-type DBer interface { /*Unified database interface*/
+/* DBer 数据库操作统一接口 by:Leftyer dt:2025-11-19 */
+type DBer interface { /* 统一数据库接口 */
 	Raw() any
 
 	GetTableNames(ctx context.Context) ([]string, error)
@@ -42,7 +42,7 @@ type DBer interface { /*Unified database interface*/
 	Close() error
 }
 
-/* DataBase-ColumnInfo-define by:Leftyer dt:2025-11-19 */
+/* ColumnInfo 列元信息 by:Leftyer dt:2025-11-19 */
 type ColumnInfo struct {
 	Name         string
 	DataType     string
@@ -52,12 +52,12 @@ type ColumnInfo struct {
 	Position     int
 }
 
-/* DataBase-DBResult-define by:Leftyer dt:2025-11-19 */
+/* DBResult 写操作结果 by:Leftyer dt:2025-11-19 */
 type DBResult interface {
 	RowsAffected() (int64, error)
 }
 
-/* DataBase-Rows-define by:Leftyer dt:2025-11-19 */
+/* Rows 多行结果集 by:Leftyer dt:2025-11-19 */
 type Rows interface {
 	Next() bool
 	Scan(dest ...any) error
@@ -65,12 +65,12 @@ type Rows interface {
 	Err() error
 }
 
-/* DataBase-Row-define by:Leftyer dt:2025-11-19 */
+/* Row 单行结果 by:Leftyer dt:2025-11-19 */
 type Row interface {
 	Scan(dest ...any) error
 }
 
-/* DataBase-DBCore-define by:Leftyer dt:2025-11-19 */
+/* DBCore 按配置开库并返回统一接口 by:Leftyer dt:2025-11-19 */
 func DBCore(cfg DBConfig) (DBer, error) {
 	switch cfg.DBType {
 	case DBTypePostgreSQL:

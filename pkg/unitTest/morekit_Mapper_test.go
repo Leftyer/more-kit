@@ -1,4 +1,4 @@
-/* morekit_Mapper_test.go Test-define by:Leftyer dt:2026-08-07 */
+/* morekit_Mapper_test.go 文件头注释 by:Leftyer dt:2026-08-07 */
 
 package unitTest
 

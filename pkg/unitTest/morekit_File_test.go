@@ -1,4 +1,4 @@
-/* morekit_File_test.go Test-define by:Leftyer dt:2025-11-01 */
+/* morekit_File_test.go 文件头注释 by:Leftyer dt:2025-11-01 */
 
 package unitTest
 
@@ -468,7 +468,7 @@ func TestSafeFileName(t *testing.T) {
 	fmt.Println(`========== TestSafeFileName End ==========`)
 }
 
-/** TestFileAtomicAndProbe 验证原子写入、普通文件存在性和文本类型特判 */
+/* TestFileAtomicAndProbe 验证原子写入、普通文件存在性和文本类型特判 */
 func TestFileAtomicAndProbe(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "main.go")
@@ -492,7 +492,7 @@ func TestFileAtomicAndProbe(t *testing.T) {
 	}
 }
 
-/** TestFileReadProjectTextFile 验证正常读取、路径越界、类型、大小与二进制限制 */
+/* TestFileReadProjectTextFile 验证正常读取、路径越界、类型、大小与二进制限制 */
 func TestFileReadProjectTextFile(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "main.go")

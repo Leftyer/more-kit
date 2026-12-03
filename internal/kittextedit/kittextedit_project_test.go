@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-/** TestParseProjectForms 验证单文件与多文件两种形态的解析与互斥约束 */
+/* TestParseProjectForms 验证单文件与多文件两种形态的解析与互斥约束 */
 func TestParseProjectForms(t *testing.T) {
 	single, err := ParseProject(`{"edits":[{"mode":"replace","old":"8090","new":"8080"}]}`)
 	if err != nil {
@@ -35,7 +35,7 @@ func TestParseProjectForms(t *testing.T) {
 	}
 }
 
-/** TestApplyProjectTwoPhase 验证全部锚点核对通过才写盘，任一失败不产生任何变更 */
+/* TestApplyProjectTwoPhase 验证全部锚点核对通过才写盘，任一失败不产生任何变更 */
 func TestApplyProjectTwoPhase(t *testing.T) {
 	root := t.TempDir()
 	write := func(name, content string) {
@@ -64,7 +64,7 @@ func TestApplyProjectTwoPhase(t *testing.T) {
 			t.Fatalf("文件 %s 内容错误：got %q want %q", name, data, want)
 		}
 	}
-	/** 第二个文件锚点错误时第一个文件不得被写入 */
+	/* 第二个文件锚点错误时第一个文件不得被写入 */
 	write("a.go", "port = 8090\n")
 	broken, _ := ParseProject(`{"files":[` +
 		`{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},` +

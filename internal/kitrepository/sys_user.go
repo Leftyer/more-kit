@@ -1,5 +1,4 @@
-/* kitRepositorySysUser.go Operator-Identity Repository (account/org/role carrier, pwd-sanitization
-   entrypoint) by:Leftyer dt:2026-10-14 */
+/* sys_user.go 操作员身份仓储（账号/组织/角色载体，改密入口） by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -10,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity: persisted user row. AccountPwd is omitted in JSON; never log raw pwd by:Leftyer dt:2026-10-14 */
+/* SysUser 表实体：落库用户行，AccountPwd 不进 JSON，严禁打印明文口令 by:Leftyer dt:2026-10-14 */
 type SysUser struct {
 	kitutility.BaseEntity
 	AccountNo   string `db:"accountno" json:"accountNo"`
@@ -23,9 +22,9 @@ type SysUser struct {
 }
 
 /*
-  - DTO: hydrate carrier for Roles/Orgs (populated post-query, NOT in SQL). IgnoreRoot drives app-layer root
-    exclusion by:Leftyer dt:2026-10-14
-*/
+ * SysUserDto 查询模型：承载补齐后的角色与组织（查询后填充，不进 SQL），IgnoreRoot 控制应用层排除根用户
+ * by:Leftyer dt:2026-10-14
+ */
 type SysUserDto struct {
 	SysUser
 	AccountLike string      `db:"-" json:"accountLike,omitempty"`
@@ -35,14 +34,14 @@ type SysUserDto struct {
 	RoleNames   []string    `db:"-" json:"roleNames,omitempty"`
 	Orgs        []string    `db:"-" json:"orgs,omitempty"`
 	OrgNames    []string    `db:"-" json:"orgNames,omitempty"`
-	IgnoreRoot  bool        `db:"-"` /* pure app-layer signal, mirrors SysRoleDto */
+	IgnoreRoot  bool        `db:"-"` /* 纯应用层信号，与 SysRoleDto 对应 */
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }
 
 /*
- * Query wrapper: LastLoginTime is a display-only field (NOT consumed in buildSysUserWhere yet).
- * Filter fields shadowed with omitempty so bindings emit them optional; OrgList/IgnoreRoot keep their wire
- * names, empty list / false still mean no filtering by:Leftyer dt:2026-11-19
+ * SysUserQuery 查询包装：LastLoginTime 只用于展示，buildSysUserWhere 尚未使用
+ * 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；OrgList/IgnoreRoot 沿用 DTO 层字段名
+ * 空列表或 false 仍表示不过滤 by:Leftyer dt:2026-11-19
  */
 type SysUserQuery struct {
 	SysUserDto
@@ -59,26 +58,26 @@ type SysUserQuery struct {
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
 }
 
-/** ISysUserRepo: operator-identity repository contract by:Leftyer dt:2026-10-14 */
+/* ISysUserRepo 操作人身份仓储接口 by:Leftyer dt:2026-10-14 */
 type ISysUserRepo interface {
 	IBaseRepository[SysUser, SysUserDto]
 }
 
-/** sysUserRepo: concrete implementation by:Leftyer dt:2026-10-14 */
+/* sysUserRepo 用户仓储实现 by:Leftyer dt:2026-10-14 */
 type sysUserRepo struct {
 	*BaseRepository[SysUser, SysUserDto]
 }
 
-/** Constructor: instantiate a typed SysUser repository by:Leftyer dt:2026-10-14 */
+/* SysUserRepo 构造用户仓储 by:Leftyer dt:2026-10-14 */
 func SysUserRepo(db kitdb.DBer) ISysUserRepo {
 	base := BaseRepo[SysUser](db, "sys_user", buildSysUserWhere)
 	return &sysUserRepo{BaseRepository: base}
 }
 
 /*
-  - buildSysUserWhere: exact-match + 3-field fuzzy OR-group; IgnoreRoot excludes accounttype=1 (super-admin
-    equivalent) by:Leftyer dt:2026-10-14
-*/
+ * buildSysUserWhere 精确匹配加三字段模糊 OR 组；IgnoreRoot 为真时排除 accounttype=1（超管）
+ * by:Leftyer dt:2026-10-14
+ */
 func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	if dto.IgnoreRoot {
@@ -92,23 +91,19 @@ func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	return w.args, nil
 }
 
-/* Hard-coded root-user UUID whitelist (app-layer twin of IgnoreRootRoleIds) by:Leftyer dt:2026-10-14 */
-/** 忽略用户 Id*/
+/* 根用户 UUID 白名单，对应根角色白名单的应用层版本 by:Leftyer dt:2026-10-14 */
 var IgnoreRootUserIds = map[string]struct{}{
 	"01a02a82-bab2-713d-9fa6-bdd7fff23b14": {},
 	"01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba": {},
 }
 
-/* IgnoreRootsUser: O(1) root-user membership check by:Leftyer dt:2026-10-14 */
-/** 忽略用户*/
+/* IgnoreRootsUser 常量级判断是否为根用户 by:Leftyer dt:2026-10-14 */
 func IgnoreRootsUser(id string) bool {
 	_, ok := IgnoreRootUserIds[id]
 	return ok
 }
 
-/* CleanSysUserPwd: strip pwd before JSON/response; ONLY sanitization point in repo layer. Never persist this
-   mutation! by:Leftyer dt:2026-10-14 */
-/** 清除用户密码 */
+/* CleanSysUserPwd 出接口前清空口令，是仓储层唯一的口令清理点；清理后的对象禁止回写落库 by:Leftyer dt:2026-10-14 */
 func CleanSysUserPwd(users ...*SysUser) {
 	for _, u := range users {
 		if u != nil {

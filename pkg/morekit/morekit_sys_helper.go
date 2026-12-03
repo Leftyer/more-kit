@@ -11,8 +11,8 @@ import (
 )
 
 /*
- * GetSysDictValue: bootstrap-time KV read. Caller MUST pass explicit db (sqlite or PG).
- * Lives here so host main.go does not need to import kitRepository directly.
+ * GetSysDictValue 启动期读字典值：调用方必须显式传入 db（sqlite 或 PG）
+ * 放在这一层是为了让宿主 main.go 不必直接导入 kitrepository
  * by:Leftyer dt:2026-10-14
  */
 func GetSysDictValue(ctx context.Context, db DBer, key string) (string, error) {
@@ -23,7 +23,7 @@ func GetSysDictValue(ctx context.Context, db DBer, key string) (string, error) {
 	return config.DicVal, nil
 }
 
-/* GetSysCategoryListByType: adjacency-list reader over sqlite DBManager by:Leftyer dt:2026-10-14 */
+/* GetSysCategoryListByType 按分类类型查邻接树节点，走 sqlite by:Leftyer dt:2026-10-14 */
 func GetSysCategoryListByType(ctx context.Context, categoryType int) ([]SysCategory, error) {
 	list, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(
 		ctx, kitrepository.SysCategoryDto{CategoryType: categoryType},
@@ -41,9 +41,8 @@ func GetSysCategoryListByType(ctx context.Context, categoryType int) ([]SysCateg
 }
 
 /*
- * GetSysUserDtoMapByIds: cross-repo hydrate primitive.
- * This IS the draft enrichOperatorInfo finally materialized (see UOR EnrichInfo #18).
- * Returns id->dto map consumed by SyncCurrentUserInfo / Log audit trail.
+ * GetSysUserDtoMapByIds 跨仓回填原语：按 id 批量取用户 DTO
+ * 返回 id → DTO 的映射，供 SyncCurrentUserInfo 与审计日志使用
  * by:Leftyer dt:2026-10-14
  */
 func GetSysUserDtoMapByIds(ctx context.Context, ids []string) (map[string]SysUserDto, error) {

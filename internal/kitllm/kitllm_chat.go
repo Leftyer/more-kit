@@ -15,7 +15,7 @@ const (
 	frameFinish    = "finish"
 )
 
-/** ChatStream 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE */
+/* ChatStream 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE */
 func ChatStream(
 	ctx context.Context,
 	provider, baseURL, apiKey, model string,
@@ -35,7 +35,7 @@ func ChatStream(
 	return chatStreamOpenAI(ctx, provider, baseURL, apiKey, model, messages, tools, format, opts, onFrame)
 }
 
-/** Chat 非流式对话并返回实际或估算的 Token 使用量 */
+/* Chat 非流式对话并返回实际或估算的 Token 使用量 */
 func Chat(
 	ctx context.Context,
 	provider, baseURL, apiKey, model string,

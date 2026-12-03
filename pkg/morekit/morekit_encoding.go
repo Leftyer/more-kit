@@ -6,7 +6,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitencoding"
 )
 
-/*---------------  Encoding Area ---------------*/
+/*---------------  编码转换 ---------------*/
 
 /* Encoding-DecodeText by:Leftyer dt:2026-09-21 */
 func DecodeText(raw []byte) (string, error) {

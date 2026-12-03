@@ -1,5 +1,4 @@
-/* kitRepositorySysOrg.go Organization Hierarchy Repository (adjacency-list tree, root = parentid empty/"0")
-   by:Leftyer dt:2026-10-14 */
+/* sys_org.go 组织层级仓储（邻接表树，根节点 parentid 空或 "0"） by:Leftyer dt:2026-10-14 */
 
 package kitrepository
 
@@ -10,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model: org node in the hierarchy (orgcode is the stable business key) by:Leftyer dt:2026-10-14 */
+/* SysOrg 表实体：层级组织节点，orgcode 为稳定业务键 by:Leftyer dt:2026-10-14 */
 type SysOrg struct {
 	kitutility.BaseEntity
 	OrgCode   string `db:"orgcode" json:"orgCode"`
@@ -20,7 +19,7 @@ type SysOrg struct {
 	SortOrder int    `db:"sortorder" json:"sortOrder"`
 }
 
-/** DTO: IN-lists for orgcode/parentid batch fetch + fuzzy payloads by:Leftyer dt:2026-10-14 */
+/* SysOrgDto 查询模型：按 orgcode/parentid 批量取的 IN 集合与模糊匹配字段 by:Leftyer dt:2026-10-14 */
 type SysOrgDto struct {
 	SysOrg
 	OrgCodeIn   []string `db:"-" json:"orgCodeIn,omitempty"`
@@ -30,8 +29,8 @@ type SysOrgDto struct {
 }
 
 /*
- * Query wrapper. Filter fields shadowed with omitempty so bindings emit them optional; zero value still
- * means no filter by:Leftyer dt:2026-11-19
+ * SysOrgQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
+ * 零值仍表示不过滤 by:Leftyer dt:2026-11-19
  */
 type SysOrgQuery struct {
 	SysOrgDto
@@ -43,23 +42,23 @@ type SysOrgQuery struct {
 	SortOrder int    `db:"-" json:"sortOrder,omitempty"`
 }
 
-/** ISysOrgRepo: org-hierarchy repository contract by:Leftyer dt:2026-10-14 */
+/* ISysOrgRepo 组织层级仓储接口 by:Leftyer dt:2026-10-14 */
 type ISysOrgRepo interface {
 	IBaseRepository[SysOrg, SysOrgDto]
 }
 
-/** sysOrgRepo: concrete implementation by:Leftyer dt:2026-10-14 */
+/* sysOrgRepo 组织层级仓储实现 by:Leftyer dt:2026-10-14 */
 type sysOrgRepo struct {
 	*BaseRepository[SysOrg, SysOrgDto]
 }
 
-/** Constructor: instantiate a typed SysOrg repository by:Leftyer dt:2026-10-14 */
+/* SysOrgRepo 构造组织层级仓储 by:Leftyer dt:2026-10-14 */
 func SysOrgRepo(db kitdb.DBer) ISysOrgRepo {
 	base := BaseRepo[SysOrg](db, "sys_org", buildSysOrgWhere)
 	return &sysOrgRepo{BaseRepository: base}
 }
 
-/** buildSysOrgWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
+/* buildSysOrgWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-14 */
 func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("orgcode", dto.OrgCode).In("orgcode", dto.OrgCodeIn)

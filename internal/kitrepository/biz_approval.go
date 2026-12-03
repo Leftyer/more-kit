@@ -1,4 +1,4 @@
-/* repository_BizApproval.go Approval Info Repository by:Leftyer dt:2026-10-13 */
+/* biz_approval.go 审批单主体仓储 by:Leftyer dt:2026-10-13 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Entity model for approval record by:Leftyer dt:2026-10-13 */
+/* BizApproval 表实体：业务审批实例 by:Leftyer dt:2026-10-13 */
 type BizApproval struct {
 	kitutility.BaseEntity
 	BizId           string `db:"biz_id"               json:"bizId"`
@@ -26,7 +26,7 @@ type BizApproval struct {
 	Operator        string `db:"operator"             json:"operator"`
 }
 
-/** DTO: adds query conditions and join payload by:Leftyer dt:2026-10-13 */
+/* BizApprovalDto 查询模型：附加查询条件与关联补齐载荷 by:Leftyer dt:2026-10-13 */
 type BizApprovalDto struct {
 	BizApproval
 	BizIdIn           []string   `db:"-" json:"bizIdIn,omitempty"`
@@ -42,28 +42,28 @@ type BizApprovalDto struct {
 	OperatorInfo      SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** Query wrapper (reserved for future extension) by:Leftyer dt:2026-10-13 */
+/* BizApprovalQuery 查询包装，预留扩展 by:Leftyer dt:2026-10-13 */
 type BizApprovalQuery struct {
 	BizApprovalDto
 }
 
-/** IBizApprovalRepo: approval repository contract by:Leftyer dt:2026-10-13 */
+/* IBizApprovalRepo 业务审批仓储接口 by:Leftyer dt:2026-10-13 */
 type IBizApprovalRepo interface {
 	IBaseRepository[BizApproval, BizApprovalDto]
 }
 
-/** bizApprovalRepo: concrete implementation by:Leftyer dt:2026-10-13 */
+/* bizApprovalRepo 业务审批仓储实现 by:Leftyer dt:2026-10-13 */
 type bizApprovalRepo struct {
 	*BaseRepository[BizApproval, BizApprovalDto]
 }
 
-/** Constructor: instantiate a typed BizApproval repository by:Leftyer dt:2026-10-13 */
+/* BizApprovalRepo 构造业务审批仓储 by:Leftyer dt:2026-10-13 */
 func BizApprovalRepo(db kitdb.DBer) IBizApprovalRepo {
 	base := BaseRepo[BizApproval](db, "biz_approval", buildBizApprovalWhere)
 	return &bizApprovalRepo{BaseRepository: base}
 }
 
-/** buildBizApprovalWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
+/* buildBizApprovalWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-13 */
 func buildBizApprovalWhere(dto BizApprovalDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("biz_id", dto.BizId).In("biz_id", dto.BizIdIn).Like("biz_id", dto.BizIdLike)
@@ -78,7 +78,7 @@ func buildBizApprovalWhere(dto BizApprovalDto, sb *strings.Builder) ([]any, erro
 	return w.args, nil
 }
 
-/** Enrich approval list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */
+/* BizApprovalEnrichInfo 经用户仓储补齐审批列表的操作人信息 by:Leftyer dt:2026-10-13 */
 func BizApprovalEnrichInfo(ctx context.Context, list []*BizApprovalDto) {
 	if len(list) == 0 {
 		return

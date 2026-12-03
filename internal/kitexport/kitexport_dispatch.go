@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** Export 按 Format 生成对应格式的内存文件 */
+/* Export 按 Format 生成对应格式的内存文件 */
 func Export(req ExportRequest) kitutility.APIResult {
 	if req.Title == "" {
 		req.Title = DefaultTitle
@@ -51,7 +51,7 @@ func Export(req ExportRequest) kitutility.APIResult {
 	}}
 }
 
-/** ExportAndSave 在 destPath 非空时写入磁盘，为空时返回内存数据 */
+/* ExportAndSave 在 destPath 非空时写入磁盘，为空时返回内存数据 */
 func ExportAndSave(req ExportRequest, destPath string) kitutility.APIResult {
 	res := Export(req)
 	if res.Code != 1 {

@@ -10,7 +10,7 @@ type orderCase struct {
 	SortType  string
 }
 
-/** getOrderBySql 需支持逗号分隔多列、容忍空格，并拒绝任何非标识符片段 */
+/* getOrderBySql 需支持逗号分隔多列、容忍空格，并拒绝任何非标识符片段 */
 func TestGetOrderBySql(t *testing.T) {
 	cases := []struct {
 		dto  orderCase
