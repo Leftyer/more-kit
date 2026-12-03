@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"time"
 
 	_ "github.com/thinkgos/go-sqlcipher"
 )
@@ -69,7 +70,10 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	db.SetMaxIdleConns(maxIdle)
 	db.SetConnMaxLifetime(0)
 
-	if err := db.Ping(); err != nil {
+	/* 库被别的进程独占时 Ping 会一直等，必须带超时，否则宿主启动卡死且没有任何提示 */
+	pingCtx, pingCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer pingCancel()
+	if err := db.PingContext(pingCtx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("ping sqlite: %w", err)
 	}
@@ -84,9 +88,14 @@ func (d *sqliteDB) Close() error {
 	return d.db.Close()
 }
 
-/* sqliteDB.GetTableNames 取全部用户表名 by:Leftyer dt:2025-11-19 */
-func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
-	rows, err := d.db.QueryContext(ctx,
+/* sqlQueryer 只读查询能力；*sql.DB 与 *sql.Tx 都满足，元数据查询在事务内外共用一套实现 */
+type sqlQueryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+/* sqliteTableNames 取全部用户表名，句柄可能是连接池也可能是事务 */
+func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
 	if err != nil {
 		return nil, err
@@ -104,12 +113,12 @@ func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
 	return list, rows.Err()
 }
 
-/* sqliteDB.GetTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2025-11-19 */
-func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
+/* sqliteTableColumns 用 pragma table_info 取列元信息 */
+func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]ColumnInfo, error) {
 	if !tableNamePattern.MatchString(tbl) {
 		return nil, fmt.Errorf("无效的表名 %q", tbl)
 	}
-	rows, err := d.db.QueryContext(ctx, "PRAGMA table_info("+tbl+")")
+	rows, err := q.QueryContext(ctx, "PRAGMA table_info("+tbl+")")
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +145,16 @@ func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInf
 		list = append(list, ci)
 	}
 	return list, rows.Err()
+}
+
+/* sqliteDB.GetTableNames 取全部用户表名 by:Leftyer dt:2025-11-19 */
+func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
+	return sqliteTableNames(ctx, d.db)
+}
+
+/* sqliteDB.GetTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2025-11-19 */
+func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
+	return sqliteTableColumns(ctx, d.db, tbl)
 }
 
 /* sqliteDB.Exec 执行写语句 by:Leftyer dt:2025-11-19 */

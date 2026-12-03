@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.15
+ morekit -v 0.4.16
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.16 变更
+
+`internal/kitdb` 与泛型仓储的缺陷扫查，4 处修完。**其中第一处是真实可触发的死锁**：SQLite 默认 `MaxOpenConns=1`，`Transact` 里的事务占着唯一连接，而事务适配器的 `GetTableColumns` 却转去问外层 `*sql.DB` —— 新连接要等事务结束、事务要等列信息，两边互等。宿主走 `ImportCategoryData` 导入分类数据（内部包了 `Transact` + `ensureCategoryTable`）时会整库卡死，且没有超时提示。
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kitdb_tx.go` / `sqlite.go` / `pgsql.go` | 事务适配器的元数据查询走外层句柄，单连接池下与事务互锁 | 抽出 `sqlQueryer` / `pgQueryer` 接口与 `sqliteTableNames` / `sqliteTableColumns` / `pgTableNames` / `pgTableColumns` 四个函数，`*sql.DB` 与 `*sql.Tx`、`*pgxpool.Pool` 与 `pgx.Tx` 共用同一套实现；事务内一律走事务连接，`base` 字段随之删除 |
+| `sqlite.go` | 启动体检用 `db.Ping()` 无超时，库被别人独占时宿主静默卡死 | 改 `PingContext`，10s 超时后返回明确错误 |
+| `kitrepository.go` | `Add` 把 `baseEntity` 的错误吞掉继续走，实体缺 `Id`/`CTime`/`UTime`/`IsDeleted` 时 `reflect.Value.String()` 写入 `<invalid Value>`、`Int()` 直接 panic | `Add` 先取 `baseEntity` 并返回其错误；`expandFieldsForInsert` 逐个校验四个基础字段有效，否则返回 `ErrEntityBase` |
+
+新增测试：`internal/kitdb/tx_meta_test.go` 2 例——单连接池下事务内查表名/列信息必须在 8s 内返回并提交成功（修复前必阻塞），以及回调返回错误时整体回滚且连接仍可用；`internal/kitrepository/entity_base_test.go` 1 例——缺 `Id` 的实体必须返回 `ErrEntityBase` 而不是 panic。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿（`internal/kitdb` 为本版新增测试包）。
 
  ### v0.4.15 变更
 

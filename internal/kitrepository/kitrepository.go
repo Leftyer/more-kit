@@ -198,12 +198,14 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 		return fmt.Errorf("model 不能为空")
 	}
 	now := time.Now().Format(timeLayout)
-	if base, err := baseEntity(reflect.ValueOf(model).Elem()); err == nil {
-		setField(base, "Id", uuid.NewV7().String())
-		setField(base, "CTime", now)
-		setField(base, "UTime", now)
-		setField(base, "IsDeleted", 0)
+	base, err := baseEntity(reflect.ValueOf(model).Elem())
+	if err != nil {
+		return err
 	}
+	setField(base, "Id", uuid.NewV7().String())
+	setField(base, "CTime", now)
+	setField(base, "UTime", now)
+	setField(base, "IsDeleted", 0)
 	fields, values, err := b.expandFieldsForInsert(model)
 	if err != nil {
 		Logger("[Add][ERROR] : %v", err)
@@ -627,13 +629,16 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	if err != nil {
 		return nil, nil, err
 	}
+	/* 内嵌了 BaseEntity 但字段不全时，反射取值会 panic 或写入 "<invalid Value>"，这里直接判死 */
+	idField, ctimeField := base.FieldByName("Id"), base.FieldByName("CTime")
+	utimeField, deletedField := base.FieldByName("UTime"), base.FieldByName("IsDeleted")
+	if !idField.IsValid() || !ctimeField.IsValid() || !utimeField.IsValid() || !deletedField.IsValid() {
+		return nil, nil, ErrEntityBase
+	}
 
 	fields := []string{"id", colCTime, colUTime, colIsDeleted}
 	values := []any{
-		base.FieldByName("Id").String(),
-		base.FieldByName("CTime").String(),
-		base.FieldByName("UTime").String(),
-		base.FieldByName("IsDeleted").Int(),
+		idField.String(), ctimeField.String(), utimeField.String(), deletedField.Int(),
 	}
 
 	walkDBFields(rv, func(tag string, value reflect.Value) {

@@ -20,7 +20,7 @@ func Transact(ctx context.Context, db DBer, fn func(tx DBer) error) error {
 			return fmt.Errorf("开启 PostgreSQL 事务: %w", err)
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
-		if err := fn(pgTxDB{tx: tx, base: db}); err != nil {
+		if err := fn(pgTxDB{tx: tx}); err != nil {
 			return err
 		}
 		if err := tx.Commit(ctx); err != nil {
@@ -33,7 +33,7 @@ func Transact(ctx context.Context, db DBer, fn func(tx DBer) error) error {
 			return fmt.Errorf("开启 SQLite 事务: %w", err)
 		}
 		defer func() { _ = tx.Rollback() }()
-		if err := fn(sqlTxDB{tx: tx, base: db}); err != nil {
+		if err := fn(sqlTxDB{tx: tx}); err != nil {
 			return err
 		}
 		if err := tx.Commit(); err != nil {
@@ -45,18 +45,15 @@ func Transact(ctx context.Context, db DBer, fn func(tx DBer) error) error {
 	}
 }
 
-/* pgTxDB 把 pgx.Tx 适配成 DBer；元数据查询走原句柄，写操作走事务 */
-type pgTxDB struct {
-	tx   pgx.Tx
-	base DBer
-}
+/* pgTxDB 把 pgx.Tx 适配成 DBer；元数据查询也走事务连接，避免另开连接死锁 */
+type pgTxDB struct{ tx pgx.Tx }
 
 func (d pgTxDB) Raw() any { return d.tx }
 func (d pgTxDB) GetTableNames(ctx context.Context) ([]string, error) {
-	return d.base.GetTableNames(ctx)
+	return pgTableNames(ctx, d.tx)
 }
 func (d pgTxDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
-	return d.base.GetTableColumns(ctx, tbl)
+	return pgTableColumns(ctx, d.tx, tbl)
 }
 func (d pgTxDB) Close() error { return nil }
 func (d pgTxDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
@@ -77,18 +74,15 @@ func (d pgTxDB) QueryRow(ctx context.Context, query string, args ...any) Row {
 	return pgRow{row: d.tx.QueryRow(ctx, query, args...)}
 }
 
-/* sqlTxDB 把 *sql.Tx 适配成 DBer；元数据查询走原句柄，写操作走事务 */
-type sqlTxDB struct {
-	tx   *sql.Tx
-	base DBer
-}
+/* sqlTxDB 把 *sql.Tx 适配成 DBer；元数据查询也走事务连接，SQLite 单连接池下另开连接必死锁 */
+type sqlTxDB struct{ tx *sql.Tx }
 
 func (d sqlTxDB) Raw() any { return d.tx }
 func (d sqlTxDB) GetTableNames(ctx context.Context) ([]string, error) {
-	return d.base.GetTableNames(ctx)
+	return sqliteTableNames(ctx, d.tx)
 }
 func (d sqlTxDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
-	return d.base.GetTableColumns(ctx, tbl)
+	return sqliteTableColumns(ctx, d.tx, tbl)
 }
 func (d sqlTxDB) Close() error { return nil }
 func (d sqlTxDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
