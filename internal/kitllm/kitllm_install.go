@@ -20,14 +20,17 @@ import (
 )
 
 const (
-	/* ollamaBaseURL Ollama 官网基址；安装页、线上模型列表与 Tag 页共用同一域名 */
-	ollamaBaseURL = "https://ollama.com"
-	/* ollamaInstallURL 官方下载页，CheckOllama 未安装时下发给宿主 */
-	ollamaInstallURL = ollamaBaseURL + "/download"
 	/* defaultOllamaBaseURL 本机默认服务地址，调用方未传 baseURL 时使用 */
 	defaultOllamaBaseURL = "http://127.0.0.1:11434"
 	/* pollIntervalMs Ollama 启动后轮询服务就绪的间隔 */
 	pollIntervalMs = 500
+)
+
+var (
+	/* ollamaBaseURL Ollama 官网基址；安装页、线上模型列表与 Tag 页共用同一域名，测试可替换成本地桩 */
+	ollamaBaseURL = "https://ollama.com"
+	/* ollamaInstallURL 官方下载页，CheckOllama 未安装时下发给宿主 */
+	ollamaInstallURL = ollamaBaseURL + "/download"
 )
 
 var logf = log.Printf

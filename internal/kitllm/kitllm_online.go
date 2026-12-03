@@ -10,8 +10,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -41,8 +43,15 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	if page < 1 {
 		page = 1
 	}
-	url := fmt.Sprintf("%s/library?q=%s&sort=%s&page=%d", ollamaBaseURL, keyword, sortBy, page)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	/* 关键字带空格、&、中文时直接拼串会把查询串拆坏，交给 url.Values 编码 */
+	query := url.Values{"page": {strconv.Itoa(page)}}
+	if strings.TrimSpace(keyword) != "" {
+		query.Set("q", keyword)
+	}
+	if sortBy = strings.TrimSpace(sortBy); sortBy != "" {
+		query.Set("sort", sortBy)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ollamaBaseURL+"/library?"+query.Encode(), nil)
 	if err != nil {
 		return offline, nil
 	}
@@ -187,14 +196,25 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 			onProgress(name, chunk.Status, chunk.Completed, chunk.Total)
 		}
 	}
-	return scanner.Err()
+	if err := scanner.Err(); err != nil {
+		/* 扫流中断（网络断、ctx 取消）原文多是 "context canceled"，不带上模型名无从定位 */
+		return fmt.Errorf("拉取模型 %s 中断: %w", name, err)
+	}
+	return nil
 }
 
 /* DeleteModel 删除本地模型文件 */
 func DeleteModel(ctx context.Context, baseURL, name string) error {
-	jsonBody, _ := json.Marshal(map[string]any{"name": name})
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return fmt.Errorf("删除模型失败：模型名为空")
+	}
+	jsonBody, err := json.Marshal(map[string]any{"name": name})
+	if err != nil {
+		return fmt.Errorf("序列化删除模型 %s 的请求失败: %w", name, err)
+	}
 	req, err := http.NewRequestWithContext(
-		ctx, http.MethodDelete, fmt.Sprintf("%s/api/delete", baseURL), bytes.NewBuffer(jsonBody),
+		ctx, http.MethodDelete, fmt.Sprintf("%s/api/delete", strings.TrimRight(baseURL, "/")), bytes.NewBuffer(jsonBody),
 	)
 	if err != nil {
 		return fmt.Errorf("构建删除模型 %s 的请求失败: %w", name, err)
@@ -206,7 +226,14 @@ func DeleteModel(ctx context.Context, baseURL, name string) error {
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("卸载失败，HTTP 状态: %d", resp.StatusCode)
+		return fmt.Errorf("删除模型 %s 失败，HTTP 状态: %d", name, resp.StatusCode)
+	}
+	/* 与卸载同源：Ollama 删不存在的模型也回 200，错误写在 body 的 error 字段 */
+	var payload struct {
+		Error string `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err == nil && payload.Error != "" {
+		return fmt.Errorf("删除模型 %s 失败：%s", name, payload.Error)
 	}
 	return nil
 }

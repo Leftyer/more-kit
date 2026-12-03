@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.49
+ morekit -v 0.4.50
 
 
 # reference
@@ -434,6 +434,20 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.50 变更
+
+模型库抓取与删除 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `GetOnlineModels` | `keyword`/`sortBy`/`page` 直接 `Sprintf` 拼进查询串：关键字里带空格、`&`、中文时查询被拆坏（`qwen 2.5&x=1` 会被服务端当成两个参数） | 改用 `url.Values["page"]` + 按需 `Set("q"/"sort")` 再 `Encode()`；空关键字/空排序不再发 `q=&sort=` 这类空参 |
+| `DeleteModel` | 只判 `StatusCode != 200`：删不存在的模型时 Ollama 回 200 + `{"error":"model 'x' not found"}`，调用方以为删成功，模型列表刷新又出现 | 读 body 的 `error` 字段并透出原文；空模型名不再发请求；文案从"卸载失败"改成"删除模型 x 失败" |
+| `PullModel` | 扫流中断（断网、ctx 取消）时直接返回 `scanner.Err()`，错误串只有 `context canceled`，无法判断是哪个模型 | 包装成"拉取模型 x 中断: …" |
+
+顺带把 `ollamaBaseURL` / `ollamaInstallURL` 从 `const` 改为包级 `var`，测试可以指到本地桩服务（对外不可见，宿主无感）。
+
+新增 `internal/kitllm/kitllm_online_test.go` 3 例：关键字 `qwen 2.5&x=1` 原样传到服务端且 `page=3`/`sort=popular` 不丢、删除接口 200 + error 帧报错、空模型名直接拒绝。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.49 变更
 
