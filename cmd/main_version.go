@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-const version = "0.4.20"
+const version = "0.4.21"
 
 /* Version by:Leftyer dt:2025-11-01 */
 func runVersion(fs *flag.FlagSet) {

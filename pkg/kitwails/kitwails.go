@@ -120,9 +120,14 @@ func (d *DefaultBoxService) SetWindowTitle(ctx context.Context, title string) bo
 	return true
 }
 
-/* SetWindowSize 动态调整窗口尺寸并居中，超出工作区时夹到工作区内 */
+/* SetWindowSize 动态调整窗口尺寸并居中，超出工作区时夹到工作区内；非正尺寸直接拒绝 */
 func (d *DefaultBoxService) SetWindowSize(ctx context.Context, width int, height int) bool {
 	if d.Box == nil {
+		return false
+	}
+	/* 前端传 0 或负数时 SetBounds 会把窗口缩成不可见，先挡住 */
+	if width <= 0 || height <= 0 {
+		Logger("[WindowSize][ERROR] 非法窗口尺寸: %dx%d", width, height)
 		return false
 	}
 	screen, err := d.Box.GetScreen()

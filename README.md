@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.20
+ morekit -v 0.4.21
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.21 变更
+
+权限矩阵与窗口控制的 4 处缺陷，第 1 处会**把授权写成孤儿行**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys_role_permis.go` | `EditSysRolePermis` 查出原记录只为判存在（结果丢给 `_`），随后拿请求 DTO 整行覆盖。权限矩阵前端通常只回传被改动的那一格，`roleid`/`menuid` 会被清成空串，授权行与本角色脱钩且再也查不出来 | 取回原记录后逐字段合并（`actionId` 允许保持空，模块占位行本来就是空） |
+| 同上 | `ClearByRole` 逐条 `Remove`，N 次往返且中途失败留下"清了一半"，前端重试还可能撞到已删行 | 先收 id 再一次 `BatchRemove`（单条 `UPDATE ... IN`），空列表直接返回成功 |
+| 同上 | `grantRoleMenus` 建角色时逐条 `Add` 补几十条菜单授权，中途失败留半套，且没有批内判重 | 先整批判重生成待插列表，再在一个事务里批量插入；同批重复 `menuId` 不会插重 |
+| `pkg/kitwails` | `SetWindowSize` 不校验尺寸，前端传 0 或负数时窗口被缩成不可见（`SetBounds` 照样执行） | `width<=0 || height<=0` 直接返回 false 并记日志 |
+
+新增 `pkg/unitTest/morekit_Service_RolePermis_test.go` 3 例：只提交 `dataScope` 时 `roleid`/`menuid`/`actionId`/`extensions` 必须原样保留；`ClearByRole` 清空本角色且不碰其他角色；`EnsureRoleMenuGrants` 首轮补 2 条、第二轮 0 条（幂等）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.20 变更
 

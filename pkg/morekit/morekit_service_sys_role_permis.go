@@ -125,28 +125,52 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(
 	return kitutility.APIResult{Code: 1, Message: "批量新增成功"}
 }
 
-/* EditSysRolePermis 编辑授权 by:Leftyer dt:2026-10-14 */
+/*
+ * EditSysRolePermis 编辑授权：先取原记录再按字段合并
+ * 权限矩阵常只回传被改动的那一格，整行覆盖会把 roleid 清空成孤儿授权
+ * by:Leftyer dt:2026-12-03
+ */
 func (s *SysRolePermisService) EditSysRolePermis(
 	ctx context.Context, dto kitrepository.SysRolePermisDto,
 ) kitutility.APIResult {
 	if dto.Id == "" {
 		return fail("记录ID不能为空")
 	}
-	if _, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetSingle(
-		ctx, kitrepository.SysRolePermisDto{Id: dto.Id},
-	); err != nil {
+	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
+	rp, err := repo.GetSingle(ctx, kitrepository.SysRolePermisDto{Id: dto.Id})
+	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该记录")
 		}
 		return fail("查询失败：" + err.Error())
 	}
-	updateRp := kitmapper.MapperSingle[kitrepository.SysRolePermisDto, *kitrepository.SysRolePermis](dto)
-	if err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).Edit(ctx, updateRp); err != nil {
+	if dto.RoleId != "" {
+		rp.RoleId = dto.RoleId
+	}
+	if dto.MenuId != "" {
+		rp.MenuId = dto.MenuId
+	}
+	if dto.ActionId != "" {
+		rp.ActionId = dto.ActionId
+	}
+	if dto.ResourceType != 0 {
+		rp.ResourceType = dto.ResourceType
+	}
+	if dto.DataScope != 0 {
+		rp.DataScope = dto.DataScope
+	}
+	if dto.Extensions != "" {
+		rp.Extensions = dto.Extensions
+	}
+	if dto.Remark != "" {
+		rp.Remark = dto.Remark
+	}
+	if err := repo.Edit(ctx, rp); err != nil {
 		return fail("编辑失败：" + err.Error())
 	}
 	return kitutility.APIResult{
 		Code: 1, Message: msgUpdateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](updateRp),
+		Data: kitmapper.MapperSingle[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](rp),
 	}
 }
 
@@ -157,22 +181,25 @@ func (s *SysRolePermisService) RemoveSysRolePermis(ctx context.Context, id strin
 	)
 }
 
-/* ClearByRole 清空指定角色的全部授权（软删） by:Leftyer dt:2026-10-14 */
+/* ClearByRole 清空指定角色的全部授权（软删），一次 IN 更新而不是逐行往返 by:Leftyer dt:2026-12-03 */
 func (s *SysRolePermisService) ClearByRole(ctx context.Context, roleId string) kitutility.APIResult {
 	if roleId == "" {
 		return fail("角色ID不能为空")
 	}
-	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(
-		ctx, kitrepository.SysRolePermisDto{RoleId: roleId},
-	)
+	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
+	list, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: roleId})
 	if err != nil {
 		return fail("查询角色权限失败：" + err.Error())
 	}
-	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
+	if len(list) == 0 {
+		return kitutility.APIResult{Code: 1, Message: "清除成功"}
+	}
+	ids := make([]string, 0, len(list))
 	for _, rp := range list {
-		if err := repo.Remove(ctx, rp.Id); err != nil {
-			return fail("清除失败：" + err.Error())
-		}
+		ids = append(ids, rp.Id)
+	}
+	if err := repo.BatchRemove(ctx, ids); err != nil {
+		return fail("清除失败：" + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: "清除成功"}
 }
@@ -225,7 +252,7 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	added := 0
+	pending := make([]*kitrepository.SysRolePermis, 0, len(cats))
 	for _, c := range cats {
 		/* 模块只做结构占位，挂空 actionId；功能页/设置子项挂查看位，才能在权限树里回显 */
 		actionId := viewId
@@ -235,14 +262,29 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 		if c.Id == "" || held[c.Id+"|"+actionId] {
 			continue
 		}
-		if err := repo.Add(ctx, &kitrepository.SysRolePermis{
+		/* 同批里同 menuId 可能多次出现，先写进 held 判重，避免事务里插重 */
+		held[c.Id+"|"+actionId] = true
+		pending = append(pending, &kitrepository.SysRolePermis{
 			RoleId: roleId, MenuId: c.Id, ActionId: actionId, ResourceType: resTypeMenu,
-		}); err != nil {
-			return added, err
-		}
-		added++
+		})
 	}
-	return added, nil
+	if len(pending) == 0 {
+		return 0, nil
+	}
+	/* 建角色一次要补几十条，逐条 Add 既慢又会留下半套授权，整批进一个事务 */
+	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
+		txRepo := kitrepository.SysRolePermisRepo(tx)
+		for _, p := range pending {
+			if err := txRepo.Add(ctx, p); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return len(pending), nil
 }
 
 /*
