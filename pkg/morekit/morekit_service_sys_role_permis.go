@@ -5,6 +5,7 @@ package morekit
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
@@ -85,8 +86,19 @@ func (s *SysRolePermisService) AddSysRolePermis(
 	if dto.ActionId == "" && dto.MenuId == "" {
 		return fail("操作ID与菜单ID至少填一项")
 	}
+	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
+	/* menuid/actionid 全表按角色取回再比对：actionid 可为空串（模块占位行），空串过滤条件会被跳过，不能下推到 WHERE */
+	held, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: dto.RoleId})
+	if err != nil {
+		return fail("校验授权失败：" + err.Error())
+	}
+	for _, h := range held {
+		if h.MenuId == dto.MenuId && h.ActionId == dto.ActionId {
+			return fail("该角色已拥有此菜单授权，不能重复添加")
+		}
+	}
 	rp := kitmapper.MapperSingle[kitrepository.SysRolePermisDto, *kitrepository.SysRolePermis](dto)
-	if err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).Add(ctx, rp); err != nil {
+	if err := repo.Add(ctx, rp); err != nil {
 		return fail("新增角色权限失败：" + err.Error())
 	}
 	return kitutility.APIResult{
@@ -102,15 +114,41 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(
 	if len(dtos) == 0 {
 		return fail("权限数据不能为空")
 	}
-	entities := make([]*kitrepository.SysRolePermis, 0, len(dtos))
+	roleIds := make([]string, 0, len(dtos))
 	for _, d := range dtos {
 		if d.RoleId == "" {
 			return fail("存在角色ID为空的记录")
 		}
+		if d.ActionId == "" && d.MenuId == "" {
+			return fail("存在操作ID与菜单ID同时为空的记录")
+		}
+		roleIds = append(roleIds, d.RoleId)
+	}
+	held := make(map[string]bool, len(dtos))
+	/* 一次性取回涉及角色的既有授权，批内重复与库内重复用同一张表判掉，避免插出双份权限 */
+	exist, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(
+		ctx, kitrepository.SysRolePermisDto{RoleIdIn: roleIds},
+	)
+	if err != nil {
+		return fail("校验授权失败：" + err.Error())
+	}
+	for _, e := range exist {
+		held[e.RoleId+"|"+e.MenuId+"|"+e.ActionId] = true
+	}
+	entities := make([]*kitrepository.SysRolePermis, 0, len(dtos))
+	for _, d := range dtos {
+		key := d.RoleId + "|" + d.MenuId + "|" + d.ActionId
+		if held[key] {
+			continue
+		}
+		held[key] = true
 		entities = append(entities, kitmapper.MapperSingle[kitrepository.SysRolePermisDto, *kitrepository.SysRolePermis](d))
 	}
+	if len(entities) == 0 {
+		return kitutility.APIResult{Code: 1, Message: "批量新增成功，无新增授权"}
+	}
 	/* 逐条 Add 会留下半套授权，整批放进一个事务 */
-	err := kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
+	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
 		txRepo := kitrepository.SysRolePermisRepo(tx)
 		for _, e := range entities {
 			if err := txRepo.Add(ctx, e); err != nil {
@@ -122,7 +160,7 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(
 	if err != nil {
 		return fail("批量新增失败：" + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: "批量新增成功"}
+	return kitutility.APIResult{Code: 1, Message: "批量新增成功，共 " + strconv.Itoa(len(entities)) + " 条"}
 }
 
 /*

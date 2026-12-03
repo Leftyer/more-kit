@@ -145,6 +145,16 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 	}
 
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
+	/* 改账号名也要查重：两条同账号的记录会让按账号登录恒定命中其中一条，另一条永远登不进 */
+	sameName, err := repo.GetList(ctx, kitrepository.SysUserDto{AccountNo: dto.AccountNo})
+	if err != nil {
+		return fail("校验账号失败：" + err.Error())
+	}
+	for _, u := range sameName {
+		if u.Id != dto.Id {
+			return fail("账号已存在，请更换后重试")
+		}
+	}
 	updateUser, err := repo.GetSingle(ctx, kitrepository.SysUserDto{Id: dto.Id})
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {

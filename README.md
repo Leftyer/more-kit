@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.44
+ morekit -v 0.4.45
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.45 变更
+
+账号与授权唯一性 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `EditSysUser` | 改账号名不查重（`AddSysUser` 查、其余各域 `Edit*` 都查，唯独这里没有）：两个账号可以改成同名，登录按 `accountno` 取 `GetSingle` 只命中其中一条，另一条口令永远对不上，用户只会看到"账号或密码错误" | 保存前按 `accountno` 查一遍，**排除自身**（`u.Id != dto.Id`），撞到别人直接拒绝"账号已存在，请更换后重试" |
+| `AddSysRolePermis` | 同一角色同一菜单同一操作可以插多条，权限计数器与勾选回显都按行数算，重复行等于双份授权 | 先按 `roleid` 取回该角色全部授权再比对 `menuid|actionid`（`actionid` 可为空串表示模块占位行，空串过滤条件会被 `Str` 跳过，不能下推到 WHERE），重复即拒 |
+| `BatchAddSysRolePermis` | 整批直接进事务插入：批内重复行、库里已有的授权都会插进去，前端"全选保存"按一次就多一层重复 | 一次 `RoleIdIn` 取回涉及角色的既有授权建 `roleid|menuid|actionid` 集合，批内重复与库内已有统一跳过；返回"批量新增成功，共 N 条" |
+
+新增 `pkg/unitTest/morekit_AccountPermis_test.go` 4 例：改成别人的账号名被拒且文案点明"账号已存在"、账号名保持自身原值可正常保存且其余字段落库、同角色同菜单同操作第二次新增被拒且库里仍只有 1 条、批量提交"库内已有 + 1 条新增 + 1 条批内重复"只落 1 条并回传"共 1 条"。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.44 变更
 
