@@ -31,6 +31,7 @@ type ollamaChunk struct {
 	Message struct {
 		Role      string     `json:"role"`
 		Content   string     `json:"content"`
+		Thinking  string     `json:"thinking,omitempty"`
 		ToolCalls []ToolCall `json:"tool_calls,omitempty"`
 	} `json:"message"`
 	Done            bool   `json:"done"`
@@ -98,8 +99,14 @@ func chatStreamOllama(
 			return fmt.Errorf("remote error: %s", chunk.Error)
 		}
 		for _, tc := range chunk.Message.ToolCalls {
-			if err := onFrame(Frame{Type: "tool_call", Data: tc}); err != nil {
+			if err := onFrame(Frame{Type: frameToolCall, Data: tc}); err != nil {
 				return fmt.Errorf("推送工具调用帧（模型 %s）: %w", model, err)
+			}
+		}
+		/* think=true 时思考内容走 message.thinking，与正文分开推，前端才能折叠展示 */
+		if chunk.Message.Thinking != "" {
+			if err := onFrame(Frame{Type: frameReasoning, Delta: chunk.Message.Thinking}); err != nil {
+				return fmt.Errorf("推送思考帧（模型 %s）: %w", model, err)
 			}
 		}
 		if chunk.Message.Content != "" {
@@ -118,5 +125,6 @@ func chatStreamOllama(
 	if err := scanner.Err(); err != nil {
 		return fmt.Errorf("读取 Ollama NDJSON 响应流（模型 %s）: %w", model, err)
 	}
-	return io.ErrUnexpectedEOF
+	/* 连接正常关闭但始终没等到 done 帧：服务端半途收尾，不能让调用方把半截回答当完整结果 */
+	return fmt.Errorf("Ollama 响应流提前结束（模型 %s 未返回 done 帧）: %w", model, io.ErrUnexpectedEOF)
 }

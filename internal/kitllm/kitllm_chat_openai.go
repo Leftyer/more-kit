@@ -148,7 +148,7 @@ func chatStreamOpenAI(
 		if len(chunk.Choices) > 0 {
 			choice := chunk.Choices[0]
 			for _, tc := range choice.Delta.ToolCalls {
-				if err := onFrame(Frame{Type: "tool_call", Data: tc}); err != nil {
+				if err := onFrame(Frame{Type: frameToolCall, Data: tc}); err != nil {
 					return fmt.Errorf("推送工具调用帧（模型 %s）: %w", model, err)
 				}
 			}

@@ -12,6 +12,7 @@ import (
 const (
 	frameToken     = "token"
 	frameReasoning = "reasoning"
+	frameToolCall  = "tool_call"
 	frameUsage     = "usage"
 	frameFinish    = "finish"
 )

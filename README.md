@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.50
+ morekit -v 0.4.51
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.51 变更
+
+Ollama 流式对话 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `ollamaChunk` | 结构体没有 `thinking` 字段：v0.4.14 让 `think=true` 能放行，但思考内容回来后被直接丢掉，`ChatResult.Reasoning` 永远为空，思考型模型的前端折叠区空白 | 补 `Thinking` 字段，非空时推 `reasoning` 帧（与正文分离，前端可折叠） |
+| `chatStreamOllama` 收尾 | 连接正常关闭但始终没收到 `done` 帧时直接返回裸 `io.ErrUnexpectedEOF`，`Chat` 调用方拿到半截回答 + 一个看不出是哪个模型的错误 | 包装成"Ollama 响应流提前结束（模型 x 未返回 done 帧）" |
+| 帧类型字面量 | `tool_call` 在 Ollama 与 OpenAI 两处都写裸字符串，`Frame` 注释声明的五种类型里它唯独没有常量，改名时容易漏 | 新增 `frameToolCall`，两处改用常量（值不变） |
+
+新增 `internal/kitllm/kitllm_chat_ollama_test.go` 2 例：`think=true` 时 `message.thinking` 作为独立 `reasoning` 帧推出且正文帧不混入、只有半截内容没有 `done` 时错误里带模型名与 `done` 提示。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.50 变更
 
