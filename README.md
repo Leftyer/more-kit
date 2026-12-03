@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.47
+ morekit -v 0.4.48
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.48 变更
+
+文件工具 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `SafeFileName` | 不清控制字符（`报告\x00.txt` 这类名字落盘被 Win32 判非法），也不限长度：导出名取到 300 字标题时，整段被文件系统拒掉，用户只看到"保存失败" | 先 `strings.Map` 抹掉 `<0x20` 与 `0x7f`；超过 `safeNameMaxRunes = 100` 时按扩展名保留后缀、只截主体（扩展名本身超长则整段丢弃，避免截出 `xxx.tx` 残尾） |
+| `IsTextFile` | 白名单缺 `.md` / `.txt` / `.log` / `.csv` / `.bat` / `.ps1` / `.mod` 等，项目里的 `README.md` 被 `ReadProjectTextFile` 判成"目标文件类型或大小不受支持"，改文档直接被拦 | 补齐文档、脚本、账表类扩展名；另外把 `.gitignore` / `.npmrc` / `.editorconfig` 这类无扩展名点文件也认作文本 |
+| `CopyFolder` | `filepath.Walk` 用 `Lstat`，符号链接落到 `default` 分支被 `CopyFileBuffered` 打开复制：链接指向项目外时等于把外部文件整份搬进目标目录 | 命中 `os.ModeSymlink` 直接跳过 |
+
+新增 `pkg/unitTest/morekit_FileText_test.go` 3 例：300 字标题截到 100 字内且 `.txt` 后缀完整、`报告\x00告` 一类的控制字符被清成 `报告.txt`、`README.md`/`notes.txt`/`build.ps1`/`.gitignore`/`.npmrc`/`go.mod` 均判为文本而 `app.exe` 判否。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.47 变更
 

@@ -81,6 +81,9 @@ func CopyFolder(src, dst string) error {
 		switch {
 		case info.IsDir():
 			return os.MkdirAll(target, info.Mode())
+		case info.Mode()&os.ModeSymlink != 0:
+			/* 链接可能指向项目外的任意位置，跟着复制等于把外部内容整份搬进目标目录，直接跳过 */
+			return nil
 		default:
 			return CopyFileBuffered(path, target)
 		}
@@ -419,11 +422,21 @@ var winReservedNames = map[string]bool{
 	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true, "LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
 }
 
-/* SafeFileName 清理非法文件名字符；空名、纯点、纯空白与 Windows 设备名一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2026-12-03 */
+/* safeNameMaxRunes 单段文件名长度上限：Windows 单段 255，留出 ".part" 与临时前缀的余量 */
+const safeNameMaxRunes = 100
+
+/* SafeFileName 清理非法文件名字符；空名、纯点、纯空白与 Windows 设备名一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2026-12-04 */
 func SafeFileName(name string) string {
 	name = strings.NewReplacer(
 		"/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_",
 	).Replace(name)
+	/* 控制字符落盘会被 Win32 直接判非法名，先整段抹掉再谈其他规则 */
+	name = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, name)
 	name = strings.TrimSpace(name)
 	/* "." 与 ".." 是目录引用，拼进路径会跑到父目录；Windows 还会吞掉结尾的点与空格 */
 	name = strings.TrimRight(name, ". ")
@@ -434,7 +447,21 @@ func SafeFileName(name string) string {
 	if base, _, _ := strings.Cut(name, "."); winReservedNames[strings.ToUpper(base)] {
 		return "export"
 	}
-	return name
+	return clipFileName(name)
+}
+
+/* clipFileName 超长名按扩展名保留后缀，只截主体；扩展名本身过长时整段丢掉，避免截出 "xxx.tx" 这种残尾 by:Leftyer dt:2026-12-04 */
+func clipFileName(name string) string {
+	runes := []rune(name)
+	if len(runes) <= safeNameMaxRunes {
+		return name
+	}
+	ext := []rune(filepath.Ext(name))
+	if len(ext) > safeNameMaxRunes/4 {
+		ext = nil
+	}
+	keep := safeNameMaxRunes - len(ext)
+	return string(runes[:keep]) + string(ext)
 }
 
 /* FileLogger 返回追加写日志的闭包，写失败回退标准错误 by:Leftyer dt:2026-10-13 */
