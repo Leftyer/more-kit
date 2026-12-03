@@ -17,7 +17,7 @@ const defaultSnapshotTable = "state_snapshots"
 
 var snapshotTableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-/* SQLiteStore 将独立状态快照保存在调用方现有 SQLite 数据库中 */
+/* SQLiteStore 将独立状态快照保存在调用方现有数据库中；占位符统一 $N，SQLite 与 PostgreSQL 都能执行 */
 type SQLiteStore struct {
 	db    kitdb.DBer
 	table string
@@ -55,7 +55,7 @@ func (s *SQLiteStore) Load(key string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	var value string
-	query := fmt.Sprintf(`SELECT state_value FROM %s WHERE state_key = ?;`, s.table)
+	query := fmt.Sprintf(`SELECT state_value FROM %s WHERE state_key = $1;`, s.table)
 	err := s.db.QueryRow(ctx, query, key).Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -74,7 +74,7 @@ func (s *SQLiteStore) Save(key string, value []byte) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	query := fmt.Sprintf(
-		`INSERT INTO %s (state_key, state_value, updated_at) VALUES (?, ?, ?) `+
+		`INSERT INTO %s (state_key, state_value, updated_at) VALUES ($1, $2, $3) `+
 			`ON CONFLICT(state_key) DO UPDATE SET state_value = excluded.state_value, updated_at = excluded.updated_at;`,
 		s.table,
 	)

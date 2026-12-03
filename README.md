@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.35
+ morekit -v 0.4.36
 
 
 # reference
@@ -434,6 +434,20 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.36 变更
+
+快照/工具/设备 5 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitsnapshot` | 快照表 SQL 用 `?` 占位，宿主把 PostgreSQL 句柄传进来时语法直接报错（其余仓储层全是 `$N`） | `SELECT` / `UPSERT` 统一改 `$1..$3`，SQLite 驱动同样支持，两库通用 |
+| `internal/kitutility` | `SqlQuote(nil)` 走 `ToString` 得到空串，产出 `''` 而不是 `NULL`——种子脚本里本来要写 NULL 的列被写成空串 | nil 直接返回 `NULL` |
+| 同上 | `AppDataPath` 只校验应用名非空，`../evil`、`a/b`、`.` 这类入参会被 `filepath.Join` 拼出配置根之外的路径 | 应用名含分隔符或等于 `.` / `..` 时直接报错 |
+| `internal/kitdevice` | `GetDiskTotalGB` 固定查 `/`，Windows 下 gopsutil 把它解析成**当前所在盘**，程序装在 D 盘就报 D 盘容量 | 新增 `diskRoot()`，Windows 取 `%SystemDrive%`，其他平台仍是 `/` |
+| 同上 | `GetDefaultIP` 用外网 UDP 探路由，完全离线（内网机房、断网）时返回空串，前端拿不到本机地址 | 探测失败时回退首个非环回 IPv4 |
+
+新增 `pkg/unitTest/morekit_AppData_test.go` 3 例：5 组非法应用名被拒且正常名以应用名结尾、`SqlQuote(nil)` 得 `NULL` 与引号转义、快照表在 `$N` 占位符下建表 + UPSERT + 缺失键返回 `nil,nil`。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.35 变更
 

@@ -88,12 +88,20 @@ func GetMemoryGB() float64 {
 	return 0
 }
 
-/* GetDiskTotalGB 取磁盘总容量（GB） by:Leftyer dt:2025-11-01 */
+/* GetDiskTotalGB 取磁盘总容量（GB）；Windows 取系统盘，其他平台取根分区 by:Leftyer dt:2026-12-04 */
 func GetDiskTotalGB() float64 {
-	if d, err := disk.Usage("/"); err == nil {
+	if d, err := disk.Usage(diskRoot()); err == nil {
 		return float64(d.Total) / bytesPerGB
 	}
 	return 0
+}
+
+/* diskRoot Windows 下 "/" 会落到当前工作目录所在盘（程序装在 D 盘就统计 D 盘），这里显式取系统盘 */
+func diskRoot() string {
+	if root := os.Getenv("SystemDrive"); root != "" {
+		return root + `\`
+	}
+	return "/"
 }
 
 /* GetIPList 取本机全部 IPv4 地址 by:Leftyer dt:2025-11-01 */
@@ -125,10 +133,13 @@ func GetMACList() []string {
 	return macs
 }
 
-/* GetDefaultIP 取默认出口网卡 IP by:Leftyer dt:2025-11-01 */
+/* GetDefaultIP 取默认出口网卡 IP；完全离线时回退首个非环回 IPv4，避免返回空串 by:Leftyer dt:2026-12-04 */
 func GetDefaultIP() string {
 	conn, err := net.Dial("udp", "8.8.8.8:80")
 	if err != nil {
+		if ips := GetIPList(); len(ips) > 0 {
+			return ips[0]
+		}
 		return ""
 	}
 	defer func() { _ = conn.Close() }()

@@ -18,6 +18,10 @@ func AppDataPath(appName string) (string, error) {
 	if appName == "" {
 		return "", fmt.Errorf("应用名不能为空")
 	}
+	/* 应用名会直接拼进配置目录，带分隔符或等于 . / .. 时能跳出 base 把文件写到任意位置 */
+	if appName == "." || appName == ".." || strings.ContainsAny(appName, `/\`) {
+		return "", fmt.Errorf("应用名 %q 非法：不能包含路径分隔符", appName)
+	}
 	var base string
 	switch runtime.GOOS {
 	case "windows":
@@ -168,6 +172,11 @@ func ToString(v any) string {
 }
 
 /* SqlQuote 历史字符串转义工具，已被仓储层的 $N 参数化查询取代
- * 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用
- * by:Leftyer dt:2026-10-13 */
-func SqlQuote(v any) string { return "'" + strings.ReplaceAll(ToString(v), "'", "''") + "'" }
+ * 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用；nil 转义为 NULL 而不是空串
+ * by:Leftyer dt:2026-12-04 */
+func SqlQuote(v any) string {
+	if v == nil {
+		return "NULL"
+	}
+	return "'" + strings.ReplaceAll(ToString(v), "'", "''") + "'"
+}
