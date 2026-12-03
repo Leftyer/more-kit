@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.48
+ morekit -v 0.4.49
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.49 变更
+
+模型列表与卸载 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `UnloadOllamaModel` | 只判 HTTP 状态码：Ollama 卸载不存在的模型会回 **200 + `{"error":"model 'x' not found"}`**，调用方以为卸载成功，界面继续显示"已加载" | 读 body 的 `error` 字段，非空即当失败返回 |
+| `ListModels`（ollama 分支） | 同类问题：`/api/tags` 出错也回 200，错误在 body；且失败文案只有 `tags: http 500`，看不出是哪个服务 | 解析 `error` 帧并透出原文；文案改为"查询 Ollama 模型列表失败：…" |
+| `ListModels`（云端分支） | 地址判定用 `Contains("/v1/")`，`https://x/v1` 之外的奇怪写法会拼出 `/v1/v1/models`；空 `baseURL` 直接落到 URL 解析报错，提示难懂 | 先 `TrimSpace`+`TrimRight` 归一，空地址直接报"模型服务地址不能为空"，只按 `HasSuffix("/v1")` 判断是否再补 `/v1` |
+
+新增 `internal/kitllm/kitllm_list_test.go` 4 例：Ollama 200 + error 帧被透出、空地址被拒、`baseURL=…/v1/` 时请求路径恰为 `/v1/models` 且带 `Bearer` 鉴权头、卸载接口 200 + error 帧报错。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.48 变更
 
