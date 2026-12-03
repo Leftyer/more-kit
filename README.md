@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.24
+ morekit -v 0.4.25
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.25 变更
+
+账号域 4 处缺陷，第 2 处会**就地改写调用方的切片**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys_user.go` | `EditSysUser` 查出原记录只为取旧口令，随后用请求 DTO 整行覆盖：只改账号名时 `phone`/`avatar`/`wkno`/`remark`/`accounttype` 全被清成零值（账号类型 0 = 非超管，顺手降权） | 取回原实体后按字段合并（字符串非空、`accountType` 非零才覆盖）；`isActive` 保留 0/1 业务语义，仍以请求值为准，注释写明 |
+| 同上 | `BatchRemoveSysUser` 用 `filtered := ids[:0]` 复用入参切片，剔除保留账号时就地覆盖调用方数组；调用方若拿这同一份 ids 记日志或做后续操作，看到的是被改过的内容 | 新建切片，不改入参 |
+| 同上 | `RemoveSysUser` / `BatchRemoveSysUser` 只删 `sys_user`，`sys_user_org_role` 里的绑定全留着：用户已删但仍挂在组织/角色上，按组织展开审批人或角色成员时还能把人算进来 | 删完调 `clearUserBindsByUsers`，按 `userid IN (...)` 一次 `BatchRemove` |
+| 同上 | `AddSysUser` 不校验账号唯一，重复账号能建出多条，登录 `GetSingle` 取到哪条看数据库返回顺序 | 落库前按 `accountno` 查一次，命中即报"账号已存在" |
+
+新增 `pkg/unitTest/morekit_Service_User_test.go` 4 例：只改账号名时其余字段保留、批量删除不改写入参且不动保留账号、删用户清绑定且不误删他人、重复账号被拒。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.24 变更
 

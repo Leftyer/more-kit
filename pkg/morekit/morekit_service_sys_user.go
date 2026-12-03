@@ -115,7 +115,13 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 	}
 	user.AccountPwd = hashPwd
 
-	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(ctx, user); err != nil {
+	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
+	if list, err := repo.GetList(ctx, kitrepository.SysUserDto{AccountNo: user.AccountNo}); err != nil {
+		return fail("校验账号失败：" + err.Error())
+	} else if len(list) > 0 {
+		return fail("账号已存在，请更换后重试")
+	}
+	if err := repo.Add(ctx, user); err != nil {
 		return fail("新增用户失败：" + err.Error())
 	}
 	kitrepository.CleanSysUserPwd(user)
@@ -125,7 +131,11 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 	}
 }
 
-/* EditSysUser 编辑账号：口令留空则保留原哈希 by:Leftyer dt:2026-10-14 */
+/*
+ * EditSysUser 编辑账号：按字段合并，口令留空则保留原哈希
+ * isActive 有 0/1 业务语义（0=禁用），不能按非零判断，仍以请求值为准；其余字段只在非空/非零时覆盖
+ * by:Leftyer dt:2026-12-03
+ */
 func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
 	if dto.Id == "" {
 		return fail("用户ID不能为空")
@@ -134,7 +144,8 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 		return fail("账号不能为空")
 	}
 
-	oldUser, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: dto.Id})
+	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
+	updateUser, err := repo.GetSingle(ctx, kitrepository.SysUserDto{Id: dto.Id})
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该用户")
@@ -142,18 +153,33 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 		return fail("查询用户失败：" + err.Error())
 	}
 
-	updateUser := kitmapper.MapperSingle[kitrepository.SysUserDto, *kitrepository.SysUser](dto)
+	updateUser.AccountNo = dto.AccountNo
+	if dto.Phone != "" {
+		updateUser.Phone = dto.Phone
+	}
+	if dto.Avatar != "" {
+		updateUser.Avatar = dto.Avatar
+	}
+	if dto.WkNo != "" {
+		updateUser.WkNo = dto.WkNo
+	}
+	if dto.Remark != "" {
+		updateUser.Remark = dto.Remark
+	}
+	if dto.AccountType != 0 {
+		updateUser.AccountType = dto.AccountType
+	}
+	updateUser.IsActive = dto.IsActive
+
 	if dto.AccountPwd != "" {
 		hashPwd, err := kitencryption.BcryptHash(dto.AccountPwd)
 		if err != nil {
 			return fail("密码加密失败：" + err.Error())
 		}
 		updateUser.AccountPwd = hashPwd
-	} else {
-		updateUser.AccountPwd = oldUser.AccountPwd
 	}
 
-	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Edit(ctx, updateUser); err != nil {
+	if err := repo.Edit(ctx, updateUser); err != nil {
 		return fail("编辑用户失败：" + err.Error())
 	}
 	kitrepository.CleanSysUserPwd(updateUser)
@@ -185,6 +211,9 @@ func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutilit
 		}
 		return fail("删除用户失败：" + err.Error())
 	}
+	if err := clearUserBindsByUsers(ctx, []string{id}); err != nil {
+		return fail("用户已删除，但清理组织角色绑定失败：" + err.Error())
+	}
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
@@ -204,7 +233,8 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 			rootSet[u.Id] = struct{}{}
 		}
 	}
-	filtered := ids[:0]
+	/* 新建切片，不能复用 ids[:0]：那会就地覆盖调用方的入参 */
+	filtered := make([]string, 0, len(ids))
 	for _, id := range ids {
 		if _, isRoot := rootSet[id]; !isRoot {
 			filtered = append(filtered, id)
@@ -222,5 +252,28 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 		}
 		return fail("批量删除用户失败：" + err.Error())
 	}
+	if err := clearUserBindsByUsers(ctx, filtered); err != nil {
+		return fail("用户已删除，但清理组织角色绑定失败：" + err.Error())
+	}
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
+}
+
+/* clearUserBindsByUsers 按 userid IN 一次清掉 sys_user_org_role，避免删用户后绑定仍指向它 by:Leftyer dt:2026-12-03 */
+func clearUserBindsByUsers(ctx context.Context, userIds []string) error {
+	if len(userIds) == 0 {
+		return nil
+	}
+	repo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)
+	list, err := repo.GetList(ctx, kitrepository.SysUserOrgRoleDto{UserIdIn: userIds})
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(list))
+	for _, uor := range list {
+		ids = append(ids, uor.Id)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return repo.BatchRemove(ctx, ids)
 }
