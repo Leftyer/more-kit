@@ -28,6 +28,8 @@ var (
 	ErrInvalidID = kitrepository.ErrInvalidID
 	/* Repository-ErrEntityBase by:Leftyer dt:2026-10-13 */
 	ErrEntityBase = kitrepository.ErrEntityBase
+	/* Repository-ErrDBUnavailable 库句柄未注入时八个仓储方法统一返回该哨兵 by:Leftyer dt:2026-12-04 */
+	ErrDBUnavailable = kitrepository.ErrDBUnavailable
 )
 
 /* Repository-BaseRepo by:Leftyer dt:2026-10-13 */

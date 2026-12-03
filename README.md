@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.45
+ morekit -v 0.4.46
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.46 变更
+
+启动期读取助手 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `GetSysDictValue` | 空 `key` 时 `dickey` 过滤条件被跳过，`GetSingle` 退化成"取表里任意一行"，宿主把无关字典值当成配置读进启动参数 | 空键直接返回"字典键不能为空" |
+| `GetSysCategoryListByType` | `categoryType=0` 时 `Int` 条件同样被跳过，整棵分类树（模块 + 功能页 + 设置子项）被当作某一类型返回，宿主按树装配菜单会串台 | 非正整数直接返回"分类类型必须为正整数" |
+| 门面 `morekit.ErrDBUnavailable` | v0.4.40 给仓储加了该哨兵，但门面没转出，宿主只能 `err.Error()` 字符串比对 | 与其余四个哨兵一起导出，宿主可直接 `errors.Is(err, morekit.ErrDBUnavailable)` |
+
+新增 `pkg/unitTest/morekit_SysHelper_test.go` 3 例：空字典键被拒、零值分类类型被拒、`morekit.ErrDBUnavailable` 与仓储内部哨兵是同一对象（`errors.Is` 成立）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.45 变更
 
