@@ -106,9 +106,12 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 			}
 			tReq.Header.Set("User-Agent", onlineUserAgent)
 			tRes, tErr := onlineTagClient.Do(tReq)
+			/* 非 200 分支也要关 Body，否则连接与句柄泄漏 */
+			if tErr == nil {
+				defer func() { _ = tRes.Body.Close() }()
+			}
 			if tErr == nil && tRes.StatusCode == 200 {
 				b, _ := io.ReadAll(tRes.Body)
-				_ = tRes.Body.Close()
 				tagMatches := onlineLibraryLink.FindAllStringSubmatch(string(b), -1)
 				var tags []string
 				for _, tm := range tagMatches {

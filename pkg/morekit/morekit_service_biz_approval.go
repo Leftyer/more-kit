@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* service_biz_approval.go : biz approval info + operator stamp (kitrepository.GetCurrentUserInfo().Id) by:Leftyer
+/* service_biz_approval.go : biz approval info + operator stamp (kitrepository.CurrentOperatorID()) by:Leftyer
    dt:2026-10-14 */
 
 /* BizApprovalService : approval info domain service by:Leftyer dt:2026-10-14 */
@@ -79,7 +79,7 @@ func (s *BizApprovalService) AddBizApproval(
 	}
 
 	approval := kitmapper.MapperSingle[kitrepository.BizApprovalDto, *kitrepository.BizApproval](dto)
-	approval.Operator = kitrepository.GetCurrentUserInfo().Id
+	approval.Operator = kitrepository.CurrentOperatorID()
 	if err := repo.Add(ctx, approval); err != nil {
 		return fail("新增审批信息失败：" + err.Error())
 	}

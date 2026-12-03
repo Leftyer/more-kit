@@ -273,24 +273,27 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(
 			}
 		}
 
-		valueStrings := make([]string, 0, len(toInsert))
-		args := make([]any, 0, len(toInsert)*6)
-		argPos := 1
-		for _, p := range toInsert {
-			id := uuid.NewV7().String()
-			valueStrings = append(
-				valueStrings,
-				fmt.Sprintf("($%d, $%d, $%d, 0, '', $%d, $%d, $%d)", argPos, argPos+1, argPos+2, argPos+3, argPos+4, argPos+5),
+		/* 仅解绑时 toInsert 为空，空 VALUES 会让 INSERT 变成语法错误并回滚整个事务 */
+		if len(toInsert) > 0 {
+			valueStrings := make([]string, 0, len(toInsert))
+			args := make([]any, 0, len(toInsert)*6)
+			argPos := 1
+			for _, p := range toInsert {
+				id := uuid.NewV7().String()
+				valueStrings = append(
+					valueStrings,
+					fmt.Sprintf("($%d, $%d, $%d, 0, '', $%d, $%d, $%d)", argPos, argPos+1, argPos+2, argPos+3, argPos+4, argPos+5),
+				)
+				args = append(args, id, now, now, userId, p.orgId, p.roleId)
+				argPos += 6
+			}
+			insertSQL := fmt.Sprintf(
+				`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES %s`,
+				strings.Join(valueStrings, ", "),
 			)
-			args = append(args, id, now, now, userId, p.orgId, p.roleId)
-			argPos += 6
-		}
-		insertSQL := fmt.Sprintf(
-			`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES %s`,
-			strings.Join(valueStrings, ", "),
-		)
-		if _, err := tx.Exec(ctx, insertSQL, args...); err != nil {
-			return fail("写入关联失败：" + err.Error())
+			if _, err := tx.Exec(ctx, insertSQL, args...); err != nil {
+				return fail("写入关联失败：" + err.Error())
+			}
 		}
 		if err := tx.Commit(ctx); err != nil {
 			return fail("提交事务失败：" + err.Error())
@@ -313,19 +316,21 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(
 			}
 		}
 
-		valueStrings := make([]string, 0, len(toInsert))
-		args := make([]any, 0, len(toInsert)*6)
-		for _, p := range toInsert {
-			id := uuid.NewV7().String()
-			valueStrings = append(valueStrings, "(?, ?, ?, 0, '', ?, ?, ?)")
-			args = append(args, id, now, now, userId, p.orgId, p.roleId)
-		}
-		insertSQL := fmt.Sprintf(
-			`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES %s`,
-			strings.Join(valueStrings, ", "),
-		)
-		if _, err := tx.ExecContext(ctx, insertSQL, args...); err != nil {
-			return fail("写入关联失败：" + err.Error())
+		if len(toInsert) > 0 {
+			valueStrings := make([]string, 0, len(toInsert))
+			args := make([]any, 0, len(toInsert)*6)
+			for _, p := range toInsert {
+				id := uuid.NewV7().String()
+				valueStrings = append(valueStrings, "(?, ?, ?, 0, '', ?, ?, ?)")
+				args = append(args, id, now, now, userId, p.orgId, p.roleId)
+			}
+			insertSQL := fmt.Sprintf(
+				`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES %s`,
+				strings.Join(valueStrings, ", "),
+			)
+			if _, err := tx.ExecContext(ctx, insertSQL, args...); err != nil {
+				return fail("写入关联失败：" + err.Error())
+			}
 		}
 		if err := tx.Commit(); err != nil {
 			return fail("提交事务失败：" + err.Error())

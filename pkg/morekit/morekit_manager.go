@@ -139,6 +139,9 @@ func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersi
 	if !IsOnline {
 		return "", false, fmt.Errorf("当前离线，无法检查更新")
 	}
+	if kitrepository.PGDBManager == nil {
+		return "", false, fmt.Errorf("未配置在线数据库，无法检查更新")
+	}
 	sysDictRepo := kitrepository.SysDictRepo(kitrepository.PGDBManager)
 	dto := kitrepository.SysDictDto{Dickey: "LASTESTVERSION"}
 

@@ -89,7 +89,7 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(
 	}
 
 	flow := kitmapper.MapperSingle[kitrepository.BizApprovalFlowDto, *kitrepository.BizApprovalFlow](dto)
-	flow.Operator = kitrepository.GetCurrentUserInfo().Id
+	flow.Operator = kitrepository.CurrentOperatorID()
 	if err := repo.Add(ctx, flow); err != nil {
 		return fail("新增审批链失败：" + err.Error())
 	}
@@ -170,7 +170,7 @@ func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context,
  * SaveApprovalFlow : upsert flow + wholesale node replace.
  * New: Add flow -> gen flowId. Edit: Edit flow -> soft-del old nodes -> rebuild.
  * NodeType=2 default approval node. nodeId fallback 'node_N'. SortOrder = i+1.
- * 整链在单事务内完成，审计操作人取自 kitrepository.GetCurrentUserInfo().Id。
+ * 整链在单事务内完成，审计操作人取自 kitrepository.CurrentOperatorID()。
  * by:Leftyer dt:2026-10-14
  */
 func (s *BizApprovalFlowService) SaveApprovalFlow(
@@ -205,7 +205,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 				return fmt.Errorf("该组织下已存在同名审批链，不能重复添加")
 			}
 			model := kitmapper.MapperSingle[kitrepository.BizApprovalFlowDto, *kitrepository.BizApprovalFlow](flow)
-			model.Operator = kitrepository.GetCurrentUserInfo().Id
+			model.Operator = kitrepository.CurrentOperatorID()
 			if err := flowRepo.Add(ctx, model); err != nil {
 				return fmt.Errorf("新增审批链失败: %w", err)
 			}
@@ -277,7 +277,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 			if node.NodeId == "" {
 				node.NodeId = fmt.Sprintf("node_%d", i+1)
 			}
-			node.Operator = kitrepository.GetCurrentUserInfo().Id
+			node.Operator = kitrepository.CurrentOperatorID()
 			if err := nodeRepo.Add(ctx, node); err != nil {
 				return fmt.Errorf("保存审批节点「%s」失败: %w", n.NodeName, err)
 			}

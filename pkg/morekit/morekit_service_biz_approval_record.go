@@ -92,7 +92,7 @@ func (s *BizApprovalRecordService) AddBizApprovalRecord(
 	}
 
 	record := kitmapper.MapperSingle[kitrepository.BizApprovalRecordDto, *kitrepository.BizApprovalRecord](dto)
-	record.Operator = kitrepository.GetCurrentUserInfo().Id
+	record.Operator = kitrepository.CurrentOperatorID()
 	if err := repo.Add(ctx, record); err != nil {
 		return fail("新增审批记录失败：" + err.Error())
 	}

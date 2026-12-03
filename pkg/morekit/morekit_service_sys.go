@@ -262,6 +262,21 @@ func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleN
 }
 
 /*
+ * currentRoleIDs (unexported):
+ * Role ids of the logged-in operator read from the server-side snapshot; nil when not logged in.
+ * RBAC must never trust caller-supplied role ids.
+ * by:Leftyer dt:2026-12-03
+ */
+func currentRoleIDs(ctx context.Context) []string {
+	u := GetCurrentUserInfo()
+	if u == nil || u.Id == "" {
+		return nil
+	}
+	roles, _, _, _ := getUserRelevantInfo(ctx, u.Id)
+	return roles
+}
+
+/*
  * getMenuIdsByRoleIds (unexported):
  * RBAC matrix reader: sys_role_permis grants only, no category fallback
  * (blanket "all type 2/3" made every grant list non-empty and nulled the gate).

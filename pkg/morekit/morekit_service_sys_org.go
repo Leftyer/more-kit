@@ -222,10 +222,11 @@ func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kit
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
 }
 
-/* GetDescendantOrgIds : BFS tree walker, root inclusive by:Leftyer dt:2026-10-14 */
+/* GetDescendantOrgIds : BFS tree walker, root inclusive; seen 防脏数据成环时死循环 by:Leftyer dt:2026-12-03 */
 func GetDescendantOrgIds(ctx context.Context, rootOrgId string) ([]string, error) {
 	var result []string
 	queue := []string{rootOrgId}
+	seen := map[string]bool{rootOrgId: true}
 
 	repo := kitrepository.SysOrgRepo(kitrepository.DBManager)
 	for len(queue) > 0 {
@@ -239,6 +240,10 @@ func GetDescendantOrgIds(ctx context.Context, rootOrgId string) ([]string, error
 			return nil, err
 		}
 		for _, org := range list {
+			if seen[org.Id] {
+				continue
+			}
+			seen[org.Id] = true
 			queue = append(queue, org.Id)
 		}
 	}

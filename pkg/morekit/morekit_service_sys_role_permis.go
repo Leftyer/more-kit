@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
@@ -109,11 +110,18 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(
 		}
 		entities = append(entities, kitmapper.MapperSingle[kitrepository.SysRolePermisDto, *kitrepository.SysRolePermis](d))
 	}
-	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
-	for _, e := range entities {
-		if err := repo.Add(ctx, e); err != nil {
-			return fail("批量新增失败：" + err.Error())
+	/* 逐条 Add 会留下半套授权，整批放进一个事务 */
+	err := kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
+		txRepo := kitrepository.SysRolePermisRepo(tx)
+		for _, e := range entities {
+			if err := txRepo.Add(ctx, e); err != nil {
+				return err
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		return fail("批量新增失败：" + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: "批量新增成功"}
 }

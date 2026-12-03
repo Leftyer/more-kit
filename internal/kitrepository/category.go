@@ -165,6 +165,9 @@ func addCategoryDataWithDB(
 	/* 工区隔离：写入工区标识（空串表示数据中心全局数据），同时触发旧表补建
 	   workspace 列 */
 	data["workspace"] = workspace
+	if err := ensureDataKeys(data); err != nil {
+		return kitutility.APIResult{Code: 0, Message: err.Error()}
+	}
 	if err := ensureCategoryTableWithDB(ctx, db, tag, data); err != nil {
 		return kitutility.APIResult{Code: 0, Message: "初始化数据表失败：" + err.Error()}
 	}
@@ -323,9 +326,14 @@ func categoryColumnKey(tag, name string) (string, bool) {
 /* identifierPattern: sanitize table/column identifiers before DDL by:Leftyer dt:2026-10-14 */
 var identifierPattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
-/** ensureCategoryTable: CREATE IF NOT EXISTS + lazy ALTER ADD COLUMN for new dynamic fields by:Leftyer dt:2026-10-14 */
-func ensureCategoryTable(ctx context.Context, tag string, data map[string]any) error {
-	return ensureCategoryTableWithDB(ctx, DBManager, tag, data)
+/* ensureDataKeys: 每个 key 都会拼进列名（INSERT 列表 / SET 子句），必须在这里拦住非标识符 */
+func ensureDataKeys(data map[string]any) error {
+	for key := range data {
+		if !identifierPattern.MatchString(key) {
+			return fmt.Errorf("无效的字段名：%s", key)
+		}
+	}
+	return nil
 }
 
 /* ensureCategoryTableWithDB: 建表与补列走传入句柄，供事务内复用 */
@@ -386,6 +394,9 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
 	if !identifierPattern.MatchString(tag) {
 		return kitutility.APIResult{Code: 0, Message: "无效的数据表名"}
+	}
+	if err := ensureDataKeys(data); err != nil {
+		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
 	now := time.Now().Format(timeLayout)
 	fields, values := kitdb.SortedValues(data)

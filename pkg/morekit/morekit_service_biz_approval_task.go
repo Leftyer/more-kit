@@ -86,7 +86,7 @@ func (s *BizApprovalTaskService) AddBizApprovalTask(
 	}
 
 	task := kitmapper.MapperSingle[kitrepository.BizApprovalTaskDto, *kitrepository.BizApprovalTask](dto)
-	task.Operator = kitrepository.GetCurrentUserInfo().Id
+	task.Operator = kitrepository.CurrentOperatorID()
 	if err := repo.Add(ctx, task); err != nil {
 		return fail("新增审批任务失败：" + err.Error())
 	}

@@ -14,6 +14,8 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
+
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
@@ -105,7 +107,7 @@ func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, er
 	query += ` LIMIT 1`
 	var model T
 	if err := b.db.QueryRow(ctx, query, args...).Scan(expandStructAllFields(&model)...); err != nil {
-		if errors.Is(err, sql.ErrNoRows) || err.Error() == "no rows in result set" {
+		if errors.Is(err, sql.ErrNoRows) || errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrRecordNotFound
 		}
 		Logger("[GetSingle][ERROR] : %v", err)

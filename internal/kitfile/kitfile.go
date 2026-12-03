@@ -235,6 +235,9 @@ func WriteGob[T any](path string, v T) error {
 func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*UploadResult, error) {
 	start := time.Now()
 
+	if file == nil {
+		return nil, fmt.Errorf("上传文件为空")
+	}
 	if cfg.UploadRoot == "" {
 		return nil, fmt.Errorf("UploadRoot不能为空")
 	}
@@ -252,7 +255,12 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 		return nil, fmt.Errorf("文件大小超过限制（最大%d字节）", cfg.MaxSize)
 	}
 
-	uploadPath := filepath.Join(cfg.UploadRoot, subDir)
+	/* subDir 来自调用方，必须保证拼出来仍落在 UploadRoot 内，拦住 ../ 越界写 */
+	uploadPath := filepath.Join(cfg.UploadRoot, filepath.Clean(subDir))
+	rel, err := filepath.Rel(cfg.UploadRoot, uploadPath)
+	if filepath.IsAbs(subDir) || err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return nil, fmt.Errorf("上传子目录不合法")
+	}
 	if !IsFolderExist(uploadPath, 0) {
 		return nil, fmt.Errorf("上传目录创建失败")
 	}

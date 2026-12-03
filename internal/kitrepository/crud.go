@@ -22,6 +22,14 @@ func SetCurrentUserInfo(u *SysUserQuery) { currentUserInfo.Store(u) }
 /* GetCurrentUserInfo: 读取操作人快照（用于 SysLog 审计与 EnrichInfo） */
 func GetCurrentUserInfo() *SysUserQuery { return currentUserInfo.Load() }
 
+/* CurrentOperatorID: 审计用操作人 ID；未登录时返回空串，调用方不必再判空指针 */
+func CurrentOperatorID() string {
+	if u := currentUserInfo.Load(); u != nil {
+		return u.Id
+	}
+	return ""
+}
+
 /* ========================== Generic CRUD Engine ========================== by:Leftyer dt:2026-10-14 */
 
 /*

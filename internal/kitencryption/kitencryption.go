@@ -35,6 +35,8 @@ import (
 var (
 	errEmptyInput     = errors.New("empty input")
 	errCipherTooShort = errors.New("cipherText too short")
+	/* 非整块密文会让 CryptBlocks panic，必须在调用前拦住 */
+	errCipherMisaligned = errors.New("cipherText not block aligned")
 )
 
 /* Compute MD5 hex digest; use for file checksum / cache key only, NEVER for password storage */
@@ -183,6 +185,9 @@ func AesCbcDecrypt(cipherText, key string) (string, error) {
 	if len(data) < blockSize {
 		return "", errCipherTooShort
 	}
+	if (len(data)-blockSize)%blockSize != 0 {
+		return "", errCipherMisaligned
+	}
 	iv, cipherData := data[:blockSize], data[blockSize:]
 	mode := cipher.NewCBCDecrypter(block, iv)
 	mode.CryptBlocks(cipherData, cipherData)
@@ -193,7 +198,7 @@ func AesCbcDecrypt(cipherText, key string) (string, error) {
 	return string(plain), nil
 }
 
-/* stripPKCS7 校验并移除 PKCS7 填充；密文为空或 padding 越界时返回错误，避免切片 panic */
+/* stripPKCS7 校验并移除 PKCS7 填充；密文为空、padding 越界或填充字节不等时返回错误，避免切片 panic 与坏填充被接受 */
 func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, errors.New("invalid CBC padding")
@@ -201,6 +206,11 @@ func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
 	padding := int(data[len(data)-1])
 	if padding == 0 || padding > blockSize || padding > len(data) {
 		return nil, errors.New("invalid CBC padding")
+	}
+	for _, b := range data[len(data)-padding:] {
+		if int(b) != padding {
+			return nil, errors.New("invalid CBC padding")
+		}
 	}
 	return data[:len(data)-padding], nil
 }
@@ -244,6 +254,9 @@ func DesDecrypt(cipherText, key string) (string, error) {
 	blockSize := block.BlockSize()
 	if len(data) < blockSize {
 		return "", errCipherTooShort
+	}
+	if (len(data)-blockSize)%blockSize != 0 {
+		return "", errCipherMisaligned
 	}
 	iv, cipherData := data[:blockSize], data[blockSize:]
 	mode := cipher.NewCBCDecrypter(block, iv)
