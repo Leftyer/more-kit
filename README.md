@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.33
+ morekit -v 0.4.34
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.34 变更
+
+分页/批删/编码/gRPC 4 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitrepository` | `GetPage` 只把 `size<=0` 兜成 8，没有上限：前端把 `Page_Size` 传成 9999 就一次拉全表，与 `GlobalService.GetList` 的 `maxPageSize=500` 口径不一致 | 新增 `maxPageSize = 500`，超限按 500 截断，`Total` 仍是 `COUNT(*) OVER()` 的真实总数 |
+| 同上 | `BatchRemove` 把整份 id 列表拼进一条 `IN (...)`，SQLite 默认只允许 999 个绑定变量，删 1200 条直接整条报错（一条也没删） | 新增 `batchRemoveChunk = 400` 分片执行并累计影响行数；空 id 校验提到所有分片之前，避免前几片已删、后面才报错留半截 |
+| `internal/kitencoding` | `DecodeText` 只认 UTF-8 BOM，记事本“Unicode”（UTF-16LE BOM）与 Excel 导出的 CSV（UTF-16）会整段按 GBK 解成乱码且不报错 | 先按 `FF FE` / `FE FF` 分支走 UTF-16 解码，奇数主体字节显式报错，其余维持 UTF-8 → GBK 的原有判定 |
+| `internal/kitgrpc` | `CallOptions(maxMsgSize)` 原样透传，宿主传 0（常见“没配置”）时 `MaxCallRecvMsgSize(0)` 会让每条消息都判超限 | `<=0` 回落 `defaultMsgSize = 4MB`，与 grpc 默认值一致 |
+
+新增 `pkg/unitTest/repository_page_batch_test.go` 3 例（520 行表 + `Page_Size=9999` 只能取回 500 条且 `Total=520`、1200 条一次 `BatchRemove` 全部生效、含空 id 的列表整体拒绝不乱删）、`morekit_Encoding_test.go` 追加 2 例（两种 UTF-16 BOM 解出原文、奇数主体字节报错）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.33 变更
 

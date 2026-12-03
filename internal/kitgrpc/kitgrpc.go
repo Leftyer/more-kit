@@ -9,11 +9,18 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+/* defaultMsgSize 未指定（<=0）时的收发上限，与 grpc 默认 4MB 对齐，避免把 0 传给 grpc 后所有消息都被判超限 */
+const defaultMsgSize = 4 << 20
+
 /* CallOptions 返回带收发消息大小上限的调用选项 by:Leftyer dt:2026-10-13 */
 func CallOptions(maxMsgSize int) []grpc.CallOption {
+	size := maxMsgSize
+	if size <= 0 {
+		size = defaultMsgSize
+	}
 	return []grpc.CallOption{
-		grpc.MaxCallRecvMsgSize(maxMsgSize),
-		grpc.MaxCallSendMsgSize(maxMsgSize),
+		grpc.MaxCallRecvMsgSize(size),
+		grpc.MaxCallSendMsgSize(size),
 	}
 }
 

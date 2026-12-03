@@ -170,6 +170,10 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	if size <= 0 {
 		size = 8
 	}
+	/* 与 GlobalService.GetList 口径一致，pageSize 超限按上限截断，避免一次拉全表 */
+	if size > maxPageSize {
+		size = maxPageSize
+	}
 	offset := (idx - 1) * size
 	args = append(args, size, offset)
 	query += fmt.Sprintf(` LIMIT $%d OFFSET $%d`, len(args)-1, len(args))
@@ -289,36 +293,52 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	return nil
 }
 
-/* BatchRemove 按 id 列表批量软删除，空列表直接拒绝 by:Leftyer dt:2026-10-13 */
+/* batchRemoveChunk 单条 IN 的 id 上限；SQLite 默认只允许 999 个绑定变量，留出 utime 的位置 */
+const batchRemoveChunk = 400
+
+/* maxPageSize 通用分页单页上限，防前端传超大 pageSize 一次拉全表 */
+const maxPageSize = 500
+
+/* BatchRemove 按 id 列表批量软删除，空列表直接拒绝；超过 SQLite 变量上限时分片执行 by:Leftyer dt:2026-12-04 */
 func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) error {
 	if len(ids) == 0 {
 		return ErrEmptyList
 	}
-	now := time.Now().Format(timeLayout)
-	args := make([]any, 0, len(ids)+1)
-	args = append(args, now)
-	ph := make([]string, len(ids))
+	/* 先把所有 id 校验完，避免前几片已删、后面才因空 id 报错留下半截 */
 	for i, id := range ids {
 		if id == "" {
 			return fmt.Errorf("第%d个ID为空", i+1)
 		}
-		ph[i] = fmt.Sprintf("$%d", i+2)
-		args = append(args, id)
 	}
-	sql := fmt.Sprintf(
-		`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","),
-	)
-	res, err := b.db.Exec(ctx, sql, args...)
-	if err != nil {
-		Logger("[BatchRemove][ERROR] : %v", err)
-		return fmt.Errorf("批量删除 %s 表记录: %w", b.table, err)
+	now := time.Now().Format(timeLayout)
+	var total int64
+	for start := 0; start < len(ids); start += batchRemoveChunk {
+		chunk := ids[start:min(start+batchRemoveChunk, len(ids))]
+		args := make([]any, 0, len(chunk)+1)
+		args = append(args, now)
+		ph := make([]string, len(chunk))
+		for i, id := range chunk {
+			ph[i] = fmt.Sprintf("$%d", i+2)
+			args = append(args, id)
+		}
+		sql := fmt.Sprintf(
+			`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","),
+		)
+		res, err := b.db.Exec(ctx, sql, args...)
+		if err != nil {
+			Logger("[BatchRemove][ERROR] : %v", err)
+			return fmt.Errorf("批量删除 %s 表记录: %w", b.table, err)
+		}
+		rows, err := res.RowsAffected()
+		if err != nil {
+			Logger("[BatchRemove][ERROR] : %v", err)
+			return fmt.Errorf("读取 %s 表批量删除结果: %w", b.table, err)
+		}
+		if rows > 0 {
+			total += rows
+		}
 	}
-	rows, err := res.RowsAffected()
-	if err != nil {
-		Logger("[BatchRemove][ERROR] : %v", err)
-		return fmt.Errorf("读取 %s 表批量删除结果: %w", b.table, err)
-	}
-	if rows <= 0 {
+	if total <= 0 {
 		return ErrRecordNotFound
 	}
 	return nil
