@@ -11,6 +11,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -78,6 +79,9 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	return kitutility.APIResult{Code: 1, Message: "登录成功", Data: result}
 }
 
+/* avatarIdPattern 头像落盘文件名用的 userId 白名单：uuid 只含字母、数字、下划线与短横线 */
+var avatarIdPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
 /* UpPwd 改密：校验原密码 → Bcrypt 哈希 → 落库，并记审计日志 by:Leftyer dt:2026-10-14 */
 func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) kitutility.APIResult {
 	if userId == "" {
@@ -121,11 +125,11 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	if len(fileData) == 0 {
 		return fail("文件内容不能为空")
 	}
-
-	dir := filepath.Join(CachePath, "Avatar")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fail("创建目录失败：" + err.Error())
+	/* userId 会直接拼成落盘文件名，带分隔符或 .. 就能把文件写到缓存目录之外 */
+	if !avatarIdPattern.MatchString(userId) {
+		return fail("用户ID格式非法")
 	}
+
 	ext = strings.ToLower(ext)
 	if ext != "" && ext[0] != '.' {
 		ext = "." + ext
@@ -135,6 +139,17 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	default:
 		return fail("不支持的头像格式")
 	}
+
+	/* 先确认用户存在再落盘，否则会给不存在的用户留下孤儿头像文件 */
+	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: userId})
+	if err != nil {
+		return fail("查询用户失败：" + err.Error())
+	}
+
+	dir := filepath.Join(CachePath, "Avatar")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fail("创建目录失败：" + err.Error())
+	}
 	filename := userId + ext
 	path := filepath.Join(dir, filename)
 
@@ -142,10 +157,6 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 		return fail("保存头像失败：" + err.Error())
 	}
 
-	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: userId})
-	if err != nil {
-		return fail("查询用户失败：" + err.Error())
-	}
 	user.Avatar = "/Avatar/" + filename
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Edit(ctx, user); err != nil {
 		return fail("更新头像失败：" + err.Error())

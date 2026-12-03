@@ -25,8 +25,15 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-/* Logger 日志出口，宿主可替换；默认打到标准日志 */
+/* Logger 日志出口，宿主可替换；默认打到标准日志。宿主置 nil 表示关闭日志，logf 会兜住 */
 var Logger = log.Printf
+
+/* logf 内部统一出口：Logger 被宿主要么换成自己的函数、要么置 nil 关日志，直接调用会空指针 */
+func logf(format string, args ...any) {
+	if Logger != nil {
+		Logger(format, args...)
+	}
+}
 
 /* FileQuery 保存对话框参数 */
 type FileQuery struct {
@@ -72,7 +79,7 @@ func (d *DefaultBoxService) SaveFileBox(ctx context.Context, query FileQuery) (s
 	}
 	file, err := dialog.PromptForSingleSelection()
 	if err != nil {
-		Logger("[FileBox][ERROR] 保存选择取消/失败: %v", err)
+		logf("[FileBox][ERROR] 保存选择取消/失败: %v", err)
 		return "", fmt.Errorf("选择保存路径失败: %w", err)
 	}
 	return file, nil
@@ -83,7 +90,7 @@ func (d *DefaultBoxService) SelectDirectory(ctx context.Context, title string) (
 	dir, err := d.App.Dialog.OpenFile().
 		SetTitle(title).CanChooseDirectories(true).CanChooseFiles(false).PromptForSingleSelection()
 	if err != nil {
-		Logger("[DirectoryBox][ERROR] 目录选择取消/失败: %v", err)
+		logf("[DirectoryBox][ERROR] 目录选择取消/失败: %v", err)
 		return "", fmt.Errorf("选择目录失败: %w", err)
 	}
 	return dir, nil
@@ -91,6 +98,10 @@ func (d *DefaultBoxService) SelectDirectory(ctx context.Context, title string) (
 
 /* OpenInExplorer 用系统资源管理器定位路径；传入文件时定位其所在目录 */
 func (d *DefaultBoxService) OpenInExplorer(ctx context.Context, target string) error {
+	/* 空路径下 Stat 必失败、Dir(“”) 得到 “.”，会变成“打开当前工作目录”的误导行为 */
+	if strings.TrimSpace(target) == "" {
+		return fmt.Errorf("打开路径不能为空")
+	}
 	if info, err := os.Stat(target); err != nil || !info.IsDir() {
 		target = filepath.Dir(target)
 	}
@@ -127,18 +138,22 @@ func (d *DefaultBoxService) SetWindowSize(ctx context.Context, width int, height
 	}
 	/* 前端传 0 或负数时 SetBounds 会把窗口缩成不可见，先挡住 */
 	if width <= 0 || height <= 0 {
-		Logger("[WindowSize][ERROR] 非法窗口尺寸: %dx%d", width, height)
+		logf("[WindowSize][ERROR] 非法窗口尺寸: %dx%d", width, height)
 		return false
 	}
 	screen, err := d.Box.GetScreen()
 	if err != nil {
-		Logger("[WindowSize][ERROR] 获取屏幕信息失败: %v", err)
+		logf("[WindowSize][ERROR] 获取屏幕信息失败: %v", err)
 		return false
 	}
 	if screen == nil {
 		return false
 	}
 	wa := screen.WorkArea
+	if wa.Width <= 0 || wa.Height <= 0 {
+		logf("[WindowSize][ERROR] 工作区尺寸异常: %dx%d", wa.Width, wa.Height)
+		return false
+	}
 	width, height = min(width, wa.Width), min(height, wa.Height)
 	d.Box.SetBounds(application.Rect{
 		X: wa.X + (wa.Width-width)/2, Y: wa.Y + (wa.Height-height)/2, Width: width, Height: height,
@@ -164,7 +179,7 @@ func (d *DefaultBoxService) DefaultBoxControl(ctx context.Context, action string
 		d.Box.Close()
 	default:
 		/* 未知 action 不能报成功 */
-		Logger("[BoxControl][ERROR] 未知 action: %s", action)
+		logf("[BoxControl][ERROR] 未知 action: %s", action)
 		return false
 	}
 	return true

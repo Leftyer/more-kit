@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -61,5 +62,65 @@ func TestUpAvatarRejectExt(t *testing.T) {
 		if result := service.UpAvatar(context.Background(), "u1", []byte("x"), ext); result.Code != 0 {
 			t.Fatalf("扩展名 %q 应被拒绝，实际 code=%v", ext, result.Code)
 		}
+	}
+}
+
+/* withAvatarCache 把缓存根指向临时目录，测试结束复原 by:Leftyer dt:2026-12-04 */
+func withAvatarCache(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	prev := morekit.CachePath
+	morekit.SetCachePath(dir)
+	t.Cleanup(func() { morekit.SetCachePath(prev) })
+	return dir
+}
+
+/* TestUpAvatarRejectsTraversal userId 带路径分隔符时必须在落盘前被拒，文件不能写到缓存目录外 by:Leftyer dt:2026-12-04 */
+func TestUpAvatarRejectsTraversal(t *testing.T) {
+	ctx := context.Background()
+	withServiceDB(t)
+	cache := withAvatarCache(t)
+	for _, id := range []string{"../escape", `a\b`, "a/b", ".."} {
+		if res := morekit.ManSysService().UpAvatar(ctx, id, []byte("png"), ".png"); res.Code == 1 {
+			t.Fatalf("userId %q 应被拒绝", id)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(cache, "escape.png")); err == nil {
+		t.Fatal("非法 userId 不应在缓存目录留下文件")
+	}
+}
+
+/* TestUpAvatarUnknownUserNoFile 用户不存在时不能先落盘，避免留下孤儿头像文件 by:Leftyer dt:2026-12-04 */
+func TestUpAvatarUnknownUserNoFile(t *testing.T) {
+	ctx := context.Background()
+	withServiceDB(t)
+	cache := withAvatarCache(t)
+	if res := morekit.ManSysService().UpAvatar(ctx, "nouser01", []byte("png"), "png"); res.Code == 1 {
+		t.Fatalf("不存在的用户应失败: %s", res.Message)
+	}
+	if _, err := os.Stat(filepath.Join(cache, "Avatar", "nouser01.png")); err == nil {
+		t.Fatal("用户不存在却写了头像文件")
+	}
+}
+
+/* TestUpAvatarWritesForRealUser 正常用户写头像：扩展名补点、文件落盘、user.Avatar 回填 by:Leftyer dt:2026-12-04 */
+func TestUpAvatarWritesForRealUser(t *testing.T) {
+	ctx := context.Background()
+	withServiceDB(t)
+	cache := withAvatarCache(t)
+	user := kitSeedUser(t, "avataruser")
+	res := morekit.ManSysService().UpAvatar(ctx, user.Id, []byte("png-bytes"), "PNG")
+	if res.Code != 1 {
+		t.Fatalf("写头像失败: %s", res.Message)
+	}
+	if _, err := os.Stat(filepath.Join(cache, "Avatar", user.Id+".png")); err != nil {
+		t.Fatalf("头像文件未落盘: %v", err)
+	}
+	seeded, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: user.Id})
+	if err != nil {
+		t.Fatalf("回读失败: %v", err)
+	}
+	if seeded.Avatar != "/Avatar/"+user.Id+".png" {
+		t.Fatalf("Avatar=%q", seeded.Avatar)
 	}
 }

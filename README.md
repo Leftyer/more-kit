@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.36
+ morekit -v 0.4.37
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.37 变更
+
+头像落盘与窗口胶水 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `pkg/morekit` `morekit_service_sys.go` | `UpAvatar` 直接拿 `userId + ext` 当文件名落盘，宿主传 `../x`、`a/b` 就能把文件写到缓存目录之外；而且先写文件再查用户，用户不存在时会留下孤儿头像 | userId 先过白名单（字母/数字/下划线/短横线），并且先确认用户存在再 `MkdirAll` + 写盘 |
+| `pkg/kitwails` | `Logger` 是可直接赋值的公共变量，宿主置 `nil` 关日志后，任何一条 `SaveFileBox` / `SelectDirectory` / 窗口尺寸错误路径都会空指针 panic | 新增内部 `logf()`，`Logger == nil` 时静默丢弃，调用点全部改走它 |
+| 同上 | `SetWindowSize` 只夹取用户尺寸，没判 `WorkArea` 是否有效；多屏热插拔或远程会话下工作区为 0×0 时窗口会被缩成不可见 | 工作区宽或高 `<=0` 时记日志并返回 `false` |
+
+新增 `pkg/unitTest/morekit_Avatar_test.go` 3 例：4 组非法 userId 被拒且缓存目录外无残留文件、用户不存在时不落盘、正常用户写头像后文件与 `user.Avatar` 一致。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.36 变更
 
