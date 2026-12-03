@@ -13,10 +13,11 @@ func Apply(data []byte, edits []Edit) (string, int, error) {
 	changed := 0
 	for i, edit := range edits {
 		if edit.Mode == modeAppend {
-			if strings.Contains(text, edit.New) {
+			block := strings.Trim(edit.New, "\r\n")
+			/* 只认“文件末尾已有该块”为已应用：中间出现同样短句（如单独一行 }）不能算追加过 */
+			if strings.HasSuffix(strings.TrimRight(text, "\r\n"), block) {
 				continue
 			}
-			block := strings.Trim(edit.New, "\r\n")
 			/* 空文件或纯空白文件直接落内容，否则会被前置两个换行顶出空行 */
 			if strings.TrimSpace(text) == "" {
 				text = block + "\n"

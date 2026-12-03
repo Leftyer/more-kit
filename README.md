@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.38
+ morekit -v 0.4.39
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.39 变更
+
+结构化改码 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kittextedit` | `Apply` 的 append 幂等判断用 `strings.Contains(text, new)`：要追加的块只要在文件中间出现过（比如单行 `return nil`、单行 `}`）就静默认为"已追加"，实际什么都没写 | 改为只在**末尾**命中（`TrimRight` 后 `HasSuffix`）才算已应用 |
+| 同上 | `ParseProject` 不查重目标文件：`files` 里 `a.go` 与 `./A.GO` 会被当成两个条目各自按原内容试运行，写盘时后一份覆盖前一份，前一份编辑静默丢失 | 按 `strings.ToLower(filepath.Clean(path))` 归一后查重，重复直接报错 |
+| 同上 | `ApplyProject` 写到第 N 个文件失败时返回 `nil, err`，前面已落盘的文件清单被丢掉，调用方无法据此回滚或核对 | 失败时一并返回已落盘的文件列表 |
+
+新增 `internal/kittextedit` 2 例：`a.go` 与 `./A.GO` 重复目标被拒绝、追加块在文件中间出现时仍追加到末尾（`changed=1` 且内容以空行分段）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.38 变更
 

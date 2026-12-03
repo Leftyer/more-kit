@@ -81,6 +81,34 @@ func TestApplyProjectTwoPhase(t *testing.T) {
 	}
 }
 
+/* TestParseProjectRejectsDuplicate 同一文件在 files 里出现两次必须拒绝，否则后一份编辑会覆盖前一份 */
+func TestParseProjectRejectsDuplicate(t *testing.T) {
+	raw := `{"files":[` +
+		`{"path":"a.go","edits":[{"mode":"replace","old":"x","new":"y"}]},` +
+		`{"path":"./A.GO","edits":[{"mode":"replace","old":"y","new":"z"}]}]}`
+	if _, err := ParseProject(raw); err == nil {
+		t.Fatal("重复目标文件必须被拒绝")
+	}
+}
+
+/* TestApplyAppendNotFooledByInnerMatch 追加块在文件中间出现时仍要追加到末尾，不能当成已应用 */
+func TestApplyAppendNotFooledByInnerMatch(t *testing.T) {
+	edits, err := Parse(`{"edits":[{"mode":"append","new":"return nil"}]}`)
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	text, changed, err := Apply([]byte("func a() {\n\treturn nil\n}\n"), edits)
+	if err != nil {
+		t.Fatalf("追加失败：%v", err)
+	}
+	if changed != 1 {
+		t.Fatalf("中间命中不应视为已追加，changed=%d", changed)
+	}
+	if want := "func a() {\n\treturn nil\n}\n\nreturn nil\n"; text != want {
+		t.Fatalf("追加结果 %q 期望 %q", text, want)
+	}
+}
+
 /* TestApplyAppendEmptyFile 空文件追加不得先顶出空行，非空文件保持前后各一空行分段 */
 func TestApplyAppendEmptyFile(t *testing.T) {
 	edits, err := Parse(`{"edits":[{"mode":"append","new":"func Extra() {}"}]}`)

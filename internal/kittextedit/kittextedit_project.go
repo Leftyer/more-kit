@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitfile"
@@ -57,10 +58,17 @@ func ParseProject(raw string) ([]FileEdits, error) {
 		return nil, fmt.Errorf("修改单 edits 与 files 只能二选一")
 	}
 	entries := make([]FileEdits, 0, len(document.Files))
+	/* 同一文件出现两次时两个条目都按原内容试运行，写盘阶段后者覆盖前者，前一份编辑会静默丢失 */
+	seen := make(map[string]bool, len(document.Files))
 	for i, file := range document.Files {
 		if strings.TrimSpace(file.Path) == "" {
 			return nil, fmt.Errorf("第 %d 个 files 条目缺少 path", i+1)
 		}
+		key := strings.ToLower(filepath.Clean(file.Path))
+		if seen[key] {
+			return nil, fmt.Errorf("第 %d 个 files 条目重复指向 %s", i+1, file.Path)
+		}
+		seen[key] = true
 		payload, err := json.Marshal(struct {
 			Edits []json.RawMessage `json:"edits"`
 		}{file.Edits})
@@ -90,7 +98,7 @@ func ValidateProject(root string, entries []FileEdits, maxBytes int64) error {
 	return nil
 }
 
-/* ApplyProject 两阶段应用多文件修改单：先全部试运行再统一写盘并读回核对，返回实际变更文件列表 */
+/* ApplyProject 两阶段应用多文件修改单：先全部试运行再统一写盘并读回核对，返回实际变更文件列表；写盘中断时同时回传已落盘的文件 */
 func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, error) {
 	type prepared struct {
 		entry    FileEdits
@@ -119,14 +127,14 @@ func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, e
 			continue
 		}
 		if err := kitfile.WriteAtomic(plan.realPath, []byte(plan.updated), plan.mode); err != nil {
-			return nil, fmt.Errorf("写入 %s 失败：%w", plan.entry.Path, err)
+			return changedFiles, fmt.Errorf("写入 %s 失败：%w", plan.entry.Path, err)
 		}
 		saved, err := os.ReadFile(plan.realPath)
 		if err != nil {
-			return nil, fmt.Errorf("修改 %s 后读回失败: %w", plan.entry.Path, err)
+			return changedFiles, fmt.Errorf("修改 %s 后读回失败: %w", plan.entry.Path, err)
 		}
 		if string(saved) != plan.updated {
-			return nil, fmt.Errorf("修改 %s 后读回内容与内存结果不一致", plan.entry.Path)
+			return changedFiles, fmt.Errorf("修改 %s 后读回内容与内存结果不一致", plan.entry.Path)
 		}
 		changedFiles = append(changedFiles, plan.realPath)
 	}
