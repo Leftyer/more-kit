@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -54,6 +55,65 @@ func TestResetTablesRejectsBadName(t *testing.T) {
 	}
 	if len(done) != 0 {
 		t.Fatalf("非法表名不应产生已完成项: %v", done)
+	}
+}
+
+/* TestResetTablesMultiTableNoFalseDone 两表批次里第二张表种子写坏时，返回的已完成列表必须为空 by:Leftyer dt:2026-12-04 */
+func TestResetTablesMultiTableNoFalseDone(t *testing.T) {
+	ctx := context.Background()
+	db := openSchemaDB(t)
+	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
+		t.Fatalf("建表失败: %v", err)
+	}
+	if _, err := db.Exec(ctx,
+		`INSERT INTO sys_role (id, ctime, utime, isdeleted, rolecode, rolename, sortorder)
+		 VALUES ('r1', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0, 'root', '超管', 1)`,
+	); err != nil {
+		t.Fatalf("写入角色失败: %v", err)
+	}
+
+	done, err := morekit.DBResetTables(ctx, db, []string{"sys_dict", "sys_role"}, map[string][]string{
+		"sys_role": {`INSERT INTO sys_role (nope) VALUES (1)`},
+	})
+	if err == nil {
+		t.Fatalf("坏种子语句应当报错，实际成功: %v", done)
+	}
+	if len(done) != 0 {
+		t.Fatalf("整批回滚后不应报告任何已完成表: %v", done)
+	}
+
+	var total int
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM sys_role WHERE id = 'r1'`).Scan(&total); err != nil {
+		t.Fatalf("统计失败: %v", err)
+	}
+	if total != 1 {
+		t.Fatalf("回滚后角色数据应保留，实际 %d 条", total)
+	}
+}
+
+/* TestRepositorySetLoggerNil 宿主传 nil 时保留默认日志函数，错误路径不能空指针 by:Leftyer dt:2026-12-04 */
+func TestRepositorySetLoggerNil(t *testing.T) {
+	db := newKitRepoSysDB(t)
+	repo := kitrepository.BaseRepo[kitrepository.SysUser, kitrepository.SysUserDto](
+		db, "no_such_table", func(dto kitrepository.SysUserDto, sb *strings.Builder) ([]any, error) {
+			return nil, nil
+		},
+	)
+	morekit.RepositorySetLogger(nil)
+	defer morekit.RepositorySetLogger(func(format string, args ...any) {})
+	if _, err := repo.GetSingle(context.Background(), kitrepository.SysUserDto{}); err == nil {
+		t.Fatal("查不存在的表应报错")
+	}
+}
+
+/* TestDBUpVersionRejectsEmpty 空版本写库会把库里 CurrtVersion 冲成空串，必须直接拒绝 by:Leftyer dt:2026-12-04 */
+func TestDBUpVersionRejectsEmpty(t *testing.T) {
+	db := openSchemaDB(t)
+	if err := morekit.DBUpVersion(context.Background(), db, ""); err == nil {
+		t.Fatal("空版本应报错")
+	}
+	if err := morekit.DBUpVersion(context.Background(), db, "0.4.35"); err != nil {
+		t.Fatalf("写版本失败: %v", err)
 	}
 }
 

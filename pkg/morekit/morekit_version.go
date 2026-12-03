@@ -15,8 +15,12 @@ const (
 	versionLayout  = "2006-01-02 15:04:05"
 )
 
-/* DBUpVersion 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用 */
+/* DBUpVersion 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2026-12-04 */
 func DBUpVersion(ctx context.Context, db DBer, version string) error {
+	/* 空版本写进字典会把库里的 CurrtVersion 冲掉，宿主下次比对就拿不到当前版本 */
+	if version == "" {
+		return fmt.Errorf("当前版本不能为空")
+	}
 	now := time.Now().Format(versionLayout)
 	_, err := db.Exec(ctx,
 		`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder)

@@ -69,7 +69,10 @@ func DBResetTables(
 	if len(valid) == 0 {
 		return done, nil
 	}
+	/* 事务内的完成清单先攒在局部，回滚后不能对外报告“已完成” */
+	var finished []string
 	err := kitdb.Transact(ctx, db, func(tx kitdb.DBer) error {
+		finished = nil
 		for _, table := range valid {
 			if err := DBExecSQL(ctx, tx, "DBResetTables-"+table, "DELETE FROM "+table); err != nil {
 				return fmt.Errorf("清空 %s 表失败: %w", table, err)
@@ -84,12 +87,12 @@ func DBResetTables(
 					return fmt.Errorf("重建 %s 种子数据失败: %w", table, err)
 				}
 			}
-			done = append(done, table)
+			finished = append(finished, table)
 		}
 		return nil
 	})
 	if err != nil {
 		return done, err
 	}
-	return done, nil
+	return finished, nil
 }

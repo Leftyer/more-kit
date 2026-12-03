@@ -35,8 +35,11 @@ func BaseRepo[T any, DTO any](db DBer, tableName string, builder WhereBuilder[DT
 	return kitrepository.BaseRepo[T](db, tableName, builder)
 }
 
-/* Repository-SetLogger by:Leftyer dt:2026-10-13 */
+/* Repository-SetLogger 注入仓储日志；传 nil 视为“没配”，保留默认 log.Printf 以免错误路径空指针 by:Leftyer dt:2026-12-04 */
 func RepositorySetLogger(fn func(format string, args ...any)) {
+	if fn == nil {
+		return
+	}
 	kitrepository.Logger = fn
 }
 

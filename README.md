@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.34
+ morekit -v 0.4.35
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.35 变更
+
+门面层 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `pkg/morekit` `morekit_schema.go` | `DBResetTables` 在事务里就往 `done` 追加表名，后面某张表的种子语句写坏导致整批回滚时，仍把前面几张表报成“已完成”——宿主据返回值记账就会认为数据已重置 | 事务内改用局部清单，事务成功后才作为返回值；失败一律返回空清单 |
+| `pkg/morekit` `morekit_repository.go` | `RepositorySetLogger(nil)` 会把 `kitrepository.Logger` 覆盖成 nil 函数，之后任何一条失败 SQL 走到 `Logger(...)` 直接空指针 panic | 传 nil 视为“没配”，保留默认 `log.Printf` |
+| `pkg/morekit` `morekit_version.go` | `DBUpVersion` 不校验版本串，传空会把 `sys_dict` 里的 `CurrtVersion` 覆盖成空串，宿主下次 `CheckLatestVersion` 就失去当前版本基线 | 空版本直接报错，不落库 |
+
+新增 `pkg/unitTest/morekit_ResetTables_test.go` 3 例：两表批次第二张表种子写坏时返回清单为空且两张表数据完整回滚、`RepositorySetLogger(nil)` 后查不存在的表仍能正常返回错误（不 panic）、`DBUpVersion` 拒绝空版本且正常版本可写入。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.34 变更
 
