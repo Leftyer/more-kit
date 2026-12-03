@@ -3,7 +3,6 @@
 package kitrepository
 
 import (
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -63,74 +62,11 @@ func SysActionRepo(db kitdb.DBer) ISysActionRepo {
 
 /** buildSysActionWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysActionWhere(dto SysActionDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if dto.ActName != "" {
-		params = append(params, dto.ActName)
-		sb.WriteString(` AND t.actname = `)
-		sb.WriteString(next())
-	}
-	if dto.ActCode != "" {
-		params = append(params, dto.ActCode)
-		sb.WriteString(` AND t.actcode = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.ActCodeIn) > 0 {
-		placeholders := make([]string, 0, len(dto.ActCodeIn))
-		for _, c := range dto.ActCodeIn {
-			params = append(params, c)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.actcode IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	if len(dto.ActNameIn) > 0 {
-		placeholders := make([]string, 0, len(dto.ActNameIn))
-		for _, c := range dto.ActNameIn {
-			params = append(params, c)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.actname IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	if dto.ResourceType > 0 {
-		params = append(params, dto.ResourceType)
-		sb.WriteString(` AND t.resourcetype = `)
-		sb.WriteString(next())
-	}
-	if dto.GroupType > 0 {
-		params = append(params, dto.GroupType)
-		sb.WriteString(` AND t.grouptype = `)
-		sb.WriteString(next())
-	}
-	if dto.BitFlag > 0 {
-		params = append(params, dto.BitFlag)
-		sb.WriteString(` AND t.bitflag = `)
-		sb.WriteString(next())
-	}
-	/* OR-group for fuzzy search: (1=0 OR actcode LIKE .. OR actname LIKE ..) avoids empty-predicate footgun
-	   by:Leftyer dt:2026-10-14 */
-	if dto.ActCodeLike != "" || dto.ActNameLike != "" {
-		sb.WriteString(` AND (1=0`)
-	}
-	if dto.ActCodeLike != "" {
-		params = append(params, "%"+dto.ActCodeLike+"%")
-		sb.WriteString(` OR t.actcode LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.ActNameLike != "" {
-		params = append(params, "%"+dto.ActNameLike+"%")
-		sb.WriteString(` OR t.actname LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.ActCodeLike != "" || dto.ActNameLike != "" {
-		sb.WriteString(` )`)
-	}
-
-	return params, nil
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Str("actname", dto.ActName).Str("actcode", dto.ActCode)
+	w.In("actcode", dto.ActCodeIn).In("actname", dto.ActNameIn)
+	w.Int("resourcetype", dto.ResourceType).Int("grouptype", dto.GroupType).Int64("bitflag", dto.BitFlag)
+	/* 模糊检索组 (1=0 OR ...) 避免空谓词 by:Leftyer dt:2026-10-14 */
+	w.Group(func(g *Where) { g.OrLike("actcode", dto.ActCodeLike).OrLike("actname", dto.ActNameLike) })
+	return w.args, nil
 }

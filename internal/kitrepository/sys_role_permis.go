@@ -4,7 +4,6 @@
 package kitrepository
 
 import (
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -68,55 +67,9 @@ func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
     text-searched) by:Leftyer dt:2026-10-14
 */
 func buildSysRolePermisWhere(dto SysRolePermisDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if dto.RoleId != "" {
-		params = append(params, dto.RoleId)
-		sb.WriteString(` AND t.roleid = `)
-		sb.WriteString(next())
-	}
-	if len(dto.RoleIdIn) > 0 {
-		placeholders := make([]string, 0, len(dto.RoleIdIn))
-		for _, r := range dto.RoleIdIn {
-			params = append(params, r)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.roleid IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	if dto.MenuId != "" {
-		params = append(params, dto.MenuId)
-		sb.WriteString(` AND t.menuid = `)
-		sb.WriteString(next())
-	}
-	if dto.ResourceType > 0 {
-		params = append(params, dto.ResourceType)
-		sb.WriteString(` AND t.resourcetype = `)
-		sb.WriteString(next())
-	}
-	if dto.ActionId != "" {
-		params = append(params, dto.ActionId)
-		sb.WriteString(` AND t.actionid = `)
-		sb.WriteString(next())
-	}
-	if len(dto.ActionIdIn) > 0 {
-		placeholders := make([]string, 0, len(dto.ActionIdIn))
-		for _, a := range dto.ActionIdIn {
-			params = append(params, a)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.actionid IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	if dto.DataScope > 0 {
-		params = append(params, dto.DataScope)
-		sb.WriteString(` AND t.datascope = `)
-		sb.WriteString(next())
-	}
-
-	return params, nil
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Str("roleid", dto.RoleId).In("roleid", dto.RoleIdIn).Str("menuid", dto.MenuId)
+	w.Int("resourcetype", dto.ResourceType).Str("actionid", dto.ActionId).In("actionid", dto.ActionIdIn)
+	w.Int("datascope", dto.DataScope)
+	return w.args, nil
 }

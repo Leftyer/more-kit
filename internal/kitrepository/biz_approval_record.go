@@ -4,7 +4,6 @@ package kitrepository
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -66,153 +65,16 @@ func BizApprovalRecordRepo(db kitdb.DBer) IBizApprovalRecordRepo {
 
 /** buildBizApprovalRecordWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
 func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if dto.BizId != "" {
-		params = append(params, dto.BizId)
-		sb.WriteString(` AND t.biz_id = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.BizIdIn) > 0 {
-		placeholders := make([]string, len(dto.BizIdIn))
-		for i := range dto.BizIdIn {
-			placeholders[i] = next()
-			params = append(params, dto.BizIdIn[i])
-		}
-		sb.WriteString(` AND t.biz_id IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-
-	if dto.BizIdLike != "" {
-		params = append(params, "%"+dto.BizIdLike+"%")
-		sb.WriteString(` AND t.biz_id LIKE `)
-		sb.WriteString(next())
-	}
-
-	if dto.OrgId != "" {
-		params = append(params, dto.OrgId)
-		sb.WriteString(` AND t.org_id = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.OrgIdIn) > 0 {
-		placeholders := make([]string, len(dto.OrgIdIn))
-		for i := range dto.OrgIdIn {
-			placeholders[i] = next()
-			params = append(params, dto.OrgIdIn[i])
-		}
-		sb.WriteString(` AND t.org_id IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-
-	if dto.RoleId != "" {
-		params = append(params, dto.RoleId)
-		sb.WriteString(` AND t.role_id = `)
-		sb.WriteString(next())
-	}
-
-	if dto.NodeId != "" {
-		params = append(params, dto.NodeId)
-		sb.WriteString(` AND t.node_id = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.NodeIdIn) > 0 {
-		placeholders := make([]string, len(dto.NodeIdIn))
-		for i := range dto.NodeIdIn {
-			placeholders[i] = next()
-			params = append(params, dto.NodeIdIn[i])
-		}
-		sb.WriteString(` AND t.node_id IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-
-	if dto.Approvaler != "" {
-		params = append(params, dto.Approvaler)
-		sb.WriteString(` AND t.approver = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.ApprovalerIn) > 0 {
-		placeholders := make([]string, len(dto.ApprovalerIn))
-		for i := range dto.ApprovalerIn {
-			placeholders[i] = next()
-			params = append(params, dto.ApprovalerIn[i])
-		}
-		sb.WriteString(` AND t.approver IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-
-	if dto.ApprovalerLike != "" {
-		params = append(params, "%"+dto.ApprovalerLike+"%")
-		sb.WriteString(` AND t.approver LIKE `)
-		sb.WriteString(next())
-	}
-
-	if dto.ApprovalStatus > 0 {
-		params = append(params, dto.ApprovalStatus)
-		sb.WriteString(` AND t.approval_status = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.ApprovalStatusIn) > 0 {
-		placeholders := make([]string, len(dto.ApprovalStatusIn))
-		for i := range dto.ApprovalStatusIn {
-			placeholders[i] = next()
-			params = append(params, dto.ApprovalStatusIn[i])
-		}
-		sb.WriteString(` AND t.approval_status IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-
-	if dto.ApprovalAction > 0 {
-		params = append(params, dto.ApprovalAction)
-		sb.WriteString(` AND t.approval_action = `)
-		sb.WriteString(next())
-	}
-
-	if dto.ApprovalCommentLike != "" {
-		params = append(params, "%"+dto.ApprovalCommentLike+"%")
-		sb.WriteString(` AND t.approval_comment LIKE `)
-		sb.WriteString(next())
-	}
-
-	if dto.DelegateToId != "" {
-		params = append(params, dto.DelegateToId)
-		sb.WriteString(` AND t.delegate_to_id = `)
-		sb.WriteString(next())
-	}
-
-	if dto.OperatorLike != "" {
-		params = append(params, "%"+dto.OperatorLike+"%")
-		sb.WriteString(` AND t.operator LIKE `)
-		sb.WriteString(next())
-	}
-	if len(dto.OperatorIn) > 0 {
-		placeholders := make([]string, len(dto.OperatorIn))
-		for i := range dto.OperatorIn {
-			placeholders[i] = next()
-			params = append(params, dto.OperatorIn[i])
-		}
-		sb.WriteString(` AND t.operator IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-	if dto.Operator != "" {
-		params = append(params, dto.Operator)
-		sb.WriteString(` AND t.operator = `)
-		sb.WriteString(next())
-	}
-
-	return params, nil
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Str("biz_id", dto.BizId).In("biz_id", dto.BizIdIn).Like("biz_id", dto.BizIdLike)
+	w.Str("org_id", dto.OrgId).In("org_id", dto.OrgIdIn).Str("role_id", dto.RoleId)
+	w.Str("node_id", dto.NodeId).In("node_id", dto.NodeIdIn)
+	w.Str("approver", dto.Approvaler).In("approver", dto.ApprovalerIn).Like("approver", dto.ApprovalerLike)
+	w.Int("approval_status", dto.ApprovalStatus).InAny("approval_status", toAnySlice(dto.ApprovalStatusIn))
+	w.Int("approval_action", dto.ApprovalAction).Like("approval_comment", dto.ApprovalCommentLike)
+	w.Str("delegate_to_id", dto.DelegateToId)
+	w.Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn).Str("operator", dto.Operator)
+	return w.args, nil
 }
 
 /** Enrich approval-audit-trail list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */

@@ -4,7 +4,6 @@
 package kitrepository
 
 import (
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -59,49 +58,9 @@ func SysDictRepo(db kitdb.DBer) ISysDictRepo {
 
 /** buildSysDictWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysDictWhere(dto SysDictDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if dto.Dickey != "" {
-		params = append(params, dto.Dickey)
-		sb.WriteString(` AND t.dickey = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.DickeyIn) > 0 {
-		placeholders := make([]string, 0, len(dto.DickeyIn))
-		for _, k := range dto.DickeyIn {
-			params = append(params, k)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.dickey IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	/* OR-group for fuzzy search: (1=0 OR dickey LIKE .. OR dicval LIKE ..); same pattern as
-	   SysAction/SysCategory by:Leftyer dt:2026-10-14 */
-	if dto.DickeyLike != "" || dto.DicValLike != "" {
-		sb.WriteString(` AND (1=0 `)
-	}
-	if dto.DickeyLike != "" {
-		params = append(params, "%"+dto.DickeyLike+"%")
-		sb.WriteString(` OR t.dickey LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.DicValLike != "" {
-		params = append(params, "%"+dto.DicValLike+"%")
-		sb.WriteString(` OR t.dicval LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.DickeyLike != "" || dto.DicValLike != "" {
-		sb.WriteString(` ) `)
-	}
-	if dto.DicType > 0 {
-		params = append(params, dto.DicType)
-		sb.WriteString(` AND t.dictype = `)
-		sb.WriteString(next())
-	}
-
-	return params, nil
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Str("dickey", dto.Dickey).In("dickey", dto.DickeyIn)
+	w.Group(func(g *Where) { g.OrLike("dickey", dto.DickeyLike).OrLike("dicval", dto.DicValLike) })
+	w.Int("dictype", dto.DicType)
+	return w.args, nil
 }

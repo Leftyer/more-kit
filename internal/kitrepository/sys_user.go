@@ -4,7 +4,6 @@
 package kitrepository
 
 import (
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -81,65 +80,16 @@ func SysUserRepo(db kitdb.DBer) ISysUserRepo {
     equivalent) by:Leftyer dt:2026-10-14
 */
 func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-	/* Root-user exclusion: accounttype=1 is the user-layer twin of SysRole's 'super_admin' literal by:Leftyer
-	   dt:2026-10-14 */
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	if dto.IgnoreRoot {
-		sb.WriteString(` AND t.accounttype <> 1 `)
+		w.Raw(` AND t.accounttype <> 1 `)
 	}
-
-	if dto.AccountNo != "" {
-		params = append(params, dto.AccountNo)
-		sb.WriteString(` AND t.accountno = `)
-		sb.WriteString(next())
-	}
-	if dto.Phone != "" {
-		params = append(params, dto.Phone)
-		sb.WriteString(` AND t.phone = `)
-		sb.WriteString(next())
-	}
-	if dto.WkNo != "" {
-		params = append(params, dto.WkNo)
-		sb.WriteString(` AND t.wkno = `)
-		sb.WriteString(next())
-	}
-	/* 3-field fuzzy OR (1=0): accountno | phone | wkno ; 6th reuse of the pattern, only 3-field variant in repo
-	   layer by:Leftyer dt:2026-10-14 */
-	if dto.AccountLike != "" || dto.PhoneLike != "" || dto.WkNoLike != "" {
-		sb.WriteString(` AND (1=0 `)
-	}
-	if dto.AccountLike != "" {
-		params = append(params, "%"+dto.AccountLike+"%")
-		sb.WriteString(` OR t.accountno LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.PhoneLike != "" {
-		params = append(params, "%"+dto.PhoneLike+"%")
-		sb.WriteString(` OR t.phone LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.WkNoLike != "" {
-		params = append(params, "%"+dto.WkNoLike+"%")
-		sb.WriteString(` OR t.wkno LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.AccountLike != "" || dto.PhoneLike != "" || dto.WkNoLike != "" {
-		sb.WriteString(` ) `)
-	}
-	if dto.IsActive > 0 {
-		params = append(params, dto.IsActive)
-		sb.WriteString(` AND t.isactive = `)
-		sb.WriteString(next())
-	}
-	if dto.AccountType > 0 {
-		params = append(params, dto.AccountType)
-		sb.WriteString(` AND t.accounttype = `)
-		sb.WriteString(next())
-	}
-
-	return params, nil
+	w.Str("accountno", dto.AccountNo).Str("phone", dto.Phone).Str("wkno", dto.WkNo)
+	w.Group(func(g *Where) {
+		g.OrLike("accountno", dto.AccountLike).OrLike("phone", dto.PhoneLike).OrLike("wkno", dto.WkNoLike)
+	})
+	w.Int("isactive", dto.IsActive).Int("accounttype", dto.AccountType)
+	return w.args, nil
 }
 
 /* Hard-coded root-user UUID whitelist (app-layer twin of IgnoreRootRoleIds) by:Leftyer dt:2026-10-14 */

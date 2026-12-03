@@ -322,47 +322,140 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	return nil
 }
 
+/* toAnySlice 把同类型切片转成 []any，供 IN 条件统一绑定 */
+func toAnySlice[T any](vs []T) []any {
+	out := make([]any, len(vs))
+	for i, v := range vs {
+		out[i] = v
+	}
+	return out
+}
+
+/* Where 累积 WHERE 片段与位置参数，取代各仓储自行维护的 ph/next 闭包 by:Leftyer dt:2026-12-03 */
+type Where struct {
+	sb   *strings.Builder
+	args []any
+}
+
+/* NewWhere 绑定目标 SQL 构造器 */
+func NewWhere(sb *strings.Builder) *Where { return &Where{sb: sb} }
+
+/* NewWhereFrom 复用已绑定参数，供 BuildWhere 之后继续追加条件 */
+func NewWhereFrom(sb *strings.Builder, args []any) *Where { return &Where{sb: sb, args: args} }
+
+/* Arg 追加参数并返回其 $n 占位符，供复合条件原样拼接 */
+func (w *Where) Arg(v any) string {
+	w.args = append(w.args, v)
+	return fmt.Sprintf("$%d", len(w.args))
+}
+
+/* Raw 原样写入 SQL 片段 */
+func (w *Where) Raw(sql string) *Where {
+	w.sb.WriteString(sql)
+	return w
+}
+
+/* Eq 追加 AND t.col = $n，空值照常绑定 */
+func (w *Where) Eq(col string, v any) *Where {
+	w.sb.WriteString(" AND t." + col + " = ")
+	w.sb.WriteString(w.Arg(v))
+	return w
+}
+
+/* Str 同 Eq，空串视为不参与过滤 */
+func (w *Where) Str(col, v string) *Where {
+	if v == "" {
+		return w
+	}
+	return w.Eq(col, v)
+}
+
+/* Int 同 Eq，非正数视为不参与过滤（DTO 约定 0 表示不过滤） */
+func (w *Where) Int(col string, v int) *Where {
+	if v <= 0 {
+		return w
+	}
+	return w.Eq(col, v)
+}
+
+/* Int64 同 Int，覆盖 int64 字段 */
+func (w *Where) Int64(col string, v int64) *Where {
+	if v <= 0 {
+		return w
+	}
+	return w.Eq(col, v)
+}
+
+/* In 追加 AND t.col IN ($n,...)，空列表跳过 */
+func (w *Where) In(col string, vs []string) *Where {
+	return w.InAny(col, toAnySlice(vs))
+}
+
+/* Ints 同 In，覆盖 []int 字段 */
+func (w *Where) Ints(col string, vs []int) *Where {
+	return w.InAny(col, toAnySlice(vs))
+}
+
+/* InAny 追加 AND t.col IN ($n,...)，空列表跳过 */
+func (w *Where) InAny(col string, vs []any) *Where {
+	if len(vs) == 0 {
+		return w
+	}
+	ph := make([]string, len(vs))
+	for i, v := range vs {
+		ph[i] = w.Arg(v)
+	}
+	w.sb.WriteString(" AND t." + col + " IN (" + strings.Join(ph, ", ") + ")")
+	return w
+}
+
+/* Like 追加 AND t.col LIKE $n，自动补 % */
+func (w *Where) Like(col, v string) *Where {
+	if v == "" {
+		return w
+	}
+	w.sb.WriteString(" AND t." + col + " LIKE " + w.Arg("%"+v+"%"))
+	return w
+}
+
+/* OrLike 供 Group 内使用，追加 OR t.col LIKE $n */
+func (w *Where) OrLike(col, v string) *Where {
+	if v == "" {
+		return w
+	}
+	w.sb.WriteString(" OR t." + col + " LIKE " + w.Arg("%"+v+"%"))
+	return w
+}
+
+/* Group 以 (1=0 ... ) 承载多字段模糊 OR；组内无条件时不写入任何片段 */
+func (w *Where) Group(fn func(g *Where)) *Where {
+	inner := &Where{sb: &strings.Builder{}, args: w.args}
+	fn(inner)
+	w.args = inner.args
+	if inner.sb.Len() == 0 {
+		return w
+	}
+	w.sb.WriteString(" AND (1=0 " + inner.sb.String() + " ) ")
+	return w
+}
+
+/* Between 追加 AND t.col BETWEEN $n AND $n，单端为空时退化为 >= 或 <= */
+func (w *Where) Between(col, from, to string) *Where {
+	switch {
+	case from != "" && to != "":
+		w.sb.WriteString(" AND t." + col + " BETWEEN " + w.Arg(from) + " AND " + w.Arg(to))
+	case from != "":
+		w.sb.WriteString(" AND t." + col + " >= " + w.Arg(from))
+	case to != "":
+		w.sb.WriteString(" AND t." + col + " <= " + w.Arg(to))
+	}
+	return w
+}
+
 /* Assemble common WHERE fragments: id / idIn / ctime range; returns positional params by:Leftyer dt:2026-10-13 */
 func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb *strings.Builder) []any {
-	var (
-		params []any
-		ph     int
-		next   = func() string { ph++; return fmt.Sprintf("$%d", ph) }
-	)
-	if id != "" {
-		params = append(params, id)
-		sb.WriteString(` AND t.id = `)
-		sb.WriteString(next())
-	}
-	if len(idIn) > 0 {
-		placeholders := make([]string, len(idIn))
-		for i := range idIn {
-			placeholders[i] = next()
-			params = append(params, idIn[i])
-		}
-		sb.WriteString(` AND t.id IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-	if beginCTime != "" && endCTime != "" {
-		params = append(params, beginCTime, endCTime)
-		sb.WriteString(` AND t.ctime BETWEEN `)
-		sb.WriteString(next())
-		sb.WriteString(` AND `)
-		sb.WriteString(next())
-	} else {
-		if beginCTime != "" {
-			params = append(params, beginCTime)
-			sb.WriteString(` AND t.ctime >= `)
-			sb.WriteString(next())
-		}
-		if endCTime != "" {
-			params = append(params, endCTime)
-			sb.WriteString(` AND t.ctime <= `)
-			sb.WriteString(next())
-		}
-	}
-	return params
+	w := NewWhere(sb).Str("id", id).In("id", idIn).Between("ctime", beginCTime, endCTime)
+	return w.args
 }
 
 /*##################################### Internal helpers Begin #####################################*/

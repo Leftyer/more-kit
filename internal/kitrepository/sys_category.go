@@ -4,7 +4,6 @@
 package kitrepository
 
 import (
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -68,58 +67,11 @@ func SysCategoryRepo(db kitdb.DBer) ISysCategoryRepo {
 
 /** buildSysCategoryWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if len(dto.CategoryTypeIn) > 0 {
-		placeholders := make([]string, len(dto.CategoryTypeIn))
-		for i := range dto.CategoryTypeIn {
-			placeholders[i] = next()
-			params = append(params, dto.CategoryTypeIn[i])
-		}
-		sb.WriteString(` AND t.categorytype IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-	if dto.ParentId != "" {
-		params = append(params, dto.ParentId)
-		sb.WriteString(` AND t.parentid = `)
-		sb.WriteString(next())
-	}
-	if dto.Tag != "" {
-		params = append(params, dto.Tag)
-		sb.WriteString(` AND t.tag = `)
-		sb.WriteString(next())
-	}
-	/* OR-group for fuzzy search: (1=0 OR title LIKE .. OR tag LIKE ..); mirrors SysAction pattern by:Leftyer
-	   dt:2026-10-14 */
-	if dto.TitleLike != "" || dto.TagLike != "" {
-		sb.WriteString(` AND (1=0 `)
-	}
-	if dto.TitleLike != "" {
-		params = append(params, "%"+dto.TitleLike+"%")
-		sb.WriteString(` OR t.title LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.TagLike != "" {
-		params = append(params, "%"+dto.TagLike+"%")
-		sb.WriteString(` OR t.tag LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.TitleLike != "" || dto.TagLike != "" {
-		sb.WriteString(` ) `)
-	}
-	if dto.CategoryType > 0 {
-		params = append(params, dto.CategoryType)
-		sb.WriteString(` AND t.categorytype = `)
-		sb.WriteString(next())
-	}
-	if dto.CategoryStatus > 0 {
-		params = append(params, dto.CategoryStatus)
-		sb.WriteString(` AND t.categorystatus = `)
-		sb.WriteString(next())
-	}
-
-	return params, nil
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Ints("categorytype", dto.CategoryTypeIn)
+	w.Str("parentid", dto.ParentId).Str("tag", dto.Tag)
+	/* 模糊检索组 (1=0 OR title LIKE .. OR tag LIKE ..) by:Leftyer dt:2026-10-14 */
+	w.Group(func(g *Where) { g.OrLike("title", dto.TitleLike).OrLike("tag", dto.TagLike) })
+	w.Int("categorytype", dto.CategoryType).Int("categorystatus", dto.CategoryStatus)
+	return w.args, nil
 }

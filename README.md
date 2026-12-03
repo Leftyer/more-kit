@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.5
+ morekit -v 0.4.6
 
 
 # reference
@@ -423,6 +423,22 @@ internal/...             其余领域实现包（全小写命名）
  ## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
+
+ ### v0.4.6 变更
+
+`WHERE` 构建统一到 `kitrepository.Where`，14 个仓储的 `buildXxxWhere` 从 40–90 行样板降到 5–10 行，净减约 900 行。
+
+| 方法 | 生成的片段 |
+| ---- | ---------- |
+| `Str(col, v)` / `Eq(col, v)` | `AND t.col = $n`（`Str` 空串跳过，`Eq` 空值也绑定） |
+| `Int` / `Int64` | `AND t.col = $n`（非正数跳过，沿用 DTO 的 0=不过滤约定） |
+| `In` / `Ints` / `InAny` | `AND t.col IN ($n, $n)`（空列表跳过） |
+| `Like` | `AND t.col LIKE $n`，自动补 `%` |
+| `Group(fn)` + `OrLike` | `AND (1=0 OR t.a LIKE $n OR t.b LIKE $n )`，组内无条件时不输出 |
+| `Between(col, from, to)` | `BETWEEN` / 单端退化为 `>=` / `<=` |
+| `Raw` + `Arg` | 原样片段，常用于 `<> 'super_admin'` 这类常量条件 |
+
+`BuildWhere(id, idIn, beginCTime, endCTime, sb)` 签名与输出不变，内部改用 `Where`；需要在它之后继续追加条件时用 `NewWhereFrom(sb, BuildWhere(...))`。新增 `where_builder_test.go` 覆盖占位符顺序与典型仓储片段。
 
  ### v0.4.5 变更
 

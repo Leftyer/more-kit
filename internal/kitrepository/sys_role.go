@@ -3,7 +3,6 @@
 package kitrepository
 
 import (
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -58,49 +57,13 @@ func SysRoleRepo(db kitdb.DBer) ISysRoleRepo {
 
 /** buildSysRoleWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysRoleWhere(dto SysRoleDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-	/* App-layer root-role exclusion: hard-coded 'super_admin' literal; evaluated BEFORE other rolecode
-	   predicates by:Leftyer dt:2026-10-14 */
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	if dto.IgnoreRoot {
-		sb.WriteString(` AND t.rolecode <> 'super_admin' `)
+		w.Raw(` AND t.rolecode <> 'super_admin' `)
 	}
-
-	if dto.RoleCode != "" {
-		params = append(params, dto.RoleCode)
-		sb.WriteString(` AND t.rolecode = `)
-		sb.WriteString(next())
-	}
-	if len(dto.RoleCodeIn) > 0 {
-		placeholders := make([]string, 0, len(dto.RoleCodeIn))
-		for _, c := range dto.RoleCodeIn {
-			params = append(params, c)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.rolecode IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	/* OR-group fuzzy: (1=0 OR rolecode LIKE .. OR rolename LIKE ..); 5th reuse of the pattern by:Leftyer dt:2026-10-14 */
-	if dto.RoleCodeLike != "" || dto.RoleNameLike != "" {
-		sb.WriteString(` AND (1=0`)
-	}
-	if dto.RoleCodeLike != "" {
-		params = append(params, "%"+dto.RoleCodeLike+"%")
-		sb.WriteString(` OR t.rolecode LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.RoleNameLike != "" {
-		params = append(params, "%"+dto.RoleNameLike+"%")
-		sb.WriteString(` OR t.rolename LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.RoleCodeLike != "" || dto.RoleNameLike != "" {
-		sb.WriteString(` )`)
-	}
-
-	return params, nil
+	w.Str("rolecode", dto.RoleCode).In("rolecode", dto.RoleCodeIn)
+	w.Group(func(g *Where) { g.OrLike("rolecode", dto.RoleCodeLike).OrLike("rolename", dto.RoleNameLike) })
+	return w.args, nil
 }
 
 /* Hard-coded root-role UUID whitelist (mirrors IgnoreRoot in SQL, used by app-layer dropdowns) */

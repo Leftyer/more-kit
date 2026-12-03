@@ -4,7 +4,6 @@ package kitrepository
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -60,90 +59,13 @@ func BizApprovalFlowNodeRepo(db kitdb.DBer) IBizApprovalFlowNodeRepo {
 
 /** buildBizApprovalFlowNodeWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */
 func buildBizApprovalFlowNodeWhere(dto BizApprovalFlowNodeDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if dto.FlowId != "" {
-		params = append(params, dto.FlowId)
-		sb.WriteString(` AND t.flow_id = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.FlowIdIn) > 0 {
-		placeholders := make([]string, len(dto.FlowIdIn))
-		for i := range dto.FlowIdIn {
-			placeholders[i] = next()
-			params = append(params, dto.FlowIdIn[i])
-		}
-		sb.WriteString(` AND t.flow_id IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-
-	if dto.NodeId != "" {
-		params = append(params, dto.NodeId)
-		sb.WriteString(` AND t.node_id = `)
-		sb.WriteString(next())
-	}
-
-	if len(dto.NodeIdIn) > 0 {
-		placeholders := make([]string, len(dto.NodeIdIn))
-		for i := range dto.NodeIdIn {
-			placeholders[i] = next()
-			params = append(params, dto.NodeIdIn[i])
-		}
-		sb.WriteString(` AND t.node_id IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-
-	if dto.NodeName != "" {
-		params = append(params, dto.NodeName)
-		sb.WriteString(` AND t.node_name = `)
-		sb.WriteString(next())
-	}
-
-	if dto.NodeNameLike != "" {
-		params = append(params, "%"+dto.NodeNameLike+"%")
-		sb.WriteString(` AND t.node_name LIKE `)
-		sb.WriteString(next())
-	}
-
-	if dto.NodeType > 0 {
-		params = append(params, dto.NodeType)
-		sb.WriteString(` AND t.node_type = `)
-		sb.WriteString(next())
-	}
-
-	if dto.SortOrder > 0 {
-		params = append(params, dto.SortOrder)
-		sb.WriteString(` AND t.sort_order = `)
-		sb.WriteString(next())
-	}
-
-	if dto.OperatorLike != "" {
-		params = append(params, "%"+dto.OperatorLike+"%")
-		sb.WriteString(` AND t.operator LIKE `)
-		sb.WriteString(next())
-	}
-	if len(dto.OperatorIn) > 0 {
-		placeholders := make([]string, len(dto.OperatorIn))
-		for i := range dto.OperatorIn {
-			placeholders[i] = next()
-			params = append(params, dto.OperatorIn[i])
-		}
-		sb.WriteString(` AND t.operator IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-	if dto.Operator != "" {
-		params = append(params, dto.Operator)
-		sb.WriteString(` AND t.operator = `)
-		sb.WriteString(next())
-	}
-
-	return params, nil
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Str("flow_id", dto.FlowId).In("flow_id", dto.FlowIdIn)
+	w.Str("node_id", dto.NodeId).In("node_id", dto.NodeIdIn)
+	w.Str("node_name", dto.NodeName).Like("node_name", dto.NodeNameLike)
+	w.Int("node_type", dto.NodeType).Int("sort_order", dto.SortOrder)
+	w.Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn).Str("operator", dto.Operator)
+	return w.args, nil
 }
 
 /** Enrich approval-chain-node list with operator user info via SysUser lookup by:Leftyer dt:2026-10-13 */

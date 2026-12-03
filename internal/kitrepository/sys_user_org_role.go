@@ -5,7 +5,6 @@ package kitrepository
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -72,57 +71,11 @@ func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
     text-searched) by:Leftyer dt:2026-10-14
 */
 func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if dto.UserId != "" {
-		params = append(params, dto.UserId)
-		sb.WriteString(` AND t.userid = `)
-		sb.WriteString(next())
-	}
-	if len(dto.UserIdIn) > 0 {
-		placeholders := make([]string, 0, len(dto.UserIdIn))
-		for _, u := range dto.UserIdIn {
-			params = append(params, u)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.userid IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	if dto.OrgId != "" {
-		params = append(params, dto.OrgId)
-		sb.WriteString(` AND t.orgid = `)
-		sb.WriteString(next())
-	}
-	if len(dto.OrgIdIn) > 0 {
-		placeholders := make([]string, 0, len(dto.OrgIdIn))
-		for _, o := range dto.OrgIdIn {
-			params = append(params, o)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.orgid IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	if dto.RoleId != "" {
-		params = append(params, dto.RoleId)
-		sb.WriteString(` AND t.roleid = `)
-		sb.WriteString(next())
-	}
-	if len(dto.RoleIdIn) > 0 {
-		placeholders := make([]string, 0, len(dto.RoleIdIn))
-		for _, r := range dto.RoleIdIn {
-			params = append(params, r)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.roleid IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-
-	return params, nil
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Str("userid", dto.UserId).In("userid", dto.UserIdIn)
+	w.Str("orgid", dto.OrgId).In("orgid", dto.OrgIdIn)
+	w.Str("roleid", dto.RoleId).In("roleid", dto.RoleIdIn)
+	return w.args, nil
 }
 
 /* SysUserOrgRoleEnrichInfo: app-layer 3-way join.

@@ -4,7 +4,6 @@
 package kitrepository
 
 import (
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -62,69 +61,17 @@ func SysOrgRepo(db kitdb.DBer) ISysOrgRepo {
 
 /** buildSysOrgWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	if dto.OrgCode != "" {
-		params = append(params, dto.OrgCode)
-		sb.WriteString(` AND t.orgcode = `)
-		sb.WriteString(next())
-	}
-	if len(dto.OrgCodeIn) > 0 {
-		placeholders := make([]string, 0, len(dto.OrgCodeIn))
-		for _, c := range dto.OrgCodeIn {
-			params = append(params, c)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.orgcode IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	/* Root-node handling: legacy sentinel "0" means top-level (parentid=''); rewritten to empty string before
-	   bind by:Leftyer dt:2026-10-14 */
-	if dto.ParentId != "" || dto.ParentId == "0" {
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	w.Str("orgcode", dto.OrgCode).In("orgcode", dto.OrgCodeIn)
+	/* 历史哨兵 "0" 表示顶层节点，绑定空串 by:Leftyer dt:2026-10-14 */
+	if dto.ParentId != "" {
 		par := dto.ParentId
 		if par == "0" {
 			par = ""
 		}
-		params = append(params, par)
-		sb.WriteString(` AND t.parentid = `)
-		sb.WriteString(next())
+		w.Eq("parentid", par)
 	}
-	if len(dto.ParentIdIn) > 0 {
-		placeholders := make([]string, 0, len(dto.ParentIdIn))
-		for _, p := range dto.ParentIdIn {
-			params = append(params, p)
-			placeholders = append(placeholders, next())
-		}
-		sb.WriteString(` AND t.parentid IN (`)
-		sb.WriteString(strings.Join(placeholders, ", "))
-		sb.WriteString(`)`)
-	}
-	if dto.OrgLevel > 0 {
-		params = append(params, dto.OrgLevel)
-		sb.WriteString(` AND t.orglevel = `)
-		sb.WriteString(next())
-	}
-	/* OR-group fuzzy: (1=0 OR orgcode LIKE .. OR orgname LIKE ..); same pattern as SysAction/SysCategory/SysDict
-	   by:Leftyer dt:2026-10-14 */
-	if dto.OrgCodeLike != "" || dto.OrgNameLike != "" {
-		sb.WriteString(` AND (1=0`)
-	}
-	if dto.OrgCodeLike != "" {
-		params = append(params, "%"+dto.OrgCodeLike+"%")
-		sb.WriteString(` OR t.orgcode LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.OrgNameLike != "" {
-		params = append(params, "%"+dto.OrgNameLike+"%")
-		sb.WriteString(` OR t.orgname LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.OrgCodeLike != "" || dto.OrgNameLike != "" {
-		sb.WriteString(` )`)
-	}
-
-	return params, nil
+	w.In("parentid", dto.ParentIdIn).Int("orglevel", dto.OrgLevel)
+	w.Group(func(g *Where) { g.OrLike("orgcode", dto.OrgCodeLike).OrLike("orgname", dto.OrgNameLike) })
+	return w.args, nil
 }

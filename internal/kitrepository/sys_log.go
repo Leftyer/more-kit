@@ -5,7 +5,6 @@ package kitrepository
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -69,63 +68,20 @@ func SysLogRepo(db kitdb.DBer) ISysLogRepo {
 
 /** buildSysLogWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */
 func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
-	params := BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb)
-	ph := len(params)
-	next := func() string { ph++; return fmt.Sprintf("$%d", ph) }
-
-	/* Keyword cross-search: logtitle fuzzy + operator accountno sub-query (legacy inline SQL, do not lift to
-	   app-layer yet) by:Leftyer dt:2026-10-14 */
+	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
+	/* 关键字横跨日志标题与操作员账号（子查询沿用内联 SQL） by:Leftyer dt:2026-10-14 */
 	if dto.Keyword != "" {
-		params = append(params, "%"+dto.Keyword+"%", "%"+dto.Keyword+"%")
-		sb.WriteString(` AND (t.logtitle LIKE `)
-		sb.WriteString(next())
-		sb.WriteString(` OR t.operator IN (SELECT id FROM sys_user WHERE accountno LIKE `)
-		sb.WriteString(next())
-		sb.WriteString(`))`)
+		kw := "%" + dto.Keyword + "%"
+		w.Raw(` AND (t.logtitle LIKE `).Raw(w.Arg(kw))
+		w.Raw(` OR t.operator IN (SELECT id FROM sys_user WHERE accountno LIKE `).Raw(w.Arg(kw)).Raw(`))`)
 	}
-	if dto.LogTitleLike != "" {
-		params = append(params, "%"+dto.LogTitleLike+"%")
-		sb.WriteString(` AND t.logtitle LIKE `)
-		sb.WriteString(next())
-	}
-	if dto.OperatorLike != "" {
-		params = append(params, "%"+dto.OperatorLike+"%")
-		sb.WriteString(` AND t.operator LIKE `)
-		sb.WriteString(next())
-	}
-	if len(dto.OperatorIn) > 0 {
-		placeholders := make([]string, len(dto.OperatorIn))
-		for i := range dto.OperatorIn {
-			placeholders[i] = next()
-			params = append(params, dto.OperatorIn[i])
-		}
-		sb.WriteString(` AND t.operator IN (`)
-		sb.WriteString(strings.Join(placeholders, `, `))
-		sb.WriteString(`)`)
-	}
-	if dto.Operator != "" {
-		params = append(params, dto.Operator)
-		sb.WriteString(` AND t.operator = `)
-		sb.WriteString(next())
-	}
-	if dto.LogLevel > 0 {
-		params = append(params, dto.LogLevel)
-		sb.WriteString(` AND t.loglevel = `)
-		sb.WriteString(next())
-	}
-	if dto.LogType > 0 {
-		params = append(params, dto.LogType)
-		sb.WriteString(` AND t.logtype = `)
-		sb.WriteString(next())
-	}
+	w.Like("logtitle", dto.LogTitleLike).Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn)
+	w.Str("operator", dto.Operator).Int("loglevel", dto.LogLevel).Int("logtype", dto.LogType)
+	/* 仅两端齐备时才加区间，保持既有语义 by:Leftyer dt:2026-10-14 */
 	if dto.CtimeStart != "" && dto.CtimeEnd != "" {
-		params = append(params, dto.CtimeStart, dto.CtimeEnd)
-		sb.WriteString(` AND t.ctime BETWEEN `)
-		sb.WriteString(next())
-		sb.WriteString(` AND `)
-		sb.WriteString(next())
+		w.Between("ctime", dto.CtimeStart, dto.CtimeEnd)
 	}
-	return params, nil
+	return w.args, nil
 }
 
 /* SysLogEnrichInfo: hydrate operator info after list query; ids not deduped (legacy) by:Leftyer dt:2026-10-14 */
