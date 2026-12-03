@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.28
+ morekit -v 0.4.29
 
 
 # reference
@@ -434,6 +434,21 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.29 变更
+
+导出、端口与模板三个小包 5 处，第 1 处会让**每份导出的 Excel 多出一张空表**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitexcel` | `NewFile` 在 `excelize.NewFile()` 的默认 `Sheet1` 之外再建目标表，从不删默认表 → 指定 `"明细"` 导出的文件里永远多一张空白 `Sheet1`，打开先落在空白页 | 目标表建好后 `DeleteSheet("Sheet1")` 并 `SetActiveSheet`；表名本就是 `Sheet1` 时直接写入 |
+| 同上 | `SetColWidth` 文档写"列号从 1 开始"，实现却是 `ColumnNumberToName(col + 1)`，传 1 设到 B 列；`Build` 又传 0 基索引，两处口径相反 | 统一为 1 基：实现直接用 `col`，`Build` 传 `i+1`；非正列宽直接忽略 |
+| 同上 | `Build` 用完 `*excelize.File` 从不 `Close`，每次导出都留一份未释放的工作簿（临时文件与内存） | `defer f.Close()` |
+| `internal/kitnetwork` | `IsPortActivate` 对 `0` / 负数 / 超过 65535 的端口同样走 `net.Listen`，必然报错后返回"已占用"，语义含混 | 先判范围，非法端口直接按不可用返回 |
+| 同上 | `GetFreePort` 每段都从段首线性扫，多个进程同时取端口会撞同一个号（先探测后使用的窗口内被抢） | 每段随机起点后环绕扫描，减小并发碰撞 |
+| `internal/kittemplate` | `LoadTpl` 注释写"解析并缓存模板文件"，实现每次都重新读盘、渲染并覆盖写目标文件，注释与行为不符 | 注释改为实际语义，错误文案统一中文并带上文件路径 |
+
+新增 `pkg/unitTest/morekit_ExportNetwork_test.go` 2 例：导出文件只有一张指定表且 A/B 列宽分别为 20/10（旧的 1 基调用会落到 B/C）、非法端口按不可用处理且 `GetFreePort` 落在 2000-60000 段内。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.28 变更
 

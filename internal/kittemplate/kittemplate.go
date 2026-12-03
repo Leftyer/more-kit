@@ -16,7 +16,7 @@ type TmplConfig struct {
 	Meta    any
 }
 
-/* LoadTpl 解析并缓存模板文件 by:Leftyer dt:2025-03-10 */
+/* LoadTpl 按模板文件渲染一次并写入 GenPath（不做缓存，同名模板每次都会重新读盘） by:Leftyer dt:2026-12-03 */
 func LoadTpl(model TmplConfig) error {
 	tpl, err := template.ParseFiles(model.TplPath)
 	if err != nil {
@@ -24,10 +24,10 @@ func LoadTpl(model TmplConfig) error {
 	}
 	var buf bytes.Buffer
 	if err := tpl.Execute(&buf, model.Meta); err != nil {
-		return fmt.Errorf("template render failed: %w", err)
+		return fmt.Errorf("渲染模板 %s 失败: %w", model.TplPath, err)
 	}
 	if err := os.WriteFile(model.GenPath, buf.Bytes(), 0o644); err != nil {
-		return fmt.Errorf("generate failed: %w", err)
+		return fmt.Errorf("写入 %s 失败: %w", model.GenPath, err)
 	}
 	return nil
 }
