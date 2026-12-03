@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.29
+ morekit -v 0.4.30
 
 
 # reference
@@ -434,6 +434,17 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.30 变更
+
+基础工具 2 处，第 1 处会在精简环境里**把配置文件写进当前工作目录**：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitutility` | `AppDataPath` 直接 `filepath.Join(os.Getenv("AppData"), appName)`：服务账户、精简容器或 CI 里该变量为空时，Join 出来是裸应用名（相对路径），配置/缓存全落到进程工作目录，换个启动目录就"丢配置" | 取到的 base 不是绝对路径时回退 `os.UserConfigDir()`，仍失败则显式报错；应用名空串也直接报错 |
+| 同上 | `CompareVersion` 逐段 `strconv.Atoi` 且忽略 err：`v0.4.29` 的首段 `v0` 转数字失败记 0，`0.4.29-beta` 的末段同样记 0，于是"带前缀/后缀的版本号"永远比成旧版本或相等，`CheckLatestVersion` 会漏报更新 | 新增 `versionParts`：先剥 `v`/`V` 前缀，每段只取前导数字（`29-beta` → 29），空段记 0 |
+
+新增 `pkg/unitTest/morekit_VersionPath_test.go` 2 例：带 `v` 前缀与 `-beta` 后缀的版本序列比较、配置目录解析为绝对路径且已创建（空应用名报错）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.29 变更
 

@@ -11,8 +11,13 @@ import (
 	"strings"
 )
 
-/* AppDataPath 按操作系统解析配置目录（Win 用 AppData，Darwin 用 Library/AS，Linux 用 XDG 或 ~/.config） by:Leftyer dt:2025-03-10 */
+/* AppDataPath 按操作系统解析配置目录（Win 用 AppData，Darwin 用 Library/AS，Linux 用 XDG 或 ~/.config）
+ * 环境变量缺失时回退 os.UserConfigDir，绝不能返回相对路径把文件写进工作目录
+ * by:Leftyer dt:2026-12-03 */
 func AppDataPath(appName string) (string, error) {
+	if appName == "" {
+		return "", fmt.Errorf("应用名不能为空")
+	}
 	var base string
 	switch runtime.GOOS {
 	case "windows":
@@ -25,6 +30,14 @@ func AppDataPath(appName string) (string, error) {
 		} else {
 			base = filepath.Join(os.Getenv("HOME"), ".config")
 		}
+	}
+	/* 服务账户 / 精简环境里 AppData、HOME 可能为空，此时 Join 出来是相对路径 */
+	if !filepath.IsAbs(base) {
+		fallback, err := os.UserConfigDir()
+		if err != nil {
+			return "", fmt.Errorf("解析配置目录失败: %w", err)
+		}
+		base = fallback
 	}
 	full := filepath.Join(base, appName)
 	return full, os.MkdirAll(full, 0o755)
@@ -97,16 +110,16 @@ type PageResult[T any] struct {
 	Total int64 `json:"total"`
 }
 
-/* CompareVersion 轻量版本比较：-1 更旧、0 相同、1 更新，缺失段按 0 处理 by:Leftyer dt:2026-09-21 */
+/* CompareVersion 轻量版本比较：-1 更旧、0 相同、1 更新，容忍前缀 v 与 -beta 之类后缀 by:Leftyer dt:2026-12-03 */
 func CompareVersion(cur, latest string) int {
-	cp, lp := strings.Split(cur, "."), strings.Split(latest, ".")
+	cp, lp := versionParts(cur), versionParts(latest)
 	for i := range max(len(cp), len(lp)) {
 		cn, ln := 0, 0
 		if i < len(cp) {
-			cn, _ = strconv.Atoi(cp[i])
+			cn = cp[i]
 		}
 		if i < len(lp) {
-			ln, _ = strconv.Atoi(lp[i])
+			ln = lp[i]
 		}
 		if cn < ln {
 			return -1
@@ -116,6 +129,27 @@ func CompareVersion(cur, latest string) int {
 		}
 	}
 	return 0
+}
+
+/* versionParts 逐段取前导数字：v0.4.29 / 0.4.29 / 0.4.29-beta 都解析成 [0 4 29] by:Leftyer dt:2026-12-03 */
+func versionParts(v string) []int {
+	v = strings.TrimPrefix(strings.TrimPrefix(v, "v"), "V")
+	raw := strings.Split(v, ".")
+	out := make([]int, len(raw))
+	for i, seg := range raw {
+		end := 0
+		for end < len(seg) && seg[end] >= '0' && seg[end] <= '9' {
+			end++
+		}
+		if end == 0 {
+			continue
+		}
+		n, err := strconv.Atoi(seg[:end])
+		if err == nil {
+			out[i] = n
+		}
+	}
+	return out
 }
 
 /* ToString 任意值转字符串，nil 安全；实现 Stringer 的走其方法，否则回退 %v by:Leftyer dt:2026-10-13 */
