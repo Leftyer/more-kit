@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.10
+ morekit -v 0.4.11
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.11 变更
+
+反射层提速：`GetList` / `GetPage` 每扫一行都要重新走一遍结构体字段、重新解析 `db` 标签，行数一多就是纯浪费。改为按 `reflect.Type` 缓存字段索引路径，标签只在首次遇到该类型时解析一次。
+
+| 指标 | 改造前（每行解析） | 改造后（命中缓存） |
+| ---- | ---- | ---- |
+| 单行组装扫描目标 | 1680 ns | 392 ns |
+| 内存分配 | 480 B / 5 次 | 352 B / 2 次 |
+
+约 4.3 倍，与行数无关——缓存的是 `[]int` 索引路径而不是字段值，每行仍按自己的地址取 `Addr()`，行间不会互相覆盖（`TestScanDestinationsReusableAcrossRows` 锁这一点）。
+
+行为不变：内嵌结构体照旧递归展开，`db:"-"` 与无 `db` 标签的字段照旧跳过，列序与改造前逐字一致（`TestDBFieldsMatchesUncached` 拿旧实现做对照）。新增 `field_cache_test.go`。
 
  ### v0.4.10 变更
 

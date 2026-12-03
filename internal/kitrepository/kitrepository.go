@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"uuid"
 
@@ -532,30 +533,60 @@ func indirectValue(rv reflect.Value) reflect.Value {
 
 /* Flatten all db-tagged struct fields into scan destinations by:Leftyer dt:2026-10-13 */
 func expandStructAllFields[T any](model *T) []any {
-	var dest []any
+	fields := dbFields(reflect.TypeOf(model).Elem())
 	rv := reflect.ValueOf(model).Elem()
-	walkDBFields(rv, func(_ string, value reflect.Value) {
-		dest = append(dest, value.Addr().Interface())
-	})
+	dest := make([]any, 0, len(fields))
+	for _, f := range fields {
+		/* 缓存的是索引路径而不是字段值，扫描目标仍需按行取地址 */
+		dest = append(dest, rv.FieldByIndex(f.path).Addr().Interface())
+	}
 	return dest
 }
 
-func walkDBFields(value reflect.Value, fn func(string, reflect.Value)) {
-	typ := value.Type()
+/* dbField 一个带 db 标签的字段：列名 + 索引路径 */
+type dbField struct {
+	tag  string
+	path []int
+}
+
+/* dbFieldCache 按类型缓存字段索引路径，避免每行扫描都重新解析结构体标签 */
+var dbFieldCache sync.Map /* map[reflect.Type][]dbField */
+
+/* dbFields 取类型对应的 db 字段表，首次解析后常驻缓存 */
+func dbFields(typ reflect.Type) []dbField {
+	if cached, ok := dbFieldCache.Load(typ); ok {
+		return cached.([]dbField)
+	}
+	var fields []dbField
+	collectDBFields(typ, nil, &fields)
+	dbFieldCache.Store(typ, fields)
+	return fields
+}
+
+/* collectDBFields 递归展开内嵌结构体，拼出到叶子字段的索引路径 */
+func collectDBFields(typ reflect.Type, prefix []int, out *[]dbField) {
 	for i := range typ.NumField() {
-		field, current := typ.Field(i), value.Field(i)
-		if field.Anonymous && current.Kind() == reflect.Struct {
-			walkDBFields(current, fn)
+		field := typ.Field(i)
+		path := make([]int, len(prefix)+1)
+		copy(path, prefix)
+		path[len(prefix)] = i
+		if field.Anonymous && field.Type.Kind() == reflect.Struct {
+			collectDBFields(field.Type, path, out)
 			continue
 		}
-
 		tag := field.Tag.Get("db")
 		if idx := strings.IndexByte(tag, ','); idx >= 0 {
 			tag = tag[:idx]
 		}
 		if tag != "" && tag != "-" {
-			fn(tag, current)
+			*out = append(*out, dbField{tag: tag, path: path})
 		}
+	}
+}
+
+func walkDBFields(value reflect.Value, fn func(string, reflect.Value)) {
+	for _, f := range dbFields(value.Type()) {
+		fn(f.tag, value.FieldByIndex(f.path))
 	}
 }
 
