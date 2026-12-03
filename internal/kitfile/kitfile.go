@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"mime/multipart"
 	"os"
 	"path/filepath"
@@ -331,9 +332,10 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 	return &UploadResult{
 		OriginName: file.Filename,
 		SavedName:  savedName,
-		SavePath:   filepath.Join(subDir, savedName),
-		Size:       file.Size,
-		Duration:   float64(time.Since(start).Milliseconds()),
+		/* 用 Clean 后的相对路径回填，避免 ./ 或 a/../b 让 SavePath 与磁盘实际位置对不上 */
+		SavePath: filepath.Join(rel, savedName),
+		Size:     file.Size,
+		Duration: float64(time.Since(start).Milliseconds()),
 	}, nil
 }
 
@@ -390,9 +392,9 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 	return nil
 }
 
-/* generateUploadFileName 用纳秒时间戳 base36 加扩展名生成唯一存储名 by:Leftyer dt:2025-11-01 */
+/* generateUploadFileName 纳秒时间戳 base36 加 4 位随机码与扩展名：同一纳秒的并发上传不会撞名覆盖 by:Leftyer dt:2026-12-03 */
 func generateUploadFileName(ext string) string {
-	return strconv.FormatInt(time.Now().UnixNano(), 36) + ext
+	return strconv.FormatInt(time.Now().UnixNano(), 36) + "-" + strconv.FormatUint(uint64(rand.Uint32()%0x10000), 16) + ext
 }
 
 /* BuildFileName 生成日期前缀文件名（YYYY_MM_DD.ext） by:Leftyer dt:2025-11-01 */
@@ -401,7 +403,14 @@ func BuildFileName(ext string) string {
 	return dateStr + ext
 }
 
-/* SafeFileName 清理非法文件名字符；空名、纯点、纯空白一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2026-12-03 */
+/* winReservedNames Windows 设备名，落到磁盘上会变成对设备的访问而不是文件 by:Leftyer dt:2026-12-03 */
+var winReservedNames = map[string]bool{
+	"CON": true, "PRN": true, "AUX": true, "NUL": true,
+	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true, "COM6": true, "COM7": true, "COM8": true, "COM9": true,
+	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true, "LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
+}
+
+/* SafeFileName 清理非法文件名字符；空名、纯点、纯空白与 Windows 设备名一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2026-12-03 */
 func SafeFileName(name string) string {
 	name = strings.NewReplacer(
 		"/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_",
@@ -410,6 +419,10 @@ func SafeFileName(name string) string {
 	/* "." 与 ".." 是目录引用，拼进路径会跑到父目录；Windows 还会吞掉结尾的点与空格 */
 	name = strings.TrimRight(name, ". ")
 	if name == "" || strings.Trim(name, ".") == "" {
+		return "export"
+	}
+	/* "CON.txt" 这类带扩展名的写法同样是设备名，Windows 上写不进去 */
+	if base, _, _ := strings.Cut(name, "."); winReservedNames[strings.ToUpper(base)] {
 		return "export"
 	}
 	return name

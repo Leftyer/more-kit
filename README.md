@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.32
+ morekit -v 0.4.33
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.33 变更
+
+上传与文件名 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `internal/kitfile` | `SafeFileName` 只处理非法字符与纯点名，没管 Windows 设备名：导出名取到 `CON`、`con.txt`、`COM1` 时，`os.Create` 实际去打开设备而不是文件，导出静默失败或写进空设备 | 新增设备名表（CON/PRN/AUX/NUL/COM1-9/LPT1-9），带扩展名同样命中，一律回退 `export` |
+| 同上 | `generateUploadFileName` 只用 `UnixNano` 的 base36 做存储名，同纳秒并发上传会算出同一个名字，两次上传互相覆盖（丢文件且无报错） | 追加 4 位随机十六进制码 |
+| 同上 | `UploadResult.SavePath` 用原始 `subDir` 拼，`./docs`、`a/../docs` 这类入参会让回填路径与磁盘真实位置不一致，前端拿它拼下载地址就 404 | 用校验过的相对路径 `rel` 拼 |
+
+新增 `pkg/unitTest/morekit_FileSafety_test.go` 2 例：10 组文件名（设备名带/不带扩展名、纯点名、非法字符、正常中文名）清理结果、越界子目录被拒且合法上传的 `SavePath` 与磁盘位置一致。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.32 变更
 
