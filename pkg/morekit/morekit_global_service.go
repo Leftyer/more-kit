@@ -217,8 +217,8 @@ func (s *GlobalService) Remove(ctx context.Context, tag string, ids []string, wo
 
 /* GetColumns : serves frontend table schema from CategoryColumnMap (injected at bootstrap) by:Leftyer dt:2026-10-14 */
 func (s *GlobalService) GetColumns(ctx context.Context, tag string) kitutility.APIResult {
-	cols, ok := kitrepository.CategoryColumnMap[tag]
-	if !ok {
+	cols := kitrepository.CategoryColumns(tag)
+	if cols == nil {
 		return fail("未知的 category tag")
 	}
 	return kitutility.APIResult{Code: 1, Message: "ok", Data: map[string]any{"columns": cols}}

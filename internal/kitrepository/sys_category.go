@@ -58,13 +58,12 @@ type ISysCategoryRepo interface {
 /** sysCategoryRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysCategoryRepo struct {
 	*BaseRepository[SysCategory, SysCategoryDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysCategory repository by:Leftyer dt:2026-10-14 */
 func SysCategoryRepo(db kitdb.DBer) ISysCategoryRepo {
 	base := BaseRepo[SysCategory](db, "sys_category", buildSysCategoryWhere)
-	return &sysCategoryRepo{BaseRepository: base, db: db}
+	return &sysCategoryRepo{BaseRepository: base}
 }
 
 /** buildSysCategoryWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */

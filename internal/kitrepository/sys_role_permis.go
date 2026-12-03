@@ -55,13 +55,12 @@ type ISysRolePermisRepo interface {
 /** sysRolePermisRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysRolePermisRepo struct {
 	*BaseRepository[SysRolePermis, SysRolePermisDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysRolePermis repository by:Leftyer dt:2026-10-14 */
 func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
 	base := BaseRepo[SysRolePermis](db, "sys_role_permis", buildSysRolePermisWhere)
-	return &sysRolePermisRepo{BaseRepository: base, db: db}
+	return &sysRolePermisRepo{BaseRepository: base}
 }
 
 /*

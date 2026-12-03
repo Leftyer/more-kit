@@ -9,6 +9,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,14 +40,37 @@ var CategoryColumnMap = map[string][]ColumnMeta{}
 /* categoryColumnMu 保护 CategoryColumnMap 的并发读写 */
 var categoryColumnMu sync.RWMutex
 
-/* RegisterCategoryColumns 注册或覆盖某类数据表的导出列定义（启动期调用） */
+/* RegisterCategoryColumns 注册或覆盖某类数据表的导出列定义（启动期调用）；列名非法时丢弃该列 by:Leftyer dt:2026-12-03 */
 func RegisterCategoryColumns(tag string, columns []ColumnMeta) {
 	if tag == "" {
 		return
 	}
+	valid := make([]ColumnMeta, 0, len(columns))
+	for _, column := range columns {
+		if column.Key != "" && !identifierPattern.MatchString(column.Key) {
+			Logger("[CategoryColumns] 忽略非法列名 %q (tag=%s)", column.Key, tag)
+			continue
+		}
+		valid = append(valid, column)
+	}
 	categoryColumnMu.Lock()
 	defer categoryColumnMu.Unlock()
-	CategoryColumnMap[tag] = columns
+	CategoryColumnMap[tag] = valid
+}
+
+/* SetCategoryColumns 整体替换导出列定义，持写锁与注册路径共用同一把锁 by:Leftyer dt:2026-12-03 */
+func SetCategoryColumns(m map[string][]ColumnMeta) {
+	categoryColumnMu.Lock()
+	defer categoryColumnMu.Unlock()
+	clear(CategoryColumnMap)
+	maps.Copy(CategoryColumnMap, m)
+}
+
+/* CategoryColumns 读取某类数据表的导出列定义，持读锁 by:Leftyer dt:2026-12-03 */
+func CategoryColumns(tag string) []ColumnMeta {
+	categoryColumnMu.RLock()
+	defer categoryColumnMu.RUnlock()
+	return CategoryColumnMap[tag]
 }
 
 /* ===================== Export helpers (Excel/CSV/JSON/SQL skeleton) ===================== */
@@ -315,7 +339,7 @@ func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any,
 
 /** categoryColumnKey: resolve either db-key or UI-title against CategoryColumnMap by:Leftyer dt:2026-10-14 */
 func categoryColumnKey(tag, name string) (string, bool) {
-	for _, column := range CategoryColumnMap[tag] {
+	for _, column := range CategoryColumns(tag) {
 		if column.Key == name || column.Title == name {
 			return column.Key, true
 		}

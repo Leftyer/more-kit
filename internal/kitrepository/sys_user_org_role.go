@@ -59,13 +59,12 @@ type ISysUserOrgRoleRepo interface {
 /** sysUserOrgRoleRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysUserOrgRoleRepo struct {
 	*BaseRepository[SysUserOrgRole, SysUserOrgRoleDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysUserOrgRole repository by:Leftyer dt:2026-10-14 */
 func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
 	base := BaseRepo[SysUserOrgRole](db, "sys_user_org_role", buildSysUserOrgRoleWhere)
-	return &sysUserOrgRoleRepo{BaseRepository: base, db: db}
+	return &sysUserOrgRoleRepo{BaseRepository: base}
 }
 
 /*

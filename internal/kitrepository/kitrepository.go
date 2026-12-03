@@ -366,7 +366,7 @@ func getDefaultSql(tb string) string {
 /* sortFieldRegex 仅允许合法列标识符，防止 ORDER BY 注入 by:Leftyer dt:2026-10-15 */
 var sortFieldRegex = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
-/* Resolve ORDER BY from DTO.SortField / SortType; default ctime DESC by:Leftyer dt:2026-10-13 */
+/* Resolve ORDER BY from DTO.SortField / SortType; SortField may hold a comma-separated column list, default ctime DESC by:Leftyer dt:2026-12-03 */
 func getOrderBySql(dto any) string {
 	defaultOrder := ` ORDER BY ctime DESC `
 	rv := indirectValue(reflect.ValueOf(dto))
@@ -383,15 +383,23 @@ func getOrderBySql(dto any) string {
 	if fSortOrder.IsValid() && fSortOrder.Kind() == reflect.String {
 		sortDir = strings.ToLower(fSortOrder.String())
 	}
-
-	if !sortFieldRegex.MatchString(sortField) {
+	if sortField == "" {
 		return defaultOrder
 	}
 	dir := "DESC"
 	if sortDir == "asc" {
 		dir = "ASC"
 	}
-	return fmt.Sprintf(` ORDER BY %s %s `, sortField, dir)
+	fields := strings.Split(sortField, ",")
+	parts := make([]string, 0, len(fields))
+	for _, field := range fields {
+		field = strings.TrimSpace(field)
+		if !sortFieldRegex.MatchString(field) {
+			return defaultOrder
+		}
+		parts = append(parts, field+` `+dir)
+	}
+	return ` ORDER BY ` + strings.Join(parts, `, `) + ` `
 }
 
 /* Extract Page_Index / Page_Size from DTO via reflection by:Leftyer dt:2026-10-13 */

@@ -58,7 +58,7 @@ func runFolder(fs *flag.FlagSet) {
 }
 
 /* File by:Leftyer dt:2025-11-01 */
-/* 文件与目录子命令的操作名，两处分发器共用一套取值 */
+/* 文件与目录子命令的操作名，三处分发器共用一套取值 */
 const (
 	fileOpRead  = "read"
 	fileOpWrite = "write"

@@ -56,13 +56,12 @@ type IBizApprovalRecordRepo interface {
 /** bizApprovalRecordRepo: concrete implementation by:Leftyer dt:2026-10-13 */
 type bizApprovalRecordRepo struct {
 	*BaseRepository[BizApprovalRecord, BizApprovalRecordDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed BizApprovalRecord repository by:Leftyer dt:2026-10-13 */
 func BizApprovalRecordRepo(db kitdb.DBer) IBizApprovalRecordRepo {
 	base := BaseRepo[BizApprovalRecord](db, "biz_approval_record", buildBizApprovalRecordWhere)
-	return &bizApprovalRecordRepo{BaseRepository: base, db: db}
+	return &bizApprovalRecordRepo{BaseRepository: base}
 }
 
 /** buildBizApprovalRecordWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */

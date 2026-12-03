@@ -9,47 +9,35 @@ import (
 	"runtime/debug"
 )
 
-/* 子命令名同时作为 cmds/handlers 的 key 与 switch 分支，写错会导致命令不可达 */
+/* 子命令名同时作为 cmds 的 key 与 switch 分支，handler 与 FlagSet 绑在同一条记录里，避免两张 map 的 key 漂移 */
 const (
 	cmdNameVersion = "version"
 	cmdNameHelp    = "help"
 )
 
-var cmds = map[string]*flag.FlagSet{
-	cmdNameVersion: flag.NewFlagSet(cmdNameVersion, flag.ExitOnError),
-	cmdNameHelp:    flag.NewFlagSet(cmdNameHelp, flag.ExitOnError),
-	"device":       flag.NewFlagSet("device", flag.ExitOnError),
-	"folder":       flag.NewFlagSet("folder", flag.ExitOnError),
-	"file":         flag.NewFlagSet("file", flag.ExitOnError),
-	"json":         flag.NewFlagSet("json", flag.ExitOnError),
-	"gob":          flag.NewFlagSet("gob", flag.ExitOnError),
-	"encryption":   flag.NewFlagSet("encryption", flag.ExitOnError),
-	"utility":      flag.NewFlagSet("utility", flag.ExitOnError),
-	"date":         flag.NewFlagSet("date", flag.ExitOnError),
-	"mapper":       flag.NewFlagSet("mapper", flag.ExitOnError),
-	"repository":   flag.NewFlagSet("repository", flag.ExitOnError),
-	"kitrepo":      flag.NewFlagSet("kitrepo", flag.ExitOnError),
+/* cmdSpec 把 FlagSet 与 handler 绑在一起，杜绝「注册了 handler 却漏了旗标集」的不可达分支 */
+type cmdSpec struct {
+	fs  *flag.FlagSet
+	run func(*flag.FlagSet)
 }
 
-var handlers = map[string]func(*flag.FlagSet){
-	cmdNameVersion: runVersion,
-	cmdNameHelp:    runHelp,
-	"device":       runDevice,
-	"folder":       runFolder,
-	"file":         runFile,
-	"json":         runJson,
-	"gob":          runGob,
-	"encryption":   runEncryption,
-	"utility":      runUtility,
-	"date":         runDate,
-	"mapper":       runMapper,
-	"repository":   runRepository,
-	"kitrepo":      runKitRepo,
+var cmds = map[string]cmdSpec{
+	"device":     {flag.NewFlagSet("device", flag.ExitOnError), runDevice},
+	"folder":     {flag.NewFlagSet("folder", flag.ExitOnError), runFolder},
+	"file":       {flag.NewFlagSet("file", flag.ExitOnError), runFile},
+	"json":       {flag.NewFlagSet("json", flag.ExitOnError), runJson},
+	"gob":        {flag.NewFlagSet("gob", flag.ExitOnError), runGob},
+	"encryption": {flag.NewFlagSet("encryption", flag.ExitOnError), runEncryption},
+	"utility":    {flag.NewFlagSet("utility", flag.ExitOnError), runUtility},
+	"date":       {flag.NewFlagSet("date", flag.ExitOnError), runDate},
+	"mapper":     {flag.NewFlagSet("mapper", flag.ExitOnError), runMapper},
+	"repository": {flag.NewFlagSet("repository", flag.ExitOnError), runRepository},
+	"kitrepo":    {flag.NewFlagSet("kitrepo", flag.ExitOnError), runKitRepo},
 }
 
 func init() {
-	defineDeviceFlags(cmds["device"])
-	defineMapperFlags(cmds["mapper"])
+	defineDeviceFlags(cmds["device"].fs)
+	defineMapperFlags(cmds["mapper"].fs)
 }
 
 func main() {
@@ -85,9 +73,7 @@ func run() (code int) {
 		fmt.Printf("unknown command: %s\n", first)
 		return 1
 	}
-	if h, ok := handlers[first]; ok {
-		h(cmd)
-	}
+	cmd.run(cmd.fs)
 	return 0
 }
 

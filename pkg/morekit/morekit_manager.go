@@ -33,8 +33,8 @@ func GetCurrentUserInfo() *SysUserQuery { return kitrepository.GetCurrentUserInf
 /* ColumnMeta: type-alias re-export so host packages need not import kitRepository directly by:Leftyer dt:2026-10-14 */
 type ColumnMeta = kitrepository.ColumnMeta
 
-/* SetCategoryColumnMap: inject adjacency-list column defs for SysCategory dynamic queries by:Leftyer dt:2026-10-14 */
-func SetCategoryColumnMap(m map[string][]ColumnMeta) { kitrepository.CategoryColumnMap = m }
+/* SetCategoryColumnMap: inject adjacency-list column defs for SysCategory dynamic queries; shares the registry write lock by:Leftyer dt:2026-12-03 */
+func SetCategoryColumnMap(m map[string][]ColumnMeta) { kitrepository.SetCategoryColumns(m) }
 
 /*---------------  Sys Domain Type Exports ---------------*/
 /*

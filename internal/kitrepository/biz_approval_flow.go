@@ -45,13 +45,12 @@ type IBizApprovalFlowRepo interface {
 /** bizApprovalFlowRepo: concrete implementation by:Leftyer dt:2026-10-13 */
 type bizApprovalFlowRepo struct {
 	*BaseRepository[BizApprovalFlow, BizApprovalFlowDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed BizApprovalFlow repository by:Leftyer dt:2026-10-13 */
 func BizApprovalFlowRepo(db kitdb.DBer) IBizApprovalFlowRepo {
 	base := BaseRepo[BizApprovalFlow](db, "biz_approval_flow", buildBizApprovalFlowWhere)
-	return &bizApprovalFlowRepo{BaseRepository: base, db: db}
+	return &bizApprovalFlowRepo{BaseRepository: base}
 }
 
 /** buildBizApprovalFlowWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */

@@ -53,13 +53,12 @@ type ISysActionRepo interface {
 /** sysActionRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysActionRepo struct {
 	*BaseRepository[SysAction, SysActionDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysAction repository by:Leftyer dt:2026-10-14 */
 func SysActionRepo(db kitdb.DBer) ISysActionRepo {
 	base := BaseRepo[SysAction](db, "sys_action", buildSysActionWhere)
-	return &sysActionRepo{BaseRepository: base, db: db}
+	return &sysActionRepo{BaseRepository: base}
 }
 
 /** buildSysActionWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */

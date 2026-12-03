@@ -59,13 +59,12 @@ type ISysLogRepo interface {
 /** sysLogRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysLogRepo struct {
 	*BaseRepository[SysLog, SysLogDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysLog repository by:Leftyer dt:2026-10-14 */
 func SysLogRepo(db kitdb.DBer) ISysLogRepo {
 	base := BaseRepo[SysLog](db, "sys_log", buildSysLogWhere)
-	return &sysLogRepo{BaseRepository: base, db: db}
+	return &sysLogRepo{BaseRepository: base}
 }
 
 /** buildSysLogWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */

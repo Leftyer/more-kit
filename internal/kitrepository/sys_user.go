@@ -68,13 +68,12 @@ type ISysUserRepo interface {
 /** sysUserRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysUserRepo struct {
 	*BaseRepository[SysUser, SysUserDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysUser repository by:Leftyer dt:2026-10-14 */
 func SysUserRepo(db kitdb.DBer) ISysUserRepo {
 	base := BaseRepo[SysUser](db, "sys_user", buildSysUserWhere)
-	return &sysUserRepo{BaseRepository: base, db: db}
+	return &sysUserRepo{BaseRepository: base}
 }
 
 /*

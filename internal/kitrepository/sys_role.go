@@ -48,13 +48,12 @@ type ISysRoleRepo interface {
 /** sysRoleRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysRoleRepo struct {
 	*BaseRepository[SysRole, SysRoleDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysRole repository by:Leftyer dt:2026-10-14 */
 func SysRoleRepo(db kitdb.DBer) ISysRoleRepo {
 	base := BaseRepo[SysRole](db, "sys_role", buildSysRoleWhere)
-	return &sysRoleRepo{BaseRepository: base, db: db}
+	return &sysRoleRepo{BaseRepository: base}
 }
 
 /** buildSysRoleWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */

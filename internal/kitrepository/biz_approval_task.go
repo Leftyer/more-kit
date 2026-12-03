@@ -58,13 +58,12 @@ type IBizApprovalTaskRepo interface {
 /** bizApprovalTaskRepo: concrete implementation by:Leftyer dt:2026-10-13 */
 type bizApprovalTaskRepo struct {
 	*BaseRepository[BizApprovalTask, BizApprovalTaskDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed BizApprovalTask repository by:Leftyer dt:2026-10-13 */
 func BizApprovalTaskRepo(db kitdb.DBer) IBizApprovalTaskRepo {
 	base := BaseRepo[BizApprovalTask](db, "biz_approval_task", buildBizApprovalTaskWhere)
-	return &bizApprovalTaskRepo{BaseRepository: base, db: db}
+	return &bizApprovalTaskRepo{BaseRepository: base}
 }
 
 /** buildBizApprovalTaskWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-13 */

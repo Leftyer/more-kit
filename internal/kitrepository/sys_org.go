@@ -52,13 +52,12 @@ type ISysOrgRepo interface {
 /** sysOrgRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysOrgRepo struct {
 	*BaseRepository[SysOrg, SysOrgDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysOrg repository by:Leftyer dt:2026-10-14 */
 func SysOrgRepo(db kitdb.DBer) ISysOrgRepo {
 	base := BaseRepo[SysOrg](db, "sys_org", buildSysOrgWhere)
-	return &sysOrgRepo{BaseRepository: base, db: db}
+	return &sysOrgRepo{BaseRepository: base}
 }
 
 /** buildSysOrgWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */

@@ -49,13 +49,12 @@ type ISysDictRepo interface {
 /** sysDictRepo: concrete implementation by:Leftyer dt:2026-10-14 */
 type sysDictRepo struct {
 	*BaseRepository[SysDict, SysDictDto]
-	db kitdb.DBer
 }
 
 /** Constructor: instantiate a typed SysDict repository by:Leftyer dt:2026-10-14 */
 func SysDictRepo(db kitdb.DBer) ISysDictRepo {
 	base := BaseRepo[SysDict](db, "sys_dict", buildSysDictWhere)
-	return &sysDictRepo{BaseRepository: base, db: db}
+	return &sysDictRepo{BaseRepository: base}
 }
 
 /** buildSysDictWhere: assemble WHERE clauses and positional params ($1,$2...) by:Leftyer dt:2026-10-14 */

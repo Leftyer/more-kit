@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-const version = "0.4.2"
+const version = "0.4.3"
 
 /* Version by:Leftyer dt:2025-11-01 */
 func runVersion(fs *flag.FlagSet) {
@@ -38,7 +38,9 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println("  encryption  encryption / hash / encoding tools")
 	fmt.Println("  utility     utility tools (appdata-path)")
 	fmt.Println("  date        date utilities")
+	fmt.Println("  mapper      struct mapping utilities")
 	fmt.Println("  repository  generic repository CRUD demo")
+	fmt.Println("  kitrepo     kit repository (sys_* tables) CRUD demo")
 	fmt.Println()
 	fmt.Println("device flags:")
 	fmt.Println("  -id          device HostID")
@@ -61,7 +63,7 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println("  -clear       auto clear if exist (exist only, 0/1)")
 	fmt.Println()
 	fmt.Println("file flags:")
-	fmt.Println("  -c           sub-command: copy|exist|read|write")
+	fmt.Println("  -c           sub-command: copy|exist|read|readlarge|write|upload|buildname")
 	fmt.Println("  -s           source file path")
 	fmt.Println("  -d           destination file path (copy/write only)")
 	fmt.Println("  -t           text content (write only)")
@@ -114,5 +116,7 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println("  morekit encryption -c enc-arg2id -s 'mypassword'")
 	fmt.Println("  morekit utility  -c appdata-path -n MyApp")
 	fmt.Println("  morekit date     -c format-day -s '2025-11-18T14:23:45Z'")
+	fmt.Println("  morekit mapper   -single")
 	fmt.Println("  morekit repository")
+	fmt.Println("  morekit kitrepo")
 }
