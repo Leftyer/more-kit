@@ -60,26 +60,47 @@ func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogD
 	}
 }
 
-/* EditSysLog 供管理员补录，正常日志不可改 by:Leftyer dt:2026-10-14 */
+/*
+ * EditSysLog 供管理员补录：先取原记录再按字段合并
+ * 补录表单常只带若干字段，直接整行覆盖会把没提交的标题、描述、操作人一起清空
+ * by:Leftyer dt:2026-12-03
+ */
 func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.Id == "" {
 		return fail("日志ID不能为空")
 	}
-	if _, err := kitrepository.SysLogRepo(kitrepository.DBManager).GetSingle(
-		ctx, kitrepository.SysLogDto{Id: dto.Id},
-	); err != nil {
+	repo := kitrepository.SysLogRepo(kitrepository.DBManager)
+	log, err := repo.GetSingle(ctx, kitrepository.SysLogDto{Id: dto.Id})
+	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该日志")
 		}
 		return fail("查询日志失败：" + err.Error())
 	}
-	updateLog := kitmapper.MapperSingle[kitrepository.SysLogDto, *kitrepository.SysLog](dto)
-	if err := kitrepository.SysLogRepo(kitrepository.DBManager).Edit(ctx, updateLog); err != nil {
+	if dto.LogTitle != "" {
+		log.LogTitle = dto.LogTitle
+	}
+	if dto.LogDescription != "" {
+		log.LogDescription = dto.LogDescription
+	}
+	if dto.Operator != "" {
+		log.Operator = dto.Operator
+	}
+	if dto.LogLevel != 0 {
+		log.LogLevel = dto.LogLevel
+	}
+	if dto.LogType != 0 {
+		log.LogType = dto.LogType
+	}
+	if dto.Remark != "" {
+		log.Remark = dto.Remark
+	}
+	if err := repo.Edit(ctx, log); err != nil {
 		return fail("编辑日志失败：" + err.Error())
 	}
 	return kitutility.APIResult{
 		Code: 1, Message: msgUpdateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](updateLog),
+		Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log),
 	}
 }
 

@@ -83,16 +83,26 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	return w.args, nil
 }
 
-/* SysLogEnrichInfo 列表查出后补齐操作人信息，id 不去重（沿用历史实现） by:Leftyer dt:2026-10-14 */
+/*
+ * SysLogEnrichInfo 列表查出后补齐操作人信息
+ * 操作人先去重再批量查：整页 500 条同几个人时不会把参数个数顶穿 sqlite 的单语句上限
+ * by:Leftyer dt:2026-12-03
+ */
 func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 	if len(list) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(list))
+	seen := make(map[string]struct{}, len(list))
 	for _, v := range list {
-		if v.Operator != "" {
-			ids = append(ids, v.Operator)
+		if v.Operator == "" {
+			continue
 		}
+		if _, ok := seen[v.Operator]; ok {
+			continue
+		}
+		seen[v.Operator] = struct{}{}
+		ids = append(ids, v.Operator)
 	}
 	if len(ids) == 0 {
 		return

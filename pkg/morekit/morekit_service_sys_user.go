@@ -22,6 +22,17 @@ func ManSysUserService() *SysUserService {
 	return &SysUserService{}
 }
 
+/* rootAccountType 超管账号类型，与 buildSysUserWhere 的 IgnoreRoot 过滤口径保持一致 by:Leftyer dt:2026-12-03 */
+const rootAccountType = 1
+
+/*
+ * isRootUser 判定保留账号：以表里的 accounttype 为准，UUID 白名单只作旧库兼容兜底
+ * 换机器或重建库后 UUID 必然重生成，只认白名单会让超管账号彻底失去删除保护 by:Leftyer dt:2026-12-03
+ */
+func isRootUser(accountType int, id string) bool {
+	return accountType == rootAccountType || kitrepository.IgnoreRootsUser(id)
+}
+
 /* GetSysUserSingle 单条查询：按需忽略根账号过滤，返回前清除口令字段 by:Leftyer dt:2026-10-14 */
 func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
@@ -152,15 +163,23 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 	}
 }
 
-/* RemoveSysUser 删除账号：保留账号禁止删除 by:Leftyer dt:2026-10-14 */
+/* RemoveSysUser 删除账号：先按表内 accounttype 拦保留账号，再软删除 by:Leftyer dt:2026-12-03 */
 func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutility.APIResult {
 	if id == "" {
 		return fail("用户ID不能为空")
 	}
-	if kitrepository.IgnoreRootsUser(id) {
+	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
+	user, err := repo.GetSingle(ctx, kitrepository.SysUserDto{Id: id})
+	if err != nil {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
+			return fail("未查询到该用户")
+		}
+		return fail("查询用户失败：" + err.Error())
+	}
+	if isRootUser(user.AccountType, id) {
 		return fail("该用户为系统保留用户，禁止删除")
 	}
-	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Remove(ctx, id); err != nil {
+	if err := repo.Remove(ctx, id); err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该用户")
 		}
@@ -169,21 +188,32 @@ func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutilit
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysUser 批量删除 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysUser 批量删除：先按 accounttype 剔除保留账号，剩空列表直接拒绝 by:Leftyer dt:2026-12-03 */
 func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail("用户ID列表不能为空")
 	}
+	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
+	users, err := repo.GetList(ctx, kitrepository.SysUserDto{IdIn: ids})
+	if err != nil {
+		return fail("查询用户失败：" + err.Error())
+	}
+	rootSet := make(map[string]struct{}, len(users))
+	for _, u := range users {
+		if isRootUser(u.AccountType, u.Id) {
+			rootSet[u.Id] = struct{}{}
+		}
+	}
 	filtered := ids[:0]
 	for _, id := range ids {
-		if !kitrepository.IgnoreRootsUser(id) {
+		if _, isRoot := rootSet[id]; !isRoot {
 			filtered = append(filtered, id)
 		}
 	}
 	if len(filtered) == 0 {
 		return fail("所选用户均为系统保留用户，禁止删除")
 	}
-	if err := kitrepository.SysUserRepo(kitrepository.DBManager).BatchRemove(ctx, filtered); err != nil {
+	if err := repo.BatchRemove(ctx, filtered); err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到符合条件的用户")
 		}

@@ -91,13 +91,17 @@ func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	return w.args, nil
 }
 
-/* 根用户 UUID 白名单，对应根角色白名单的应用层版本 by:Leftyer dt:2026-10-14 */
+/* 根用户 UUID 白名单，仅作旧库兼容兜底；新库一律以 sys_user.accounttype=1 为准 by:Leftyer dt:2026-12-03 */
 var IgnoreRootUserIds = map[string]struct{}{
 	"01a02a82-bab2-713d-9fa6-bdd7fff23b14": {},
 	"01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba": {},
 }
 
-/* IgnoreRootsUser 常量级判断是否为根用户 by:Leftyer dt:2026-10-14 */
+/*
+ * IgnoreRootsUser 常量级白名单判断，不查库，可安全放进循环
+ * 单靠白名单在换机器或重建库后必然失效，调用方须同时按 accounttype 判定（见门面 isRootUser）
+ * by:Leftyer dt:2026-12-03
+ */
 func IgnoreRootsUser(id string) bool {
 	_, ok := IgnoreRootUserIds[id]
 	return ok

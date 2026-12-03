@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.17
+ morekit -v 0.4.18
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.18 变更
+
+账号域与审计日志的 3 处缺陷，第 1 处是**换机器后超管账号失去删除保护**的权限问题：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `morekit_service_sys_user.go` | `RemoveSysUser` / `BatchRemoveSysUser` 只认 `IgnoreRootUserIds` 里硬编码的两个 UUID。库重建或换机器后 UUID 必然重生成，超管账号（`accounttype=1`）不再命中白名单，**可以被直接删掉，删完没人能进系统** | 新增 `rootAccountType` 常量与 `isRootUser(accountType, id)`：以表内 `accounttype` 为准，UUID 白名单降级为旧库兼容兜底；单删先查出实体再判定，批量删先按 `IdIn` 捞出账号剔除保留项 |
+| `morekit_service_sys_log.go` | `EditSysLog` 查出原记录只为判存在，随后拿请求 DTO 整行覆盖。补录表单只带部分字段时，未提交的标题、描述、操作人被一起清空 | 先取原记录，再按"请求里给了值才覆盖"合并；`remark` 同样按非空覆盖 |
+| `sys_log.go` | `SysLogEnrichInfo` 收集操作人 id 不去重，整页日志都是同几个人时参数个数与行数同阶，大批量列表会顶穿 SQLite 单语句参数上限 | 操作人先去重再批量查，补齐逻辑与 `OperatorInfo` 回填不变 |
+
+新增 `pkg/unitTest/morekit_Service_LogUser_test.go` 2 例（服务层首次进单测）：补录只带标题时原描述/操作人/级别/分类必须原样保留；动态生成的 `accounttype=1` 账号（不命中任何 UUID 白名单）单删与批量删都必须被拒绝，混合批量删只删普通账号。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 七个包全绿。
 
  ### v0.4.17 变更
 
