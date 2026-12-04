@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.58
+ morekit -v 0.4.59
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.59 变更
+
+登录与改密、头像落盘 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `LoginAsync` | 账号/手机号/工号都参与等值查询，输入框粘贴带首尾空格时查不到人，前端只看到"账号或密码错误"，用户完全无从排查 | 三个标识统一 `TrimSpace` 后再判空与查询（密码不去空白，避免改掉合法口令） |
+| `UpPwd` | 新密码只判 `==""`：`"   "` 全空格能当新密码，改完自己按任何输入都登不进 | `TrimSpace` 后为空直接拒绝，提示"新密码不能全为空白字符" |
+| `UpAvatar` | `os.WriteFile` 直接覆盖头像文件，`GetAvatar` 随时可能读到写了一半的图片，base64 出去就是破图 | 改走 `kitfile.WriteAtomic` 原子替换 |
+
+新增 `pkg/unitTest/morekit_Service_LoginTrim_test.go` 3 例（带空白账号可登录、纯空格账号报空、全空格新密码被拒、头像目录只留成品文件且内容一致）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿。
 
  ### v0.4.58 变更
 

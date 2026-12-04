@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"gitee.com/Leftyer/more-kit/internal/kitencryption"
+	"gitee.com/Leftyer/more-kit/internal/kitfile"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
@@ -41,6 +42,10 @@ func ManSysService() *SysService { return &SysService{} }
  * by:Leftyer dt:2026-10-14
  */
 func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
+	/* 输入框粘进来的首尾空格会让按账号/手机号/工号的等值查询查不到人，登录表现成"账号或密码错误" */
+	query.AccountNo = strings.TrimSpace(query.AccountNo)
+	query.Phone = strings.TrimSpace(query.Phone)
+	query.WkNo = strings.TrimSpace(query.WkNo)
 	if query.AccountNo == "" && query.Phone == "" && query.WkNo == "" {
 		return fail("账号不能为空")
 	}
@@ -95,6 +100,10 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	}
 	if newPwd == "" {
 		return fail("新密码不能为空")
+	}
+	/* 全空格口令能过 =="" 判断，用户此后无法输入同样的内容登录 */
+	if strings.TrimSpace(newPwd) == "" {
+		return fail("新密码不能全为空白字符")
 	}
 
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: userId})
@@ -162,7 +171,8 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	filename := userId + ext
 	path := filepath.Join(dir, filename)
 
-	if err := os.WriteFile(path, fileData, 0o644); err != nil {
+	/* 原子替换：GetAvatar 随时可能读这个文件，直接覆盖会读到半截图片（base64 出去就是破图） */
+	if err := kitfile.WriteAtomic(path, fileData, 0o644); err != nil {
 		return fail("保存头像失败：" + err.Error())
 	}
 
