@@ -72,7 +72,11 @@ func MapperBatch[Src any, Dst any](src []Src) []Dst {
 	if plan, ok := mapperPlanFor(reflect.TypeFor[Src](), reflect.TypeFor[Dst]()); ok {
 		for i := range src {
 			srcVal := reflect.ValueOf(src[i])
-			for srcVal.Kind() == reflect.Pointer && !srcVal.IsNil() {
+			/* nil 元素保持目标零值：直接交给 applyPlan 会在 FieldByIndex 上 panic */
+			if srcVal.Kind() == reflect.Pointer && srcVal.IsNil() {
+				continue
+			}
+			for srcVal.Kind() == reflect.Pointer {
 				srcVal = srcVal.Elem()
 			}
 			applyPlan(srcVal, reflect.ValueOf(&dst[i]).Elem(), plan)

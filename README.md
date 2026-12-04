@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.52
+ morekit -v 0.4.53
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.53 变更
+
+批量映射空指针与设备信息 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kitmapper.MapperBatch` | 整批快路径的剥指针循环写成 `for Kind()==Pointer && !IsNil()`，元素是 nil 指针时循环直接退出、`srcVal` 仍是 Ptr，随后 `applyPlan` 里的 `FieldByIndex` 对 Ptr 取值直接 panic；单条 `MapperSingle` 有 nil 守卫，批量没有 | 快路径先单独判 nil 指针并 `continue`（该位置保持目标零值），剥指针循环简化为 `for Kind()==Pointer`，与单条行为对齐 |
+| `kitdevice.GetDeviceInfo` / `GetDeviceId` | `HostID` 为空时整个 `InfoStat` 被丢弃，主机名、平台等字段一起变空；容器/精简系统上 `HostID` 常为空 → 设备标识恒为空串，依赖它的授权绑定失效 | `GetDeviceInfo` 只要 `host.Info()` 成功就返回；`GetDeviceId` 在 `HostID` 为空时回退为"主机名 + 去重 MAC"的 SHA256 前 16 字节十六进制，两者都取不到才返回空 |
+| `kitdevice.GetIPList` / `GetMACList` | 同一 IP 会同时挂在多张网卡（Docker/WSL/Hyper-V），虚拟网卡也共享同一 MAC，列表直接下发前端会看到重复项 | 抽出 `uniqueNonEmpty`，剔空串并按首次出现顺序去重 |
+
+新增 `internal/kitmapper/mapper_nil_test.go` 2 例（批量含 nil 元素不 panic 且该位零值、首末元素映射正确；单条 nil 入参返回零值）、`internal/kitdevice/kitdevice_test.go` 3 例（去重顺序与空输入、IP/MAC 列表无重复项、设备标识多次取值一致）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 九个包全绿（新增 `internal/kitdevice` 测试包）。
 
  ### v0.4.52 变更
 

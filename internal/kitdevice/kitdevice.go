@@ -3,10 +3,13 @@
 package kitdevice
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/shirou/gopsutil/v3/cpu"
@@ -21,21 +24,25 @@ import (
 /* 字节转 GB 的换算基数，避免 1024 连除在两处重复 */
 const bytesPerGB = 1024 * 1024 * 1024
 
-/* GetDeviceInfo 取主机完整信息 by:Leftyer dt:2025-11-01 */
+/* GetDeviceInfo 取主机完整信息；HostID 为空也照样返回，主机名等字段仍有价值 by:Leftyer dt:2026-12-04 */
 func GetDeviceInfo() *host.InfoStat {
-	if hostInfo, err := host.Info(); err == nil && hostInfo.HostID != "" {
+	if hostInfo, err := host.Info(); err == nil {
 		return hostInfo
 	}
 	return nil
 }
 
-/* GetDeviceId 取设备唯一标识 by:Leftyer dt:2025-11-01 */
+/* GetDeviceId 取设备唯一标识；容器/精简系统里 HostID 可能为空，回退到主机名与网卡 MAC 的稳定摘要 by:Leftyer dt:2026-12-04 */
 func GetDeviceId() string {
-	info := GetDeviceInfo()
-	if info == nil {
+	if info := GetDeviceInfo(); info != nil && info.HostID != "" {
+		return info.HostID
+	}
+	seed := GetDeviceName() + "|" + strings.Join(GetMACList(), ",")
+	if seed == "|" {
 		return ""
 	}
-	return info.HostID
+	sum := sha256.Sum256([]byte("morekit-device|" + seed))
+	return hex.EncodeToString(sum[:16])
 }
 
 /* GetDeviceName 取主机名 by:Leftyer dt:2025-11-01 */
@@ -104,7 +111,7 @@ func diskRoot() string {
 	return "/"
 }
 
-/* GetIPList 取本机全部 IPv4 地址 by:Leftyer dt:2025-11-01 */
+/* GetIPList 取本机全部 IPv4 地址；同一地址可能出现在多张网卡上，按首次出现去重 by:Leftyer dt:2026-12-04 */
 func GetIPList() []string {
 	var ips []string
 	if ifs, err := gopsnet.Interfaces(); err == nil {
@@ -117,10 +124,10 @@ func GetIPList() []string {
 			}
 		}
 	}
-	return ips
+	return uniqueNonEmpty(ips)
 }
 
-/* GetMACList 取本机有效网卡 MAC 地址 by:Leftyer dt:2025-11-01 */
+/* GetMACList 取本机有效网卡 MAC 地址；虚拟网卡会重复同一地址，去重后顺序稳定 by:Leftyer dt:2026-12-04 */
 func GetMACList() []string {
 	var macs []string
 	if ifs, err := gopsnet.Interfaces(); err == nil {
@@ -130,7 +137,24 @@ func GetMACList() []string {
 			}
 		}
 	}
-	return macs
+	return uniqueNonEmpty(macs)
+}
+
+/* uniqueNonEmpty 去掉空串并按首次出现顺序去重，设备列表直接下发给前端展示 */
+func uniqueNonEmpty(values []string) []string {
+	seen := make(map[string]struct{}, len(values))
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 /* GetDefaultIP 取默认出口网卡 IP；完全离线时回退首个非环回 IPv4，避免返回空串 by:Leftyer dt:2026-12-04 */
