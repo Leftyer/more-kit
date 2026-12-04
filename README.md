@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.54
+ morekit -v 0.4.55
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.55 变更
+
+模板落盘与 SQLite 连接串 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kittemplate.LoadTpl` | `os.WriteFile` 直接覆盖：渲染/写盘中途失败会留下半截产物；输出目录不存在时只报"打开文件失败"；两个路径都空时错误信息还是 `ParseFiles` 的原话 | 空路径前置校验，`MkdirAll` 按需建输出目录，写入改走 `kitfile.WriteAtomic` 原子替换 |
+| `kitdb.openSQLite`（`buildDsn`） | DSN 只有 `_journal_mode=WAL`，WAL 下多连接的第二个写者立刻报 `database is locked`，没有任何等待窗口 | 两条分支统一追加 `_busy_timeout=5000` |
+| `kitdb.openSQLite`（路径校验与兜底） | 驱动按第一个 `?` 切 DSN，目录里带 `?`/`#` 会静默连到另一个库文件；目录建不出来时（程序装在 `Program Files`、当前目录只读）启动直接失败 | 路径含 `?`/`#` 直接报错；`MkdirAll` 失败回落 `os.UserConfigDir()/morekit/data`，两处都失败才报错并把两条原因一起带上 |
+
+新增 `internal/kittemplate/kittemplate_test.go` 3 例（自动建多级目录并写入、渲染失败时旧文件保持原样、空路径报"不能为空"）、`internal/kitdb/sqlite_dsn_test.go` 3 例（明文/加密 DSN 都带 `busy_timeout` 且口令不以明文出现、含 `?`/`#` 的目录被拒、兜底目录落在 `morekit/data`）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿（新增 `internal/kittemplate` 测试包）。
 
  ### v0.4.54 变更
 

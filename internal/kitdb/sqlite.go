@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	_ "github.com/thinkgos/go-sqlcipher"
@@ -27,16 +28,14 @@ type sqliteDB struct {
 	db *sql.DB
 }
 
-/* buildDsn 拼装连接串，口令非空时带上加密参数 by:Leftyer dt:2025-11-19 */
+/* buildDsn 拼装连接串，口令非空时带上加密参数；WAL 下并发写需要 busy_timeout，否则第二个写者立刻报 database is locked by:Leftyer dt:2026-12-04 */
 func buildDsn(dbPath, dbName, password string) string {
 	dsn := filepath.Join(dbPath, dbName+".db")
 	if password != "" {
 		key := hex.EncodeToString([]byte(password))
-		dsn += fmt.Sprintf("?_pragma_key=%s&_journal_mode=WAL", url.QueryEscape(key))
-	} else {
-		dsn += "?_journal_mode=WAL"
+		return dsn + "?_pragma_key=" + url.QueryEscape(key) + "&_journal_mode=WAL&_busy_timeout=5000"
 	}
-	return dsn
+	return dsn + "?_journal_mode=WAL&_busy_timeout=5000"
 }
 
 /* openSQLite 打开 SQLite 库并按需建目录 by:Leftyer dt:2025-11-19 */
@@ -58,8 +57,20 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 		}
 		dbPath = filepath.Join(dir, "data")
 	}
+	/* 驱动按第一个 ? 切 DSN，路径里带 ? 或 # 会静默连到另一个库文件上 */
+	if strings.ContainsAny(dbPath, "?#") {
+		return nil, fmt.Errorf("SQLite 目录 %q 含 ? 或 #，会破坏连接串", dbPath)
+	}
 	if err := os.MkdirAll(dbPath, 0o755); err != nil {
-		return nil, fmt.Errorf("创建 SQLite 目录 %s 失败: %w", dbPath, err)
+		/* 程序装在 Program Files 时当前目录不可写，回落用户配置目录，否则启动直接失败 */
+		fallback := defaultSQLiteDir()
+		if fallback == "" {
+			return nil, fmt.Errorf("创建 SQLite 目录 %s 失败: %w", dbPath, err)
+		}
+		if errFallback := os.MkdirAll(fallback, 0o755); errFallback != nil {
+			return nil, fmt.Errorf("创建 SQLite 目录 %s 失败: %w（回落 %s 也失败: %v）", dbPath, err, fallback, errFallback)
+		}
+		dbPath = fallback
 	}
 
 	dsn := buildDsn(dbPath, cfg.DBName, cfg.Password)
@@ -88,6 +99,15 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 		return nil, fmt.Errorf("ping sqlite: %w", err)
 	}
 	return &sqliteDB{db: db}, nil
+}
+
+/* defaultSQLiteDir 只读安装目录下的兜底数据目录；取不到用户配置目录时返回空串 */
+func defaultSQLiteDir() string {
+	dir, err := os.UserConfigDir()
+	if err != nil || dir == "" {
+		return ""
+	}
+	return filepath.Join(dir, "morekit", "data")
 }
 
 /* sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2025-11-19 */
