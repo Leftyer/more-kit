@@ -5,6 +5,8 @@ package morekit
 import (
 	"context"
 	"errors"
+	"strconv"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitencryption"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
@@ -98,6 +100,8 @@ func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository
 
 /* AddSysUser 新增账号：落库前先做 Bcrypt 哈希 by:Leftyer dt:2026-10-14 */
 func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
+	/* 账号与手机号带首尾空格会绕过登录、查重与前端校验，先去掉空白再判空 */
+	dto.AccountNo, dto.Phone = strings.TrimSpace(dto.AccountNo), strings.TrimSpace(dto.Phone)
 	if dto.AccountNo == "" {
 		return fail("账号不能为空")
 	}
@@ -140,6 +144,7 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 	if dto.Id == "" {
 		return fail("用户ID不能为空")
 	}
+	dto.AccountNo = strings.TrimSpace(dto.AccountNo)
 	if dto.AccountNo == "" {
 		return fail("账号不能为空")
 	}
@@ -163,9 +168,14 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 		return fail("查询用户失败：" + err.Error())
 	}
 
+	/* 保留账号的 accounttype 一旦被降级，删除保护随即失效，等同把超管变成普通账号 */
+	if isRootUser(updateUser.AccountType, updateUser.Id) && dto.AccountType != 0 && dto.AccountType != updateUser.AccountType {
+		return fail("系统保留账号的账号类型不允许修改")
+	}
+
 	updateUser.AccountNo = dto.AccountNo
 	if dto.Phone != "" {
-		updateUser.Phone = dto.Phone
+		updateUser.Phone = strings.TrimSpace(dto.Phone)
 	}
 	if dto.Avatar != "" {
 		updateUser.Avatar = dto.Avatar
@@ -244,6 +254,10 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 		}
 	}
 	/* 新建切片，不能复用 ids[:0]：那会就地覆盖调用方的入参 */
+	found := make(map[string]struct{}, len(users))
+	for _, u := range users {
+		found[u.Id] = struct{}{}
+	}
 	filtered := make([]string, 0, len(ids))
 	for _, id := range ids {
 		if _, isRoot := rootSet[id]; !isRoot {
@@ -252,6 +266,16 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 	}
 	if len(filtered) == 0 {
 		return fail("所选用户均为系统保留用户，禁止删除")
+	}
+	/* BatchRemove 不比对影响行数，混进已删/不存在的 id 时照样返回成功，这里先按查询结果核对 */
+	missing := 0
+	for _, id := range filtered {
+		if _, ok := found[id]; !ok {
+			missing++
+		}
+	}
+	if missing > 0 {
+		return fail("有 " + strconv.Itoa(missing) + " 个用户不存在或已删除，请刷新列表后重试")
 	}
 	if err := repo.BatchRemove(ctx, filtered); err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {

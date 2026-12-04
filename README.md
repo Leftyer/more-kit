@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.57
+ morekit -v 0.4.58
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.58 变更
+
+账号域 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `AddSysUser` / `EditSysUser` | 账号、手机号只判 `==""`：`"  admin  "` 能注册成功，登录时按去空白账号查不到；手机号带空格也直接落库 | 两者统一 `TrimSpace` 后判空并落库（`EditSysUser` 只改账号与手机号分支） |
+| `EditSysUser` | 保留账号（`accounttype=1` 或 UUID 白名单）只挡删除，不挡改类型：把 `accounttype` 改成 2 后 `isRootUser` 判定失效，超管账号随即可以删掉 | 编辑前判定旧记录是否保留账号，是则 `accounttype` 变更直接拒绝；类型不变（含前端整行回传 `1`）放行 |
+| `BatchRemoveSysUser` | `BatchRemove` 不比对影响行数，入参混进已删/不存在的 id 时照样返回"批量删除成功"，前端只能靠刷新列表自己发现 | 先按 `IdIn` 查询结果核对，缺失则整体拒绝并报"有 N 个用户不存在或已删除"，一条都不删 |
+
+新增 `pkg/unitTest/morekit_Service_UserBlank_test.go` 4 例（空白账号/手机号被拒、首尾空白去掉后可按干净账号查到、超管降级被拒而类型不变放行、批量删除含不存在 id 时整体拒绝且不误删）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿。
 
  ### v0.4.57 变更
 
