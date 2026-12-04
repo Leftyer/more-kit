@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -73,7 +74,8 @@ func (s *SysActionService) GetSysActionGrouped(
 		Items        []kitrepository.SysActionDto `json:"items"`
 	}
 	groupMap := make(map[string]*groupItem)
-	var groups []*groupItem
+	/* 空结果必须是 [] 而不是 nil：宿主 TS 侧直接对返回值做 map，null 会抛异常 */
+	groups := make([]*groupItem, 0)
 	for _, a := range all {
 		key := fmt.Sprintf("%d_%d", a.ResourceType, a.GroupType)
 		g, ok := groupMap[key]
@@ -98,6 +100,7 @@ const maxActionBit = 1 << 30
  * by:Leftyer dt:2026-10-14
  */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
+	dto.ActCode, dto.ActName = strings.TrimSpace(dto.ActCode), strings.TrimSpace(dto.ActName)
 	if dto.ActCode == "" {
 		return fail("操作编码不能为空")
 	}
@@ -150,6 +153,7 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	if dto.Id == "" {
 		return fail("操作ID不能为空")
 	}
+	dto.ActCode, dto.ActName = strings.TrimSpace(dto.ActCode), strings.TrimSpace(dto.ActName)
 	if dto.ActCode == "" {
 		return fail("操作编码不能为空")
 	}
@@ -193,6 +197,21 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 		}
 		if len(list) > 0 {
 			return fail("同资源类型及同分组下，操作编码已存在，不能重复")
+		}
+	}
+
+	/* 权限位是授权矩阵的唯一键：同一资源分组里两个操作共用一个位，勾一个等于勾两个，必须拦住 */
+	if dto.BitFlag != oldAct.BitFlag {
+		sameGroup, err := repo.GetList(
+			ctx, kitrepository.SysActionDto{ResourceType: dto.ResourceType, GroupType: dto.GroupType},
+		)
+		if err != nil {
+			return fail("校验权限位失败：" + err.Error())
+		}
+		for _, other := range sameGroup {
+			if other.Id != dto.Id && other.BitFlag == dto.BitFlag {
+				return fail(fmt.Sprintf("权限位 %d 已被同分组的操作「%s」占用，请换一个", dto.BitFlag, other.ActName))
+			}
 		}
 	}
 

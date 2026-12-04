@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.59
+ morekit -v 0.4.60
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.60 变更
+
+权限位（操作点）域 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `AddSysAction` / `EditSysAction` | 操作编码、名称只判 `==""`，`" add "` 能落库并绕开同组查重，前端按编码取权限位时对不上 | 两者统一 `TrimSpace` 后判空（查重与落库都用去空白后的值） |
+| `EditSysAction` | 新增时按同组最大值 ×2 递推避免撞位，但编辑允许宿主直传任意 `BitFlag`：把两个操作改成同一个位后，授权矩阵里勾一个等于勾两个 | 权限位真正变化时按（资源类型, 分组类型）查同组，撞位直接拒绝并指出被谁占用；只改名称不触发 |
+| `GetSysActionGrouped` | 无数据时 `var groups []*groupItem` 是 nil，JSON 序列化成 `null`，宿主 TS 侧对结果直接 `map` 会抛异常 | 初始化成空切片，空库返回 `[]` |
+
+新增 `pkg/unitTest/morekit_Service_ActionBit_test.go` 3 例（空白编码被拒 + 带空格编码去空白后仍按重复拦下、同组权限位撞车被拒而空闲位可保存、空库返回非 nil 空切片）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿。
 
  ### v0.4.59 变更
 
