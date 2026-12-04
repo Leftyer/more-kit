@@ -134,8 +134,9 @@ func GetCategoryDataList(
 	}
 
 	offset := (page - 1) * pageSize
+	/* ctime 只到秒，批量导入的行时间戳全相同，单靠 ctime 排序不稳定会让翻页重复/漏行，补 id 做次序键 */
 	query := fmt.Sprintf(
-		"SELECT * FROM %s %s ORDER BY ctime DESC LIMIT $%d OFFSET $%d",
+		"SELECT * FROM %s %s ORDER BY ctime DESC, id DESC LIMIT $%d OFFSET $%d",
 		tag, where, len(args)+1, len(args)+2,
 	)
 	rows, err := DBManager.Query(ctx, query, append(args, pageSize, offset)...)
@@ -180,9 +181,9 @@ func addCategoryDataWithDB(
 	if data == nil {
 		data = make(map[string]any)
 	}
-	/* 下面会往 map 里塞 id/ctime/utime，复制一份再写，宿主的入参 map 不能被动过 */
-	row := make(map[string]any, len(data)+5)
-	maps.Copy(row, data)
+	/* 下面会往 map 里塞 id/ctime/utime，复制一份再写，宿主的入参 map 不能被动过；
+	   宿主若回传 "ID"/"Workspace" 这类大小写不同的保留列，先剔掉，否则建表时与 "id" 撞名 */
+	row := stripCategoryReserved(data)
 	/* 工区隔离：写入工区标识（空串表示数据中心全局数据），同时触发旧表补建
 	   workspace 列 */
 	row["workspace"] = workspace
@@ -322,13 +323,17 @@ func recordsToRows(tag string, records [][]string) ([]map[string]any, error) {
 	return rows, nil
 }
 
-/* normalizeCategoryRows 去掉 id/ctime/utime/isdeleted/remark，并把界面标题映射回库列名 by:Leftyer dt:2026-10-14 */
+/*
+normalizeCategoryRows 去掉保留列与 remark，并把界面标题映射回库列名；保留列判定大小写不敏感，
+
+	导出文件里带的 workspace 也能原样再导入 by:Leftyer dt:2026-12-04
+*/
 func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any, error) {
 	result := make([]map[string]any, 0, len(rows))
 	for i, source := range rows {
 		row := make(map[string]any, len(source))
 		for key, value := range source {
-			if key == "id" || key == colCTime || key == colUTime || key == colIsDeleted || key == "remark" {
+			if categoryReservedColumns[strings.ToLower(key)] || strings.EqualFold(key, "remark") {
 				continue
 			}
 			normalized, ok := categoryColumnKey(tag, strings.TrimSpace(strings.TrimPrefix(key, "\uFEFF")))
@@ -375,19 +380,21 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 		`"id" TEXT PRIMARY KEY`, fmt.Sprintf(`"%s" TEXT`, colCTime), fmt.Sprintf(`"%s" TEXT`, colUTime),
 		fmt.Sprintf(`"%s" INTEGER DEFAULT 0`, colIsDeleted), `"remark" TEXT`, `"workspace" TEXT`,
 	}
+	/* 保留列判定大小写不敏感：SQLite/PG 的列名都不区分大小写，宿主回传 "ID" 会与 "id" 撞名 */
 	known := map[string]bool{
 		"id": true, colCTime: true, colUTime: true, colIsDeleted: true, "remark": true, "workspace": true,
 	}
 	for _, column := range CategoryColumns(tag) {
-		if identifierPattern.MatchString(column.Key) && !known[column.Key] {
+		if key := strings.ToLower(column.Key); identifierPattern.MatchString(column.Key) && !known[key] {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnTypeOfMeta(column.Type)))
-			known[column.Key] = true
+			known[key] = true
 		}
 	}
 	for name, value := range data {
-		if identifierPattern.MatchString(name) && !known[name] {
+		lower := strings.ToLower(name)
+		if identifierPattern.MatchString(name) && !known[lower] {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, name, kitdb.ColumnTypeOfValue(value)))
-			known[name] = true
+			known[lower] = true
 		}
 	}
 	if _, err := db.Exec(

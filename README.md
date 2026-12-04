@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.56
+ morekit -v 0.4.57
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.57 变更
+
+动态表排序与保留列大小写 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `GetCategoryDataList` | 只按 `ctime DESC` 排序，而 `ctime` 只到秒：一次导入/批量新增的几十行时间戳完全相同，翻页时同秒行的先后由存储引擎自由决定，第 2 页会看到第 1 页的行、也会漏行 | 排序补次序键 `ORDER BY ctime DESC, id DESC`（uuidv7 单调），翻页结果稳定 |
+| `addCategoryDataWithDB` / `ensureCategoryTableWithDB` | 保留列判定区分大小写：宿主回传 `"ID"`/`"Workspace"` 时既不在 `known` 里，又会与建表语句里的 `"id"`/`"workspace"` 撞名，`CREATE TABLE` 直接报 duplicate column；不撞名的变体则会把宿主值插进主键 | 写入口先 `stripCategoryReserved` 剔掉大小写变体（工区仍以入参 `workspace` 为准），建表时 `known` 判定统一转小写 |
+| `normalizeCategoryRows` | JSON 导入只跳过小写 `id/ctime/utime/isdeleted/remark`：宿主把列表导出的整行（含 `workspace`）再导入时直接报"字段与当前模板不匹配"，导出→导入闭环走不通 | 保留列判定改 `categoryReservedColumns` 大小写不敏感匹配，`remark` 用 `EqualFold`，`workspace` 一并跳过 |
+
+新增 `pkg/unitTest/morekit_CategoryOrder_test.go` 3 例（同秒 5 行逐页翻不重复、宿主传 `ID`/`Workspace` 时新增成功且 id 不被覆盖、带 `workspace`/`id` 的导出 JSON 可原样再导入）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿。
 
  ### v0.4.56 变更
 
