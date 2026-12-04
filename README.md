@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.55
+ morekit -v 0.4.56
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.56 变更
+
+空白入参、空根遍历与保留角色 4 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `AddSysOrg` / `EditSysOrg` / `AddSysCategory` / `EditSysCategory` / `AddSysRole` / `EditSysRole` | 入参只判 `==""`，`"   "` 全空格照样通过：组织名/分类标题落库成空白行，列表里看得见却搜不到；Tag 带空格后与授权过滤、宿主前端常量都对不上 | 入口统一 `strings.TrimSpace` 后校验，去空白后的值直接落库 |
+| `GetDescendantOrgIds` | 根 id 为空时被当成"父级为空"，返回 `[""]` 外加整片森林的所有组织；宿主拿它做数据权限范围时会把无关组织全放进去 | 空根（含纯空格）直接返回空列表，不查库 |
+| `EditSysRole` | 保留角色（`super_admin`/`admin`/`root`）只挡删除，不挡改 `rolecode`：把编码改成普通值后 `rootRoleCode` 判定失效，管理员角色随即可以删掉 | 编辑前判定旧角色是否为保留角色，是则 `rolecode` 变更直接拒绝；仅改名放行 |
+
+新增 `pkg/unitTest/morekit_Service_BlankAndDesc_test.go` 5 例（空白组织编码/名称被拒、编辑时首尾空白被去掉后落库、空白分类名/图标/标识分别被拒、空根后代遍历返回空列表、保留角色改编码被拒而仅改名放行）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿。
 
  ### v0.4.55 变更
 

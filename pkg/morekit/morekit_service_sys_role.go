@@ -5,6 +5,7 @@ package morekit
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -81,6 +82,7 @@ func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository
 
 /* AddSysRole 新增角色 by:Leftyer dt:2026-10-14 */
 func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRoleDto) kitutility.APIResult {
+	dto.RoleCode, dto.RoleName = strings.TrimSpace(dto.RoleCode), strings.TrimSpace(dto.RoleName)
 	if dto.RoleCode == "" {
 		return fail("角色编码不能为空")
 	}
@@ -128,6 +130,7 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 	if dto.Id == "" {
 		return fail("角色ID不能为空")
 	}
+	dto.RoleCode, dto.RoleName = strings.TrimSpace(dto.RoleCode), strings.TrimSpace(dto.RoleName)
 	if dto.RoleCode == "" {
 		return fail("角色编码不能为空")
 	}
@@ -143,6 +146,11 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 			return fail("未查询到该角色")
 		}
 		return fail("查询角色失败：" + err.Error())
+	}
+
+	/* 保留角色一旦被改掉 rolecode 就绕过了删除保护，随后能被直接删掉 */
+	if rootRoleCode(oldRole.RoleCode, oldRole.Id) && dto.RoleCode != oldRole.RoleCode {
+		return fail("系统保留角色的角色编码不允许修改")
 	}
 
 	if dto.RoleCode != oldRole.RoleCode {

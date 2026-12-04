@@ -5,6 +5,7 @@ package morekit
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -98,6 +99,8 @@ func (s *SysCategoryService) GetSysCategoryPage(
 func (s *SysCategoryService) AddSysCategory(
 	ctx context.Context, dto kitrepository.SysCategoryDto,
 ) kitutility.APIResult {
+	/* 全空格能过 =="" 判断，落库后菜单名是空白且标识也无法再匹配 */
+	dto.Title, dto.Icon, dto.Tag = strings.TrimSpace(dto.Title), strings.TrimSpace(dto.Icon), strings.TrimSpace(dto.Tag)
 	if dto.Title == "" {
 		return fail("分类名称不能为空")
 	}
@@ -148,6 +151,7 @@ func (s *SysCategoryService) EditSysCategory(
 	if dto.Id == "" {
 		return fail("分类ID不能为空")
 	}
+	dto.Title, dto.Icon, dto.Tag = strings.TrimSpace(dto.Title), strings.TrimSpace(dto.Icon), strings.TrimSpace(dto.Tag)
 	if dto.Title == "" {
 		return fail("分类名称不能为空")
 	}
