@@ -346,31 +346,38 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	}
 	now := time.Now().Format(timeLayout)
 	var total int64
-	for start := 0; start < len(ids); start += batchRemoveChunk {
-		chunk := ids[start:min(start+batchRemoveChunk, len(ids))]
-		args := make([]any, 0, len(chunk)+1)
-		args = append(args, now)
-		ph := make([]string, len(chunk))
-		for i, id := range chunk {
-			ph[i] = fmt.Sprintf("$%d", i+2)
-			args = append(args, id)
+	/* 分片必须同事务：中途失败时前面已软的记录要一起回滚，避免留下半截删除 */
+	err := kitdb.Transact(ctx, b.db, func(tx kitdb.DBer) error {
+		for start := 0; start < len(ids); start += batchRemoveChunk {
+			chunk := ids[start:min(start+batchRemoveChunk, len(ids))]
+			args := make([]any, 0, len(chunk)+1)
+			args = append(args, now)
+			ph := make([]string, len(chunk))
+			for i, id := range chunk {
+				ph[i] = fmt.Sprintf("$%d", i+2)
+				args = append(args, id)
+			}
+			stmt := fmt.Sprintf(
+				`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","),
+			)
+			res, err := tx.Exec(ctx, stmt, args...)
+			if err != nil {
+				Logger("[BatchRemove][ERROR] : %v", err)
+				return fmt.Errorf("批量删除 %s 表记录: %w", b.table, err)
+			}
+			rows, err := res.RowsAffected()
+			if err != nil {
+				Logger("[BatchRemove][ERROR] : %v", err)
+				return fmt.Errorf("读取 %s 表批量删除结果: %w", b.table, err)
+			}
+			if rows > 0 {
+				total += rows
+			}
 		}
-		sql := fmt.Sprintf(
-			`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","),
-		)
-		res, err := b.db.Exec(ctx, sql, args...)
-		if err != nil {
-			Logger("[BatchRemove][ERROR] : %v", err)
-			return fmt.Errorf("批量删除 %s 表记录: %w", b.table, err)
-		}
-		rows, err := res.RowsAffected()
-		if err != nil {
-			Logger("[BatchRemove][ERROR] : %v", err)
-			return fmt.Errorf("读取 %s 表批量删除结果: %w", b.table, err)
-		}
-		if rows > 0 {
-			total += rows
-		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	if total <= 0 {
 		return ErrRecordNotFound

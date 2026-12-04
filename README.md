@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.61
+ morekit -v 0.4.62
 
 
 # reference
@@ -429,11 +429,42 @@ internal/kitrepository   泛型 BaseRepository + 14 个内置仓储 + 通用 CRU
 internal/...             其余领域实现包（全小写命名）
  ```
 
+## 依赖边界
+
+本仓是**框架无关的通用库**，不 import 任何 UI / Web 框架。wails 宿主胶水归 `more-empty` 模板仓；清理、日历、命令速查、系统面板这类业务归具体应用。
+
+入库四条准入，缺一不进：
+
+1. 不依赖任何 UI / Web 框架
+2. 不承载业务语义
+3. 至少两个真实消费方
+4. 不引入只有部分消费者需要的重依赖
+
+验收命令（应为空输出）：
+
+```bash
+go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
+```
+
  ## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.62 变更
+
+定位收敛：本仓是框架无关的通用库，UI 框架胶水不再进本仓；同时修 4 处正确性缺陷。
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `pkg/kitwails`（整包删除） | wails 胶水留在主模块，`go.mod` 硬带 `wails/v3` 与 4 个 indirect；任何非 UI 宿主（gin / CLI）只要 `go mod tidy` 就会被拖进来 | 目录删除，胶水回归 wails 模板仓 `more-empty`；`go.mod` 同步清掉 `wails/v3`、`coder/websocket`、`ebitengine/purego`、`godbus/dbus` |
+| `SyncCurrentUserInfo` | 只判 `Id` 非空、不校验是否当前登录用户，前端传任意 id 即可把全局当前用户切成他人；返回体还带 `AccountPwd`（bcrypt 哈希），是仓储层唯一漏掉 `CleanSysUserPwd` 的出口 | 已建快照时要求 `current.Id == model.Id`（首次登录快照为空必须放行，否则登录后建不了快照）；返回前清口令 |
+| `EditSysCategory` | 全字段 UPDATE，调用方只传部分字段时 `CategoryType` / `CategoryStatus` 被 0 覆盖，菜单授权永久失效 | 类型与状态没有 0 语义，`<=0` 时回填旧值；`SortOrder=0`（排首位）与 `ParentId=""`（移到顶级）属合法语义，不回填 |
+| `BaseRepository.BatchRemove` | 每 400 条独立提交，中途失败时前面已软删，留下半截删除 | 整批包 `kitdb.Transact`，任一分片失败整体回滚 |
+| `kitutility.ToString` | 缺 `case []byte`，DB 扫出的字节走 `%v` 变 `[104 101 …]`，污染 CSV / SQL 导出 | 补 `case []byte: return string(x)` |
+
+依赖面验收：`go mod graph` 与 `go list -deps ./pkg/morekit` 均无 `wails`；直接依赖收敛为 pgx / copier / gopsutil / sqlcipher / excelize / yaml / x-crypto / x-text / grpc。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿。
 
  ### v0.4.61 变更
 
@@ -1141,6 +1172,8 @@ domains.DBManager, domains.CachePath = res.DB, res.CachePath
 `FileIsExist` 内部改调 `PathExists`（`internal/kitfile.IsFileExist` 已删），行为不变。
 
  ### v0.4.8 变更
+
+> 该子包已在 **v0.4.62 移除**，wails 胶水回归 `more-empty` 模板仓；以下内容仅作历史记录，不要再 import。
 
 新增 `pkg/kitwails` 子包，把两个宿主里逐字重复的 wails 胶水下沉（原先两仓各一份 `DefaultBoxService` / `OpenDefaultBox` / `assetHandler`）。
 

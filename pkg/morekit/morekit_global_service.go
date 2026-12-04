@@ -95,6 +95,11 @@ func (s *GlobalService) SyncCurrentUserInfo(
 	if model.Id == "" {
 		return kitutility.APIResult{Code: 0, Message: "同步失败"}
 	}
+	/* 已建立快照后只允许同步本人：防止前端把全局当前用户切成他人；
+	   首次登录时快照为空，必须允许以此建立初始值（口令已在登录接口校验） */
+	if current := kitrepository.GetCurrentUserInfo(); current != nil && current.Id != model.Id {
+		return fail("只能同步当前登录用户的信息")
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](model)
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, dto)
 	if err != nil {
@@ -103,6 +108,8 @@ func (s *GlobalService) SyncCurrentUserInfo(
 		}
 		return fail("同步用户信息失败：" + err.Error())
 	}
+	/* 出接口前清口令：本函数是仓储层唯一漏掉清理的出口，不清会把 bcrypt 哈希带给前端 */
+	kitrepository.CleanSysUserPwd(user)
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
 	roles, orgs, roleNames, orgNames, err := getUserRelevantInfo(ctx, user.Id)
 	if err != nil {

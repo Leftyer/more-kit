@@ -164,6 +164,9 @@ func ToString(v any) string {
 	switch x := v.(type) {
 	case string:
 		return x
+	case []byte:
+		/* DB 扫出的字节列按文本返回；走 %v 会变成 [104 101 …] 污染 CSV/SQL 导出 */
+		return string(x)
 	case fmt.Stringer:
 		return x.String()
 	default:
