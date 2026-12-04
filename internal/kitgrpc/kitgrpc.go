@@ -47,20 +47,7 @@ func NewClient(target string, maxMsgSize int) (*grpc.ClientConn, error) {
 	)
 }
 
-/* NewServer 创建 grpc 服务端，一元与流拦截器默认原样透传，作为扩展挂载点 by:Leftyer dt:2026-12-03 */
+/* NewServer 创建 grpc 服务端；此前包了一层恒等拦截器，行为与默认一致但多两次调用，直接交给 grpc 默认实现 by:Leftyer dt:2026-12-04 */
 func NewServer() *grpc.Server {
-	unaryInterceptor := func(
-		ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler,
-	) (resp any, err error) {
-		return handler(ctx, req)
-	}
-	streamInterceptor := func(
-		srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler,
-	) error {
-		return handler(srv, ss)
-	}
-	return grpc.NewServer(
-		grpc.UnaryInterceptor(unaryInterceptor),
-		grpc.StreamInterceptor(streamInterceptor),
-	)
+	return grpc.NewServer()
 }

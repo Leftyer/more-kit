@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.53
+ morekit -v 0.4.54
 
 
 # reference
@@ -434,6 +434,18 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.54 变更
+
+gRPC 服务端、Go 安装目录与 YAML 时长 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kitgrpc.NewServer` | 挂的一元/流拦截器都是恒等函数（原样转调 handler），与 `grpc.NewServer()` 默认行为完全一致，只多两次调用与一层死代码 | 直接 `return grpc.NewServer()`；需要拦截器时宿主自行 `grpc.NewServer(...)` 传入，导出签名不变 |
+| `kitlang.GoInstallCandidates` | Windows 只查 `LOCALAPPDATA` 与 `ProgramFiles`，32 位安装器落盘的 `Program Files (x86)\Go` 被漏掉（与 v0.4.14 修 Ollama 的 `ProgramFiles(x86)` 是同一类缺口） | 三个环境变量统一 `TrimSpace` 后按序拼接，补上 `ProgramFiles(x86)` |
+| `kityaml.Duration.UnmarshalYAML` | 非标量节点（写成 `timeout:\n  value: 5m`）时 `value.Value` 是空串，走整数解码也失败，报错只说 `invalid duration ""`，看不出是结构写错了 | 先判 `Kind`：非标量直接报"duration 需要标量…实际是映射/序列"，`!!null` 归零，别名节点跟到 `Alias` 再解析；整数分支报错改成"既不是 5m 这类时长，也不是纳秒整数" |
+
+新增 `internal/kityaml/kityaml_test.go` 4 例（`5m`/`1h30m`/纳秒整数、`null` 归零、映射节点报错且不写值、非法字符串报错）、`internal/kitlang/kitlang_test.go` 2 例（候选路径不以分隔符起头且文件名正确、Windows 三个环境变量齐备时给出含 `Program Files (x86)` 的 3 个候选）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十一个包全绿（新增 `internal/kitlang`、`internal/kityaml` 两个测试包）。
 
  ### v0.4.53 变更
 
