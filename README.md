@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.60
+ morekit -v 0.4.61
 
 
 # reference
@@ -434,6 +434,19 @@ internal/...             其余领域实现包（全小写命名）
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
+
+ ### v0.4.61 变更
+
+系统字典（KV）域 3 处：
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `AddSysDict` / `EditSysDict` | 键与值只判 `==""`：`"LASTESTVERSION "` 这类带空格键能落库，启动期按字面量读就永远读不到；值填全空格等于把配置清空，版本提示与产品名一起变空白 | 键统一 `TrimSpace` 后判空（查重与落库都用去空白值），值只判全空白、不去掉合法内容里的空格 |
+| `RemoveSysDict` | 启动期保留键（`LASTESTVERSION`、`PRODUCTNAME`）能被随手删掉，删完版本检查读不到版本、系统信息读不到产品名，只能靠手工补库 | 单删先取记录，命中保留键直接拒绝并给出键名 |
+| `BatchRemoveSysDict` | 批量删除不看键名，勾选一整页连保留键一起清 | 按 `IdIn` 查询后剔掉保留键，剔除数与入参不一致时消息注明"已跳过"，全为保留键则整体拒绝 |
+| `EditSysDict` | 保留键可以改名成任意拼写：改名后再也无从追踪，且改名后就能按普通键删除 | 旧键是保留键时禁止改 `Dickey`（改值照常允许） |
+
+新增 `pkg/unitTest/morekit_Service_DictReserve_test.go` 3 例（带空格键去空白后可按无空格键查到、纯空格键与纯空格值均被拒、保留键单删被拒而批删跳过且全保留时整体拒绝、保留键改名被拒而改值与普通键改名照常）。`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 十二个包全绿。
 
  ### v0.4.60 变更
 
