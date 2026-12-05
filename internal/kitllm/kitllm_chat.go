@@ -59,7 +59,7 @@ func Chat(ctx context.Context, provider, baseURL, apiKey, model string, messages
 	return ChatResult{Text: sb.String(), Reasoning: reasoning.String(), Usage: usage, FinishReason: finishReason}, err
 }
 
-/* intOption 从补全参数里取整数；宿主经 YAML/JSON 传入时数值是 float64 或 json.Number，一律兼容 by:Leftyer dt:2024-08-06 */
+/* intOption 从补全参数里取整数 by:Leftyer dt:2024-08-06 */
 func intOption(opts map[string]any, key string) (int, bool) {
 	switch v := opts[key].(type) {
 	case int:

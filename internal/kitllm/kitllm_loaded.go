@@ -69,7 +69,6 @@ func UnloadOllamaModel(ctx context.Context, baseURL, model string) error {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf(`卸载 Ollama 模型 %s 失败：HTTP %d`, model, resp.StatusCode)
 	}
-	/* Ollama 出错时同样回 200，错误写在 body 的 error 字段里，不看 body 等于把失败当成功 */
 	var payload struct {
 		Error string `json:"error"`
 	}

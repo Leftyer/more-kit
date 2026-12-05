@@ -41,7 +41,6 @@ func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string
 			Models []struct {
 				Name string `json:"name"`
 			} `json:"models"`
-			/* 出错时 status 仍是 200，错误放在 error 字段 */
 			Error string `json:"error"`
 		}
 		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
@@ -57,7 +56,6 @@ func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string
 		return names, nil
 	}
 
-	/* 云端模型列表（OpenAI 兼容） */
 	url := baseURL + `/models`
 	if !strings.HasSuffix(baseURL, `/v1`) {
 		url = baseURL + `/v1/models`

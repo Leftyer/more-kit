@@ -148,7 +148,6 @@ func ValidateOllamaModel(ctx context.Context, baseURL, model string) error {
 	unloadErr := UnloadOllamaModel(cleanupCtx, baseURL, model)
 	if runCtx.Err() != nil || err != nil {
 		logf(`[Ollama][ERROR] 模型 %s 运行验证失败: %v %s`, model, err, truncateRunes(string(output), 1000))
-		/* 超时多为显存不足或首次加载慢，不能笼统报成不支持，否则用户会误删可用的模型 */
 		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
 			return fmt.Errorf(`模型 %s 验证超时（45s）：显存不足或首次加载过慢，建议改用更小的模型`, model)
 		}

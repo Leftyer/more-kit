@@ -31,13 +31,10 @@ type ColumnMeta struct {
 	Width int    `json:"width,omitempty"`
 }
 
-/*
-CategoryColumnMap 标签到导出列的有序映射：键为库列名，Titles 为界面显示名
-by:Leftyer dt:2024-08-06
-*/
+/* CategoryColumnMap 标签到导出列的有序映射：键为库列名，Titles 为界面显示名 by:Leftyer dt:2024-08-06 */
 var CategoryColumnMap = map[string][]ColumnMeta{}
 
-/* categoryColumnMu 保护 CategoryColumnMap 的并发读写 */
+/* categoryColumnMu 保护 CategoryColumnMap 的并发读写 by:Leftyer dt:2024-08-06 */
 var categoryColumnMu sync.RWMutex
 
 /* SetCategoryColumns 整体替换导出列定义，持写锁；读取统一走 CategoryColumns 的读锁 by:Leftyer dt:2024-08-06 */
@@ -75,7 +72,7 @@ func categoryKeywordColumns(tag string) []string {
 	return keys
 }
 
-/* categoryMaxPageSize 动态表分页上限，与仓储层分页口径保持一致，防止宿主传超大 pageSize 拖垮单查询 */
+/* categoryMaxPageSize 动态表分页上限，与仓储层分页口径保持一致，防止宿主传超大 pageSize 拖垮单查询 by:Leftyer dt:2024-08-06 */
 const categoryMaxPageSize = 500
 
 /* 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2024-08-06 */
@@ -93,7 +90,6 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 		if keys := categoryKeywordColumns(tag); len(keys) > 0 {
 			ors := make([]string, 0, len(keys))
 			for _, key := range keys {
-				/* 列名来自宿主注入的列定义，不是编译期常量，拼进 SQL 前必须过标识符白名单 */
 				if !identifierPattern.MatchString(key) {
 					continue
 				}
@@ -130,7 +126,6 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	}
 
 	offset := (page - 1) * pageSize
-	/* ctime 只到秒，批量导入的行时间戳全相同，单靠 ctime 排序不稳定会让翻页重复/漏行，补 id 做次序键 */
 	query := fmt.Sprintf(`SELECT * FROM %s %s ORDER BY ctime DESC, id DESC LIMIT $%d OFFSET $%d`, tag, where, len(args)+1, len(args)+2)
 	rows, err := DBManager.Query(ctx, query, append(args, pageSize, offset)...)
 	if err != nil {
@@ -161,8 +156,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 }
 
 /* ==================== 通用新增 ==================== */
-/* * AddCategoryData: 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT
-   by:Leftyer dt:2024-08-06 */
+/** AddCategoryData: 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT by:Leftyer dt:2024-08-06 */
 func AddCategoryData(ctx context.Context, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	return addCategoryDataWithDB(ctx, DBManager, tag, data, workspace)
 }
@@ -172,11 +166,7 @@ func addCategoryDataWithDB(ctx context.Context, db kitdb.DBer, tag string, data 
 	if data == nil {
 		data = make(map[string]any)
 	}
-	/* 下面会往 map 里塞 id/ctime/utime，复制一份再写，宿主的入参 map 不能被动过；
-	   宿主若回传 "ID"/"Workspace" 这类大小写不同的保留列，先剔掉，否则建表时与 "id" 撞名 */
 	row := stripCategoryReserved(data)
-	/* 工区隔离：写入工区标识（空串表示数据中心全局数据），同时触发旧表补建
-	   workspace 列 */
 	row[`workspace`] = workspace
 	if err := ensureDataKeys(row); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
@@ -203,7 +193,6 @@ func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) ki
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: `读取导入文件失败：` + err.Error()}
 	}
-	/* 导入是整文件读进内存再解析，超限直接拒绝，别让 200MB 的表格把进程拖死 */
 	if info.Size() > categoryImportMaxBytes {
 		return kitutility.APIResult{Code: 0, Message: fmt.Sprintf(`导入文件不能超过 %d MB`, categoryImportMaxBytes>>20)}
 	}
@@ -250,7 +239,6 @@ func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, erro
 		}
 		return normalizeCategoryRows(tag, rows)
 	case `.csv`:
-		/* 自动识别编码：UTF-8（含/不含 BOM）或 GBK，避免中文乱码，见 kitencoding.DecodeText by:Leftyer dt:2024-08-06 */
 		content, derr := kitencoding.DecodeText(raw)
 		if derr != nil {
 			return nil, derr
@@ -310,11 +298,7 @@ func recordsToRows(tag string, records [][]string) ([]map[string]any, error) {
 	return rows, nil
 }
 
-/*
-normalizeCategoryRows 去掉保留列与 remark，并把界面标题映射回库列名；保留列判定大小写不敏感，
-
-	导出文件里带的 workspace 也能原样再导入 by:Leftyer dt:2024-08-06
-*/
+/* normalizeCategoryRows 去掉保留列与 remark，并把界面标题映射回库列名 by:Leftyer dt:2024-08-06 */
 func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any, error) {
 	result := make([]map[string]any, 0, len(rows))
 	for i, source := range rows {
@@ -363,14 +347,8 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 		return fmt.Errorf(`无效的数据表名`)
 	}
 
-	definitions := []string{
-		`"id" TEXT PRIMARY KEY`, fmt.Sprintf(`"%s" TEXT`, colCTime), fmt.Sprintf(`"%s" TEXT`, colUTime),
-		fmt.Sprintf(`"%s" INTEGER DEFAULT 0`, colIsDeleted), `"remark" TEXT`, `"workspace" TEXT`,
-	}
-	/* 保留列判定大小写不敏感：SQLite/PG 的列名都不区分大小写，宿主回传 "ID" 会与 "id" 撞名 */
-	known := map[string]bool{
-		`id`: true, colCTime: true, colUTime: true, colIsDeleted: true, `remark`: true, `workspace`: true,
-	}
+	definitions := []string{`"id" TEXT PRIMARY KEY`, fmt.Sprintf(`"%s" TEXT`, colCTime), fmt.Sprintf(`"%s" TEXT`, colUTime), fmt.Sprintf(`"%s" INTEGER DEFAULT 0`, colIsDeleted), `"remark" TEXT`, `"workspace" TEXT`}
+	known := map[string]bool{`id`: true, colCTime: true, colUTime: true, colIsDeleted: true, `remark`: true, `workspace`: true}
 	for _, column := range CategoryColumns(tag) {
 		if key := strings.ToLower(column.Key); identifierPattern.MatchString(column.Key) && !known[key] {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnTypeOfMeta(column.Type)))
@@ -409,11 +387,9 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 }
 
 /* categoryReservedColumns 动态表由仓储自己维护的列，宿主整行回传时不能进 SET 子句 by:Leftyer dt:2024-08-06 */
-var categoryReservedColumns = map[string]bool{
-	`id`: true, colCTime: true, colUTime: true, colIsDeleted: true, `workspace`: true,
-}
+var categoryReservedColumns = map[string]bool{`id`: true, colCTime: true, colUTime: true, colIsDeleted: true, `workspace`: true}
 
-/* categoryImportMaxBytes 导入文件体积上限，避免一次把超大文件整读进内存 */
+/* categoryImportMaxBytes 导入文件体积上限，避免一次把超大文件整读进内存 by:Leftyer dt:2024-08-06 */
 const categoryImportMaxBytes = 32 << 20
 
 /* stripCategoryReserved 复制一份并剔掉保留列，防止宿主回传整行把 id/ctime/isdeleted 一起写进 SET by:Leftyer dt:2024-08-06 */
@@ -440,7 +416,6 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	if err := ensureDataKeys(data); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
-	/* 宿主常把列表接口返回的整行原样回传：c.time/isdeleted/workspace 由仓储维护，写进 SET 会把审计列改坏 */
 	data = stripCategoryReserved(data)
 	if len(data) == 0 {
 		return kitutility.APIResult{Code: 0, Message: `没有可更新的字段`}
@@ -463,7 +438,6 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
-	/* 行不存在、已删除或不在当前工区时，UPDATE 静默影响 0 行，不能当成功返回 */
 	affected, err := result.RowsAffected()
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
@@ -483,7 +457,6 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 	if len(ids) == 0 {
 		return kitutility.APIResult{Code: 0, Message: `ID 列表不能为空`}
 	}
-	/* 前端多选可能带重复 id，去重后再比可见行数，否则 COUNT 与入参长度永远对不上 */
 	uniq := make([]string, 0, len(ids))
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
@@ -499,7 +472,6 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 	}
 	ids = uniq
 
-	/* 可见行数校验与 UPDATE 用两套编号：本驱动按 $N 在语句里出现的先后绑定参数 */
 	now := time.Now().Format(timeLayout)
 	values := make([]any, 0, len(ids)+1)
 	placeholders := make([]string, len(ids))
@@ -522,8 +494,6 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 		return kitutility.APIResult{Code: 0, Message: `当前记录不存在或已删除，请刷新列表后重试`}
 	}
 
-	/* SET 子句在 WHERE 之前，utime 必须排 $1，id 从 $2 起顺延：SQLite 驱动按出现顺序绑定，
-	   若让 utime 用末尾编号，参数会整体错位，UPDATE 恒不命中（表现为"删除未生效"） */
 	args := make([]any, 0, len(ids)+2)
 	args = append(args, now)
 	idPlaceholders := make([]string, len(ids))

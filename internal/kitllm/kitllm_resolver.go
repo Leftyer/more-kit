@@ -7,12 +7,12 @@ import (
 	"fmt"
 )
 
-/* ResolvedModel 角色解析结果；Entry 为整条模型配置，调用方无需再按角色查表 */
+/* ResolvedModel 角色解析结果；Entry 为整条模型配置，调用方无需再按角色查表 by:Leftyer dt:2024-08-06 */
 type ResolvedModel struct {
 	Entry ModelEntry
 }
 
-/* Resolver 模型解析器：角色 → 模型 + 能力 */
+/* Resolver 模型解析器 by:Leftyer dt:2024-08-06 */
 type Resolver struct {
 	byRole map[string]ResolvedModel
 }

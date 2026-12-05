@@ -29,11 +29,9 @@ var (
 )
 
 const (
-	/* onlineModelLimit ollama.com
-	   在线列表一页最多展示的基础模型条数，达到该条数即认为还有下一页 */
+	/* 在线列表一页最多展示的基础模型条数，达到该条数即认为还有下一页 */
 	onlineModelLimit = 10
-	/* onlineUserAgent 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag
-	   页必须保持一致 */
+	/* onlineUserAgent 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag */
 	onlineUserAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64)`
 )
 
@@ -43,7 +41,6 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	if page < 1 {
 		page = 1
 	}
-	/* 关键字带空格、&、中文时直接拼串会把查询串拆坏，交给 url.Values 编码 */
 	query := url.Values{`page`: {strconv.Itoa(page)}}
 	if strings.TrimSpace(keyword) != `` {
 		query.Set(`q`, keyword)
@@ -91,8 +88,6 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 
 	for _, name := range baseModels {
 		wg.Go(func() {
-			/* 官网页面结构变化可能让 tReq 为空或解析越界；回退为单模型名，保证 wg.Wait
-			   必然返回 */
 			defer func() {
 				if r := recover(); r != nil {
 					logf("[Ollama][ERROR] 抓取模型 %s 的 Tag 失败，回退为基础模型名: %v\n%s", name, r, debug.Stack())
@@ -115,7 +110,6 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 			}
 			tReq.Header.Set(`User-Agent`, onlineUserAgent)
 			tRes, tErr := onlineTagClient.Do(tReq)
-			/* 非 200 分支也要关 Body，否则连接与句柄泄漏 */
 			if tErr == nil {
 				defer func() { _ = tRes.Body.Close() }()
 			}
@@ -181,8 +175,7 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 			Status    string `json:"status"`
 			Total     int64  `json:"total"`
 			Completed int64  `json:"completed"`
-			/* Ollama 下载中断时只回一帧 error，不处理会被当成下载成功 */
-			Error string `json:"error"`
+			Error     string `json:"error"`
 		}
 		if err := json.Unmarshal(line, &chunk); err != nil {
 			continue
@@ -195,7 +188,6 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		/* 扫流中断（网络断、ctx 取消）原文多是 "context canceled"，不带上模型名无从定位 */
 		return fmt.Errorf(`拉取模型 %s 中断: %w`, name, err)
 	}
 	return nil
@@ -224,7 +216,6 @@ func DeleteModel(ctx context.Context, baseURL, name string) error {
 	if resp.StatusCode != 200 {
 		return fmt.Errorf(`删除模型 %s 失败，HTTP 状态: %d`, name, resp.StatusCode)
 	}
-	/* 与卸载同源：Ollama 删不存在的模型也回 200，错误写在 body 的 error 字段 */
 	var payload struct {
 		Error string `json:"error"`
 	}
