@@ -25,44 +25,34 @@ func ManBizApprovalFlowService() *BizApprovalFlowService {
 }
 
 /* GetBizApprovalFlowSingle 单条查询 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalFlowService) GetBizApprovalFlowSingle(
-	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
-) kitutility.APIResult {
+func (s *BizApprovalFlowService) GetBizApprovalFlowSingle(ctx context.Context, query kitrepository.BizApprovalFlowQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetSingle(ctx, repo, query, entityApprovalFlow,
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
 /* GetBizApprovalFlowList 列表查询 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalFlowService) GetBizApprovalFlowList(
-	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
-) kitutility.APIResult {
+func (s *BizApprovalFlowService) GetBizApprovalFlowList(ctx context.Context, query kitrepository.BizApprovalFlowQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetList(ctx, repo, query, entityApprovalFlow, ``, ``,
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
 /* GetBizApprovalFlowCount 只查总数 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalFlowService) GetBizApprovalFlowCount(
-	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
-) kitutility.APIResult {
+func (s *BizApprovalFlowService) GetBizApprovalFlowCount(ctx context.Context, query kitrepository.BizApprovalFlowQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetCount(ctx, repo, query, entityApprovalFlow)
 }
 
 /* GetBizApprovalFlowPage 分页查询 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalFlowService) GetBizApprovalFlowPage(
-	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
-) kitutility.APIResult {
+func (s *BizApprovalFlowService) GetBizApprovalFlowPage(ctx context.Context, query kitrepository.BizApprovalFlowQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetPage(ctx, repo, query, entityApprovalFlow,
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
 /* AddBizApprovalFlow 新增流程：流程名与组织组合唯一，自动写入操作人 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalFlowService) AddBizApprovalFlow(
-	ctx context.Context, dto kitrepository.BizApprovalFlowDto,
-) kitutility.APIResult {
+func (s *BizApprovalFlowService) AddBizApprovalFlow(ctx context.Context, dto kitrepository.BizApprovalFlowDto) kitutility.APIResult {
 	if dto.FlowName == `` {
 		return fail(`审批链名称不能为空`)
 	}
@@ -94,9 +84,7 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(
 }
 
 /* EditBizApprovalFlow 编辑流程：组织/业务类型/流程类型/操作人零值回填，维度变了才重查重 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalFlowService) EditBizApprovalFlow(
-	ctx context.Context, dto kitrepository.BizApprovalFlowDto,
-) kitutility.APIResult {
+func (s *BizApprovalFlowService) EditBizApprovalFlow(ctx context.Context, dto kitrepository.BizApprovalFlowDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`审批链ID不能为空`)
 	}
@@ -162,9 +150,7 @@ func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context,
  * 整链在单事务内完成，审计操作人取自 kitrepository.CurrentOperatorID()。
  * by:Leftyer dt:2024-08-06
  */
-func (s *BizApprovalFlowService) SaveApprovalFlow(
-	ctx context.Context, flow kitrepository.BizApprovalFlowDto, nodes []kitrepository.BizApprovalFlowNodeDto,
-) kitutility.APIResult {
+func (s *BizApprovalFlowService) SaveApprovalFlow(ctx context.Context, flow kitrepository.BizApprovalFlowDto, nodes []kitrepository.BizApprovalFlowNodeDto) kitutility.APIResult {
 	if flow.FlowName == `` {
 		return fail(`审批链名称不能为空`)
 	}

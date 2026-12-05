@@ -29,14 +29,7 @@ func ChatStream(ctx context.Context, provider, baseURL, apiKey, model string, me
 }
 
 /* Chat 非流式对话并返回实际或估算的 Token 使用量 by:Leftyer dt:2024-08-06 */
-func Chat(
-	ctx context.Context,
-	provider, baseURL, apiKey, model string,
-	messages []Message,
-	format any,
-	opts map[string]any,
-	keepAlive string,
-) (ChatResult, error) {
+func Chat(ctx context.Context, provider, baseURL, apiKey, model string, messages []Message, format any, opts map[string]any, keepAlive string) (ChatResult, error) {
 	var sb strings.Builder
 	var reasoning strings.Builder
 	usage := TokenUsage{}

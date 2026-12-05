@@ -37,9 +37,7 @@ func CurrentOperatorID() string {
  * post 钩子是 EnrichInfo/补齐字段的注入点，由 SysUserOrgRole 等调用方使用
  * by:Leftyer dt:2024-08-06
  */
-func CrudGetSingle[T any, D any, Q any](
-	ctx context.Context, repo IBaseRepository[T, D], query Q, name string, post ...func([]*D),
-) kitutility.APIResult {
+func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	model, err := repo.GetSingle(ctx, dto)
 	if err != nil {
@@ -60,9 +58,7 @@ func CrudGetSingle[T any, D any, Q any](
  * 仅当 DTO 具备 SortField/SortType 两个字符串字段时，setSort 才反射写入
  * by:Leftyer dt:2024-08-06
  */
-func CrudGetList[T any, D any, Q any](
-	ctx context.Context, repo IBaseRepository[T, D], query Q, name, sortField, sortType string, post ...func([]*D),
-) kitutility.APIResult {
+func CrudGetList[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name, sortField, sortType string, post ...func([]*D)) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	if sortField != `` {
 		setSort(&dto, sortField, sortType)
@@ -79,9 +75,7 @@ func CrudGetList[T any, D any, Q any](
 }
 
 /* CrudGetCount 只查总数，不走补齐与 post 钩子 by:Leftyer dt:2024-08-06 */
-func CrudGetCount[T any, D any, Q any](
-	ctx context.Context, repo IBaseRepository[T, D], query Q, name string,
-) kitutility.APIResult {
+func CrudGetCount[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name string) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	total, err := repo.GetCount(ctx, dto)
 	if err != nil {
@@ -95,9 +89,7 @@ func CrudGetCount[T any, D any, Q any](
  * post 钩子在转换之后、封装 APIResult 之前触发
  * by:Leftyer dt:2024-08-06
  */
-func CrudGetPage[T any, D any, Q any](
-	ctx context.Context, repo IBaseRepository[T, D], query Q, name string, post ...func([]*D),
-) kitutility.APIResult {
+func CrudGetPage[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	pageRes, err := repo.GetPage(ctx, dto)
 	if err != nil {
@@ -125,9 +117,7 @@ func CrudRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], i
 }
 
 /* CrudBatchRemove 批量软删除，分别处理记录不存在与空列表两个哨兵错误 by:Leftyer dt:2024-08-06 */
-func CrudBatchRemove[T any, D any](
-	ctx context.Context, repo IBaseRepository[T, D], ids []string, name string,
-) kitutility.APIResult {
+func CrudBatchRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], ids []string, name string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return kitutility.Fail(name + `ID列表不能为空`)
 	}

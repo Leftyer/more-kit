@@ -22,30 +22,22 @@ type SysActionService struct{}
 func ManSysActionService() *SysActionService { return &SysActionService{} }
 
 /* GetSysActionSingle 转调通用单条查询 by:Leftyer dt:2024-08-06 */
-func (s *SysActionService) GetSysActionSingle(
-	ctx context.Context, query kitrepository.SysActionQuery,
-) kitutility.APIResult {
+func (s *SysActionService) GetSysActionSingle(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
 /* GetSysActionList 默认按 sortorder 升序（历史列名，无下划线） by:Leftyer dt:2024-08-06 */
-func (s *SysActionService) GetSysActionList(
-	ctx context.Context, query kitrepository.SysActionQuery,
-) kitutility.APIResult {
+func (s *SysActionService) GetSysActionList(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetList(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`, `sortorder`, orderAsc)
 }
 
 /* GetSysActionCount 只查总数 by:Leftyer dt:2024-08-06 */
-func (s *SysActionService) GetSysActionCount(
-	ctx context.Context, query kitrepository.SysActionQuery,
-) kitutility.APIResult {
+func (s *SysActionService) GetSysActionCount(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
 /* GetSysActionPage 分页查询操作列表 by:Leftyer dt:2024-08-06 */
-func (s *SysActionService) GetSysActionPage(
-	ctx context.Context, query kitrepository.SysActionQuery,
-) kitutility.APIResult {
+func (s *SysActionService) GetSysActionPage(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
@@ -55,9 +47,7 @@ func (s *SysActionService) GetSysActionPage(
  * 这是操作域里唯一不用通用查询形态的列表
  * by:Leftyer dt:2024-08-06
  */
-func (s *SysActionService) GetSysActionGrouped(
-	ctx context.Context, query kitrepository.SysActionQuery,
-) kitutility.APIResult {
+func (s *SysActionService) GetSysActionGrouped(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysActionQuery, kitrepository.SysActionDto](query)
 	dto.SortField = `grouptype,sortorder`
 	dto.SortType = orderAsc

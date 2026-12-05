@@ -24,30 +24,22 @@ func ManSysRolePermisService() *SysRolePermisService {
 }
 
 /* GetSysRolePermisSingle 单条查询 by:Leftyer dt:2024-08-06 */
-func (s *SysRolePermisService) GetSysRolePermisSingle(
-	ctx context.Context, query kitrepository.SysRolePermisQuery,
-) kitutility.APIResult {
+func (s *SysRolePermisService) GetSysRolePermisSingle(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`)
 }
 
 /* GetSysRolePermisList 列表查询 by:Leftyer dt:2024-08-06 */
-func (s *SysRolePermisService) GetSysRolePermisList(
-	ctx context.Context, query kitrepository.SysRolePermisQuery,
-) kitutility.APIResult {
+func (s *SysRolePermisService) GetSysRolePermisList(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
 	return kitrepository.CrudGetList(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`, ``, ``)
 }
 
 /* GetSysRolePermisCount 只查总数 by:Leftyer dt:2024-08-06 */
-func (s *SysRolePermisService) GetSysRolePermisCount(
-	ctx context.Context, query kitrepository.SysRolePermisQuery,
-) kitutility.APIResult {
+func (s *SysRolePermisService) GetSysRolePermisCount(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`)
 }
 
 /* GetSysRolePermisPage 分页查询 by:Leftyer dt:2024-08-06 */
-func (s *SysRolePermisService) GetSysRolePermisPage(
-	ctx context.Context, query kitrepository.SysRolePermisQuery,
-) kitutility.APIResult {
+func (s *SysRolePermisService) GetSysRolePermisPage(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`)
 }
 
@@ -66,9 +58,7 @@ func (s *SysRolePermisService) GetSysRolePermisByRole(ctx context.Context, roleI
 }
 
 /* AddSysRolePermis 新增授权 by:Leftyer dt:2024-08-06 */
-func (s *SysRolePermisService) AddSysRolePermis(
-	ctx context.Context, dto kitrepository.SysRolePermisDto,
-) kitutility.APIResult {
+func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepository.SysRolePermisDto) kitutility.APIResult {
 	if dto.RoleId == `` {
 		return fail(`角色ID不能为空`)
 	}
@@ -94,9 +84,7 @@ func (s *SysRolePermisService) AddSysRolePermis(
 }
 
 /* BatchAddSysRolePermis 批量新增授权 by:Leftyer dt:2024-08-06 */
-func (s *SysRolePermisService) BatchAddSysRolePermis(
-	ctx context.Context, dtos []kitrepository.SysRolePermisDto,
-) kitutility.APIResult {
+func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos []kitrepository.SysRolePermisDto) kitutility.APIResult {
 	if len(dtos) == 0 {
 		return fail(`权限数据不能为空`)
 	}
@@ -152,9 +140,7 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(
  * 权限矩阵常只回传被改动的那一格，整行覆盖会把 roleid 清空成孤儿授权
  * by:Leftyer dt:2024-08-06
  */
-func (s *SysRolePermisService) EditSysRolePermis(
-	ctx context.Context, dto kitrepository.SysRolePermisDto,
-) kitutility.APIResult {
+func (s *SysRolePermisService) EditSysRolePermis(ctx context.Context, dto kitrepository.SysRolePermisDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`记录ID不能为空`)
 	}

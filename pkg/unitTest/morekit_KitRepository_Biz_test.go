@@ -245,9 +245,7 @@ func withBizServiceDB(t *testing.T) morekit.DBer {
 }
 
 /* seedApproverFixture 建两个用户、一条组织关系与一个审批节点，返回用户 id by:Leftyer dt:2024-08-06 */
-func seedApproverFixture(
-	t *testing.T, db morekit.DBer, approverType int, orgIds, userIds string,
-) (string, string) {
+func seedApproverFixture(t *testing.T, db morekit.DBer, approverType int, orgIds, userIds string) (string, string) {
 	t.Helper()
 	ctx := context.Background()
 	userRepo := kitrepository.SysUserRepo(db)

@@ -79,9 +79,7 @@ func categoryKeywordColumns(tag string) []string {
 const categoryMaxPageSize = 500
 
 /* 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2024-08-06 */
-func GetCategoryDataList(
-	ctx context.Context, tag string, page, pageSize int, keyword, workspace string,
-) kitutility.APIResult {
+func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, keyword, workspace string) kitutility.APIResult {
 	if !identifierPattern.MatchString(tag) {
 		return kitutility.APIResult{Code: 0, Message: `无效的数据表名`}
 	}
@@ -172,9 +170,7 @@ func AddCategoryData(ctx context.Context, tag string, data map[string]any, works
 }
 
 /* addCategoryDataWithDB: 复用同一写入路径，允许调用方传入事务句柄 by:Leftyer dt:2024-08-06 */
-func addCategoryDataWithDB(
-	ctx context.Context, db kitdb.DBer, tag string, data map[string]any, workspace string,
-) kitutility.APIResult {
+func addCategoryDataWithDB(ctx context.Context, db kitdb.DBer, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	if data == nil {
 		data = make(map[string]any)
 	}

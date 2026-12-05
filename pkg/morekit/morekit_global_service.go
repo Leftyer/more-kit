@@ -79,9 +79,7 @@ func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIRe
  * 2) 经跨仓映射补齐角色/组织及名称
  * 3) 覆写全局 kitrepository.CurrentUserInfo（审计与 EnrichInfo 的数据源）
  * by:Leftyer dt:2024-08-06 */
-func (s *GlobalService) SyncCurrentUserInfo(
-	ctx context.Context, model kitrepository.SysUserQuery,
-) kitutility.APIResult {
+func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitrepository.SysUserQuery) kitutility.APIResult {
 	if model.Id == `` {
 		return kitutility.APIResult{Code: 0, Message: `同步失败`}
 	}
@@ -177,9 +175,7 @@ func isRoot(ctx context.Context, roleIds []string) bool {
 /* --- 动态分类表 CRUD（workspace 即工区隔离条件） --- by:Leftyer dt:2024-08-06 */
 
 /* GetList 按邻接表列定义做通用分页查询；workspace 非空时追加工区过滤 by:Leftyer dt:2024-08-06 */
-func (s *GlobalService) GetList(
-	ctx context.Context, tag string, page, pageSize int, keyword, workspace string,
-) kitutility.APIResult {
+func (s *GlobalService) GetList(ctx context.Context, tag string, page, pageSize int, keyword, workspace string) kitutility.APIResult {
 	if tag == `` {
 		return fail(`tag 不能为空`)
 	}
@@ -197,9 +193,7 @@ func (s *GlobalService) GetList(
 }
 
 /* Add 新增记录，workspace 作为归属标记写入 by:Leftyer dt:2024-08-06 */
-func (s *GlobalService) Add(
-	ctx context.Context, tag string, data map[string]any, workspace string,
-) kitutility.APIResult {
+func (s *GlobalService) Add(ctx context.Context, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	if tag == `` {
 		return fail(`tag 不能为空`)
 	}
@@ -221,9 +215,7 @@ func (s *GlobalService) Import(ctx context.Context, tag, filePath, workspace str
 }
 
 /* Edit 修改记录；workspace 非空时只能改本工区的数据 by:Leftyer dt:2024-08-06 */
-func (s *GlobalService) Edit(
-	ctx context.Context, tag, id string, data map[string]any, workspace string,
-) kitutility.APIResult {
+func (s *GlobalService) Edit(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
 	if tag == `` {
 		return fail(`tag 不能为空`)
 	}
@@ -262,44 +254,31 @@ func (s *GlobalService) GetColumns(ctx context.Context, tag string) kitutility.A
 func Fail(message string) kitutility.APIResult { return fail(message) }
 
 /* CrudGetSingle 转调 kitrepository.CrudGetSingle 的公开封装 by:Leftyer dt:2024-08-06 */
-func CrudGetSingle[T any, D any, Q any](
-	ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name string, post ...func([]*D),
-) kitutility.APIResult {
+func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, repo, query, name, post...)
 }
 
 /* CrudGetList 公开封装，透传 sortField/sortType by:Leftyer dt:2024-08-06 */
-func CrudGetList[T any, D any, Q any](
-	ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name, sortField, sortType string,
-	post ...func([]*D),
-) kitutility.APIResult {
+func CrudGetList[T any, D any, Q any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name, sortField, sortType string, post ...func([]*D)) kitutility.APIResult {
 	return kitrepository.CrudGetList(ctx, repo, query, name, sortField, sortType, post...)
 }
 
 /* CrudGetCount 公开封装 by:Leftyer dt:2024-08-06 */
-func CrudGetCount[T any, D any, Q any](
-	ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name string,
-) kitutility.APIResult {
+func CrudGetCount[T any, D any, Q any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name string) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, repo, query, name)
 }
 
 /* CrudGetPage 公开封装 by:Leftyer dt:2024-08-06 */
-func CrudGetPage[T any, D any, Q any](
-	ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name string, post ...func([]*D),
-) kitutility.APIResult {
+func CrudGetPage[T any, D any, Q any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, repo, query, name, post...)
 }
 
 /* CrudRemove 公开封装 by:Leftyer dt:2024-08-06 */
-func CrudRemove[T any, D any](
-	ctx context.Context, repo kitrepository.IBaseRepository[T, D], id, name string,
-) kitutility.APIResult {
+func CrudRemove[T any, D any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], id, name string) kitutility.APIResult {
 	return kitrepository.CrudRemove(ctx, repo, id, name)
 }
 
 /* CrudBatchRemove 公开封装 by:Leftyer dt:2024-08-06 */
-func CrudBatchRemove[T any, D any](
-	ctx context.Context, repo kitrepository.IBaseRepository[T, D], ids []string, name string,
-) kitutility.APIResult {
+func CrudBatchRemove[T any, D any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], ids []string, name string) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(ctx, repo, ids, name)
 }

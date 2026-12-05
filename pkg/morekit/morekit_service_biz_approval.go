@@ -22,40 +22,30 @@ func ManBizApprovalService() *BizApprovalService {
 }
 
 /* GetBizApprovalSingle 单条查询，查完由 BizApprovalEnrichInfo 补关联信息 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalService) GetBizApprovalSingle(
-	ctx context.Context, query kitrepository.BizApprovalQuery,
-) kitutility.APIResult {
+func (s *BizApprovalService) GetBizApprovalSingle(ctx context.Context, query kitrepository.BizApprovalQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, `审批信息`,
 		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
 }
 
 /* GetBizApprovalList 全量列表，附关联信息 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalService) GetBizApprovalList(
-	ctx context.Context, query kitrepository.BizApprovalQuery,
-) kitutility.APIResult {
+func (s *BizApprovalService) GetBizApprovalList(ctx context.Context, query kitrepository.BizApprovalQuery) kitutility.APIResult {
 	return kitrepository.CrudGetList(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, `审批信息`, ``, ``,
 		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
 }
 
 /* GetBizApprovalCount 只查总数 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalService) GetBizApprovalCount(
-	ctx context.Context, query kitrepository.BizApprovalQuery,
-) kitutility.APIResult {
+func (s *BizApprovalService) GetBizApprovalCount(ctx context.Context, query kitrepository.BizApprovalQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, `审批信息`)
 }
 
 /* GetBizApprovalPage 分页列表，附关联信息 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalService) GetBizApprovalPage(
-	ctx context.Context, query kitrepository.BizApprovalQuery,
-) kitutility.APIResult {
+func (s *BizApprovalService) GetBizApprovalPage(ctx context.Context, query kitrepository.BizApprovalQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, `审批信息`,
 		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
 }
 
 /* AddBizApproval 新增审批：业务号与流程号组合唯一，操作人自动写入 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalService) AddBizApproval(
-	ctx context.Context, dto kitrepository.BizApprovalDto,
-) kitutility.APIResult {
+func (s *BizApprovalService) AddBizApproval(ctx context.Context, dto kitrepository.BizApprovalDto) kitutility.APIResult {
 	if dto.BizId == `` {
 		return fail(`业务ID不能为空`)
 	}
@@ -84,9 +74,7 @@ func (s *BizApprovalService) AddBizApproval(
 }
 
 /* EditBizApproval 编辑审批：7 个维度零值回填（含业务号、流程号），查重排除自身 by:Leftyer dt:2024-08-06 */
-func (s *BizApprovalService) EditBizApproval(
-	ctx context.Context, dto kitrepository.BizApprovalDto,
-) kitutility.APIResult {
+func (s *BizApprovalService) EditBizApproval(ctx context.Context, dto kitrepository.BizApprovalDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`审批信息ID不能为空`)
 	}

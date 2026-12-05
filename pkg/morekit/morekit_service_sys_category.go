@@ -44,9 +44,7 @@ func clearRolePermisByMenus(ctx context.Context, menuIds []string) error {
 func ManSysCategoryService() *SysCategoryService { return &SysCategoryService{} }
 
 /* GetSysCategorySingle 通用单条查询 by:Leftyer dt:2024-08-06 */
-func (s *SysCategoryService) GetSysCategorySingle(
-	ctx context.Context, query kitrepository.SysCategoryQuery,
-) kitutility.APIResult {
+func (s *SysCategoryService) GetSysCategorySingle(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, `分类`)
 }
 
@@ -59,9 +57,7 @@ func (s *SysCategoryService) GetSysCategorySingle(
  * 排序字面量 'categorytype,sortorder'（历史列名，不要改名）
  * by:Leftyer dt:2024-08-06
  */
-func (s *SysCategoryService) GetSysCategoryList(
-	ctx context.Context, query kitrepository.SysCategoryQuery,
-) kitutility.APIResult {
+func (s *SysCategoryService) GetSysCategoryList(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysCategoryQuery, kitrepository.SysCategoryDto](query)
 	dto.SortField = `categorytype,sortorder`
 	dto.SortType = orderAsc
@@ -79,23 +75,17 @@ func (s *SysCategoryService) GetSysCategoryList(
 }
 
 /* GetSysCategoryCount 只查总数 by:Leftyer dt:2024-08-06 */
-func (s *SysCategoryService) GetSysCategoryCount(
-	ctx context.Context, query kitrepository.SysCategoryQuery,
-) kitutility.APIResult {
+func (s *SysCategoryService) GetSysCategoryCount(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, `分类`)
 }
 
 /* GetSysCategoryPage 分页查询 by:Leftyer dt:2024-08-06 */
-func (s *SysCategoryService) GetSysCategoryPage(
-	ctx context.Context, query kitrepository.SysCategoryQuery,
-) kitutility.APIResult {
+func (s *SysCategoryService) GetSysCategoryPage(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, `分类`)
 }
 
 /* AddSysCategory 新增分类：校验父级存在 + 标识与类型组合唯一 by:Leftyer dt:2024-08-06 */
-func (s *SysCategoryService) AddSysCategory(
-	ctx context.Context, dto kitrepository.SysCategoryDto,
-) kitutility.APIResult {
+func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
 	/* 全空格能过 =="" 判断，落库后菜单名是空白且标识也无法再匹配 */
 	dto.Title, dto.Icon, dto.Tag = strings.TrimSpace(dto.Title), strings.TrimSpace(dto.Icon), strings.TrimSpace(dto.Tag)
 	if dto.Title == `` {
@@ -139,9 +129,7 @@ func (s *SysCategoryService) AddSysCategory(
 }
 
 /* EditSysCategory 编辑分类：防循环引用，改标识时排除自身重查唯一 by:Leftyer dt:2024-08-06 */
-func (s *SysCategoryService) EditSysCategory(
-	ctx context.Context, dto kitrepository.SysCategoryDto,
-) kitutility.APIResult {
+func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`分类ID不能为空`)
 	}

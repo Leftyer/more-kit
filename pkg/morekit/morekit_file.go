@@ -77,9 +77,7 @@ func FolderClear(path string) error {
 }
 
 /* File-UploadWithConfig by:Leftyer dt:2024-08-06 */
-func FileUploadWithConfig(
-	cfg kitfile.FileConfig, subDir string, file *multipart.FileHeader,
-) (*kitfile.UploadResult, error) {
+func FileUploadWithConfig(cfg kitfile.FileConfig, subDir string, file *multipart.FileHeader) (*kitfile.UploadResult, error) {
 	return kitfile.UploadFile(cfg, subDir, file)
 }
 

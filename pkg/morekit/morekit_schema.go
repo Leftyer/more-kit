@@ -50,9 +50,7 @@ func dbInitSchema(ctx context.Context, db DBer, scopes ...string) error {
  * 先整体校验表名再在单事务内执行：中途失败会连 DELETE 一起回滚，不留半清理状态。
  * 返回实际处理完成的表名。 by:Leftyer dt:2024-08-06
  */
-func DBResetTables(
-	ctx context.Context, db DBer, tables []string, seeds map[string][]string,
-) ([]string, error) {
+func DBResetTables(ctx context.Context, db DBer, tables []string, seeds map[string][]string) ([]string, error) {
 	done := make([]string, 0, len(tables))
 	seen := make(map[string]bool, len(tables))
 	valid := make([]string, 0, len(tables))

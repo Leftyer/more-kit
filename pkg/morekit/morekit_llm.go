@@ -48,18 +48,12 @@ type (
 )
 
 /* LLMChatStream 按 Provider 执行 Ollama NDJSON 或 OpenAI SSE 流式对话 by:Leftyer dt:2024-08-06 */
-func LLMChatStream(
-	ctx context.Context, provider, baseURL, apiKey, model string, messages []LLMMessage, tools []LLMTool,
-	format any, opts map[string]any, keepAlive string, onFrame func(LLMFrame) error,
-) error {
+func LLMChatStream(ctx context.Context, provider, baseURL, apiKey, model string, messages []LLMMessage, tools []LLMTool, format any, opts map[string]any, keepAlive string, onFrame func(LLMFrame) error) error {
 	return kitllm.ChatStream(ctx, provider, baseURL, apiKey, model, messages, tools, format, opts, keepAlive, onFrame)
 }
 
 /* LLMChat 聚合完整回复并返回实际或估算的 Token 用量 by:Leftyer dt:2024-08-06 */
-func LLMChat(
-	ctx context.Context, provider, baseURL, apiKey, model string, messages []LLMMessage, format any,
-	opts map[string]any, keepAlive string,
-) (LLMChatResult, error) {
+func LLMChat(ctx context.Context, provider, baseURL, apiKey, model string, messages []LLMMessage, format any, opts map[string]any, keepAlive string) (LLMChatResult, error) {
 	return kitllm.Chat(ctx, provider, baseURL, apiKey, model, messages, format, opts, keepAlive)
 }
 
