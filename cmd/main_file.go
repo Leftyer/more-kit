@@ -131,8 +131,8 @@ func runFile(fs *flag.FlagSet) {
 	case `upload`:
 		cfg := morekit.FileConfig{UploadRoot: *root, MaxSize: *max, SmallFileThreshold: *thr, UploadMode: *mode}
 		fmt.Println(`========== File Upload Config ==========`)
-		fmt.Printf("UploadRoot: %s\n", cfg.UploadRoot)
-		fmt.Printf("SubDir: %s\n", *sub)
+		fmt.Println(`UploadRoot:`, cfg.UploadRoot)
+		fmt.Println(`SubDir:`, *sub)
 		fmt.Printf("Mode: %d (0=auto 1=small 2=large)\n", cfg.UploadMode)
 		fmt.Printf("MaxSize: %d bytes\n", cfg.MaxSize)
 		fmt.Printf("Threshold: %d bytes\n", cfg.SmallFileThreshold)

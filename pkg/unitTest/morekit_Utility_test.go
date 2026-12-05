@@ -20,8 +20,8 @@ func TestAppDataPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fmt.Printf(`AppName:=>%s`+"\n", app)
-	fmt.Printf(`AppDataPath:=>%s`+"\n", path)
+	fmt.Println(`AppName:=>`, app)
+	fmt.Println(`AppDataPath:=>`, path)
 	fmt.Println(`========== TestAppDataPath End ==========`)
 }
 

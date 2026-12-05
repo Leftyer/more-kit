@@ -27,8 +27,8 @@ func TestEncMd5(t *testing.T) {
 	fmt.Println(`========== TestEncMd5 Begin ==========`)
 	in := encPlainText
 	out := morekit.EncMd5(in)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Output:=>`, out)
 	if out == `` {
 		t.Fatal(`md5 empty`)
 	}
@@ -53,8 +53,8 @@ func TestEncSha1(t *testing.T) {
 	fmt.Println(`========== TestEncSha1 Begin ==========`)
 	in := encPlainText
 	out := morekit.EncSha1(in)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Output:=>`, out)
 	if out == `` {
 		t.Fatal(`sha1 empty`)
 	}
@@ -79,8 +79,8 @@ func TestEncSha256(t *testing.T) {
 	fmt.Println(`========== TestEncSha256 Begin ==========`)
 	in := encPlainText
 	out := morekit.EncSha256(in)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Output:=>`, out)
 	if out == `` {
 		t.Fatal(`sha256 empty`)
 	}
@@ -105,8 +105,8 @@ func TestEncSha512(t *testing.T) {
 	fmt.Println(`========== TestEncSha512 Begin ==========`)
 	in := encPlainText
 	out := morekit.EncSha512(in)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Output:=>`, out)
 	if out == `` {
 		t.Fatal(`sha512 empty`)
 	}
@@ -132,9 +132,9 @@ func TestEncHmacSha256(t *testing.T) {
 	in := encPlainText
 	key := `secret-key`
 	out := morekit.EncHmacSha256(in, key)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Key:=>%s`+"\n", key)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Key:=>`, key)
+	fmt.Println(`Output:=>`, out)
 	if out == `` {
 		t.Fatal(`hmac-sha256 empty`)
 	}
@@ -161,9 +161,9 @@ func TestEncHmacSha512(t *testing.T) {
 	in := encPlainText
 	key := `secret-key`
 	out := morekit.EncHmacSha512(in, key)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Key:=>%s`+"\n", key)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Key:=>`, key)
+	fmt.Println(`Output:=>`, out)
 	if out == `` {
 		t.Fatal(`hmac-sha512 empty`)
 	}
@@ -193,14 +193,14 @@ func TestEncAesGcm(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`aes-gcm encrypt err:%v`, err)
 	}
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Key:=>%s`+"\n", key)
-	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Key:=>`, key)
+	fmt.Println(`CipherText:=>`, ciphertext)
 	plaintext, err := morekit.EncAesGcmDecrypt(ciphertext, key)
 	if err != nil {
 		t.Fatalf(`aes-gcm decrypt err:%v`, err)
 	}
-	fmt.Printf(`PlainText:=>%s`+"\n", plaintext)
+	fmt.Println(`PlainText:=>`, plaintext)
 	if plaintext != in {
 		t.Fatal(`aes-gcm decrypt mismatch`)
 	}
@@ -239,14 +239,14 @@ func TestEncAesCbc(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`aes-cbc encrypt err:%v`, err)
 	}
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Key:=>%s`+"\n", key)
-	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Key:=>`, key)
+	fmt.Println(`CipherText:=>`, ciphertext)
 	plaintext, err := morekit.EncAesCbcDecrypt(ciphertext, key)
 	if err != nil {
 		t.Fatalf(`aes-cbc decrypt err:%v`, err)
 	}
-	fmt.Printf(`PlainText:=>%s`+"\n", plaintext)
+	fmt.Println(`PlainText:=>`, plaintext)
 	if plaintext != in {
 		t.Fatal(`aes-cbc decrypt mismatch`)
 	}
@@ -285,14 +285,14 @@ func TestEncDes(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`des encrypt err:%v`, err)
 	}
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Key:=>%s`+"\n", key)
-	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Key:=>`, key)
+	fmt.Println(`CipherText:=>`, ciphertext)
 	plaintext, err := morekit.EncDesDecrypt(ciphertext, key)
 	if err != nil {
 		t.Fatalf(`des decrypt err:%v`, err)
 	}
-	fmt.Printf(`PlainText:=>%s`+"\n", plaintext)
+	fmt.Println(`PlainText:=>`, plaintext)
 	if plaintext != in {
 		t.Fatal(`des decrypt mismatch`)
 	}
@@ -327,13 +327,13 @@ func TestEncBase64(t *testing.T) {
 	fmt.Println(`========== TestEncBase64 Begin ==========`)
 	in := `hello,kit-base64`
 	out := morekit.EncBase64Encode(in)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Output:=>`, out)
 	decoded, err := morekit.EncBase64Decode(out)
 	if err != nil {
 		t.Fatalf(`base64 decode err:%v`, err)
 	}
-	fmt.Printf(`Decoded:=>%s`+"\n", decoded)
+	fmt.Println(`Decoded:=>`, decoded)
 	if decoded != in {
 		t.Fatal(`base64 decode mismatch`)
 	}
@@ -366,13 +366,13 @@ func TestEncBase64URL(t *testing.T) {
 	fmt.Println(`========== TestEncBase64URL Begin ==========`)
 	in := `hello,kit-base64-url/+=`
 	out := morekit.EncBase64URLEncode(in)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Output:=>`, out)
 	decoded, err := morekit.EncBase64URLDecode(out)
 	if err != nil {
 		t.Fatalf(`base64url decode err:%v`, err)
 	}
-	fmt.Printf(`Decoded:=>%s`+"\n", decoded)
+	fmt.Println(`Decoded:=>`, decoded)
 	if decoded != in {
 		t.Fatal(`base64url decode mismatch`)
 	}
@@ -412,13 +412,13 @@ func TestEncRsa(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`rsa encrypt err:%v`, err)
 	}
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`CipherText:=>%s`+"\n", ciphertext)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`CipherText:=>`, ciphertext)
 	plaintext, err := morekit.EncRsaDecrypt(ciphertext, priKey)
 	if err != nil {
 		t.Fatalf(`rsa decrypt err:%v`, err)
 	}
-	fmt.Printf(`PlainText:=>%s`+"\n", plaintext)
+	fmt.Println(`PlainText:=>`, plaintext)
 	if plaintext != in {
 		t.Fatal(`rsa decrypt mismatch`)
 	}
@@ -426,7 +426,7 @@ func TestEncRsa(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`rsa sign err:%v`, err)
 	}
-	fmt.Printf(`Sign:=>%s`+"\n", sign)
+	fmt.Println(`Sign:=>`, sign)
 	if err := morekit.EncRsaVerify(in, sign, pubKey); err != nil {
 		t.Fatalf(`rsa verify err:%v`, err)
 	}
@@ -493,13 +493,13 @@ func TestEncUrl(t *testing.T) {
 	fmt.Println(`========== TestEncUrl Begin ==========`)
 	in := `hello kit?name=左耳&age=18`
 	out := morekit.EncUrlEncode(in)
-	fmt.Printf(`Input:=>%s`+"\n", in)
-	fmt.Printf(`Output:=>%s`+"\n", out)
+	fmt.Println(`Input:=>`, in)
+	fmt.Println(`Output:=>`, out)
 	decoded, err := morekit.EncUrlDecode(out)
 	if err != nil {
 		t.Fatalf(`url decode err:%v`, err)
 	}
-	fmt.Printf(`Decoded:=>%s`+"\n", decoded)
+	fmt.Println(`Decoded:=>`, decoded)
 	if decoded != in {
 		t.Fatal(`url decode mismatch`)
 	}
@@ -535,8 +535,8 @@ func TestEncArgon2id(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`argon2id hash err:%v`, err)
 	}
-	fmt.Printf(`Password:=>%s`+"\n", password)
-	fmt.Printf(`Hash:=>%s`+"\n", hash)
+	fmt.Println(`Password:=>`, password)
+	fmt.Println(`Hash:=>`, hash)
 	ok, err := morekit.EncArgon2idVerify(password, hash)
 	if err != nil {
 		t.Fatalf(`argon2id verify err:%v`, err)
@@ -576,8 +576,8 @@ func TestEncBcrypt(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`bcrypt hash err:%v`, err)
 	}
-	fmt.Printf(`Password:=>%s`+"\n", password)
-	fmt.Printf(`Hash:=>%s`+"\n", hash)
+	fmt.Println(`Password:=>`, password)
+	fmt.Println(`Hash:=>`, hash)
 	ok := morekit.EncBcryptVerify(password, hash)
 	if !ok {
 		t.Fatal(`bcrypt verify failed`)

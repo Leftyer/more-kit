@@ -29,7 +29,7 @@ func TestDecodeText(t *testing.T) {
 	if err != nil || s != `中文测试` {
 		t.Fatalf(`GBK 解码失败: %q, %v`, s, err)
 	}
-	fmt.Printf(`GBK round-trip:=>%s`+"\n", s)
+	fmt.Println(`GBK round-trip:=>`, s)
 	fmt.Println(`========== TestDecodeText End ==========`)
 }
 

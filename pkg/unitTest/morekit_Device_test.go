@@ -40,7 +40,7 @@ func TestDeviceGetId(t *testing.T) {
 	if id == `` {
 		t.Fatal(`DeviceGetId returned empty`)
 	}
-	fmt.Printf(`DeviceGetId:=>%s`+"\n", id)
+	fmt.Println(`DeviceGetId:=>`, id)
 	fmt.Println(`========== DeviceGetId End ==========`)
 }
 
@@ -60,7 +60,7 @@ func TestDeviceGetName(t *testing.T) {
 	if name == `` {
 		t.Fatal(`DeviceGetName returned empty`)
 	}
-	fmt.Printf(`DeviceGetName:=>%s`+"\n", name)
+	fmt.Println(`DeviceGetName:=>`, name)
 	fmt.Println(`========== DeviceGetName End ==========`)
 }
 
@@ -80,7 +80,7 @@ func TestDeviceGetBootTime(t *testing.T) {
 	if bt == `` {
 		t.Fatal(`DeviceGetBootTime returned empty`)
 	}
-	fmt.Printf(`DeviceGetBootTime:=>%s`+"\n", bt)
+	fmt.Println(`DeviceGetBootTime:=>`, bt)
 	fmt.Println(`========== DeviceGetBootTime End ==========`)
 }
 
@@ -100,7 +100,7 @@ func TestDeviceGetBIOSUUID(t *testing.T) {
 	if uuid == `` {
 		t.Fatal(`DeviceGetBIOSUUID returned empty`)
 	}
-	fmt.Printf(`DeviceGetBIOSUUID:=>%s`+"\n", uuid)
+	fmt.Println(`DeviceGetBIOSUUID:=>`, uuid)
 	fmt.Println(`========== DeviceGetBIOSUUID End ==========`)
 }
 
@@ -120,7 +120,7 @@ func TestDeviceGetCPUName(t *testing.T) {
 	if name == `` {
 		t.Fatal(`DeviceGetCPUName returned empty`)
 	}
-	fmt.Printf(`DeviceGetCPUName:=>%s`+"\n", name)
+	fmt.Println(`DeviceGetCPUName:=>`, name)
 	fmt.Println(`========== DeviceGetCPUName End ==========`)
 }
 
@@ -140,7 +140,7 @@ func TestDeviceGetCPUCores(t *testing.T) {
 	if cores == 0 {
 		t.Fatal(`DeviceGetCPUCores returned 0`)
 	}
-	fmt.Printf(`DeviceGetCPUCores:=>%d`+"\n", cores)
+	fmt.Println(`DeviceGetCPUCores:=>`, cores)
 	fmt.Println(`========== DeviceGetCPUCores End ==========`)
 }
 
@@ -200,7 +200,7 @@ func TestDeviceGetIPList(t *testing.T) {
 	if len(list) == 0 {
 		t.Fatal(`DeviceGetIPList returned empty`)
 	}
-	fmt.Printf(`DeviceGetIPList:=>%v`+"\n", list)
+	fmt.Println(`DeviceGetIPList:=>`, list)
 	fmt.Println(`========== DeviceGetIPList End ==========`)
 }
 
@@ -220,7 +220,7 @@ func TestDeviceGetMACList(t *testing.T) {
 	if len(list) == 0 {
 		t.Fatal(`DeviceGetMACList returned empty`)
 	}
-	fmt.Printf(`DeviceGetMACList:=>%v`+"\n", list)
+	fmt.Println(`DeviceGetMACList:=>`, list)
 	fmt.Println(`========== DeviceGetMACList End ==========`)
 }
 
@@ -240,7 +240,7 @@ func TestDeviceGetDefaultIP(t *testing.T) {
 	if ip == `` {
 		t.Fatal(`DeviceGetDefaultIP returned empty`)
 	}
-	fmt.Printf(`DeviceGetDefaultIP:=>%s`+"\n", ip)
+	fmt.Println(`DeviceGetDefaultIP:=>`, ip)
 	fmt.Println(`========== DeviceGetDefaultIP End ==========`)
 }
 

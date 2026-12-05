@@ -29,8 +29,8 @@ func init() {
 /* TestUnit-FolderIsExist by:Leftyer dt:2024-08-06 */
 func TestFolderIsExist(t *testing.T) {
 	fmt.Println(`========== TestFolderIsExist Begin ==========`)
-	fmt.Printf(`FolderPath:=>%s`+"\n", tmp)
-	fmt.Printf(`IsExist:=>%t`+"\n", morekit.FolderIsExist(tmp, 0))
+	fmt.Println(`FolderPath:=>`, tmp)
+	fmt.Println(`IsExist:=>`, morekit.FolderIsExist(tmp, 0))
 	fmt.Println(`========== TestFolderIsExist End ==========`)
 }
 
@@ -53,8 +53,8 @@ func TestFolderCopy(t *testing.T) {
 	_ = os.MkdirAll(filepath.Join(src, `sub`), 0o755)
 	_ = os.WriteFile(filepath.Join(src, `f.txt`), []byte(`test`), 0o644)
 
-	fmt.Printf(`SourcePath:=>%s`+"\n", src)
-	fmt.Printf(`TargetPath:=>%s`+"\n", dst)
+	fmt.Println(`SourcePath:=>`, src)
+	fmt.Println(`TargetPath:=>`, dst)
 	if err := morekit.FolderCopy(src, dst); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestFolderClear(t *testing.T) {
 	_ = os.MkdirAll(filepath.Join(target, `sub`), 0o755)
 	_ = os.WriteFile(filepath.Join(target, `f.txt`), []byte(`clear`), 0o644)
 
-	fmt.Printf(`TargetPath:=>%s`+"\n", target)
+	fmt.Println(`TargetPath:=>`, target)
 	if err := morekit.FolderClear(target); err != nil {
 		t.Fatal(err)
 	}
@@ -112,8 +112,8 @@ func TestFileIsExist(t *testing.T) {
 	f := filepath.Join(tmp, `test.txt`)
 	_ = os.WriteFile(f, []byte(`x`), 0o644)
 
-	fmt.Printf(`FilePath:=>%s`+"\n", f)
-	fmt.Printf(`IsExist:=>%t`+"\n", morekit.FileIsExist(f))
+	fmt.Println(`FilePath:=>`, f)
+	fmt.Println(`IsExist:=>`, morekit.FileIsExist(f))
 	fmt.Println(`========== TestFileIsExist End ==========`)
 }
 
@@ -137,8 +137,8 @@ func TestFileCopy(t *testing.T) {
 	dst := filepath.Join(tmp, `test-copy.txt`)
 	_ = os.WriteFile(src, []byte(`copy`), 0o644)
 
-	fmt.Printf(`SourcePath:=>%s`+"\n", src)
-	fmt.Printf(`TargetPath:=>%s`+"\n", dst)
+	fmt.Println(`SourcePath:=>`, src)
+	fmt.Println(`TargetPath:=>`, dst)
 	if err := morekit.FileCopy(src, dst); err != nil {
 		t.Fatal(err)
 	}
@@ -166,14 +166,14 @@ func TestFileRead(t *testing.T) {
 	f := filepath.Join(tmp, `test.txt`)
 	_ = os.WriteFile(f, []byte("line1\nline2"), 0o644)
 
-	fmt.Printf(`ReadPath:=>%s`+"\n", f)
+	fmt.Println(`ReadPath:=>`, f)
 	s, err := morekit.FileRead(f)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for line := range strings.SplitSeq(s, "\n") {
 		if line != `` {
-			fmt.Printf(`=> %s`+"\n", line)
+			fmt.Println(`=>`, line)
 		}
 	}
 	fmt.Println(`========== TestFileRead End ==========`)
@@ -202,12 +202,12 @@ func TestFileReadLarge(t *testing.T) {
 第二行测试数据
 第三行示例文字
 第四行末尾内容`), 0o644)
-	fmt.Printf(`ReadLarge Path:=>%s`+"\n", f)
+	fmt.Println(`ReadLarge Path:=>`, f)
 	s, err := morekit.FileReadLarge(f)
 	if err != nil {
 		t.Fatal(err)
 	}
-	fmt.Printf(`LargeFile Content:\n%s`+"\n", s)
+	fmt.Println(`LargeFile Content:\n`, s)
 	fmt.Println(`========== TestFileReadLarge End ==========`)
 }
 
@@ -231,12 +231,12 @@ func TestFileWrite(t *testing.T) {
 	f := filepath.Join(tmp, `test.txt`)
 	_ = os.WriteFile(f, []byte(`old`), 0o644)
 
-	fmt.Printf(`WritePath:=>%s`+"\n", f)
+	fmt.Println(`WritePath:=>`, f)
 	if err := morekit.FileWrite(f, `Less can be more.`, false); err != nil {
 		t.Fatal(err)
 	}
 	s, _ := morekit.FileRead(f)
-	fmt.Printf(`Content:=>%s`+"\n", s)
+	fmt.Println(`Content:=>`, s)
 	fmt.Println(`========== TestFileWrite End ==========`)
 }
 
@@ -257,10 +257,10 @@ func TestBuildFileName(t *testing.T) {
 	fmt.Println(`========== TestBuildFileName Begin ==========`)
 
 	f1 := morekit.BuildFileName(`.log`)
-	fmt.Printf(`FileName:=>%s`+"\n", f1)
+	fmt.Println(`FileName:=>`, f1)
 
 	f2 := morekit.BuildFileName(`_debug.log`)
-	fmt.Printf(`FileName:=>%s`+"\n", f2)
+	fmt.Println(`FileName:=>`, f2)
 
 	fmt.Println(`========== TestBuildFileName End ==========`)
 }
@@ -280,7 +280,7 @@ func TestJsonRead(t *testing.T) {
 	f := filepath.Join(tmp, `test.json`)
 	_ = os.WriteFile(f, []byte(`{"Name":"Leftyer","Age":18}`), 0o644)
 
-	fmt.Printf(`JsonReadPath:=>%s`+"\n", f)
+	fmt.Println(`JsonReadPath:=>`, f)
 	type U struct {
 		Name string
 		Age  int
@@ -322,7 +322,7 @@ func TestJsonWrite(t *testing.T) {
 	if err := morekit.JsonWrite(f, U{Name: `Leftyer`, Age: 18}); err != nil {
 		t.Fatal(err)
 	}
-	fmt.Printf(`JsonWritePath:=>%s`+"\n", f)
+	fmt.Println(`JsonWritePath:=>`, f)
 	fmt.Println(`========== TestJsonWrite End ==========`)
 }
 
@@ -351,7 +351,7 @@ func TestGobWrite(t *testing.T) {
 	if err := morekit.GobWrite(f, CfgRe{Init: 0}); err != nil {
 		t.Fatal(err)
 	}
-	fmt.Printf(`GobWritePath:=>%s`+"\n", f)
+	fmt.Println(`GobWritePath:=>`, f)
 	fmt.Println(`========== TestGobWrite End ==========`)
 }
 
@@ -434,8 +434,8 @@ func TestFileUpload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fmt.Printf(`SavedAs:=>%s`+"\n", res.SavedName)
-	fmt.Printf(`Size:=>%d`+"\n", res.Size)
+	fmt.Println(`SavedAs:=>`, res.SavedName)
+	fmt.Println(`Size:=>`, res.Size)
 	fmt.Println(`========== TestFileUpload End ==========`)
 }
 

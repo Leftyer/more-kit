@@ -130,7 +130,7 @@ func BenchmarkPgsql(b *testing.B) {
 func TestDBLogSql(t *testing.T) {
 	fmt.Println(`========== TestDBLogSql Begin ==========`)
 	sql := morekit.DBLogSql(`SELECT * FROM t WHERE name=$1 AND age=$2 AND note=$3`, `O'Reilly`, 18, nil)
-	fmt.Printf(`SQL:=>%s`+"\n", sql)
+	fmt.Println(`SQL:=>`, sql)
 	if sql != `SELECT * FROM t WHERE name='O''Reilly' AND age=18 AND note=NULL` {
 		t.Fatalf(`DBLogSql 结果不匹配: %s`, sql)
 	}

@@ -71,7 +71,7 @@ func run() (code int) {
 
 	cmd, ok := cmds[first]
 	if !ok {
-		fmt.Printf("unknown command: %s\n", first)
+		fmt.Println(`unknown command:`, first)
 		return 1
 	}
 	cmd.run(cmd.fs)

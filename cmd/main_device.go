@@ -41,7 +41,7 @@ func runDevice(fs *flag.FlagSet) {
 			argv = splitArgs(args)
 		}
 		if err := morekit.ProcessStart(exe, argv, dir); err != nil {
-			fmt.Fprintf(os.Stderr, "device -exe: %v\n", err)
+			fmt.Fprintln(os.Stderr, `device -exe:`, err)
 			os.Exit(1)
 		}
 		return

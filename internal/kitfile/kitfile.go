@@ -422,7 +422,7 @@ const safeNameMaxRunes = 100
 /* SafeFileName 清理非法文件名字符；空名、纯点、纯空白与 Windows 设备名一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2024-08-06 */
 func SafeFileName(name string) string {
 	name = strings.NewReplacer(
-		`/`, `_`, "\\", `_`, `:`, `_`, `*`, `_`, `?`, `_`, "\"", `_`, `<`, `_`, `>`, `_`, `|`, `_`,
+		`/`, `_`, `\`, `_`, `:`, `_`, `*`, `_`, `?`, `_`, `"`, `_`, `<`, `_`, `>`, `_`, `|`, `_`,
 	).Replace(name)
 	/* 控制字符落盘会被 Win32 直接判非法名，先整段抹掉再谈其他规则 */
 	name = strings.Map(func(r rune) rune {

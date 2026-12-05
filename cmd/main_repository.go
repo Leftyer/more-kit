@@ -135,7 +135,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`GetCount err:`, err)
 		return 1
 	}
-	fmt.Printf("GetCount → %d\n", total)
+	fmt.Println(`GetCount →`, total)
 
 	/* Remove */
 	if err := repo.Remove(ctx, m2.Id); err != nil {
@@ -145,7 +145,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	fmt.Printf("Remove → id=%s\n", m2.Id)
 
 	total, _ = repo.GetCount(ctx, RepoDemoDto{})
-	fmt.Printf("After Remove GetCount → %d\n", total)
+	fmt.Println(`After Remove GetCount →`, total)
 
 	return 0
 }

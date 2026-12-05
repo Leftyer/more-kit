@@ -28,7 +28,7 @@ func TestNetworkGetFreePort(t *testing.T) {
 	if p == 0 {
 		t.Fatal(`GetFreePort returned 0`)
 	}
-	fmt.Printf("The current idle port: %d\n", p)
+	fmt.Println(`The current idle port:`, p)
 	fmt.Println(`========== TestNetworkGetFreePort End ==========`)
 }
 
