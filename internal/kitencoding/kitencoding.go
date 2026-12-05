@@ -1,4 +1,4 @@
-/* kitencoding.go 文本编码转换（UTF-8/UTF-16/GBK） by:Leftyer dt:2024-08-06 */
+/* kitencoding.go 文本编码转换 by:Leftyer dt:2024-08-06 */
 
 package kitencoding
 
@@ -17,7 +17,6 @@ func DecodeText(raw []byte) (string, error) {
 	if len(raw) == 0 {
 		return "", nil
 	}
-	/* 记事本“Unicode”与 Excel 导出的 CSV 都是 UTF-16 带 BOM，不走这条分支中文会整段乱码 */
 	if len(raw) >= 2 && raw[0] == 0xFF && raw[1] == 0xFE {
 		return decodeUTF16(raw[2:], binary.LittleEndian)
 	}

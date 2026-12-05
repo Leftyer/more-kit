@@ -47,15 +47,14 @@ func (d *pgDB) Raw() any { return d.pool }
 /* pgDB.Close 关闭连接池 by:Leftyer dt:2024-08-06 */
 func (d *pgDB) Close() error { d.pool.Close(); return nil }
 
-/* pgQueryer 只读查询能力；*pgxpool.Pool 与 pgx.Tx 都满足，元数据查询在事务内外共用一套实现 */
+/* pgQueryer 只读查询能力 by:Leftyer dt:2024-08-06 */
 type pgQueryer interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
 /* pgTableNames 取 public 下全部表名 by:Leftyer dt:2024-08-06 */
 func pgTableNames(ctx context.Context, q pgQueryer) ([]string, error) {
-	rows, err := q.Query(ctx, `SELECT table_name FROM information_schema.tables
-		WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`)
+	rows, err := q.Query(ctx, `SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`)
 	if err != nil {
 		return nil, err
 	}
@@ -74,9 +73,7 @@ func pgTableNames(ctx context.Context, q pgQueryer) ([]string, error) {
 
 /* pgTableColumns 取指定表的列元信息 by:Leftyer dt:2024-08-06 */
 func pgTableColumns(ctx context.Context, q pgQueryer, tbl string) ([]ColumnInfo, error) {
-	rows, err := q.Query(ctx, `SELECT column_name,data_type,udt_name,is_nullable,column_default,ordinal_position
-		FROM information_schema.columns
-		WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tbl)
+	rows, err := q.Query(ctx, `SELECT column_name,data_type,udt_name,is_nullable,column_default,ordinal_position FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tbl)
 	if err != nil {
 		return nil, err
 	}

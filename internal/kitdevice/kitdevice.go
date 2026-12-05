@@ -19,12 +19,10 @@ import (
 	gopsnet "github.com/shirou/gopsutil/v3/net"
 )
 
-/* Device-config 原为空配置载体，设备查询已改为无参门面，此处不再保留类型 by:Leftyer dt:2024-08-06 */
-
-/* 字节转 GB 的换算基数，避免 1024 连除在两处重复 */
+/* 字节转 GB 的换算基数，避免 1024 连除在两处重复 by:Leftyer dt:2024-08-06 */
 const bytesPerGB = 1024 * 1024 * 1024
 
-/* GetDeviceInfo 取主机完整信息；HostID 为空也照样返回，主机名等字段仍有价值 by:Leftyer dt:2024-08-06 */
+/* GetDeviceInfo 取主机完整信息 by:Leftyer dt:2024-08-06 */
 func GetDeviceInfo() *host.InfoStat {
 	if hostInfo, err := host.Info(); err == nil {
 		return hostInfo
@@ -32,7 +30,7 @@ func GetDeviceInfo() *host.InfoStat {
 	return nil
 }
 
-/* GetDeviceId 取设备唯一标识；容器/精简系统里 HostID 可能为空，回退到主机名与网卡 MAC 的稳定摘要 by:Leftyer dt:2024-08-06 */
+/* GetDeviceId 取设备唯一标识 by:Leftyer dt:2024-08-06 */
 func GetDeviceId() string {
 	if info := GetDeviceInfo(); info != nil && info.HostID != "" {
 		return info.HostID
@@ -95,7 +93,7 @@ func GetMemoryGB() float64 {
 	return 0
 }
 
-/* GetDiskTotalGB 取磁盘总容量（GB）；Windows 取系统盘，其他平台取根分区 by:Leftyer dt:2024-08-06 */
+/* GetDiskTotalGB 取磁盘总容量（GB） by:Leftyer dt:2024-08-06 */
 func GetDiskTotalGB() float64 {
 	if d, err := disk.Usage(diskRoot()); err == nil {
 		return float64(d.Total) / bytesPerGB
@@ -189,6 +187,5 @@ func StartProcess(exePath string, args []string, workDir string) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start process failed: %w", err)
 	}
-	/* 本函数只负责拉起，不 Wait；必须 Release 掉句柄，否则每次调用泄漏一个进程句柄 */
 	return cmd.Process.Release()
 }

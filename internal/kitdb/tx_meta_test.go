@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-/* TestSQLiteTransactMetaSingleConn 单连接池下事务内查表结构必须在本事务内完成，否则阻塞到超时 by:Leftyer dt:2024-08-06 */
+/* TestSQLiteTransactMetaSingleConn 单连接池下事务内查表结构必须在本事务内完成 by:Leftyer dt:2024-08-06 */
 func TestSQLiteTransactMetaSingleConn(t *testing.T) {
 	db, err := DBCore(DBConfig{DBType: DBTypeSQLite, ConnStr: t.TempDir(), DBName: "txmeta", MaxOpenConn: 1})
 	if err != nil {

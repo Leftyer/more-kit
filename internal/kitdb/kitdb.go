@@ -1,4 +1,4 @@
-/* kitdb.go 数据库统一抽象（PostgreSQL/SQLite） by:Leftyer dt:2024-08-06 */
+/* kitdb.go 数据库处理（PostgreSQL/SQLite） by:Leftyer dt:2024-08-06 */
 
 package kitdb
 
@@ -29,7 +29,7 @@ type DBConfig struct {
 }
 
 /* DBer 数据库操作统一接口 by:Leftyer dt:2024-08-06 */
-type DBer interface { /* 统一数据库接口 */
+type DBer interface {
 	Raw() any
 
 	GetTableNames(ctx context.Context) ([]string, error)
@@ -85,8 +85,7 @@ func DBCore(cfg DBConfig) (DBer, error) {
 /* sqlArgRegex 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
 var sqlArgRegex = regexp.MustCompile(`\$(\d+)`)
 
-/* DataBase-LogSql by:Leftyer dt:2024-08-06
- * 将 SQL 中的 $n 占位符替换为实参，生成可执行 SQL 用于日志打印 */
+/* DataBase-LogSql by:Leftyer dt:2024-08-06 */
 func LogSql(sql string, args ...any) string {
 	return sqlArgRegex.ReplaceAllStringFunc(sql, func(m string) string {
 		i, _ := strconv.Atoi(m[1:])
@@ -104,10 +103,7 @@ func LogSql(sql string, args ...any) string {
 	})
 }
 
-/* Placeholders 生成 $1,$2,... 的占位符串，个数为 n
- * 注意：SQLite 驱动按参数在语句里出现的先后顺序绑定，拼 SQL 时 $N 必须由小到大顺着出现；
- * 若 SET 子句里用到末尾编号、WHERE 里才出现低位编号，参数会整体错位（category.RemoveCategoryData 曾因此恒不命中）
- * by:Leftyer dt:2024-08-06 */
+/* Placeholders 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */
 func Placeholders(n int) string {
 	if n <= 0 {
 		return ""
@@ -119,7 +115,7 @@ func Placeholders(n int) string {
 	return strings.Join(items, ",")
 }
 
-/* DataBase-SortedValues 按键排序返回字段名与对应值（稳定构造 INSERT/UPDATE） by:Leftyer dt:2024-08-06 */
+/* DataBase-SortedValues 按键排序返回字段名与对应值 by:Leftyer dt:2024-08-06 */
 func SortedValues(data map[string]any) ([]string, []any) {
 	fields := slices.Sorted(maps.Keys(data))
 	values := make([]any, len(fields))
@@ -129,7 +125,7 @@ func SortedValues(data map[string]any) ([]string, []any) {
 	return fields, values
 }
 
-/* DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型，供动态建表使用 by:Leftyer dt:2024-08-06 */
+/* DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型 by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfMeta(metaType string) string {
 	switch metaType {
 	case "number":
@@ -140,11 +136,10 @@ func ColumnTypeOfMeta(metaType string) string {
 	return "TEXT"
 }
 
-/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型（整数 INTEGER/浮点 REAL/布尔 INTEGER/其他 TEXT） by:Leftyer dt:2024-08-06 */
+/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型 by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfValue(value any) string {
 	switch value.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
-		/* 整数列不能落成 REAL：超过 2^53 的 id/计数会丢精度，主键比较也会变味 */
 		return "INTEGER"
 	case float32, float64:
 		return "REAL"

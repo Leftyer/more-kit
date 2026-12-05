@@ -1,4 +1,4 @@
-/* kitdb_tx.go DBer 事务包装，pgx 与 database/sql 双方言 by:Leftyer dt:2024-08-06 */
+/* kitdb_tx.go DBer 事务包装处理 by:Leftyer dt:2024-08-06 */
 
 package kitdb
 
@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-/* Transact 在事务内执行 fn；fn 返回 error 时回滚，成功时提交。不支持事务的驱动退化为直接执行 by:Leftyer dt:2024-08-06 */
+/* Transact 在事务内执行 fn by:Leftyer dt:2024-08-06 */
 func Transact(ctx context.Context, db DBer, fn func(tx DBer) error) error {
 	switch raw := db.Raw().(type) {
 	case *pgxpool.Pool:
@@ -45,7 +45,7 @@ func Transact(ctx context.Context, db DBer, fn func(tx DBer) error) error {
 	}
 }
 
-/* pgTxDB 把 pgx.Tx 适配成 DBer；元数据查询也走事务连接，避免另开连接死锁 */
+/* pgTxDB 把 pgx.Tx 适配成 DBer by:Leftyer dt:2024-08-06 */
 type pgTxDB struct{ tx pgx.Tx }
 
 /* Raw 返回底层 pgx 事务句柄 by:Leftyer dt:2024-08-06 */
@@ -87,7 +87,7 @@ func (d pgTxDB) QueryRow(ctx context.Context, query string, args ...any) Row {
 	return pgRow{row: d.tx.QueryRow(ctx, query, args...)}
 }
 
-/* sqlTxDB 把 *sql.Tx 适配成 DBer；元数据查询也走事务连接，SQLite 单连接池下另开连接必死锁 */
+/* sqlTxDB 把 *sql.Tx 适配成 DBer by:Leftyer dt:2024-08-06 */
 type sqlTxDB struct{ tx *sql.Tx }
 
 /* Raw 返回底层 *sql.Tx 句柄 by:Leftyer dt:2024-08-06 */
