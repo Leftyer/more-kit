@@ -43,7 +43,7 @@ func TestSQLScopeFilter(t *testing.T) {
 		t.Fatalf("作用域漏表：全量 %d，sys %d + biz %d", len(all), len(sys), len(biz))
 	}
 	for _, stmt := range append(append([]string{}, sys...), biz...) {
-		if strings.Contains(stmt, "CREATE TABLE IF NOT EXISTS ") == false && strings.Contains(stmt, "CREATE INDEX") == false {
+		if !strings.Contains(stmt, "CREATE TABLE IF NOT EXISTS ") && !strings.Contains(stmt, "CREATE INDEX") {
 			t.Fatalf("未识别的 DDL 类型: %.60s", stmt)
 		}
 	}
