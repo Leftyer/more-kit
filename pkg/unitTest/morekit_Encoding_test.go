@@ -40,7 +40,7 @@ func TestEncodeGBK(t *testing.T) {
 	if err != nil || len(b) != 4 {
 		t.Fatalf(`GBK 编码失败: %x, %v`, b, err)
 	}
-	fmt.Printf("GBK bytes:=>%x\n", b)
+	fmt.Println(`GBK bytes:=>` + fmt.Sprintf(`%x`, b))
 	fmt.Println(`========== TestEncodeGBK End ==========`)
 }
 

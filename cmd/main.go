@@ -51,7 +51,8 @@ func main() {
 func run() (code int) {
 	defer func() {
 		if r := recover(); r != nil {
-			fmt.Fprintf(os.Stderr, "命令执行 panic: %v\n%s", r, debug.Stack())
+			fmt.Fprintln(os.Stderr, `命令执行 panic:`, r)
+			fmt.Fprint(os.Stderr, debug.Stack())
 			code = 2
 		}
 	}()

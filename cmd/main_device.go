@@ -56,7 +56,7 @@ func runDevice(fs *flag.FlagSet) {
 	case query(`name`):
 		fmt.Println(morekit.DeviceGetName())
 	case query(`info`):
-		fmt.Printf("%+v\n", morekit.DeviceGetInfo())
+		fmt.Println(morekit.DeviceGetInfo())
 	case query(`boot`):
 		fmt.Println(morekit.DeviceGetBootTime())
 	case query(`uuid`):
@@ -66,9 +66,9 @@ func runDevice(fs *flag.FlagSet) {
 	case query(`cores`):
 		fmt.Println(morekit.DeviceGetCPUCores())
 	case query(`mem`):
-		fmt.Printf("%.2f GB\n", morekit.DeviceGetMemoryGB())
+		fmt.Println(fmt.Sprintf(`%.2f`, morekit.DeviceGetMemoryGB()), `GB`)
 	case query(`disk`):
-		fmt.Printf("%.2f GB\n", morekit.DeviceGetDiskTotalGB())
+		fmt.Println(fmt.Sprintf(`%.2f`, morekit.DeviceGetDiskTotalGB()), `GB`)
 	case query(`ips`):
 		for _, ip := range morekit.DeviceGetIPList() {
 			fmt.Println(ip)
