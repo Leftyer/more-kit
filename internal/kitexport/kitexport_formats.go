@@ -4,7 +4,7 @@ package kitexport
 
 import "gitee.com/Leftyer/more-kit/internal/kitutility"
 
-/* 导出格式名与文件扩展名同值，dispatch 分支和前端选项都引用这里 */
+/* 导出格式名与文件扩展名同值 by:Leftyer dt:2024-08-06 */
 const (
 	exportXLSX = `xlsx`
 	exportCSV  = `csv`

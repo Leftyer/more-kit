@@ -1,4 +1,4 @@
-/* kitfile_safe.go 项目内普通文本文件的越界防护与二进制拒绝 by:Leftyer dt:2024-08-06 */
+/* kitfile_safe.go 项目内普通文本文件的越界防护 by:Leftyer dt:2024-08-06 */
 
 package kitfile
 
@@ -38,7 +38,6 @@ func ReadProjectTextFile(root, target string, maxBytes int64) ([]byte, os.FileMo
 	if !IsTextFile(info.Name()) {
 		return nil, 0, ``, fmt.Errorf(`目标文件类型或大小不受支持`)
 	}
-	/* maxBytes<=0 表示调用方不限制大小；否则任何正数字节都会被判超限，读不到文件 */
 	if maxBytes > 0 && info.Size() > maxBytes {
 		return nil, 0, ``, fmt.Errorf(`目标文件类型或大小不受支持`)
 	}

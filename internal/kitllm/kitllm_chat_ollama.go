@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-/* Ollama /api/chat 请求体 */
+/* Ollama /api/chat 请求体 by:Leftyer dt:2024-08-06 */
 type chatRequest struct {
 	Model     string         `json:"model"`
 	Messages  []Message      `json:"messages"`
@@ -26,7 +26,7 @@ type chatRequest struct {
 	Think     *bool          `json:"think,omitempty"`
 }
 
-/* Ollama NDJSON 单行响应 */
+/* Ollama NDJSON 单行响应 by:Leftyer dt:2024-08-06 */
 type ollamaChunk struct {
 	Message struct {
 		Role      string     `json:"role"`
@@ -41,21 +41,11 @@ type ollamaChunk struct {
 	EvalCount       int    `json:"eval_count"`
 }
 
-/* chatStreamOllama 解析 Ollama /api/chat NDJSON；format 与 tools 互斥 by:Leftyer dt:2024-08-06 */
-func chatStreamOllama(
-	ctx context.Context,
-	baseURL, model string,
-	messages []Message,
-	tools []Tool,
-	format any,
-	opts map[string]any,
-	keepAlive string,
-	onFrame func(Frame) error,
-) error {
+/* chatStreamOllama 解析 Ollama /api/chat NDJSON by:Leftyer dt:2024-08-06 */
+func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Message, tools []Tool, format any, opts map[string]any, keepAlive string, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)
 	}
-	/* 默认关闭思考以省算力；调用方在 opts 里显式给 think=true 时必须放行，否则思考型模型永远出不了推理 */
 	think := false
 	if v, ok := opts[`think`].(bool); ok {
 		think = v
@@ -98,7 +88,6 @@ func chatStreamOllama(
 				return fmt.Errorf(`推送工具调用帧（模型 %s）: %w`, model, err)
 			}
 		}
-		/* think=true 时思考内容走 message.thinking，与正文分开推，前端才能折叠展示 */
 		if chunk.Message.Thinking != `` {
 			if err := onFrame(Frame{Type: frameReasoning, Delta: chunk.Message.Thinking}); err != nil {
 				return fmt.Errorf(`推送思考帧（模型 %s）: %w`, model, err)
@@ -120,6 +109,5 @@ func chatStreamOllama(
 	if err := scanner.Err(); err != nil {
 		return fmt.Errorf(`读取 Ollama NDJSON 响应流（模型 %s）: %w`, model, err)
 	}
-	/* 连接正常关闭但始终没等到 done 帧：服务端半途收尾，不能让调用方把半截回答当完整结果 */
 	return fmt.Errorf(`响应流提前结束：Ollama 模型 %s 未返回 done 帧: %w`, model, io.ErrUnexpectedEOF)
 }

@@ -16,7 +16,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitRepo: 所有 kitRepository 实例共用的通用 CRUD 方法 */
+/* kitRepo: 所有 kitRepository 实例共用的通用 CRUD 方法 by:Leftyer dt:2024-08-06 */
 type kitRepo[T any, D any] interface {
 	Add(ctx context.Context, model *T) error
 	Edit(ctx context.Context, model *T) error

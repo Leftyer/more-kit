@@ -9,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* buildCSV 按列定义生成带 BOM 的 CSV，并保留标准引号转义 by:Leftyer dt:2024-08-06 */
+/* buildCSV 按列定义生成带 BOM 的 CSV by:Leftyer dt:2024-08-06 */
 func buildCSV(req ExportRequest) ([]byte, error) {
 	var buf strings.Builder
 	buf.WriteString("\xEF\xBB\xBF")

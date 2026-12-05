@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-/* 目录与文件的默认权限位，避免 0755/0644 在写入路径中重复出现 */
+/* 目录与文件的默认权限位，避免 0755/0644 在写入路径中重复出现 by:Leftyer dt:2024-08-06 */
 const (
 	dirPerm  = 0755
 	filePerm = 0644
@@ -82,7 +82,6 @@ func CopyFolder(src, dst string) error {
 		case info.IsDir():
 			return os.MkdirAll(target, info.Mode())
 		case info.Mode()&os.ModeSymlink != 0:
-			/* 链接可能指向项目外的任意位置，跟着复制等于把外部内容整份搬进目标目录，直接跳过 */
 			return nil
 		default:
 			return CopyFileBuffered(path, target)
@@ -101,7 +100,7 @@ func ClearFolder(path string) error {
 	return os.MkdirAll(path, dirPerm)
 }
 
-/* PathExists 判断路径是否存在（文件或目录皆可），空串直接判否 by:Leftyer dt:2024-08-06 */
+/* PathExists 判断路径是否存在 by:Leftyer dt:2024-08-06 */
 func PathExists(path string) bool {
 	if strings.TrimSpace(path) == `` {
 		return false
@@ -110,7 +109,7 @@ func PathExists(path string) bool {
 	return err == nil
 }
 
-/* DirExists 判断路径是否为已存在目录，不创建不清理 by:Leftyer dt:2024-08-06 */
+/* DirExists 判断路径是否为已存在目录 by:Leftyer dt:2024-08-06 */
 func DirExists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
@@ -122,7 +121,6 @@ const envExpandPass = 6
 /* ExpandEnvPath 同时展开 %VAR% 与 $VAR 两种写法，未定义的变量保持原样而不是被吞成空串 by:Leftyer dt:2024-08-06 */
 func ExpandEnvPath(raw string) string {
 	value := raw
-	/* 一轮只换一个 %VAR%，最多 envExpandPass 轮 */
 	for range envExpandPass {
 		head, rest, ok := strings.Cut(value, `%`)
 		if !ok {
@@ -136,13 +134,12 @@ func ExpandEnvPath(raw string) string {
 			value = head + replacement + tail
 			continue
 		}
-		/* 未定义变量用 NUL 占位冻结，最后还原成 % */
 		value = head + "\x00" + name + "\x00" + tail
 	}
 	return strings.ReplaceAll(os.ExpandEnv(value), "\x00", `%`)
 }
 
-/* CopyFile 复制单个文件（不带缓冲，历史实现） by:Leftyer dt:2024-08-06 */
+/* CopyFile 复制单个文件 by:Leftyer dt:2024-08-06 */
 func CopyFile(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), dirPerm); err != nil {
 		return fmt.Errorf(`创建目标目录 %s: %w`, filepath.Dir(dst), err)
@@ -222,7 +219,6 @@ func WriteFile(filePath string, content string, isAppend bool) error {
 		}
 		return nil
 	}
-	/* 覆盖写走临时文件加改名，写到一半失败不会把原文件截断成半截 */
 	return WriteAtomic(filePath, []byte(content), filePerm)
 }
 
@@ -237,7 +233,7 @@ func ReadJSON[T any](path string) (*T, error) {
 	return &zero, err
 }
 
-/* WriteJSON 把结构体序列化成带缩进的 JSON 落盘，覆盖写走原子替换 by:Leftyer dt:2024-08-06 */
+/* WriteJSON 把结构体序列化成带缩进的 JSON 落盘 by:Leftyer dt:2024-08-06 */
 func WriteJSON[T any](path string, obj T) error {
 	b, err := json.MarshalIndent(obj, ``, `  `)
 	if err != nil {
@@ -261,7 +257,7 @@ func ReadGob[T any](path string) (*T, error) {
 	return &t, nil
 }
 
-/* WriteGob 把结构体以 gob 编码落盘，先在内存编码再原子替换 by:Leftyer dt:2024-08-06 */
+/* WriteGob 把结构体以 gob 编码落盘 by:Leftyer dt:2024-08-06 */
 func WriteGob[T any](path string, v T) error {
 	buf := new(bytes.Buffer)
 	if err := gob.NewEncoder(buf).Encode(v); err != nil {
@@ -270,7 +266,7 @@ func WriteGob[T any](path string, v T) error {
 	return WriteAtomic(path, buf.Bytes(), filePerm)
 }
 
-/* UploadFile 上传总入口：校验、落临时区、按大小分流、返回元信息 by:Leftyer dt:2024-08-06 */
+/* UploadFile 上传总入口 by:Leftyer dt:2024-08-06 */
 func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*UploadResult, error) {
 	start := time.Now()
 
@@ -294,7 +290,6 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 		return nil, fmt.Errorf(`文件大小超过限制（最大%d字节）`, cfg.MaxSize)
 	}
 
-	/* subDir 来自调用方，必须保证拼出来仍落在 UploadRoot 内，拦住 ../ 越界写 */
 	uploadPath := filepath.Join(cfg.UploadRoot, filepath.Clean(subDir))
 	rel, err := filepath.Rel(cfg.UploadRoot, uploadPath)
 	if filepath.IsAbs(subDir) || err != nil || rel == `..` || strings.HasPrefix(rel, `..`+string(filepath.Separator)) {
@@ -332,11 +327,11 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 		}
 	}
 
-	/* UploadResult 的 SavePath 用 Clean 后的相对路径回填，避免 ./ 或 a/../b 与磁盘实际位置对不上 by:Leftyer dt:2024-08-06 */
+	/* UploadResult 的 SavePath 用 Clean 后的相对路径回填 by:Leftyer dt:2024-08-06 */
 	return &UploadResult{OriginName: file.Filename, SavedName: savedName, SavePath: filepath.Join(rel, savedName), Size: file.Size, Duration: float64(time.Since(start).Milliseconds())}, nil
 }
 
-/* uploadSmallFile 小文件直接流式落盘；不读进内存，避免 UploadMode=1 或阈值调大时把大文件整块驻留 by:Leftyer dt:2024-08-06 */
+/* uploadSmallFile 小文件直接流式落盘 by:Leftyer dt:2024-08-06 */
 func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	src, err := file.Open()
 	if err != nil {
@@ -364,7 +359,6 @@ func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName string) error {
 	partPath := filepath.Join(tempDir, fileName+`.part`)
 
-	/* 与小文件一致用 0o600：os.Create 会按 umask 落到 0644，上传件的可读范围被放大 */
 	tmpFile, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return fmt.Errorf(`创建临时分片文件 %s: %w`, partPath, err)
@@ -398,7 +392,7 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 	return nil
 }
 
-/* generateUploadFileName 纳秒时间戳 base36 加 4 位随机码与扩展名：同一纳秒的并发上传不会撞名覆盖 by:Leftyer dt:2024-08-06 */
+/* generateUploadFileName 纳秒时间戳 base36 加 4 位随机码与扩展名 by:Leftyer dt:2024-08-06 */
 func generateUploadFileName(ext string) string {
 	return strconv.FormatInt(time.Now().UnixNano(), 36) + `-` + strconv.FormatUint(uint64(rand.Uint32()%0x10000), 16) + ext
 }
@@ -416,15 +410,12 @@ var winReservedNames = map[string]bool{
 	`LPT1`: true, `LPT2`: true, `LPT3`: true, `LPT4`: true, `LPT5`: true, `LPT6`: true, `LPT7`: true, `LPT8`: true, `LPT9`: true,
 }
 
-/* safeNameMaxRunes 单段文件名长度上限：Windows 单段 255，留出 ".part" 与临时前缀的余量 */
+/* safeNameMaxRunes 单段文件名长度上限：Windows 单段 255，留出 ".part" 与临时前缀的余量 by:Leftyer dt:2024-08-06 */
 const safeNameMaxRunes = 100
 
-/* SafeFileName 清理非法文件名字符；空名、纯点、纯空白与 Windows 设备名一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2024-08-06 */
+/* SafeFileName 清理非法文件名字符 by:Leftyer dt:2024-08-06 */
 func SafeFileName(name string) string {
-	name = strings.NewReplacer(
-		`/`, `_`, `\`, `_`, `:`, `_`, `*`, `_`, `?`, `_`, `"`, `_`, `<`, `_`, `>`, `_`, `|`, `_`,
-	).Replace(name)
-	/* 控制字符落盘会被 Win32 直接判非法名，先整段抹掉再谈其他规则 */
+	name = strings.NewReplacer(`/`, `_`, `\`, `_`, `:`, `_`, `*`, `_`, `?`, `_`, `"`, `_`, `<`, `_`, `>`, `_`, `|`, `_`).Replace(name)
 	name = strings.Map(func(r rune) rune {
 		if r < 0x20 || r == 0x7f {
 			return -1
@@ -432,19 +423,17 @@ func SafeFileName(name string) string {
 		return r
 	}, name)
 	name = strings.TrimSpace(name)
-	/* "." 与 ".." 是目录引用，拼进路径会跑到父目录；Windows 还会吞掉结尾的点与空格 */
 	name = strings.TrimRight(name, `. `)
 	if name == `` || strings.Trim(name, `.`) == `` {
 		return `export`
 	}
-	/* "CON.txt" 这类带扩展名的写法同样是设备名，Windows 上写不进去 */
 	if base, _, _ := strings.Cut(name, `.`); winReservedNames[strings.ToUpper(base)] {
 		return `export`
 	}
 	return clipFileName(name)
 }
 
-/* clipFileName 超长名按扩展名保留后缀，只截主体；扩展名本身过长时整段丢掉，避免截出 "xxx.tx" 这种残尾 by:Leftyer dt:2024-08-06 */
+/* clipFileName 超长名按扩展名保留后缀 by:Leftyer dt:2024-08-06 */
 func clipFileName(name string) string {
 	runes := []rune(name)
 	if len(runes) <= safeNameMaxRunes {

@@ -9,12 +9,11 @@ import (
 	"strings"
 )
 
-/* GoInstallCandidates 返回 PATH 与 GOROOT 均未命中时使用的平台安装路径；32 位安装器落在 Program Files (x86) by:Leftyer dt:2024-08-06 */
+/* GoInstallCandidates 返回 PATH 与 GOROOT 均未命中时使用的平台安装路径 by:Leftyer dt:2024-08-06 */
 func GoInstallCandidates(name string) []string {
 	switch runtime.GOOS {
 	case `windows`:
 		var dirs []string
-		/* LOCALAPPDATA 下是 Programs\Go，Program Files 系下是 Go */
 		if local := strings.TrimSpace(os.Getenv(`LOCALAPPDATA`)); local != `` {
 			dirs = append(dirs, filepath.Join(local, `Programs`, `Go`, `bin`, name))
 		}

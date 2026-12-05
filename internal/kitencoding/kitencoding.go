@@ -12,7 +12,7 @@ import (
 	"golang.org/x/text/transform"
 )
 
-/* DecodeText 自动识别编码：UTF-16 BOM 按字节序解码，其余去 UTF-8 BOM，合法 UTF-8 直返，否则按 GBK 解码 by:Leftyer dt:2024-08-06 */
+/* DecodeText 自动识别编码 by:Leftyer dt:2024-08-06 */
 func DecodeText(raw []byte) (string, error) {
 	if len(raw) == 0 {
 		return ``, nil

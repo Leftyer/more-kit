@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* 列名必须是合法 SQL 标识符 */
+/* 列名必须是合法 SQL 标识符 by:Leftyer dt:2024-08-06 */
 var sqlIdentifierPattern = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*$`)
 
 /* buildSQL 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 by:Leftyer dt:2024-08-06 */
@@ -43,7 +43,7 @@ func buildSQL(req ExportRequest) ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-/* sqlIdentifier 清理表名与列名标识符，空值回退 fallback by:Leftyer dt:2024-08-06 */
+/* sqlIdentifier 清理表名与列名标识符 by:Leftyer dt:2024-08-06 */
 func sqlIdentifier(raw, fallback string) string {
 	var b strings.Builder
 	for _, r := range raw {

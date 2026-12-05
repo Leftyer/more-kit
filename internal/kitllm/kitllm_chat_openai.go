@@ -14,24 +14,23 @@ import (
 	"strings"
 )
 
-/* OpenAI /v1/chat/completions 请求体 */
+/* OpenAI /v1/chat/completions 请求体 by:Leftyer dt:2024-08-06 */
 type openAIRequest struct {
-	Model           string            `json:"model"`
-	Messages        []Message         `json:"messages"`
-	Stream          bool              `json:"stream"`
-	StreamOptions   map[string]any    `json:"stream_options,omitempty"`
-	Tools           []Tool            `json:"tools,omitempty"`
-	Temperature     float64           `json:"temperature,omitempty"`
-	MaxTokens       int               `json:"max_tokens,omitempty"`
-	ResponseFmt     any               `json:"response_format,omitempty"`
-	ReasoningEffort string            `json:"reasoning_effort,omitempty"`
-	Thinking        map[string]string `json:"thinking,omitempty"`
-	/* 以下三个字段是关闭思考的多厂商兼容写法：DashScope/vLLM 认 enable_thinking，SGLang 认 chat_template_kwargs */
-	EnableThinking     *bool          `json:"enable_thinking,omitempty"`
-	ChatTemplateKwargs map[string]any `json:"chat_template_kwargs,omitempty"`
+	Model              string            `json:"model"`
+	Messages           []Message         `json:"messages"`
+	Stream             bool              `json:"stream"`
+	StreamOptions      map[string]any    `json:"stream_options,omitempty"`
+	Tools              []Tool            `json:"tools,omitempty"`
+	Temperature        float64           `json:"temperature,omitempty"`
+	MaxTokens          int               `json:"max_tokens,omitempty"`
+	ResponseFmt        any               `json:"response_format,omitempty"`
+	ReasoningEffort    string            `json:"reasoning_effort,omitempty"`
+	Thinking           map[string]string `json:"thinking,omitempty"`
+	EnableThinking     *bool             `json:"enable_thinking,omitempty"`
+	ChatTemplateKwargs map[string]any    `json:"chat_template_kwargs,omitempty"`
 }
 
-/* OpenAI SSE 单行响应 */
+/* OpenAI SSE 单行响应 by:Leftyer dt:2024-08-06 */
 type openAIChunk struct {
 	Choices []struct {
 		Delta struct {
@@ -48,15 +47,7 @@ type openAIChunk struct {
 }
 
 /* chatStreamOpenAI 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 by:Leftyer dt:2024-08-06 */
-func chatStreamOpenAI(
-	ctx context.Context,
-	provider, baseURL, apiKey, model string,
-	messages []Message,
-	tools []Tool,
-	format any,
-	opts map[string]any,
-	onFrame func(Frame) error,
-) error {
+func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messages []Message, tools []Tool, format any, opts map[string]any, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)
 	}
@@ -74,7 +65,6 @@ func chatStreamOpenAI(
 				reqBody.ReasoningEffort = v
 				reqBody.Thinking = map[string]string{`type`: `enabled`}
 			case `off`:
-				/* 关闭思考：同时携带 GLM/DashScope 的 thinking 与 Qwen/vLLM/SGLang 的兼容字段，不支持的厂商会忽略或报错回退 */
 				disabled := false
 				reqBody.Thinking = map[string]string{`type`: `disabled`}
 				reqBody.EnableThinking = &disabled
@@ -85,7 +75,6 @@ func chatStreamOpenAI(
 		}
 	}
 	if format != nil || opts[`response_format`] != nil {
-		/* 调用方显式给出 response_format 时原样透传，否则退回宽松的 json_object，兼容只认 json_object 的云端接口 */
 		if raw, ok := opts[`response_format`]; ok {
 			reqBody.ResponseFmt = raw
 		} else {
@@ -149,7 +138,6 @@ func chatStreamOpenAI(
 					return fmt.Errorf(`推送工具调用帧（模型 %s）: %w`, model, err)
 				}
 			}
-			/* DeepSeek R1、GLM、Qwen3 等思考型模型把推理过程放在 reasoning_content，正文可能被思考耗尽输出预算 */
 			if choice.Delta.ReasoningContent != `` {
 				if err := onFrame(Frame{Type: frameReasoning, Delta: choice.Delta.ReasoningContent}); err != nil {
 					return fmt.Errorf(`推送思考帧（模型 %s）: %w`, model, err)
@@ -171,7 +159,6 @@ func chatStreamOpenAI(
 	if err := scanner.Err(); err != nil {
 		return fmt.Errorf(`读取 OpenAI SSE 响应流（模型 %s）: %w`, model, err)
 	}
-	/* 部分兼容实现给出 finish_reason 后直接关流、不发 [DONE]，此时正文已完整，不能当异常 */
 	if sawFinish {
 		return nil
 	}

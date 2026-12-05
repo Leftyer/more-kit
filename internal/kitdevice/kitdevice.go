@@ -19,7 +19,7 @@ import (
 	gopsnet "github.com/shirou/gopsutil/v3/net"
 )
 
-/* 字节转 GB 的换算基数，避免 1024 连除在两处重复 by:Leftyer dt:2024-08-06 */
+/* 字节转 GB 的换算基数 by:Leftyer dt:2024-08-06 */
 const bytesPerGB = 1024 * 1024 * 1024
 
 /* GetDeviceInfo 取主机完整信息 by:Leftyer dt:2024-08-06 */

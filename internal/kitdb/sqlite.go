@@ -28,7 +28,7 @@ type sqliteDB struct {
 	db *sql.DB
 }
 
-/* buildDsn 拼装连接串，口令非空时带上加密参数；WAL 下并发写需要 busy_timeout，否则第二个写者立刻报 database is locked by:Leftyer dt:2024-08-06 */
+/* buildDsn 拼装连接串 by:Leftyer dt:2024-08-06 */
 func buildDsn(dbPath, dbName, password string) string {
 	dsn := filepath.Join(dbPath, dbName+`.db`)
 	if password != `` {

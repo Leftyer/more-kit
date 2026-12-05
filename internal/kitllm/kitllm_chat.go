@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-/* 流式帧类型由 provider 适配层产出、聚合层消费，两侧必须同值，改名等于改协议 */
+/* 流式帧类型由 provider 适配层产出、聚合层消费，两侧必须同值，改名等于改协议 by:Leftyer dt:2024-08-06 */
 const (
 	frameToken     = `token`
 	frameReasoning = `reasoning`
@@ -18,23 +18,14 @@ const (
 )
 
 /* ChatStream 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE by:Leftyer dt:2024-08-06 */
-func ChatStream(
-	ctx context.Context,
-	provider, baseURL, apiKey, model string,
-	messages []Message,
-	tools []Tool,
-	format any,
-	opts map[string]any,
-	keepAlive string,
-	onFrame func(Frame) error,
-) error {
+func ChatStream(ctx context.Context, provider, baseURL, apiKey, model string, messages []Message, tools []Tool, format any, opts map[string]any, keepAlive string, onFrame func(Frame) error) error {
 	if onFrame == nil {
 		onFrame = func(Frame) error { return nil }
 	}
 	if strings.ToLower(provider) == `ollama` {
 		return chatStreamOllama(ctx, baseURL, model, messages, tools, format, opts, keepAlive, onFrame)
 	}
-	return chatStreamOpenAI(ctx, provider, baseURL, apiKey, model, messages, tools, format, opts, onFrame)
+	return chatStreamOpenAI(ctx, baseURL, apiKey, model, messages, tools, format, opts, onFrame)
 }
 
 /* Chat 非流式对话并返回实际或估算的 Token 使用量 by:Leftyer dt:2024-08-06 */
