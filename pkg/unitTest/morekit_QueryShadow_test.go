@@ -20,10 +20,10 @@ func TestQueryShadowUnmarshalAndMap(t *testing.T) {
 		t.Fatal(err)
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysCategoryQuery, kitrepository.SysCategoryDto](q)
-	if dto.Title != "菜单" || dto.Icon != "HomeOutlined" || dto.Tag != "moreUser" || dto.ParentId != "p1" ||
-		dto.CategoryType != 4 || dto.CategoryStatus != 1 || dto.SortOrder != 3 || dto.Id != "n1" ||
+	if dto.Title != `菜单` || dto.Icon != `HomeOutlined` || dto.Tag != `moreUser` || dto.ParentId != `p1` ||
+		dto.CategoryType != 4 || dto.CategoryStatus != 1 || dto.SortOrder != 3 || dto.Id != `n1` ||
 		len(dto.CategoryTypeIn) != 2 {
-		t.Fatalf("shadow 字段未拷入 Dto: %+v", dto)
+		t.Fatalf(`shadow 字段未拷入 Dto: %+v`, dto)
 	}
 }
 
@@ -35,9 +35,9 @@ func TestQueryShadowUserAndRole(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](q)
-	if u.AccountNo != "admin" || !u.IgnoreRoot || len(u.OrgList) != 1 || u.OrgList[0].OrgCode != "o1" ||
-		u.AccountLike != "a" {
-		t.Fatalf("SysUserQuery shadow 拷贝失败: %+v", u.SysUser)
+	if u.AccountNo != `admin` || !u.IgnoreRoot || len(u.OrgList) != 1 || u.OrgList[0].OrgCode != `o1` ||
+		u.AccountLike != `a` {
+		t.Fatalf(`SysUserQuery shadow 拷贝失败: %+v`, u.SysUser)
 	}
 
 	var r kitrepository.SysRoleQuery
@@ -45,8 +45,8 @@ func TestQueryShadowUserAndRole(t *testing.T) {
 		t.Fatal(err)
 	}
 	rd := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](r)
-	if rd.RoleCode != "admin" || !rd.IgnoreRoot {
-		t.Fatalf("SysRoleQuery shadow 拷贝失败: %+v", rd)
+	if rd.RoleCode != `admin` || !rd.IgnoreRoot {
+		t.Fatalf(`SysRoleQuery shadow 拷贝失败: %+v`, rd)
 	}
 }
 
@@ -57,19 +57,19 @@ func TestQueryShadowLogOperatorInfo(t *testing.T) {
 		t.Fatal(err)
 	}
 	if q.OperatorInfo != nil {
-		t.Fatalf("未传 operatorInfo 时应为 nil")
+		t.Fatalf(`未传 operatorInfo 时应为 nil`)
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysLogQuery, kitrepository.SysLogDto](q)
-	if dto.LogTitleLike != "登录" {
-		t.Fatalf("logTitleLike 未拷入: %+v", dto)
+	if dto.LogTitleLike != `登录` {
+		t.Fatalf(`logTitleLike 未拷入: %+v`, dto)
 	}
 
 	var q2 kitrepository.SysLogQuery
 	if err := json.Unmarshal([]byte(`{"operatorInfo":{"accountNo":"op1"}}`), &q2); err != nil {
 		t.Fatal(err)
 	}
-	if q2.OperatorInfo == nil || q2.OperatorInfo.AccountNo != "op1" {
-		t.Fatalf("operatorInfo 指针未落点: %+v", q2.OperatorInfo)
+	if q2.OperatorInfo == nil || q2.OperatorInfo.AccountNo != `op1` {
+		t.Fatalf(`operatorInfo 指针未落点: %+v`, q2.OperatorInfo)
 	}
 }
 
@@ -80,7 +80,7 @@ func TestQueryShadowCurrentUserInfo(t *testing.T) {
 	if err := json.Unmarshal(payload, &q); err != nil {
 		t.Fatal(err)
 	}
-	if q.AccountNo != "op" || q.AccountPwd != "secret" || q.WkNo != "w1" || q.Phone != "138" {
-		t.Fatalf("service 层直读 shadow 字段失败: %+v", q.SysUser)
+	if q.AccountNo != `op` || q.AccountPwd != `secret` || q.WkNo != `w1` || q.Phone != `138` {
+		t.Fatalf(`service 层直读 shadow 字段失败: %+v`, q.SysUser)
 	}
 }

@@ -104,7 +104,7 @@ type (
  */
 var (
 	CachePath      string
-	Version        = "v1.0.0"
+	Version        = `v1.0.0`
 	IsOnline       = false
 	EnableShare    = true
 	EnableApproval = false
@@ -144,29 +144,29 @@ func SetManagerLogger(fn func(format string, args ...any)) {
  */
 func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersion string, hasUpdate bool, err error) {
 	if !IsOnline {
-		return "", false, fmt.Errorf("当前离线，无法检查更新")
+		return ``, false, fmt.Errorf(`当前离线，无法检查更新`)
 	}
 	if kitrepository.PGDBManager == nil {
-		return "", false, fmt.Errorf("未配置在线数据库，无法检查更新")
+		return ``, false, fmt.Errorf(`未配置在线数据库，无法检查更新`)
 	}
 	/* 当前版本为空时 CompareVersion 恒为 -1，会误报“有更新”，必须先拦 */
-	if strings.TrimSpace(currentVersion) == "" {
-		Logger("[CheckLatestVersion] 当前版本号为空，无法比对")
-		return "", false, fmt.Errorf("当前版本号为空")
+	if strings.TrimSpace(currentVersion) == `` {
+		Logger(`[CheckLatestVersion] 当前版本号为空，无法比对`)
+		return ``, false, fmt.Errorf(`当前版本号为空`)
 	}
 	sysDictRepo := kitrepository.SysDictRepo(kitrepository.PGDBManager)
-	dto := kitrepository.SysDictDto{Dickey: "LASTESTVERSION"}
+	dto := kitrepository.SysDictDto{Dickey: `LASTESTVERSION`}
 
 	config, err := sysDictRepo.GetSingle(ctx, dto)
 	if err != nil {
-		Logger("[CheckLatestVersion] 配置查询失败: %v", err)
-		return "", false, err
+		Logger(`[CheckLatestVersion] 配置查询失败: %v`, err)
+		return ``, false, err
 	}
 
 	latestVersion = config.DicVal
-	if latestVersion == "" {
-		Logger("[CheckLatestVersion] 线上版本配置为空")
-		return "", false, fmt.Errorf("线上版本配置为空")
+	if latestVersion == `` {
+		Logger(`[CheckLatestVersion] 线上版本配置为空`)
+		return ``, false, fmt.Errorf(`线上版本配置为空`)
 	}
 	hasUpdate = kitutility.CompareVersion(currentVersion, latestVersion) < 0
 

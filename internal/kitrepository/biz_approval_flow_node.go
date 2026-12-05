@@ -53,18 +53,18 @@ type bizApprovalFlowNodeRepo struct {
 
 /* BizApprovalFlowNodeRepo 构造审批流节点仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalFlowNodeRepo(db kitdb.DBer) IBizApprovalFlowNodeRepo {
-	base := BaseRepo[BizApprovalFlowNode](db, "biz_approval_flow_node", buildBizApprovalFlowNodeWhere)
+	base := BaseRepo[BizApprovalFlowNode](db, `biz_approval_flow_node`, buildBizApprovalFlowNodeWhere)
 	return &bizApprovalFlowNodeRepo{BaseRepository: base}
 }
 
 /* buildBizApprovalFlowNodeWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalFlowNodeWhere(dto BizApprovalFlowNodeDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("flow_id", dto.FlowId).In("flow_id", dto.FlowIdIn)
-	w.Str("node_id", dto.NodeId).In("node_id", dto.NodeIdIn)
-	w.Str("node_name", dto.NodeName).Like("node_name", dto.NodeNameLike)
-	w.Int("node_type", dto.NodeType).Int("sort_order", dto.SortOrder)
-	w.Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn).Str("operator", dto.Operator)
+	w.Str(`flow_id`, dto.FlowId).In(`flow_id`, dto.FlowIdIn)
+	w.Str(`node_id`, dto.NodeId).In(`node_id`, dto.NodeIdIn)
+	w.Str(`node_name`, dto.NodeName).Like(`node_name`, dto.NodeNameLike)
+	w.Int(`node_type`, dto.NodeType).Int(`sort_order`, dto.SortOrder)
+	w.Like(`operator`, dto.OperatorLike).In(`operator`, dto.OperatorIn).Str(`operator`, dto.Operator)
 	return w.args, nil
 }
 
@@ -83,7 +83,7 @@ func BizApprovalFlowNodeEnrichInfo(ctx context.Context, list []*BizApprovalFlowN
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
 	if err != nil {
-		Logger("[repository_BizApprovalFlowNode][BizApprovalFlowNodeEnrichInfo][ERROR] 批量查询用户失败: %v", err)
+		Logger(`[repository_BizApprovalFlowNode][BizApprovalFlowNodeEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
 		return
 	}
 	m := make(map[string]SysUserDto, len(users))

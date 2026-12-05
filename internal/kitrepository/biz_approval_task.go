@@ -61,22 +61,22 @@ type bizApprovalTaskRepo struct {
 
 /* BizApprovalTaskRepo 构造审批待办仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalTaskRepo(db kitdb.DBer) IBizApprovalTaskRepo {
-	base := BaseRepo[BizApprovalTask](db, "biz_approval_task", buildBizApprovalTaskWhere)
+	base := BaseRepo[BizApprovalTask](db, `biz_approval_task`, buildBizApprovalTaskWhere)
 	return &bizApprovalTaskRepo{BaseRepository: base}
 }
 
 /* buildBizApprovalTaskWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalTaskWhere(dto BizApprovalTaskDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("approval_id", dto.ApprovalId).In("approval_id", dto.ApprovalIdIn)
-	w.Str("biz_id", dto.BizId).In("biz_id", dto.BizIdIn).Like("biz_id", dto.BizIdLike)
-	w.Str("org_id", dto.OrgId).Str("role_id", dto.RoleId)
-	w.Str("node_id", dto.NodeId).In("node_id", dto.NodeIdIn)
-	w.Str("approver", dto.Approvaler).In("approver", dto.ApprovalerIn).Like("approver", dto.ApprovalerLike)
-	w.Int("approval_status", dto.ApprovalStatus).InAny("approval_status", toAnySlice(dto.ApprovalStatusIn))
-	w.Int("task_status", dto.TaskStatus).InAny("task_status", toAnySlice(dto.TaskStatusIn))
-	w.Between("task_done_time", dto.BeginTaskDoneTime, dto.EndTaskDoneTime)
-	w.Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn).Str("operator", dto.Operator)
+	w.Str(`approval_id`, dto.ApprovalId).In(`approval_id`, dto.ApprovalIdIn)
+	w.Str(`biz_id`, dto.BizId).In(`biz_id`, dto.BizIdIn).Like(`biz_id`, dto.BizIdLike)
+	w.Str(`org_id`, dto.OrgId).Str(`role_id`, dto.RoleId)
+	w.Str(`node_id`, dto.NodeId).In(`node_id`, dto.NodeIdIn)
+	w.Str(`approver`, dto.Approvaler).In(`approver`, dto.ApprovalerIn).Like(`approver`, dto.ApprovalerLike)
+	w.Int(`approval_status`, dto.ApprovalStatus).InAny(`approval_status`, toAnySlice(dto.ApprovalStatusIn))
+	w.Int(`task_status`, dto.TaskStatus).InAny(`task_status`, toAnySlice(dto.TaskStatusIn))
+	w.Between(`task_done_time`, dto.BeginTaskDoneTime, dto.EndTaskDoneTime)
+	w.Like(`operator`, dto.OperatorLike).In(`operator`, dto.OperatorIn).Str(`operator`, dto.Operator)
 	return w.args, nil
 }
 
@@ -95,7 +95,7 @@ func BizApprovalTaskEnrichInfo(ctx context.Context, list []*BizApprovalTaskDto) 
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
 	if err != nil {
-		Logger("[repository_BizApprovalTask][BizApprovalTaskEnrichInfo][ERROR] 批量查询用户失败: %v", err)
+		Logger(`[repository_BizApprovalTask][BizApprovalTaskEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
 		return
 	}
 	m := make(map[string]SysUserDto, len(users))

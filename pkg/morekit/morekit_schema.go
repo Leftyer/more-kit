@@ -38,8 +38,8 @@ func dbInitSchema(ctx context.Context, db DBer, scopes ...string) error {
 	if len(queries) == 0 {
 		return nil
 	}
-	if err := DBExecAll(ctx, db, "DBInitSchema", queries...); err != nil {
-		return fmt.Errorf("初始化数据库表结构失败: %w", err)
+	if err := DBExecAll(ctx, db, `DBInitSchema`, queries...); err != nil {
+		return fmt.Errorf(`初始化数据库表结构失败: %w`, err)
 	}
 	return nil
 }
@@ -58,7 +58,7 @@ func DBResetTables(
 	valid := make([]string, 0, len(tables))
 	for _, table := range tables {
 		if !resetTablePattern.MatchString(table) {
-			return done, fmt.Errorf("无效的表名 %q", table)
+			return done, fmt.Errorf(`无效的表名 %q`, table)
 		}
 		if seen[table] {
 			continue
@@ -74,17 +74,17 @@ func DBResetTables(
 	err := kitdb.Transact(ctx, db, func(tx kitdb.DBer) error {
 		finished = nil
 		for _, table := range valid {
-			if err := DBExecSQL(ctx, tx, "DBResetTables-"+table, "DELETE FROM "+table); err != nil {
-				return fmt.Errorf("清空 %s 表失败: %w", table, err)
+			if err := DBExecSQL(ctx, tx, `DBResetTables-`+table, `DELETE FROM `+table); err != nil {
+				return fmt.Errorf(`清空 %s 表失败: %w`, table, err)
 			}
 			if ddl := kitschema.SQLForTable(table); len(ddl) > 0 {
-				if err := DBExecAll(ctx, tx, "DBResetTables-"+table, ddl...); err != nil {
-					return fmt.Errorf("补建 %s 表结构失败: %w", table, err)
+				if err := DBExecAll(ctx, tx, `DBResetTables-`+table, ddl...); err != nil {
+					return fmt.Errorf(`补建 %s 表结构失败: %w`, table, err)
 				}
 			}
 			if sqls := seeds[table]; len(sqls) > 0 {
-				if err := DBExecAll(ctx, tx, "DBResetTables-"+table, sqls...); err != nil {
-					return fmt.Errorf("重建 %s 种子数据失败: %w", table, err)
+				if err := DBExecAll(ctx, tx, `DBResetTables-`+table, sqls...); err != nil {
+					return fmt.Errorf(`重建 %s 种子数据失败: %w`, table, err)
 				}
 			}
 			finished = append(finished, table)

@@ -23,7 +23,7 @@ type TestTarget struct {
 /* TestUnit-MapperSingle by:Leftyer dt:2024-08-06 */
 func TestMapperSingle(t *testing.T) {
 	fmt.Println(`========== MapperSingle Begin ==========`)
-	src := TestSource{Id: "t_001", Name: "test", Age: 22}
+	src := TestSource{Id: `t_001`, Name: `test`, Age: 22}
 	dst := morekit.MapperSingle[TestSource, TestTarget](src)
 	if dst.Id != src.Id || dst.Name != src.Name || dst.Age != src.Age {
 		t.Fatal(`MapperSingle 字段复制不匹配`)
@@ -35,7 +35,7 @@ func TestMapperSingle(t *testing.T) {
 /* TestBenchmark-MapperSingle by:Leftyer dt:2024-08-06 */
 func BenchmarkMapperSingle(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperSingle Begin ==========`)
-	src := TestSource{Id: "t_001", Name: repoBenchTable, Age: 99}
+	src := TestSource{Id: `t_001`, Name: repoBenchTable, Age: 99}
 	for b.Loop() {
 		_ = morekit.MapperSingle[TestSource, TestTarget](src)
 	}
@@ -46,8 +46,8 @@ func BenchmarkMapperSingle(b *testing.B) {
 func TestMapperBatch(t *testing.T) {
 	fmt.Println(`========== MapperBatch Begin ==========`)
 	srcList := []TestSource{
-		{Id: "b_001", Name: "batch1", Age: 10},
-		{Id: "b_002", Name: "batch2", Age: 20},
+		{Id: `b_001`, Name: `batch1`, Age: 10},
+		{Id: `b_002`, Name: `batch2`, Age: 20},
 	}
 	dstList := morekit.MapperBatch[TestSource, TestTarget](srcList)
 	if len(dstList) != len(srcList) {
@@ -61,9 +61,9 @@ func TestMapperBatch(t *testing.T) {
 func BenchmarkMapperBatch(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperBatch Begin ==========`)
 	srcList := []TestSource{
-		{Id: "b_001", Name: "bench1", Age: 10},
-		{Id: "b_002", Name: "bench2", Age: 20},
-		{Id: "b_003", Name: "bench3", Age: 30},
+		{Id: `b_001`, Name: `bench1`, Age: 10},
+		{Id: `b_002`, Name: `bench2`, Age: 20},
+		{Id: `b_003`, Name: `bench3`, Age: 30},
 	}
 	for b.Loop() {
 		_ = morekit.MapperBatch[TestSource, TestTarget](srcList)

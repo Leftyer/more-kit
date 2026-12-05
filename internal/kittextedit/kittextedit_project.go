@@ -24,7 +24,7 @@ func stripCodeFence(raw string) (string, error) {
 	if strings.HasPrefix(raw, "```") {
 		lines := strings.Split(raw, "\n")
 		if len(lines) < 3 || strings.TrimSpace(lines[len(lines)-1]) != "```" {
-			return "", fmt.Errorf("修改单代码块未闭合")
+			return ``, fmt.Errorf(`修改单代码块未闭合`)
 		}
 		raw = strings.Join(lines[1:len(lines)-1], "\n")
 	}
@@ -45,7 +45,7 @@ func ParseProject(raw string) ([]FileEdits, error) {
 		} `json:"files"`
 	}
 	if err := json.Unmarshal([]byte(stripped), &document); err != nil {
-		return nil, fmt.Errorf("修改单不是有效 JSON：%w", err)
+		return nil, fmt.Errorf(`修改单不是有效 JSON：%w`, err)
 	}
 	if len(document.Files) == 0 {
 		edits, err := Parse(stripped)
@@ -55,29 +55,29 @@ func ParseProject(raw string) ([]FileEdits, error) {
 		return []FileEdits{{Edits: edits}}, nil
 	}
 	if len(document.Edits) > 0 {
-		return nil, fmt.Errorf("修改单 edits 与 files 只能二选一")
+		return nil, fmt.Errorf(`修改单 edits 与 files 只能二选一`)
 	}
 	entries := make([]FileEdits, 0, len(document.Files))
 	/* 同一文件出现两次时两个条目都按原内容试运行，写盘阶段后者覆盖前者，前一份编辑会静默丢失 */
 	seen := make(map[string]bool, len(document.Files))
 	for i, file := range document.Files {
-		if strings.TrimSpace(file.Path) == "" {
-			return nil, fmt.Errorf("第 %d 个 files 条目缺少 path", i+1)
+		if strings.TrimSpace(file.Path) == `` {
+			return nil, fmt.Errorf(`第 %d 个 files 条目缺少 path`, i+1)
 		}
 		key := strings.ToLower(filepath.Clean(file.Path))
 		if seen[key] {
-			return nil, fmt.Errorf("第 %d 个 files 条目重复指向 %s", i+1, file.Path)
+			return nil, fmt.Errorf(`第 %d 个 files 条目重复指向 %s`, i+1, file.Path)
 		}
 		seen[key] = true
 		payload, err := json.Marshal(struct {
 			Edits []json.RawMessage `json:"edits"`
 		}{file.Edits})
 		if err != nil {
-			return nil, fmt.Errorf("序列化第 %d 个文件条目: %w", i+1, err)
+			return nil, fmt.Errorf(`序列化第 %d 个文件条目: %w`, i+1, err)
 		}
 		edits, err := Parse(string(payload))
 		if err != nil {
-			return nil, fmt.Errorf("第 %d 个文件条目 %s：%w", i+1, file.Path, err)
+			return nil, fmt.Errorf(`第 %d 个文件条目 %s：%w`, i+1, file.Path, err)
 		}
 		entries = append(entries, FileEdits{Path: file.Path, Edits: edits})
 	}
@@ -89,10 +89,10 @@ func ValidateProject(root string, entries []FileEdits, maxBytes int64) error {
 	for _, entry := range entries {
 		data, _, _, err := kitfile.ReadProjectTextFile(root, entry.Path, maxBytes)
 		if err != nil {
-			return fmt.Errorf("读取待校验文件 %s: %w", entry.Path, err)
+			return fmt.Errorf(`读取待校验文件 %s: %w`, entry.Path, err)
 		}
 		if _, _, err := Apply(data, entry.Edits); err != nil {
-			return fmt.Errorf("试运行修改单 %s: %w", entry.Path, err)
+			return fmt.Errorf(`试运行修改单 %s: %w`, entry.Path, err)
 		}
 	}
 	return nil
@@ -111,11 +111,11 @@ func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, e
 	for _, entry := range entries {
 		data, mode, realPath, err := kitfile.ReadProjectTextFile(root, entry.Path, maxBytes)
 		if err != nil {
-			return nil, fmt.Errorf("读取 %s: %w", entry.Path, err)
+			return nil, fmt.Errorf(`读取 %s: %w`, entry.Path, err)
 		}
 		updated, changed, err := Apply(data, entry.Edits)
 		if err != nil {
-			return nil, fmt.Errorf("试运行 %s: %w", entry.Path, err)
+			return nil, fmt.Errorf(`试运行 %s: %w`, entry.Path, err)
 		}
 		plans = append(plans, prepared{entry: entry, mode: mode, realPath: realPath, updated: updated, changed: changed})
 	}
@@ -125,14 +125,14 @@ func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, e
 			continue
 		}
 		if err := kitfile.WriteAtomic(plan.realPath, []byte(plan.updated), plan.mode); err != nil {
-			return changedFiles, fmt.Errorf("写入 %s 失败：%w", plan.entry.Path, err)
+			return changedFiles, fmt.Errorf(`写入 %s 失败：%w`, plan.entry.Path, err)
 		}
 		saved, err := os.ReadFile(plan.realPath)
 		if err != nil {
-			return changedFiles, fmt.Errorf("修改 %s 后读回失败: %w", plan.entry.Path, err)
+			return changedFiles, fmt.Errorf(`修改 %s 后读回失败: %w`, plan.entry.Path, err)
 		}
 		if string(saved) != plan.updated {
-			return changedFiles, fmt.Errorf("修改 %s 后读回内容与内存结果不一致", plan.entry.Path)
+			return changedFiles, fmt.Errorf(`修改 %s 后读回内容与内存结果不一致`, plan.entry.Path)
 		}
 		changedFiles = append(changedFiles, plan.realPath)
 	}

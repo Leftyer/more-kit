@@ -18,12 +18,12 @@ import (
  */
 func GetSysDictValue(ctx context.Context, db DBer, key string) (string, error) {
 	/* 空键会让 dickey 过滤条件被跳过，GetSingle 变成"取表里任意一行"，把无关字典值当成配置返回 */
-	if key == "" {
-		return "", errors.New("字典键不能为空")
+	if key == `` {
+		return ``, errors.New(`字典键不能为空`)
 	}
 	config, err := kitrepository.SysDictRepo(db).GetSingle(ctx, kitrepository.SysDictDto{Dickey: key})
 	if err != nil {
-		return "", err
+		return ``, err
 	}
 	return config.DicVal, nil
 }
@@ -32,7 +32,7 @@ func GetSysDictValue(ctx context.Context, db DBer, key string) (string, error) {
 func GetSysCategoryListByType(ctx context.Context, categoryType int) ([]SysCategory, error) {
 	/* categoryType 零值时 Int 条件被跳过，会把整棵分类树当成"某类型"返回，宿主按树装配菜单会串台 */
 	if categoryType <= 0 {
-		return nil, errors.New("分类类型必须为正整数")
+		return nil, errors.New(`分类类型必须为正整数`)
 	}
 	list, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysCategoryDto{CategoryType: categoryType})
 	if err != nil {
@@ -57,7 +57,7 @@ func GetSysUserDtoMapByIds(ctx context.Context, ids []string) (map[string]SysUse
 	clean := make([]string, 0, len(ids))
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
-		if id == "" || seen[id] {
+		if id == `` || seen[id] {
 			continue
 		}
 		seen[id] = true

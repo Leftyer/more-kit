@@ -14,10 +14,10 @@ import (
 /* kitSeedDynTable 建一张动态表并写入 n 行，返回表名 by:Leftyer dt:2024-08-06 */
 func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 	t.Helper()
-	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{tag: {{Key: "name", Title: "名称", Type: "string"}}})
+	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{tag: {{Key: `name`, Title: `名称`, Type: `string`}}})
 	for i := 0; i < n; i++ {
-		if res := kitrepository.AddCategoryData(ctx, tag, map[string]any{"name": "行"}, ""); res.Code != 1 {
-			t.Fatalf("造动态表数据失败: %s", res.Message)
+		if res := kitrepository.AddCategoryData(ctx, tag, map[string]any{`name`: `行`}, ``); res.Code != 1 {
+			t.Fatalf(`造动态表数据失败: %s`, res.Message)
 		}
 	}
 }
@@ -26,21 +26,21 @@ func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	kitSeedDynTable(t, ctx, "t_dyn_page", 505)
-	res := kitrepository.GetCategoryDataList(ctx, "t_dyn_page", 1, 100000, "", "")
+	kitSeedDynTable(t, ctx, `t_dyn_page`, 505)
+	res := kitrepository.GetCategoryDataList(ctx, `t_dyn_page`, 1, 100000, ``, ``)
 	if res.Code != 1 {
-		t.Fatalf("分页查询失败: %s", res.Message)
+		t.Fatalf(`分页查询失败: %s`, res.Message)
 	}
 	data, ok := res.Data.(map[string]any)
 	if !ok {
-		t.Fatalf("返回结构异常: %T", res.Data)
+		t.Fatalf(`返回结构异常: %T`, res.Data)
 	}
-	list, ok := data["list"].([]map[string]any)
+	list, ok := data[`list`].([]map[string]any)
 	if !ok {
-		t.Fatalf("列表结构异常: %T", data["list"])
+		t.Fatalf(`列表结构异常: %T`, data[`list`])
 	}
 	if len(list) != 500 {
-		t.Fatalf("每页应封顶 500 条，实际 %d 条", len(list))
+		t.Fatalf(`每页应封顶 500 条，实际 %d 条`, len(list))
 	}
 }
 
@@ -48,13 +48,13 @@ func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 func TestEditCategoryDataMissingRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	kitSeedDynTable(t, ctx, "t_dyn_edit", 1)
-	res := kitrepository.EditCategoryData(ctx, "t_dyn_edit", "no-such-id", map[string]any{"name": "改"}, "")
+	kitSeedDynTable(t, ctx, `t_dyn_edit`, 1)
+	res := kitrepository.EditCategoryData(ctx, `t_dyn_edit`, `no-such-id`, map[string]any{`name`: `改`}, ``)
 	if res.Code == 1 {
-		t.Fatal("编辑不存在的记录应返回失败")
+		t.Fatal(`编辑不存在的记录应返回失败`)
 	}
-	if !strings.Contains(res.Message, "不存在") {
-		t.Fatalf("错误文案应点明记录不存在，实际 %s", res.Message)
+	if !strings.Contains(res.Message, `不存在`) {
+		t.Fatalf(`错误文案应点明记录不存在，实际 %s`, res.Message)
 	}
 }
 
@@ -62,13 +62,13 @@ func TestEditCategoryDataMissingRow(t *testing.T) {
 func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	kitSeedDynTable(t, ctx, "t_dyn_del", 1)
-	id := kitDynFirstID(t, ctx, "t_dyn_del")
-	if res := kitrepository.RemoveCategoryData(ctx, "t_dyn_del", []string{id}, ""); res.Code != 1 {
-		t.Fatalf("软删除失败: %s", res.Message)
+	kitSeedDynTable(t, ctx, `t_dyn_del`, 1)
+	id := kitDynFirstID(t, ctx, `t_dyn_del`)
+	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_del`, []string{id}, ``); res.Code != 1 {
+		t.Fatalf(`软删除失败: %s`, res.Message)
 	}
-	if res := kitrepository.EditCategoryData(ctx, "t_dyn_del", id, map[string]any{"name": "改"}, ""); res.Code == 1 {
-		t.Fatal("已删除的记录不应允许编辑")
+	if res := kitrepository.EditCategoryData(ctx, `t_dyn_del`, id, map[string]any{`name`: `改`}, ``); res.Code == 1 {
+		t.Fatal(`已删除的记录不应允许编辑`)
 	}
 }
 
@@ -76,18 +76,18 @@ func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	kitSeedDynTable(t, ctx, "t_dyn_dup", 1)
-	id := kitDynFirstID(t, ctx, "t_dyn_dup")
-	if res := kitrepository.RemoveCategoryData(ctx, "t_dyn_dup", []string{id, id}, ""); res.Code != 1 {
-		t.Fatalf("重复 id 应去重后删除成功，实际 %s", res.Message)
+	kitSeedDynTable(t, ctx, `t_dyn_dup`, 1)
+	id := kitDynFirstID(t, ctx, `t_dyn_dup`)
+	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_dup`, []string{id, id}, ``); res.Code != 1 {
+		t.Fatalf(`重复 id 应去重后删除成功，实际 %s`, res.Message)
 	}
 	var left int64
 	if err := kitrepository.DBManager.QueryRow(ctx,
 		`SELECT COUNT(*) FROM t_dyn_dup WHERE isdeleted = 0`).Scan(&left); err != nil {
-		t.Fatalf("统计失败: %v", err)
+		t.Fatalf(`统计失败: %v`, err)
 	}
 	if left != 0 {
-		t.Fatalf("删除后不应残留可见行，实际 %d 行", left)
+		t.Fatalf(`删除后不应残留可见行，实际 %d 行`, left)
 	}
 }
 
@@ -97,7 +97,7 @@ func kitDynFirstID(t *testing.T, ctx context.Context, tag string) string {
 	var id string
 	if err := kitrepository.DBManager.QueryRow(ctx,
 		`SELECT id FROM `+tag+` WHERE isdeleted = 0 LIMIT 1`).Scan(&id); err != nil {
-		t.Fatalf("取动态表首行失败: %v", err)
+		t.Fatalf(`取动态表首行失败: %v`, err)
 	}
 	return id
 }

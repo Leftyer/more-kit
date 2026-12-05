@@ -16,12 +16,12 @@ import (
 /* prepareAvatarDir 准备独立缓存目录并写入一张测试头像 by:Leftyer dt:2024-08-06 */
 func prepareAvatarDir(t *testing.T) {
 	t.Helper()
-	dir := filepath.Join(tmp, "avatar", strings.NewReplacer("/", "_").Replace(t.Name()))
-	if err := os.MkdirAll(filepath.Join(dir, "Avatar"), 0o755); err != nil {
-		t.Fatalf("创建头像目录失败: %v", err)
+	dir := filepath.Join(tmp, `avatar`, strings.NewReplacer(`/`, `_`).Replace(t.Name()))
+	if err := os.MkdirAll(filepath.Join(dir, `Avatar`), 0o755); err != nil {
+		t.Fatalf(`创建头像目录失败: %v`, err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "Avatar", "u1.png"), []byte("png-bytes"), 0o644); err != nil {
-		t.Fatalf("写入测试头像失败: %v", err)
+	if err := os.WriteFile(filepath.Join(dir, `Avatar`, `u1.png`), []byte(`png-bytes`), 0o644); err != nil {
+		t.Fatalf(`写入测试头像失败: %v`, err)
 	}
 	morekit.CachePath = dir
 }
@@ -35,21 +35,21 @@ func TestGetAvatar(t *testing.T) {
 		in   string
 		code float64
 	}{
-		{"库内路径", "/Avatar/u1.png", 1},
-		{"纯文件名", "u1.png", 1},
-		{"上级穿越", "/Avatar/../../u1.png", 0},
-		{"空文件名", "", 0},
+		{`库内路径`, `/Avatar/u1.png`, 1},
+		{`纯文件名`, `u1.png`, 1},
+		{`上级穿越`, `/Avatar/../../u1.png`, 0},
+		{`空文件名`, ``, 0},
 	}
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
 			result := service.GetAvatar(context.Background(), item.in)
 			if result.Code != item.code {
-				t.Fatalf("GetAvatar(%q) code=%v, want %v, message=%s", item.in, result.Code, item.code, result.Message)
+				t.Fatalf(`GetAvatar(%q) code=%v, want %v, message=%s`, item.in, result.Code, item.code, result.Message)
 			}
 			if item.code == 1 {
 				text, _ := result.Data.(string)
-				if !strings.HasPrefix(text, "data:image/png;base64,") {
-					t.Fatalf("返回值不是 data-uri: %v", result.Data)
+				if !strings.HasPrefix(text, `data:image/png;base64,`) {
+					t.Fatalf(`返回值不是 data-uri: %v`, result.Data)
 				}
 			}
 		})
@@ -60,9 +60,9 @@ func TestGetAvatar(t *testing.T) {
 func TestUpAvatarRejectExt(t *testing.T) {
 	prepareAvatarDir(t)
 	service := morekit.ManSysService()
-	for _, ext := range []string{".sh", ".png/../../evil", ""} {
-		if result := service.UpAvatar(context.Background(), "u1", []byte("x"), ext); result.Code != 0 {
-			t.Fatalf("扩展名 %q 应被拒绝，实际 code=%v", ext, result.Code)
+	for _, ext := range []string{`.sh`, `.png/../../evil`, ``} {
+		if result := service.UpAvatar(context.Background(), `u1`, []byte(`x`), ext); result.Code != 0 {
+			t.Fatalf(`扩展名 %q 应被拒绝，实际 code=%v`, ext, result.Code)
 		}
 	}
 }
@@ -82,13 +82,13 @@ func TestUpAvatarRejectsTraversal(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	cache := withAvatarCache(t)
-	for _, id := range []string{"../escape", `a\b`, "a/b", ".."} {
-		if res := morekit.ManSysService().UpAvatar(ctx, id, []byte("png"), ".png"); res.Code == 1 {
-			t.Fatalf("userId %q 应被拒绝", id)
+	for _, id := range []string{`../escape`, `a\b`, `a/b`, `..`} {
+		if res := morekit.ManSysService().UpAvatar(ctx, id, []byte(`png`), `.png`); res.Code == 1 {
+			t.Fatalf(`userId %q 应被拒绝`, id)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(cache, "escape.png")); err == nil {
-		t.Fatal("非法 userId 不应在缓存目录留下文件")
+	if _, err := os.Stat(filepath.Join(cache, `escape.png`)); err == nil {
+		t.Fatal(`非法 userId 不应在缓存目录留下文件`)
 	}
 }
 
@@ -97,11 +97,11 @@ func TestUpAvatarUnknownUserNoFile(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	cache := withAvatarCache(t)
-	if res := morekit.ManSysService().UpAvatar(ctx, "nouser01", []byte("png"), "png"); res.Code == 1 {
-		t.Fatalf("不存在的用户应失败: %s", res.Message)
+	if res := morekit.ManSysService().UpAvatar(ctx, `nouser01`, []byte(`png`), `png`); res.Code == 1 {
+		t.Fatalf(`不存在的用户应失败: %s`, res.Message)
 	}
-	if _, err := os.Stat(filepath.Join(cache, "Avatar", "nouser01.png")); err == nil {
-		t.Fatal("用户不存在却写了头像文件")
+	if _, err := os.Stat(filepath.Join(cache, `Avatar`, `nouser01.png`)); err == nil {
+		t.Fatal(`用户不存在却写了头像文件`)
 	}
 }
 
@@ -110,19 +110,19 @@ func TestUpAvatarWritesForRealUser(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	cache := withAvatarCache(t)
-	user := kitSeedUser(t, "avataruser")
-	res := morekit.ManSysService().UpAvatar(ctx, user.Id, []byte("png-bytes"), "PNG")
+	user := kitSeedUser(t, `avataruser`)
+	res := morekit.ManSysService().UpAvatar(ctx, user.Id, []byte(`png-bytes`), `PNG`)
 	if res.Code != 1 {
-		t.Fatalf("写头像失败: %s", res.Message)
+		t.Fatalf(`写头像失败: %s`, res.Message)
 	}
-	if _, err := os.Stat(filepath.Join(cache, "Avatar", user.Id+".png")); err != nil {
-		t.Fatalf("头像文件未落盘: %v", err)
+	if _, err := os.Stat(filepath.Join(cache, `Avatar`, user.Id+`.png`)); err != nil {
+		t.Fatalf(`头像文件未落盘: %v`, err)
 	}
 	seeded, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: user.Id})
 	if err != nil {
-		t.Fatalf("回读失败: %v", err)
+		t.Fatalf(`回读失败: %v`, err)
 	}
-	if seeded.Avatar != "/Avatar/"+user.Id+".png" {
-		t.Fatalf("Avatar=%q", seeded.Avatar)
+	if seeded.Avatar != `/Avatar/`+user.Id+`.png` {
+		t.Fatalf(`Avatar=%q`, seeded.Avatar)
 	}
 }

@@ -48,17 +48,17 @@ type bizApprovalFlowRepo struct {
 
 /* BizApprovalFlowRepo 构造审批流仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalFlowRepo(db kitdb.DBer) IBizApprovalFlowRepo {
-	base := BaseRepo[BizApprovalFlow](db, "biz_approval_flow", buildBizApprovalFlowWhere)
+	base := BaseRepo[BizApprovalFlow](db, `biz_approval_flow`, buildBizApprovalFlowWhere)
 	return &bizApprovalFlowRepo{BaseRepository: base}
 }
 
 /* buildBizApprovalFlowWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalFlowWhere(dto BizApprovalFlowDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("flow_name", dto.FlowName).Like("flow_name", dto.FlowNameLike)
-	w.Str("org_id", dto.OrgId).In("org_id", dto.OrgIdIn)
-	w.Int("biz_type", dto.BizType).Int("flow_type", dto.FlowType)
-	w.Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn).Str("operator", dto.Operator)
+	w.Str(`flow_name`, dto.FlowName).Like(`flow_name`, dto.FlowNameLike)
+	w.Str(`org_id`, dto.OrgId).In(`org_id`, dto.OrgIdIn)
+	w.Int(`biz_type`, dto.BizType).Int(`flow_type`, dto.FlowType)
+	w.Like(`operator`, dto.OperatorLike).In(`operator`, dto.OperatorIn).Str(`operator`, dto.Operator)
 	return w.args, nil
 }
 
@@ -77,7 +77,7 @@ func BizApprovalFlowEnrichInfo(ctx context.Context, list []*BizApprovalFlowDto) 
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
 	if err != nil {
-		Logger("[repository_BizApprovalFlow][BizApprovalFlowEnrichInfo][ERROR] 批量查询用户失败: %v", err)
+		Logger(`[repository_BizApprovalFlow][BizApprovalFlowEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
 		return
 	}
 	m := make(map[string]SysUserDto, len(users))

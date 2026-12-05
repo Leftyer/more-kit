@@ -20,12 +20,12 @@ var (
 
 /* ListModels 获取模型列表（Ollama 走 tags，云端走 v1/models） by:Leftyer dt:2024-08-06 */
 func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string, error) {
-	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
-	if baseURL == "" {
-		return nil, fmt.Errorf("模型服务地址不能为空")
+	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), `/`)
+	if baseURL == `` {
+		return nil, fmt.Errorf(`模型服务地址不能为空`)
 	}
-	if strings.ToLower(provider) == "ollama" {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/tags", nil)
+	if strings.ToLower(provider) == `ollama` {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+`/api/tags`, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -35,7 +35,7 @@ func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string
 		}
 		defer func() { _ = resp.Body.Close() }()
 		if resp.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("查询 Ollama 模型列表失败：HTTP %d", resp.StatusCode)
+			return nil, fmt.Errorf(`查询 Ollama 模型列表失败：HTTP %d`, resp.StatusCode)
 		}
 		var result struct {
 			Models []struct {
@@ -45,10 +45,10 @@ func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string
 			Error string `json:"error"`
 		}
 		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-			return nil, fmt.Errorf("解析 Ollama 模型列表失败：%w", err)
+			return nil, fmt.Errorf(`解析 Ollama 模型列表失败：%w`, err)
 		}
-		if result.Error != "" {
-			return nil, fmt.Errorf("查询 Ollama 模型列表失败：%s", result.Error)
+		if result.Error != `` {
+			return nil, fmt.Errorf(`查询 Ollama 模型列表失败：%s`, result.Error)
 		}
 		names := make([]string, 0, len(result.Models))
 		for _, m := range result.Models {
@@ -58,22 +58,22 @@ func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string
 	}
 
 	/* 云端模型列表（OpenAI 兼容） */
-	url := baseURL + "/models"
-	if !strings.HasSuffix(baseURL, "/v1") {
-		url = baseURL + "/v1/models"
+	url := baseURL + `/models`
+	if !strings.HasSuffix(baseURL, `/v1`) {
+		url = baseURL + `/v1/models`
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set(`Authorization`, `Bearer `+apiKey)
 	resp, err := showClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("models: http %d", resp.StatusCode)
+		return nil, fmt.Errorf(`models: http %d`, resp.StatusCode)
 	}
 	var result struct {
 		Data []struct {

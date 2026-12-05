@@ -24,7 +24,7 @@ type GlobalService struct{}
 const maxPageSize = 500
 
 /* rootRoleCodes 拥有管理权限的角色编码，isRoot 共用同一份集合 by:Leftyer dt:2024-08-06 */
-var rootRoleCodes = map[string]bool{"super_admin": true, "admin": true, "root": true}
+var rootRoleCodes = map[string]bool{`super_admin`: true, `admin`: true, `root`: true}
 
 /* ManGlobalService 构造全局服务实例 by:Leftyer dt:2024-08-06 */
 func ManGlobalService() *GlobalService {
@@ -38,40 +38,40 @@ func (s *GlobalService) GetCachePath(ctx context.Context) kitutility.APIResult {
 
 /* GetSysInfo 先查本地 sys_dict（离线可用），在线时才回落到 PG by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
-	productName := ""
+	productName := ``
 	/* sqlite 查失败要留痕：只把"没配过"当空值，真出错不能静默退化成空白产品名 */
 	if kitrepository.DBManager != nil {
-		dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"})
+		dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysDictDto{Dickey: `PRODUCTNAME`})
 		if err == nil {
 			productName = dict.DicVal
 		} else if !errors.Is(err, kitrepository.ErrRecordNotFound) {
-			Logger("[GetSysInfo] 本地配置查询失败: %v", err)
+			Logger(`[GetSysInfo] 本地配置查询失败: %v`, err)
 		}
 	}
-	if productName == "" && IsOnline && kitrepository.PGDBManager != nil {
+	if productName == `` && IsOnline && kitrepository.PGDBManager != nil {
 		if dict, err := kitrepository.SysDictRepo(kitrepository.PGDBManager).GetSingle(
-			ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"},
+			ctx, kitrepository.SysDictDto{Dickey: `PRODUCTNAME`},
 		); err == nil {
 			productName = dict.DicVal
 		} else {
-			Logger("[GetSysInfo] 配置查询失败: %v", err)
+			Logger(`[GetSysInfo] 配置查询失败: %v`, err)
 		}
 	}
-	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{"currentVersion": Version, "productName": productName}}
+	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{`currentVersion`: Version, `productName`: productName}}
 }
 
 /* GetFeatureFlags 返回运行时开关（共享 / 审批） by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetFeatureFlags(ctx context.Context) kitutility.APIResult {
-	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{"enableShare": EnableShare, "enableApproval": EnableApproval}}
+	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{`enableShare`: EnableShare, `enableApproval`: EnableApproval}}
 }
 
 /* CheckLatestVersion 转调版本检查函数，结果封装为 APIResult by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIResult {
 	latestVersion, hasUpdate, err := CheckLatestVersion(ctx, Version)
 	if err != nil {
-		return fail("检查新版本失败：" + err.Error())
+		return fail(`检查新版本失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: "检查成功", Data: map[string]any{"currentVersion": Version, "latestVersion": latestVersion, "hasUpdate": hasUpdate}}
+	return kitutility.APIResult{Code: 1, Message: `检查成功`, Data: map[string]any{`currentVersion`: Version, `latestVersion`: latestVersion, `hasUpdate`: hasUpdate}}
 }
 
 /* SyncCurrentUserInfo 刷新当前操作人快照：
@@ -82,33 +82,33 @@ func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIRe
 func (s *GlobalService) SyncCurrentUserInfo(
 	ctx context.Context, model kitrepository.SysUserQuery,
 ) kitutility.APIResult {
-	if model.Id == "" {
-		return kitutility.APIResult{Code: 0, Message: "同步失败"}
+	if model.Id == `` {
+		return kitutility.APIResult{Code: 0, Message: `同步失败`}
 	}
 	/* 已建立快照后只允许同步本人：防止前端把全局当前用户切成他人；
 	   首次登录时快照为空，必须允许以此建立初始值（口令已在登录接口校验） */
 	if current := kitrepository.GetCurrentUserInfo(); current != nil && current.Id != model.Id {
-		return fail("只能同步当前登录用户的信息")
+		return fail(`只能同步当前登录用户的信息`)
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](model)
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, dto)
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
-			return fail("未查询到该用户，无法同步登录快照")
+			return fail(`未查询到该用户，无法同步登录快照`)
 		}
-		return fail("同步用户信息失败：" + err.Error())
+		return fail(`同步用户信息失败：` + err.Error())
 	}
 	/* 出接口前清口令：本函数是仓储层唯一漏掉清理的出口，不清会把 bcrypt 哈希带给前端 */
 	kitrepository.CleanSysUserPwd(user)
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
 	roles, orgs, roleNames, orgNames, err := getUserRelevantInfo(ctx, user.Id)
 	if err != nil {
-		return fail("读取用户角色信息失败：" + err.Error())
+		return fail(`读取用户角色信息失败：` + err.Error())
 	}
 	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = roles, orgs, roleNames, orgNames
 	result.OrgList = getOrgListByUserId(ctx, user.Id)
 	kitrepository.SetCurrentUserInfo(&result)
-	return kitutility.APIResult{Code: 1, Message: "同步成功", Data: result}
+	return kitutility.APIResult{Code: 1, Message: `同步成功`, Data: result}
 }
 
 /* fail 快捷构造失败结果（Code 为 0 的约定） by:Leftyer dt:2024-08-06 */
@@ -134,11 +134,11 @@ func clipLogTitle(t string) string {
 
 /* Log 写审计日志，标题超过 32 字截断（显式标题同规则），最终由 ManSysLogService().AddSysLog 落库 by:Leftyer dt:2024-08-06 */
 func Log(ctx context.Context, msg string, logLevel int, logType int, title ...string) {
-	if msg == "" {
+	if msg == `` {
 		return
 	}
 	t := msg
-	if len(title) > 0 && title[0] != "" {
+	if len(title) > 0 && title[0] != `` {
 		t = title[0]
 	}
 	t = clipLogTitle(t)
@@ -152,7 +152,7 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	if res := ManSysLogService().AddSysLog(
 		ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg},
 	); res.Code != 1 {
-		Logger("[Log] 审计日志落库失败: %v", res.Message)
+		Logger(`[Log] 审计日志落库失败: %v`, res.Message)
 	}
 }
 
@@ -163,7 +163,7 @@ func isRoot(ctx context.Context, roleIds []string) bool {
 	}
 	list, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{IdIn: roleIds})
 	if err != nil {
-		Logger("[isRoot] 查角色失败: %v", err)
+		Logger(`[isRoot] 查角色失败: %v`, err)
 		return false
 	}
 	for _, r := range list {
@@ -180,8 +180,8 @@ func isRoot(ctx context.Context, roleIds []string) bool {
 func (s *GlobalService) GetList(
 	ctx context.Context, tag string, page, pageSize int, keyword, workspace string,
 ) kitutility.APIResult {
-	if tag == "" {
-		return fail("tag 不能为空")
+	if tag == `` {
+		return fail(`tag 不能为空`)
 	}
 	if page <= 0 {
 		page = 1
@@ -200,22 +200,22 @@ func (s *GlobalService) GetList(
 func (s *GlobalService) Add(
 	ctx context.Context, tag string, data map[string]any, workspace string,
 ) kitutility.APIResult {
-	if tag == "" {
-		return fail("tag 不能为空")
+	if tag == `` {
+		return fail(`tag 不能为空`)
 	}
 	if len(data) == 0 {
-		return fail("数据不能为空")
+		return fail(`数据不能为空`)
 	}
 	return kitrepository.AddCategoryData(ctx, tag, data, workspace)
 }
 
 /* Import 按文件路径批量导入 by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) Import(ctx context.Context, tag, filePath, workspace string) kitutility.APIResult {
-	if tag == "" {
-		return fail("tag 不能为空")
+	if tag == `` {
+		return fail(`tag 不能为空`)
 	}
-	if filePath == "" {
-		return fail("导入文件不能为空")
+	if filePath == `` {
+		return fail(`导入文件不能为空`)
 	}
 	return kitrepository.ImportCategoryData(ctx, tag, filePath, workspace)
 }
@@ -224,25 +224,25 @@ func (s *GlobalService) Import(ctx context.Context, tag, filePath, workspace str
 func (s *GlobalService) Edit(
 	ctx context.Context, tag, id string, data map[string]any, workspace string,
 ) kitutility.APIResult {
-	if tag == "" {
-		return fail("tag 不能为空")
+	if tag == `` {
+		return fail(`tag 不能为空`)
 	}
-	if id == "" {
-		return fail("ID 不能为空")
+	if id == `` {
+		return fail(`ID 不能为空`)
 	}
 	if len(data) == 0 {
-		return fail("数据不能为空")
+		return fail(`数据不能为空`)
 	}
 	return kitrepository.EditCategoryData(ctx, tag, id, data, workspace)
 }
 
 /* Remove 支持单条与批量删除；workspace 非空时限定工区 by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) Remove(ctx context.Context, tag string, ids []string, workspace string) kitutility.APIResult {
-	if tag == "" {
-		return fail("tag 不能为空")
+	if tag == `` {
+		return fail(`tag 不能为空`)
 	}
 	if len(ids) == 0 {
-		return fail("ID 列表不能为空")
+		return fail(`ID 列表不能为空`)
 	}
 	return kitrepository.RemoveCategoryData(ctx, tag, ids, workspace)
 }
@@ -251,9 +251,9 @@ func (s *GlobalService) Remove(ctx context.Context, tag string, ids []string, wo
 func (s *GlobalService) GetColumns(ctx context.Context, tag string) kitutility.APIResult {
 	cols := kitrepository.CategoryColumns(tag)
 	if cols == nil {
-		return fail("未知的 category tag")
+		return fail(`未知的 category tag`)
 	}
-	return kitutility.APIResult{Code: 1, Message: "ok", Data: map[string]any{"columns": cols}}
+	return kitutility.APIResult{Code: 1, Message: `ok`, Data: map[string]any{`columns`: cols}}
 }
 
 /* ---------------- 对外助手：供宿主应用转调 ---------------- by:Leftyer dt:2024-08-06 */

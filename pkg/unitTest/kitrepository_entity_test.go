@@ -26,13 +26,13 @@ type repoBadEntity struct {
 
 /* TestKitRepositoryAddRejectsIncompleteBase 缺 Id 的实体在新增时必须返回 ErrEntityBase，不能反射 panic by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryAddRejectsIncompleteBase(t *testing.T) {
-	repo := kitrepository.BaseRepo[repoBadEntity](nil, "t_bad", func(struct{}, *strings.Builder) ([]any, error) { return nil, nil })
+	repo := kitrepository.BaseRepo[repoBadEntity](nil, `t_bad`, func(struct{}, *strings.Builder) ([]any, error) { return nil, nil })
 	defer func() {
 		if r := recover(); r != nil {
-			t.Fatalf("缺 Id 的实体应返回错误而非 panic: %v", r)
+			t.Fatalf(`缺 Id 的实体应返回错误而非 panic: %v`, r)
 		}
 	}()
 	if err := repo.Add(context.Background(), &repoBadEntity{}); !errors.Is(err, kitrepository.ErrEntityBase) {
-		t.Fatalf("应返回 ErrEntityBase，实际 %v", err)
+		t.Fatalf(`应返回 ErrEntityBase，实际 %v`, err)
 	}
 }

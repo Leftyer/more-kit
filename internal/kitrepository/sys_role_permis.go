@@ -58,7 +58,7 @@ type sysRolePermisRepo struct {
 
 /* SysRolePermisRepo 构造授权矩阵仓储 by:Leftyer dt:2024-08-06 */
 func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
-	base := BaseRepo[SysRolePermis](db, "sys_role_permis", buildSysRolePermisWhere)
+	base := BaseRepo[SysRolePermis](db, `sys_role_permis`, buildSysRolePermisWhere)
 	return &sysRolePermisRepo{BaseRepository: base}
 }
 
@@ -68,8 +68,8 @@ func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
  */
 func buildSysRolePermisWhere(dto SysRolePermisDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("roleid", dto.RoleId).In("roleid", dto.RoleIdIn).Str("menuid", dto.MenuId).In("menuid", dto.MenuIdIn)
-	w.Int("resourcetype", dto.ResourceType).Str("actionid", dto.ActionId).In("actionid", dto.ActionIdIn)
-	w.Int("datascope", dto.DataScope)
+	w.Str(`roleid`, dto.RoleId).In(`roleid`, dto.RoleIdIn).Str(`menuid`, dto.MenuId).In(`menuid`, dto.MenuIdIn)
+	w.Int(`resourcetype`, dto.ResourceType).Str(`actionid`, dto.ActionId).In(`actionid`, dto.ActionIdIn)
+	w.Int(`datascope`, dto.DataScope)
 	return w.args, nil
 }

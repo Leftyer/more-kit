@@ -36,7 +36,7 @@ func LoadJSON[T any](store Store, key string) (T, error) {
 		return zero, nil
 	}
 	if err := json.Unmarshal(raw, &zero); err != nil {
-		return zero, fmt.Errorf("snapshot: 解析 %s 失败: %w", key, err)
+		return zero, fmt.Errorf(`snapshot: 解析 %s 失败: %w`, key, err)
 	}
 	return zero, nil
 }
@@ -45,22 +45,22 @@ func LoadJSON[T any](store Store, key string) (T, error) {
 func SaveJSON[T any](store Store, key string, value T) error {
 	raw, err := json.Marshal(value)
 	if err != nil {
-		return fmt.Errorf("snapshot: 序列化 %s 失败: %w", key, err)
+		return fmt.Errorf(`snapshot: 序列化 %s 失败: %w`, key, err)
 	}
 	if err := store.Save(key, raw); err != nil {
-		return fmt.Errorf("snapshot: 保存 %s 失败: %w", key, err)
+		return fmt.Errorf(`snapshot: 保存 %s 失败: %w`, key, err)
 	}
 	return nil
 }
 
 /* InitOnce 键不存在时执行 apply 并写入标记 by:Leftyer dt:2024-08-06 */
 func InitOnce(store Store, key string, apply func() error) (bool, error) {
-	if key == "" {
-		return false, fmt.Errorf("snapshot: 快照键不能为空")
+	if key == `` {
+		return false, fmt.Errorf(`snapshot: 快照键不能为空`)
 	}
 	raw, err := store.Load(key)
 	if err != nil {
-		return false, fmt.Errorf("snapshot: 读取 %s 失败: %w", key, err)
+		return false, fmt.Errorf(`snapshot: 读取 %s 失败: %w`, key, err)
 	}
 	if len(raw) > 0 {
 		return false, nil
@@ -70,8 +70,8 @@ func InitOnce(store Store, key string, apply func() error) (bool, error) {
 			return false, err
 		}
 	}
-	if err := store.Save(key, []byte("1")); err != nil {
-		return false, fmt.Errorf("snapshot: 写入初始化标记 %s 失败: %w", key, err)
+	if err := store.Save(key, []byte(`1`)); err != nil {
+		return false, fmt.Errorf(`snapshot: 写入初始化标记 %s 失败: %w`, key, err)
 	}
 	return true, nil
 }

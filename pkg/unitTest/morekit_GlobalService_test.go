@@ -15,30 +15,30 @@ func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
-	user := &kitrepository.SysUser{AccountNo: "u_dedup", IsActive: 1, AccountType: 2}
+	user := &kitrepository.SysUser{AccountNo: `u_dedup`, IsActive: 1, AccountType: 2}
 	if err := repo.Add(ctx, user); err != nil {
-		t.Fatalf("写入用户失败: %v", err)
+		t.Fatalf(`写入用户失败: %v`, err)
 	}
 
 	empty, err := morekit.GetSysUserDtoMapByIds(ctx, nil)
 	if err != nil {
-		t.Fatalf("空列表查询失败: %v", err)
+		t.Fatalf(`空列表查询失败: %v`, err)
 	}
 	if len(empty) != 0 {
-		t.Fatalf("空列表把整张用户表捞回来了: %d 条", len(empty))
+		t.Fatalf(`空列表把整张用户表捞回来了: %d 条`, len(empty))
 	}
 
-	blank, err := morekit.GetSysUserDtoMapByIds(ctx, []string{"", ""})
+	blank, err := morekit.GetSysUserDtoMapByIds(ctx, []string{``, ``})
 	if err != nil || len(blank) != 0 {
-		t.Fatalf("纯空串应按空处理: err=%v len=%d", err, len(blank))
+		t.Fatalf(`纯空串应按空处理: err=%v len=%d`, err, len(blank))
 	}
 
-	got, err := morekit.GetSysUserDtoMapByIds(ctx, []string{user.Id, user.Id, ""})
+	got, err := morekit.GetSysUserDtoMapByIds(ctx, []string{user.Id, user.Id, ``})
 	if err != nil {
-		t.Fatalf("按 id 查询失败: %v", err)
+		t.Fatalf(`按 id 查询失败: %v`, err)
 	}
-	if len(got) != 1 || got[user.Id].AccountNo != "u_dedup" {
-		t.Fatalf("重复 id 结果不对: %v", got)
+	if len(got) != 1 || got[user.Id].AccountNo != `u_dedup` {
+		t.Fatalf(`重复 id 结果不对: %v`, got)
 	}
 }
 
@@ -48,8 +48,8 @@ func TestLogPersistFailureIsLogged(t *testing.T) {
 	ctx := context.Background()
 
 	/* 写日志前删掉日志表，制造落库失败，验证调用方不 panic */
-	if _, err := kitrepository.DBManager.Exec(ctx, "DROP TABLE sys_log"); err != nil {
-		t.Fatalf("删表失败: %v", err)
+	if _, err := kitrepository.DBManager.Exec(ctx, `DROP TABLE sys_log`); err != nil {
+		t.Fatalf(`删表失败: %v`, err)
 	}
-	morekit.Log(ctx, "落库必然失败的一条", 2, 1)
+	morekit.Log(ctx, `落库必然失败的一条`, 2, 1)
 }

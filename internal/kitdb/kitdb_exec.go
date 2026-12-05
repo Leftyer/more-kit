@@ -18,9 +18,9 @@ func SetLogger(log func(format string, args ...any)) {
 func ExecSQL(ctx context.Context, db DBer, tag string, query string, args ...any) error {
 	if _, err := db.Exec(ctx, query, args...); err != nil {
 		if logger != nil {
-			logger("[%s][ERROR] : %v", tag, err)
+			logger(`[%s][ERROR] : %v`, tag, err)
 		}
-		return fmt.Errorf("执行初始化 SQL（%s）: %w", tag, err)
+		return fmt.Errorf(`执行初始化 SQL（%s）: %w`, tag, err)
 	}
 	return nil
 }
@@ -29,7 +29,7 @@ func ExecSQL(ctx context.Context, db DBer, tag string, query string, args ...any
 func ExecAll(ctx context.Context, db DBer, tag string, queries ...string) error {
 	for i, q := range queries {
 		if err := ExecSQL(ctx, db, tag, q); err != nil {
-			return fmt.Errorf("初始化 SQL 批次（%s）第 %d 条: %w", tag, i+1, err)
+			return fmt.Errorf(`初始化 SQL 批次（%s）第 %d 条: %w`, tag, i+1, err)
 		}
 	}
 	return nil

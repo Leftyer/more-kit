@@ -29,7 +29,7 @@ func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository
 
 /* GetSysLogList 全量列表，附操作人信息 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	return kitrepository.CrudGetList(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog, "", "",
+	return kitrepository.CrudGetList(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog, ``, ``,
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
@@ -46,14 +46,14 @@ func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.S
 
 /* AddSysLog 新增日志，操作人由 kitrepository.CurrentOperatorID() 自动写入，标题按库表长度截断 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
-	if dto.LogTitle == "" {
-		return fail("日志标题不能为空")
+	if dto.LogTitle == `` {
+		return fail(`日志标题不能为空`)
 	}
 	dto.LogTitle = clipLogTitle(dto.LogTitle)
 	dto.Operator = kitrepository.CurrentOperatorID()
 	log := kitmapper.MapperSingle[kitrepository.SysLogDto, *kitrepository.SysLog](dto)
 	if err := kitrepository.SysLogRepo(kitrepository.DBManager).Add(ctx, log); err != nil {
-		return fail("新增日志失败：" + err.Error())
+		return fail(`新增日志失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
@@ -64,24 +64,24 @@ func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogD
  * by:Leftyer dt:2024-08-06
  */
 func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
-	if dto.Id == "" {
-		return fail("日志ID不能为空")
+	if dto.Id == `` {
+		return fail(`日志ID不能为空`)
 	}
 	repo := kitrepository.SysLogRepo(kitrepository.DBManager)
 	log, err := repo.GetSingle(ctx, kitrepository.SysLogDto{Id: dto.Id})
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
-			return fail("未查询到该日志")
+			return fail(`未查询到该日志`)
 		}
-		return fail("查询日志失败：" + err.Error())
+		return fail(`查询日志失败：` + err.Error())
 	}
-	if dto.LogTitle != "" {
+	if dto.LogTitle != `` {
 		log.LogTitle = clipLogTitle(dto.LogTitle)
 	}
-	if dto.LogDescription != "" {
+	if dto.LogDescription != `` {
 		log.LogDescription = dto.LogDescription
 	}
-	if dto.Operator != "" {
+	if dto.Operator != `` {
 		log.Operator = dto.Operator
 	}
 	if dto.LogLevel != 0 {
@@ -90,11 +90,11 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 	if dto.LogType != 0 {
 		log.LogType = dto.LogType
 	}
-	if dto.Remark != "" {
+	if dto.Remark != `` {
 		log.Remark = dto.Remark
 	}
 	if err := repo.Edit(ctx, log); err != nil {
-		return fail("编辑日志失败：" + err.Error())
+		return fail(`编辑日志失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }

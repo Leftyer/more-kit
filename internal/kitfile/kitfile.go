@@ -70,11 +70,11 @@ func IsFolderExist(path string, isClear int) bool {
 func CopyFolder(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
-			return fmt.Errorf("遍历目录 %s 的 %s: %w", src, path, err)
+			return fmt.Errorf(`遍历目录 %s 的 %s: %w`, src, path, err)
 		}
 		rel, err := filepath.Rel(src, path)
 		if err != nil {
-			return fmt.Errorf("计算 %s 相对 %s 的路径: %w", path, src, err)
+			return fmt.Errorf(`计算 %s 相对 %s 的路径: %w`, path, src, err)
 		}
 		target := filepath.Join(dst, rel)
 
@@ -96,14 +96,14 @@ func ClearFolder(path string) error {
 		return nil
 	}
 	if err := os.RemoveAll(path); err != nil {
-		return fmt.Errorf("清空目录 %s: %w", path, err)
+		return fmt.Errorf(`清空目录 %s: %w`, path, err)
 	}
 	return os.MkdirAll(path, dirPerm)
 }
 
 /* PathExists 判断路径是否存在（文件或目录皆可），空串直接判否 by:Leftyer dt:2024-08-06 */
 func PathExists(path string) bool {
-	if strings.TrimSpace(path) == "" {
+	if strings.TrimSpace(path) == `` {
 		return false
 	}
 	_, err := os.Stat(path)
@@ -124,11 +124,11 @@ func ExpandEnvPath(raw string) string {
 	value := raw
 	/* 一轮只换一个 %VAR%，最多 envExpandPass 轮 */
 	for range envExpandPass {
-		head, rest, ok := strings.Cut(value, "%")
+		head, rest, ok := strings.Cut(value, `%`)
 		if !ok {
 			break
 		}
-		name, tail, ok := strings.Cut(rest, "%")
+		name, tail, ok := strings.Cut(rest, `%`)
 		if !ok {
 			break
 		}
@@ -139,28 +139,28 @@ func ExpandEnvPath(raw string) string {
 		/* 未定义变量用 NUL 占位冻结，最后还原成 % */
 		value = head + "\x00" + name + "\x00" + tail
 	}
-	return strings.ReplaceAll(os.ExpandEnv(value), "\x00", "%")
+	return strings.ReplaceAll(os.ExpandEnv(value), "\x00", `%`)
 }
 
 /* CopyFile 复制单个文件（不带缓冲，历史实现） by:Leftyer dt:2024-08-06 */
 func CopyFile(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), dirPerm); err != nil {
-		return fmt.Errorf("创建目标目录 %s: %w", filepath.Dir(dst), err)
+		return fmt.Errorf(`创建目标目录 %s: %w`, filepath.Dir(dst), err)
 	}
 	s, err := os.Open(src)
 	if err != nil {
-		return fmt.Errorf("打开源文件 %s: %w", src, err)
+		return fmt.Errorf(`打开源文件 %s: %w`, src, err)
 	}
 	defer func() { _ = s.Close() }()
 
 	d, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, filePerm)
 	if err != nil {
-		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
+		return fmt.Errorf(`创建目标文件 %s: %w`, dst, err)
 	}
 	_, err = io.Copy(d, s)
 	_ = d.Close()
 	if err != nil {
-		return fmt.Errorf("复制 %s 到 %s: %w", src, dst, err)
+		return fmt.Errorf(`复制 %s 到 %s: %w`, src, dst, err)
 	}
 	return nil
 }
@@ -168,24 +168,24 @@ func CopyFile(src, dst string) error {
 /* CopyFileBuffered 带 1MB 缓冲区流式复制单个文件 by:Leftyer dt:2024-08-06 */
 func CopyFileBuffered(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), dirPerm); err != nil {
-		return fmt.Errorf("创建目标目录 %s: %w", filepath.Dir(dst), err)
+		return fmt.Errorf(`创建目标目录 %s: %w`, filepath.Dir(dst), err)
 	}
 	in, err := os.Open(src)
 	if err != nil {
-		return fmt.Errorf("打开源文件 %s: %w", src, err)
+		return fmt.Errorf(`打开源文件 %s: %w`, src, err)
 	}
 	defer func() { _ = in.Close() }()
 
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, filePerm)
 	if err != nil {
-		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
+		return fmt.Errorf(`创建目标文件 %s: %w`, dst, err)
 	}
 	defer func() { _ = out.Close() }()
 
 	buf := make([]byte, 1024*1024)
 	_, err = io.CopyBuffer(out, in, buf)
 	if err != nil {
-		return fmt.Errorf("流式复制 %s 到 %s: %w", src, dst, err)
+		return fmt.Errorf(`流式复制 %s 到 %s: %w`, src, dst, err)
 	}
 	return nil
 }
@@ -200,7 +200,7 @@ func ReadFile(filePath string) (string, error) {
 func ReadLargeFile(filePath string) (string, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
-		return "", fmt.Errorf("打开待读文件 %s: %w", filePath, err)
+		return ``, fmt.Errorf(`打开待读文件 %s: %w`, filePath, err)
 	}
 	defer func() { _ = file.Close() }()
 
@@ -213,12 +213,12 @@ func WriteFile(filePath string, content string, isAppend bool) error {
 	if isAppend {
 		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, filePerm)
 		if err != nil {
-			return fmt.Errorf("打开追加写入文件 %s: %w", filePath, err)
+			return fmt.Errorf(`打开追加写入文件 %s: %w`, filePath, err)
 		}
 		defer func() { _ = f.Close() }()
 		_, err = f.WriteString(content)
 		if err != nil {
-			return fmt.Errorf("追加写入 %s: %w", filePath, err)
+			return fmt.Errorf(`追加写入 %s: %w`, filePath, err)
 		}
 		return nil
 	}
@@ -239,9 +239,9 @@ func ReadJSON[T any](path string) (*T, error) {
 
 /* WriteJSON 把结构体序列化成带缩进的 JSON 落盘，覆盖写走原子替换 by:Leftyer dt:2024-08-06 */
 func WriteJSON[T any](path string, obj T) error {
-	b, err := json.MarshalIndent(obj, "", "  ")
+	b, err := json.MarshalIndent(obj, ``, `  `)
 	if err != nil {
-		return fmt.Errorf("序列化 JSON 文件 %s: %w", path, err)
+		return fmt.Errorf(`序列化 JSON 文件 %s: %w`, path, err)
 	}
 	return WriteAtomic(path, b, filePerm)
 }
@@ -265,7 +265,7 @@ func ReadGob[T any](path string) (*T, error) {
 func WriteGob[T any](path string, v T) error {
 	buf := new(bytes.Buffer)
 	if err := gob.NewEncoder(buf).Encode(v); err != nil {
-		return fmt.Errorf("编码 gob 文件 %s: %w", path, err)
+		return fmt.Errorf(`编码 gob 文件 %s: %w`, path, err)
 	}
 	return WriteAtomic(path, buf.Bytes(), filePerm)
 }
@@ -275,10 +275,10 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 	start := time.Now()
 
 	if file == nil {
-		return nil, fmt.Errorf("上传文件为空")
+		return nil, fmt.Errorf(`上传文件为空`)
 	}
-	if cfg.UploadRoot == "" {
-		return nil, fmt.Errorf("UploadRoot不能为空")
+	if cfg.UploadRoot == `` {
+		return nil, fmt.Errorf(`UploadRoot不能为空`)
 	}
 	if cfg.MaxSize == 0 {
 		cfg.MaxSize = 15 << 30
@@ -286,25 +286,25 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 	if cfg.SmallFileThreshold == 0 {
 		cfg.SmallFileThreshold = 10 << 20
 	}
-	if cfg.TempDir == "" {
-		cfg.TempDir = filepath.Join(cfg.UploadRoot, "temp")
+	if cfg.TempDir == `` {
+		cfg.TempDir = filepath.Join(cfg.UploadRoot, `temp`)
 	}
 
 	if file.Size > cfg.MaxSize {
-		return nil, fmt.Errorf("文件大小超过限制（最大%d字节）", cfg.MaxSize)
+		return nil, fmt.Errorf(`文件大小超过限制（最大%d字节）`, cfg.MaxSize)
 	}
 
 	/* subDir 来自调用方，必须保证拼出来仍落在 UploadRoot 内，拦住 ../ 越界写 */
 	uploadPath := filepath.Join(cfg.UploadRoot, filepath.Clean(subDir))
 	rel, err := filepath.Rel(cfg.UploadRoot, uploadPath)
-	if filepath.IsAbs(subDir) || err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return nil, fmt.Errorf("上传子目录不合法")
+	if filepath.IsAbs(subDir) || err != nil || rel == `..` || strings.HasPrefix(rel, `..`+string(filepath.Separator)) {
+		return nil, fmt.Errorf(`上传子目录不合法`)
 	}
 	if !IsFolderExist(uploadPath, 0) {
-		return nil, fmt.Errorf("上传目录创建失败")
+		return nil, fmt.Errorf(`上传目录创建失败`)
 	}
 	if !IsFolderExist(cfg.TempDir, 0) {
-		return nil, fmt.Errorf("临时目录创建失败")
+		return nil, fmt.Errorf(`临时目录创建失败`)
 	}
 
 	ext := filepath.Ext(file.Filename)
@@ -340,58 +340,58 @@ func UploadFile(cfg FileConfig, subDir string, file *multipart.FileHeader) (*Upl
 func uploadSmallFile(file *multipart.FileHeader, dst string) error {
 	src, err := file.Open()
 	if err != nil {
-		return fmt.Errorf("打开上传文件 %s: %w", file.Filename, err)
+		return fmt.Errorf(`打开上传文件 %s: %w`, file.Filename, err)
 	}
 	defer func() { _ = src.Close() }()
 
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
-		return fmt.Errorf("创建目标文件 %s: %w", dst, err)
+		return fmt.Errorf(`创建目标文件 %s: %w`, dst, err)
 	}
 	if _, err := io.Copy(out, src); err != nil {
 		_ = out.Close()
 		_ = os.Remove(dst)
-		return fmt.Errorf("写入上传文件 %s: %w", dst, err)
+		return fmt.Errorf(`写入上传文件 %s: %w`, dst, err)
 	}
 	if err := out.Close(); err != nil {
 		_ = os.Remove(dst)
-		return fmt.Errorf("关闭上传文件 %s: %w", dst, err)
+		return fmt.Errorf(`关闭上传文件 %s: %w`, dst, err)
 	}
 	return nil
 }
 
 /* uploadLargeFile 流式写 .part 再原子改名，跨盘时回退整文件复制 by:Leftyer dt:2024-08-06 */
 func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName string) error {
-	partPath := filepath.Join(tempDir, fileName+".part")
+	partPath := filepath.Join(tempDir, fileName+`.part`)
 
 	/* 与小文件一致用 0o600：os.Create 会按 umask 落到 0644，上传件的可读范围被放大 */
 	tmpFile, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
-		return fmt.Errorf("创建临时分片文件 %s: %w", partPath, err)
+		return fmt.Errorf(`创建临时分片文件 %s: %w`, partPath, err)
 	}
 	defer func() { _ = tmpFile.Close() }()
 
 	src, err := file.Open()
 	if err != nil {
 		_ = os.Remove(partPath)
-		return fmt.Errorf("打开上传文件 %s: %w", file.Filename, err)
+		return fmt.Errorf(`打开上传文件 %s: %w`, file.Filename, err)
 	}
 	defer func() { _ = src.Close() }()
 
 	if _, err := io.Copy(tmpFile, src); err != nil {
 		_ = os.Remove(partPath)
-		return fmt.Errorf("写入临时分片文件 %s: %w", partPath, err)
+		return fmt.Errorf(`写入临时分片文件 %s: %w`, partPath, err)
 	}
 
 	if err := tmpFile.Close(); err != nil {
 		_ = os.Remove(partPath)
-		return fmt.Errorf("关闭临时分片文件 %s: %w", partPath, err)
+		return fmt.Errorf(`关闭临时分片文件 %s: %w`, partPath, err)
 	}
 
 	if err := os.Rename(partPath, finalPath); err != nil {
 		if err := CopyFile(partPath, finalPath); err != nil {
 			_ = os.Remove(partPath)
-			return fmt.Errorf("分片 %s 落盘到 %s: %w", partPath, finalPath, err)
+			return fmt.Errorf(`分片 %s 落盘到 %s: %w`, partPath, finalPath, err)
 		}
 		_ = os.Remove(partPath)
 	}
@@ -400,20 +400,20 @@ func uploadLargeFile(file *multipart.FileHeader, tempDir, finalPath, fileName st
 
 /* generateUploadFileName 纳秒时间戳 base36 加 4 位随机码与扩展名：同一纳秒的并发上传不会撞名覆盖 by:Leftyer dt:2024-08-06 */
 func generateUploadFileName(ext string) string {
-	return strconv.FormatInt(time.Now().UnixNano(), 36) + "-" + strconv.FormatUint(uint64(rand.Uint32()%0x10000), 16) + ext
+	return strconv.FormatInt(time.Now().UnixNano(), 36) + `-` + strconv.FormatUint(uint64(rand.Uint32()%0x10000), 16) + ext
 }
 
 /* BuildFileName 生成日期前缀文件名（YYYY_MM_DD.ext） by:Leftyer dt:2024-08-06 */
 func BuildFileName(ext string) string {
-	dateStr := time.Now().Format("2006_01_02")
+	dateStr := time.Now().Format(`2006_01_02`)
 	return dateStr + ext
 }
 
 /* winReservedNames Windows 设备名，落到磁盘上会变成对设备的访问而不是文件 by:Leftyer dt:2024-08-06 */
 var winReservedNames = map[string]bool{
-	"CON": true, "PRN": true, "AUX": true, "NUL": true,
-	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true, "COM6": true, "COM7": true, "COM8": true, "COM9": true,
-	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true, "LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
+	`CON`: true, `PRN`: true, `AUX`: true, `NUL`: true,
+	`COM1`: true, `COM2`: true, `COM3`: true, `COM4`: true, `COM5`: true, `COM6`: true, `COM7`: true, `COM8`: true, `COM9`: true,
+	`LPT1`: true, `LPT2`: true, `LPT3`: true, `LPT4`: true, `LPT5`: true, `LPT6`: true, `LPT7`: true, `LPT8`: true, `LPT9`: true,
 }
 
 /* safeNameMaxRunes 单段文件名长度上限：Windows 单段 255，留出 ".part" 与临时前缀的余量 */
@@ -422,7 +422,7 @@ const safeNameMaxRunes = 100
 /* SafeFileName 清理非法文件名字符；空名、纯点、纯空白与 Windows 设备名一律回退 export，避免拼出 .. 越界 by:Leftyer dt:2024-08-06 */
 func SafeFileName(name string) string {
 	name = strings.NewReplacer(
-		"/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_",
+		`/`, `_`, "\\", `_`, `:`, `_`, `*`, `_`, `?`, `_`, "\"", `_`, `<`, `_`, `>`, `_`, `|`, `_`,
 	).Replace(name)
 	/* 控制字符落盘会被 Win32 直接判非法名，先整段抹掉再谈其他规则 */
 	name = strings.Map(func(r rune) rune {
@@ -433,13 +433,13 @@ func SafeFileName(name string) string {
 	}, name)
 	name = strings.TrimSpace(name)
 	/* "." 与 ".." 是目录引用，拼进路径会跑到父目录；Windows 还会吞掉结尾的点与空格 */
-	name = strings.TrimRight(name, ". ")
-	if name == "" || strings.Trim(name, ".") == "" {
-		return "export"
+	name = strings.TrimRight(name, `. `)
+	if name == `` || strings.Trim(name, `.`) == `` {
+		return `export`
 	}
 	/* "CON.txt" 这类带扩展名的写法同样是设备名，Windows 上写不进去 */
-	if base, _, _ := strings.Cut(name, "."); winReservedNames[strings.ToUpper(base)] {
-		return "export"
+	if base, _, _ := strings.Cut(name, `.`); winReservedNames[strings.ToUpper(base)] {
+		return `export`
 	}
 	return clipFileName(name)
 }

@@ -15,31 +15,31 @@ import (
  * 环境变量缺失时回退 os.UserConfigDir，绝不能返回相对路径把文件写进工作目录
  * by:Leftyer dt:2024-08-06 */
 func AppDataPath(appName string) (string, error) {
-	if appName == "" {
-		return "", fmt.Errorf("应用名不能为空")
+	if appName == `` {
+		return ``, fmt.Errorf(`应用名不能为空`)
 	}
 	/* 应用名会直接拼进配置目录，带分隔符或等于 . / .. 时能跳出 base 把文件写到任意位置 */
-	if appName == "." || appName == ".." || strings.ContainsAny(appName, `/\`) {
-		return "", fmt.Errorf("应用名 %q 非法：不能包含路径分隔符", appName)
+	if appName == `.` || appName == `..` || strings.ContainsAny(appName, `/\`) {
+		return ``, fmt.Errorf(`应用名 %q 非法：不能包含路径分隔符`, appName)
 	}
 	var base string
 	switch runtime.GOOS {
-	case "windows":
-		base = os.Getenv("AppData")
-	case "darwin":
-		base = filepath.Join(os.Getenv("HOME"), "Library", "Application Support")
+	case `windows`:
+		base = os.Getenv(`AppData`)
+	case `darwin`:
+		base = filepath.Join(os.Getenv(`HOME`), `Library`, `Application Support`)
 	default:
-		if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		if xdg := os.Getenv(`XDG_CONFIG_HOME`); xdg != `` {
 			base = xdg
 		} else {
-			base = filepath.Join(os.Getenv("HOME"), ".config")
+			base = filepath.Join(os.Getenv(`HOME`), `.config`)
 		}
 	}
 	/* 服务账户 / 精简环境里 AppData、HOME 可能为空，此时 Join 出来是相对路径 */
 	if !filepath.IsAbs(base) {
 		fallback, err := os.UserConfigDir()
 		if err != nil {
-			return "", fmt.Errorf("解析配置目录失败: %w", err)
+			return ``, fmt.Errorf(`解析配置目录失败: %w`, err)
 		}
 		base = fallback
 	}
@@ -137,8 +137,8 @@ func CompareVersion(cur, latest string) int {
 
 /* versionParts 逐段取前导数字：v0.4.29 / 0.4.29 / 0.4.29-beta 都解析成 [0 4 29] by:Leftyer dt:2024-08-06 */
 func versionParts(v string) []int {
-	v = strings.TrimPrefix(strings.TrimPrefix(v, "v"), "V")
-	raw := strings.Split(v, ".")
+	v = strings.TrimPrefix(strings.TrimPrefix(v, `v`), `V`)
+	raw := strings.Split(v, `.`)
 	out := make([]int, len(raw))
 	for i, seg := range raw {
 		end := 0
@@ -159,7 +159,7 @@ func versionParts(v string) []int {
 /* ToString 任意值转字符串，nil 安全；实现 Stringer 的走其方法，否则回退 %v by:Leftyer dt:2024-08-06 */
 func ToString(v any) string {
 	if v == nil {
-		return ""
+		return ``
 	}
 	switch x := v.(type) {
 	case string:
@@ -170,7 +170,7 @@ func ToString(v any) string {
 	case fmt.Stringer:
 		return x.String()
 	default:
-		return fmt.Sprintf("%v", v)
+		return fmt.Sprintf(`%v`, v)
 	}
 }
 
@@ -179,7 +179,7 @@ func ToString(v any) string {
  * by:Leftyer dt:2024-08-06 */
 func SqlQuote(v any) string {
 	if v == nil {
-		return "NULL"
+		return `NULL`
 	}
-	return "'" + strings.ReplaceAll(ToString(v), "'", "''") + "'"
+	return `'` + strings.ReplaceAll(ToString(v), `'`, `''`) + `'`
 }

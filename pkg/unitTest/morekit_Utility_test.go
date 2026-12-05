@@ -10,12 +10,12 @@ import (
 )
 
 /* 版本号用例的统一期望值 */
-const utilityTestVersion = "1.0.0"
+const utilityTestVersion = `1.0.0`
 
 /* TestUnit-AppDataPath by:Leftyer dt:2024-08-06 */
 func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath Begin ==========`)
-	app := "Test"
+	app := `Test`
 	path, err := morekit.AppDataPath(app)
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +28,7 @@ func TestAppDataPath(t *testing.T) {
 /* TestBenchmark-AppDataPath by:Leftyer dt:2024-08-06 */
 func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath Begin ==========`)
-	app := "benchApp"
+	app := `benchApp`
 	for b.Loop() {
 		_, _ = morekit.AppDataPath(app)
 	}
@@ -43,13 +43,13 @@ func TestCompareVersion(t *testing.T) {
 		want        int
 	}{
 		{utilityTestVersion, utilityTestVersion, 0},
-		{utilityTestVersion, "1.0.1", -1},
-		{"1.1.0", "1.0.9", 1},
-		{"1.2", "1.2.3", -1},
+		{utilityTestVersion, `1.0.1`, -1},
+		{`1.1.0`, `1.0.9`, 1},
+		{`1.2`, `1.2.3`, -1},
 	}
 	for _, c := range cases {
 		if got := morekit.VersionCompare(c.cur, c.latest); got != c.want {
-			t.Fatalf("CompareVersion(%q,%q)=%d want %d", c.cur, c.latest, got, c.want)
+			t.Fatalf(`CompareVersion(%q,%q)=%d want %d`, c.cur, c.latest, got, c.want)
 		}
 	}
 	fmt.Println(`========== TestCompareVersion End ==========`)

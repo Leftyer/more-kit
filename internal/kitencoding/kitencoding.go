@@ -15,7 +15,7 @@ import (
 /* DecodeText 自动识别编码：UTF-16 BOM 按字节序解码，其余去 UTF-8 BOM，合法 UTF-8 直返，否则按 GBK 解码 by:Leftyer dt:2024-08-06 */
 func DecodeText(raw []byte) (string, error) {
 	if len(raw) == 0 {
-		return "", nil
+		return ``, nil
 	}
 	if len(raw) >= 2 && raw[0] == 0xFF && raw[1] == 0xFE {
 		return decodeUTF16(raw[2:], binary.LittleEndian)
@@ -31,7 +31,7 @@ func DecodeText(raw []byte) (string, error) {
 	}
 	b, _, err := transform.Bytes(simplifiedchinese.GBK.NewDecoder(), raw)
 	if err != nil {
-		return "", err
+		return ``, err
 	}
 	return string(b), nil
 }
@@ -39,7 +39,7 @@ func DecodeText(raw []byte) (string, error) {
 /* decodeUTF16 按给定字节序解码 UTF-16 码元序列 by:Leftyer dt:2024-08-06 */
 func decodeUTF16(raw []byte, order binary.ByteOrder) (string, error) {
 	if len(raw)%2 != 0 {
-		return "", errors.New("UTF-16 内容字节数为奇数，无法解码")
+		return ``, errors.New(`UTF-16 内容字节数为奇数，无法解码`)
 	}
 	units := make([]uint16, len(raw)/2)
 	for i := range units {

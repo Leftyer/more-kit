@@ -17,7 +17,7 @@ var sqlIdentifierPattern = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*$`)
 /* buildSQL 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 by:Leftyer dt:2024-08-06 */
 func buildSQL(req ExportRequest) ([]byte, error) {
 	var b strings.Builder
-	table := "t_" + strings.ToLower(sqlIdentifier(req.Title, "export"))
+	table := `t_` + strings.ToLower(sqlIdentifier(req.Title, `export`))
 	_, _ = fmt.Fprintf(&b, "-- Export: %s\n-- Table: %s\n\n", req.Title, table)
 	if len(req.Rows) == 0 {
 		b.WriteString("-- (no data)\n")
@@ -26,17 +26,17 @@ func buildSQL(req ExportRequest) ([]byte, error) {
 	cols := make([]string, len(req.Columns))
 	for i, c := range req.Columns {
 		if !sqlIdentifierPattern.MatchString(c.Key) {
-			return nil, fmt.Errorf("非法导出列名：%q", c.Key)
+			return nil, fmt.Errorf(`非法导出列名：%q`, c.Key)
 		}
 		cols[i] = c.Key
 	}
-	colSQL := strings.Join(cols, ", ")
+	colSQL := strings.Join(cols, `, `)
 	for _, row := range req.Rows {
 		vals := make([]string, len(req.Columns))
 		for i, c := range req.Columns {
 			vals[i] = kitutility.SqlQuote(row[c.Key])
 		}
-		_, _ = fmt.Fprintf(&b, "INSERT INTO %s (%s) VALUES (%s);\n", table, colSQL, strings.Join(vals, ", "))
+		_, _ = fmt.Fprintf(&b, "INSERT INTO %s (%s) VALUES (%s);\n", table, colSQL, strings.Join(vals, `, `))
 	}
 	return []byte(b.String()), nil
 }
@@ -53,11 +53,11 @@ func sqlIdentifier(raw, fallback string) string {
 		}
 	}
 	s := b.String()
-	if s == "" {
+	if s == `` {
 		return fallback
 	}
 	if s[0] >= '0' && s[0] <= '9' {
-		return fallback + "_" + s
+		return fallback + `_` + s
 	}
 	return s
 }

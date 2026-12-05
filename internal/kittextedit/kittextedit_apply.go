@@ -19,7 +19,7 @@ func Apply(data []byte, edits []Edit) (string, int, error) {
 				continue
 			}
 			/* 空文件或纯空白文件直接落内容，否则会被前置两个换行顶出空行 */
-			if strings.TrimSpace(text) == "" {
+			if strings.TrimSpace(text) == `` {
 				text = block + "\n"
 			} else {
 				text = strings.TrimRight(text, "\r\n") + "\n\n" + block + "\n"
@@ -29,13 +29,13 @@ func Apply(data []byte, edits []Edit) (string, int, error) {
 		}
 		count := strings.Count(text, edit.Old)
 		if count > 1 {
-			return "", 0, fmt.Errorf("第 %d 项 old 出现 %d 次，必须提供唯一最小上下文", i+1, count)
+			return ``, 0, fmt.Errorf(`第 %d 项 old 出现 %d 次，必须提供唯一最小上下文`, i+1, count)
 		}
 		if count == 0 {
-			if edit.New != "" && strings.Contains(text, edit.New) {
+			if edit.New != `` && strings.Contains(text, edit.New) {
 				continue
 			}
-			return "", 0, fmt.Errorf("第 %d 项 old 不存在且无法确认已应用", i+1)
+			return ``, 0, fmt.Errorf(`第 %d 项 old 不存在且无法确认已应用`, i+1)
 		}
 		text = strings.Replace(text, edit.Old, edit.New, 1)
 		changed++

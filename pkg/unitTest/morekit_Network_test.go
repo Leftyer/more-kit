@@ -26,7 +26,7 @@ func TestNetworkGetFreePort(t *testing.T) {
 	fmt.Println(`========== TestNetworkGetFreePort Begin ==========`)
 	p := morekit.NetworkGetFreePort()
 	if p == 0 {
-		t.Fatal("GetFreePort returned 0")
+		t.Fatal(`GetFreePort returned 0`)
 	}
 	fmt.Printf("The current idle port: %d\n", p)
 	fmt.Println(`========== TestNetworkGetFreePort End ==========`)

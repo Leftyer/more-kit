@@ -11,8 +11,8 @@ import (
 
 /* 子命令名同时作为 cmds 的 key 与 switch 分支 by:Leftyer dt:2024-08-06 */
 const (
-	cmdNameVersion = "version"
-	cmdNameHelp    = "help"
+	cmdNameVersion = `version`
+	cmdNameHelp    = `help`
 )
 
 /* cmdSpec 把 FlagSet 与 handler 绑在一起  by:Leftyer dt:2024-08-06 */
@@ -23,23 +23,23 @@ type cmdSpec struct {
 
 /* cmds CLI 子命令注册表 by:Leftyer dt:2024-08-06 */
 var cmds = map[string]cmdSpec{
-	"device":     {flag.NewFlagSet("device", flag.ExitOnError), runDevice},
-	"folder":     {flag.NewFlagSet("folder", flag.ExitOnError), runFolder},
-	"file":       {flag.NewFlagSet("file", flag.ExitOnError), runFile},
-	"json":       {flag.NewFlagSet("json", flag.ExitOnError), runJson},
-	"gob":        {flag.NewFlagSet("gob", flag.ExitOnError), runGob},
-	"encryption": {flag.NewFlagSet("encryption", flag.ExitOnError), runEncryption},
-	"utility":    {flag.NewFlagSet("utility", flag.ExitOnError), runUtility},
-	"date":       {flag.NewFlagSet("date", flag.ExitOnError), runDate},
-	"mapper":     {flag.NewFlagSet("mapper", flag.ExitOnError), runMapper},
-	"repository": {flag.NewFlagSet("repository", flag.ExitOnError), runRepository},
-	"kitrepo":    {flag.NewFlagSet("kitrepo", flag.ExitOnError), runKitRepo},
+	`device`:     {flag.NewFlagSet(`device`, flag.ExitOnError), runDevice},
+	`folder`:     {flag.NewFlagSet(`folder`, flag.ExitOnError), runFolder},
+	`file`:       {flag.NewFlagSet(`file`, flag.ExitOnError), runFile},
+	`json`:       {flag.NewFlagSet(`json`, flag.ExitOnError), runJson},
+	`gob`:        {flag.NewFlagSet(`gob`, flag.ExitOnError), runGob},
+	`encryption`: {flag.NewFlagSet(`encryption`, flag.ExitOnError), runEncryption},
+	`utility`:    {flag.NewFlagSet(`utility`, flag.ExitOnError), runUtility},
+	`date`:       {flag.NewFlagSet(`date`, flag.ExitOnError), runDate},
+	`mapper`:     {flag.NewFlagSet(`mapper`, flag.ExitOnError), runMapper},
+	`repository`: {flag.NewFlagSet(`repository`, flag.ExitOnError), runRepository},
+	`kitrepo`:    {flag.NewFlagSet(`kitrepo`, flag.ExitOnError), runKitRepo},
 }
 
 /* init 为 device 与 mapper 子命令注册各自 flag by:Leftyer dt:2024-08-06 */
 func init() {
-	defineDeviceFlags(cmds["device"].fs)
-	defineMapperFlags(cmds["mapper"].fs)
+	defineDeviceFlags(cmds[`device`].fs)
+	defineMapperFlags(cmds[`mapper`].fs)
 }
 
 /* main 执行 run 并以返回码退出 by:Leftyer dt:2024-08-06 */
@@ -61,10 +61,10 @@ func run() (code int) {
 	}
 	first := os.Args[1]
 	switch first {
-	case "-h", "-help", cmdNameHelp:
+	case `-h`, `-help`, cmdNameHelp:
 		runHelp(nil)
 		return
-	case "-v", "-version", cmdNameVersion:
+	case `-v`, `-version`, cmdNameVersion:
 		runVersion(nil)
 		return
 	}

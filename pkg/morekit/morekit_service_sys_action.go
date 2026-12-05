@@ -25,28 +25,28 @@ func ManSysActionService() *SysActionService { return &SysActionService{} }
 func (s *SysActionService) GetSysActionSingle(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetSingle(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作")
+	return kitrepository.CrudGetSingle(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
 /* GetSysActionList 默认按 sortorder 升序（历史列名，无下划线） by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionList(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetList(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作", "sortorder", orderAsc)
+	return kitrepository.CrudGetList(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`, `sortorder`, orderAsc)
 }
 
 /* GetSysActionCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionCount(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetCount(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作")
+	return kitrepository.CrudGetCount(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
 /* GetSysActionPage 分页查询操作列表 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionPage(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetPage(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作")
+	return kitrepository.CrudGetPage(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
 /*
@@ -63,7 +63,7 @@ func (s *SysActionService) GetSysActionGrouped(
 	dto.SortType = orderAsc
 	list, err := kitrepository.SysActionRepo(kitrepository.DBManager).GetList(ctx, dto)
 	if err != nil {
-		return fail("获取操作列表失败：" + err.Error())
+		return fail(`获取操作列表失败：` + err.Error())
 	}
 	all := kitmapper.MapperBatch[*kitrepository.SysAction, kitrepository.SysActionDto](list)
 	type groupItem struct {
@@ -75,7 +75,7 @@ func (s *SysActionService) GetSysActionGrouped(
 	/* 空结果必须是 [] 而不是 nil：宿主 TS 侧直接对返回值做 map，null 会抛异常 */
 	groups := make([]*groupItem, 0)
 	for _, a := range all {
-		key := fmt.Sprintf("%d_%d", a.ResourceType, a.GroupType)
+		key := fmt.Sprintf(`%d_%d`, a.ResourceType, a.GroupType)
 		g, ok := groupMap[key]
 		if !ok {
 			g = &groupItem{ResourceType: a.ResourceType, GroupType: a.GroupType}
@@ -99,33 +99,33 @@ const maxActionBit = 1 << 30
  */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
 	dto.ActCode, dto.ActName = strings.TrimSpace(dto.ActCode), strings.TrimSpace(dto.ActName)
-	if dto.ActCode == "" {
-		return fail("操作编码不能为空")
+	if dto.ActCode == `` {
+		return fail(`操作编码不能为空`)
 	}
-	if dto.ActName == "" {
-		return fail("操作名称不能为空")
+	if dto.ActName == `` {
+		return fail(`操作名称不能为空`)
 	}
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 
 	/* 同资源、同分组下查重 */
 	list, err := repo.GetList(ctx, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 	if err != nil {
-		return fail("校验list失败：" + err.Error())
+		return fail(`校验list失败：` + err.Error())
 	}
 	if len(list) > 0 {
-		return fail("同资源类型及同分组下，操作编码已存在，不能重复添加")
+		return fail(`同资源类型及同分组下，操作编码已存在，不能重复添加`)
 	}
 
 	/* 位值取同组最大值的 2 倍，保证新操作的权限位不与既有位重叠，排序号顺延 */
 	group, err := repo.GetList(ctx, kitrepository.SysActionDto{GroupType: dto.GroupType, ResourceType: dto.ResourceType})
 	if err != nil {
-		return fail("计算操作权限位失败：" + err.Error())
+		return fail(`计算操作权限位失败：` + err.Error())
 	}
 	dto.BitFlag, dto.SortOrder = 1, 1
 	for _, item := range group {
 		/* 到顶再乘 2 会溢出成负数或撞回已有位，宁可拒绝新增也不写坏授权矩阵 */
 		if item.BitFlag >= maxActionBit {
-			return fail(fmt.Sprintf("同资源同分组下的操作已达权限位上限（%d），请换分组后再新增", maxActionBit))
+			return fail(fmt.Sprintf(`同资源同分组下的操作已达权限位上限（%d），请换分组后再新增`, maxActionBit))
 		}
 		dto.BitFlag = max(dto.BitFlag, item.BitFlag*2)
 		dto.SortOrder = max(dto.SortOrder, item.SortOrder+1)
@@ -133,35 +133,35 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 
 	act := kitmapper.MapperSingle[kitrepository.SysActionDto, *kitrepository.SysAction](dto)
 	if err := repo.Add(ctx, act); err != nil {
-		return fail("新增操作失败：" + err.Error())
+		return fail(`新增操作失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
 }
 
 /* EditSysAction 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
-	if dto.Id == "" {
-		return fail("操作ID不能为空")
+	if dto.Id == `` {
+		return fail(`操作ID不能为空`)
 	}
 	dto.ActCode, dto.ActName = strings.TrimSpace(dto.ActCode), strings.TrimSpace(dto.ActName)
-	if dto.ActCode == "" {
-		return fail("操作编码不能为空")
+	if dto.ActCode == `` {
+		return fail(`操作编码不能为空`)
 	}
-	if dto.ActName == "" {
-		return fail("操作名称不能为空")
+	if dto.ActName == `` {
+		return fail(`操作名称不能为空`)
 	}
 	/* 权限位由宿主直传时也要落在上限内，否则位运算与前端取反都会错 */
 	if dto.BitFlag < 0 || dto.BitFlag > maxActionBit {
-		return fail(fmt.Sprintf("权限位必须在 1 ~ %d 之间", maxActionBit))
+		return fail(fmt.Sprintf(`权限位必须在 1 ~ %d 之间`, maxActionBit))
 	}
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 
 	oldAct, err := repo.GetSingle(ctx, kitrepository.SysActionDto{Id: dto.Id})
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
-			return fail("未查询到该操作")
+			return fail(`未查询到该操作`)
 		}
-		return fail("查询操作失败：" + err.Error())
+		return fail(`查询操作失败：` + err.Error())
 	}
 
 	if dto.ResourceType == 0 {
@@ -180,10 +180,10 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	if dto.ActCode != oldAct.ActCode || dto.ResourceType != oldAct.ResourceType || dto.GroupType != oldAct.GroupType {
 		list, err := repo.GetList(ctx, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 		if err != nil {
-			return fail("校验list失败：" + err.Error())
+			return fail(`校验list失败：` + err.Error())
 		}
 		if len(list) > 0 {
-			return fail("同资源类型及同分组下，操作编码已存在，不能重复")
+			return fail(`同资源类型及同分组下，操作编码已存在，不能重复`)
 		}
 	}
 
@@ -191,42 +191,42 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	if dto.BitFlag != oldAct.BitFlag {
 		sameGroup, err := repo.GetList(ctx, kitrepository.SysActionDto{ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 		if err != nil {
-			return fail("校验权限位失败：" + err.Error())
+			return fail(`校验权限位失败：` + err.Error())
 		}
 		for _, other := range sameGroup {
 			if other.Id != dto.Id && other.BitFlag == dto.BitFlag {
-				return fail(fmt.Sprintf("权限位 %d 已被同分组的操作「%s」占用，请换一个", dto.BitFlag, other.ActName))
+				return fail(fmt.Sprintf(`权限位 %d 已被同分组的操作「%s」占用，请换一个`, dto.BitFlag, other.ActName))
 			}
 		}
 	}
 
 	act := kitmapper.MapperSingle[kitrepository.SysActionDto, *kitrepository.SysAction](dto)
 	if err := repo.Edit(ctx, act); err != nil {
-		return fail("编辑操作失败：" + err.Error())
+		return fail(`编辑操作失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
 }
 
 /* RemoveSysAction 软删除，删完清掉引用该操作的授权位 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitutility.APIResult {
-	res := kitrepository.CrudRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), id, "操作")
+	res := kitrepository.CrudRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), id, `操作`)
 	if res.Code != 1 {
 		return res
 	}
 	if err := clearRolePermisByActions(ctx, []string{id}); err != nil {
-		return fail("操作已删除，但清理角色授权失败：" + err.Error())
+		return fail(`操作已删除，但清理角色授权失败：` + err.Error())
 	}
 	return res
 }
 
 /* BatchRemoveSysAction 批量软删除，删完整批清掉引用这些操作的授权位 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []string) kitutility.APIResult {
-	res := kitrepository.CrudBatchRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), ids, "操作")
+	res := kitrepository.CrudBatchRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), ids, `操作`)
 	if res.Code != 1 {
 		return res
 	}
 	if err := clearRolePermisByActions(ctx, ids); err != nil {
-		return fail("操作已删除，但清理角色授权失败：" + err.Error())
+		return fail(`操作已删除，但清理角色授权失败：` + err.Error())
 	}
 	return res
 }

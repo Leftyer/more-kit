@@ -153,7 +153,7 @@ func TextEditParseProject(raw string) ([]TextEditFileEdits, error) {
 func TextEditValidateProjectAtPath(root, raw string, maxBytes int64) error {
 	entries, err := kittextedit.ParseProject(raw)
 	if err != nil {
-		return fmt.Errorf("解析修改单: %w", err)
+		return fmt.Errorf(`解析修改单: %w`, err)
 	}
 	return kittextedit.ValidateProject(root, entries, maxBytes)
 }

@@ -70,7 +70,7 @@ type sysUserRepo struct {
 
 /* SysUserRepo 构造用户仓储 by:Leftyer dt:2024-08-06 */
 func SysUserRepo(db kitdb.DBer) ISysUserRepo {
-	base := BaseRepo[SysUser](db, "sys_user", buildSysUserWhere)
+	base := BaseRepo[SysUser](db, `sys_user`, buildSysUserWhere)
 	return &sysUserRepo{BaseRepository: base}
 }
 
@@ -83,18 +83,18 @@ func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	if dto.IgnoreRoot {
 		w.Raw(` AND t.accounttype <> 1 `)
 	}
-	w.Str("accountno", dto.AccountNo).Str("phone", dto.Phone).Str("wkno", dto.WkNo)
+	w.Str(`accountno`, dto.AccountNo).Str(`phone`, dto.Phone).Str(`wkno`, dto.WkNo)
 	w.Group(func(g *Where) {
-		g.OrLike("accountno", dto.AccountLike).OrLike("phone", dto.PhoneLike).OrLike("wkno", dto.WkNoLike)
+		g.OrLike(`accountno`, dto.AccountLike).OrLike(`phone`, dto.PhoneLike).OrLike(`wkno`, dto.WkNoLike)
 	})
-	w.Int("isactive", dto.IsActive).Int("accounttype", dto.AccountType)
+	w.Int(`isactive`, dto.IsActive).Int(`accounttype`, dto.AccountType)
 	return w.args, nil
 }
 
 /* IgnoreRootUserIds 根用户 UUID 白名单，仅作旧库兼容兜底；新库一律以 sys_user.accounttype=1 为准 by:Leftyer dt:2024-08-06 */
 var IgnoreRootUserIds = map[string]struct{}{
-	"01a02a82-bab2-713d-9fa6-bdd7fff23b14": {},
-	"01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba": {},
+	`01a02a82-bab2-713d-9fa6-bdd7fff23b14`: {},
+	`01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba`: {},
 }
 
 /*
@@ -111,7 +111,7 @@ func IgnoreRootsUser(id string) bool {
 func CleanSysUserPwd(users ...*SysUser) {
 	for _, u := range users {
 		if u != nil {
-			u.AccountPwd = ""
+			u.AccountPwd = ``
 		}
 	}
 }

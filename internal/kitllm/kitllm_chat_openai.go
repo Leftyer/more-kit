@@ -58,64 +58,64 @@ func chatStreamOpenAI(
 	onFrame func(Frame) error,
 ) error {
 	if format != nil && len(tools) > 0 {
-		return errors.New("llm: format 与 tools 互斥")
+		return errors.New(`llm: format 与 tools 互斥`)
 	}
-	reqBody := openAIRequest{Model: model, Messages: messages, Stream: true, StreamOptions: map[string]any{"include_usage": true}, Tools: tools}
+	reqBody := openAIRequest{Model: model, Messages: messages, Stream: true, StreamOptions: map[string]any{`include_usage`: true}, Tools: tools}
 	if opts != nil {
-		if v, ok := floatOption(opts, "temperature"); ok {
+		if v, ok := floatOption(opts, `temperature`); ok {
 			reqBody.Temperature = v
 		}
-		if v, ok := intOption(opts, "num_predict"); ok {
+		if v, ok := intOption(opts, `num_predict`); ok {
 			reqBody.MaxTokens = v
 		}
-		if v, ok := opts["reasoning_effort"].(string); ok && v != "" {
+		if v, ok := opts[`reasoning_effort`].(string); ok && v != `` {
 			switch v {
-			case "low", "high", "max":
+			case `low`, `high`, `max`:
 				reqBody.ReasoningEffort = v
-				reqBody.Thinking = map[string]string{"type": "enabled"}
-			case "off":
+				reqBody.Thinking = map[string]string{`type`: `enabled`}
+			case `off`:
 				/* 关闭思考：同时携带 GLM/DashScope 的 thinking 与 Qwen/vLLM/SGLang 的兼容字段，不支持的厂商会忽略或报错回退 */
 				disabled := false
-				reqBody.Thinking = map[string]string{"type": "disabled"}
+				reqBody.Thinking = map[string]string{`type`: `disabled`}
 				reqBody.EnableThinking = &disabled
-				reqBody.ChatTemplateKwargs = map[string]any{"enable_thinking": false}
+				reqBody.ChatTemplateKwargs = map[string]any{`enable_thinking`: false}
 			default:
-				return fmt.Errorf("llm: 不支持的推理强度 %q，仅允许 off / low / high / max", v)
+				return fmt.Errorf(`llm: 不支持的推理强度 %q，仅允许 off / low / high / max`, v)
 			}
 		}
 	}
-	if format != nil || opts["response_format"] != nil {
+	if format != nil || opts[`response_format`] != nil {
 		/* 调用方显式给出 response_format 时原样透传，否则退回宽松的 json_object，兼容只认 json_object 的云端接口 */
-		if raw, ok := opts["response_format"]; ok {
+		if raw, ok := opts[`response_format`]; ok {
 			reqBody.ResponseFmt = raw
 		} else {
-			reqBody.ResponseFmt = map[string]any{"type": "json_object"}
+			reqBody.ResponseFmt = map[string]any{`type`: `json_object`}
 		}
 	}
 
 	raw, err := json.Marshal(reqBody)
 	if err != nil {
-		return fmt.Errorf("序列化 OpenAI 对话请求体: %w", err)
+		return fmt.Errorf(`序列化 OpenAI 对话请求体: %w`, err)
 	}
-	url := strings.TrimRight(baseURL, "/") + "/chat/completions"
-	if !strings.HasSuffix(baseURL, "/v1") && !strings.Contains(baseURL, "/v1/") {
-		url = strings.TrimRight(baseURL, "/") + "/v1/chat/completions"
+	url := strings.TrimRight(baseURL, `/`) + `/chat/completions`
+	if !strings.HasSuffix(baseURL, `/v1`) && !strings.Contains(baseURL, `/v1/`) {
+		url = strings.TrimRight(baseURL, `/`) + `/v1/chat/completions`
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(raw))
 	if err != nil {
-		return fmt.Errorf("构建 OpenAI 对话请求: %w", err)
+		return fmt.Errorf(`构建 OpenAI 对话请求: %w`, err)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set(`Content-Type`, `application/json`)
+	req.Header.Set(`Authorization`, `Bearer `+apiKey)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("请求 OpenAI 对话接口 %s: %w", url, err)
+		return fmt.Errorf(`请求 OpenAI 对话接口 %s: %w`, url, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("http %d: %s", resp.StatusCode, string(errBody))
+		return fmt.Errorf(`http %d: %s`, resp.StatusCode, string(errBody))
 	}
 
 	scanner := bufio.NewScanner(resp.Body)
@@ -123,53 +123,53 @@ func chatStreamOpenAI(
 	sawFinish := false
 	for scanner.Scan() {
 		line := scanner.Text()
-		if !strings.HasPrefix(line, "data: ") {
+		if !strings.HasPrefix(line, `data: `) {
 			continue
 		}
-		data := strings.TrimPrefix(line, "data: ")
-		if data == "[DONE]" {
+		data := strings.TrimPrefix(line, `data: `)
+		if data == `[DONE]` {
 			return nil
 		}
 		var chunk openAIChunk
 		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
 			continue
 		}
-		if chunk.Error.Message != "" {
-			return fmt.Errorf("remote error: %s", chunk.Error.Message)
+		if chunk.Error.Message != `` {
+			return fmt.Errorf(`remote error: %s`, chunk.Error.Message)
 		}
 		if chunk.Usage != nil {
 			if err := onFrame(Frame{Type: frameUsage, Data: *chunk.Usage}); err != nil {
-				return fmt.Errorf("推送 usage 帧（模型 %s）: %w", model, err)
+				return fmt.Errorf(`推送 usage 帧（模型 %s）: %w`, model, err)
 			}
 		}
 		if len(chunk.Choices) > 0 {
 			choice := chunk.Choices[0]
 			for _, tc := range choice.Delta.ToolCalls {
 				if err := onFrame(Frame{Type: frameToolCall, Data: tc}); err != nil {
-					return fmt.Errorf("推送工具调用帧（模型 %s）: %w", model, err)
+					return fmt.Errorf(`推送工具调用帧（模型 %s）: %w`, model, err)
 				}
 			}
 			/* DeepSeek R1、GLM、Qwen3 等思考型模型把推理过程放在 reasoning_content，正文可能被思考耗尽输出预算 */
-			if choice.Delta.ReasoningContent != "" {
+			if choice.Delta.ReasoningContent != `` {
 				if err := onFrame(Frame{Type: frameReasoning, Delta: choice.Delta.ReasoningContent}); err != nil {
-					return fmt.Errorf("推送思考帧（模型 %s）: %w", model, err)
+					return fmt.Errorf(`推送思考帧（模型 %s）: %w`, model, err)
 				}
 			}
-			if choice.Delta.Content != "" {
+			if choice.Delta.Content != `` {
 				if err := onFrame(Frame{Type: frameToken, Delta: choice.Delta.Content}); err != nil {
-					return fmt.Errorf("推送增量文本帧（模型 %s）: %w", model, err)
+					return fmt.Errorf(`推送增量文本帧（模型 %s）: %w`, model, err)
 				}
 			}
-			if choice.FinishReason != "" {
+			if choice.FinishReason != `` {
 				sawFinish = true
 				if err := onFrame(Frame{Type: frameFinish, Data: choice.FinishReason}); err != nil {
-					return fmt.Errorf("推送结束帧（模型 %s）: %w", model, err)
+					return fmt.Errorf(`推送结束帧（模型 %s）: %w`, model, err)
 				}
 			}
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("读取 OpenAI SSE 响应流（模型 %s）: %w", model, err)
+		return fmt.Errorf(`读取 OpenAI SSE 响应流（模型 %s）: %w`, model, err)
 	}
 	/* 部分兼容实现给出 finish_reason 后直接关流、不发 [DONE]，此时正文已完整，不能当异常 */
 	if sawFinish {

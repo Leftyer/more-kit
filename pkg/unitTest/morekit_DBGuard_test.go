@@ -16,16 +16,16 @@ import (
 func TestRepositoryRejectsNilDB(t *testing.T) {
 	repo := kitrepository.SysUserRepo(nil)
 	if _, err := repo.GetSingle(context.Background(), kitrepository.SysUserDto{}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
-		t.Fatalf("GetSingle 应返回 ErrDBUnavailable，实际 %v", err)
+		t.Fatalf(`GetSingle 应返回 ErrDBUnavailable，实际 %v`, err)
 	}
 	if _, err := repo.GetPage(context.Background(), kitrepository.SysUserDto{}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
-		t.Fatalf("GetPage 应返回 ErrDBUnavailable，实际 %v", err)
+		t.Fatalf(`GetPage 应返回 ErrDBUnavailable，实际 %v`, err)
 	}
-	if err := repo.Add(context.Background(), &kitrepository.SysUser{AccountNo: "nil-db"}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
-		t.Fatalf("Add 应返回 ErrDBUnavailable，实际 %v", err)
+	if err := repo.Add(context.Background(), &kitrepository.SysUser{AccountNo: `nil-db`}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
+		t.Fatalf(`Add 应返回 ErrDBUnavailable，实际 %v`, err)
 	}
-	if err := repo.BatchRemove(context.Background(), []string{"11111111-1111-1111-1111-111111111111"}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
-		t.Fatalf("BatchRemove 应返回 ErrDBUnavailable，实际 %v", err)
+	if err := repo.BatchRemove(context.Background(), []string{`11111111-1111-1111-1111-111111111111`}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
+		t.Fatalf(`BatchRemove 应返回 ErrDBUnavailable，实际 %v`, err)
 	}
 }
 
@@ -36,22 +36,22 @@ func TestLogWithoutDBAndLogger(t *testing.T) {
 	kitrepository.SetDBManager(nil)
 	morekit.SetManagerLogger(nil)
 	if morekit.Logger == nil {
-		t.Fatal("SetManagerLogger(nil) 应保留默认日志函数")
+		t.Fatal(`SetManagerLogger(nil) 应保留默认日志函数`)
 	}
-	morekit.Log(context.Background(), "库未初始化时的审计日志", 2, 1)
+	morekit.Log(context.Background(), `库未初始化时的审计日志`, 2, 1)
 }
 
 /* TestLogTruncatesExplicitTitle 宿主自传标题超过 32 字时也要截断，避免 PG varchar(32) 写库失败 by:Leftyer dt:2024-08-06 */
 func TestLogTruncatesExplicitTitle(t *testing.T) {
 	withServiceDB(t)
-	long := strings.Repeat("长", 50)
-	morekit.Log(context.Background(), "正文", 2, 1, long)
+	long := strings.Repeat(`长`, 50)
+	morekit.Log(context.Background(), `正文`, 2, 1, long)
 	var title string
 	if err := kitrepository.DBManager.QueryRow(context.Background(),
 		`SELECT logtitle FROM sys_log ORDER BY ctime DESC LIMIT 1`).Scan(&title); err != nil {
-		t.Fatalf("查 sys_log 失败: %v", err)
+		t.Fatalf(`查 sys_log 失败: %v`, err)
 	}
 	if got := len([]rune(title)); got != 32 {
-		t.Fatalf("标题应截断到 32 字，实际 %d 字：%s", got, title)
+		t.Fatalf(`标题应截断到 32 字，实际 %d 字：%s`, got, title)
 	}
 }

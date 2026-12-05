@@ -25,17 +25,17 @@ import (
 
 /* 通用列名与列类型：SQL 拼接、列过滤、前端渲染组件都按这组值判断 */
 const (
-	colCTime      = "ctime"
-	colUTime      = "utime"
-	colIsDeleted  = "isdeleted"
-	colTypeString = "string"
+	colCTime      = `ctime`
+	colUTime      = `utime`
+	colIsDeleted  = `isdeleted`
+	colTypeString = `string`
 )
 
 /* 单条查询的统一成功文案，与 pkg/morekit 的 msgQueryOK 保持同一措辞 */
-const msgQueryOK = "查询成功"
+const msgQueryOK = `查询成功`
 
 /* 审计时间字段的统一格式，动态表与业务表共用 */
-const timeLayout = "2006-01-02 15:04:05"
+const timeLayout = `2006-01-02 15:04:05`
 
 /* 全局库句柄单例，由宿主注入，仓储层内部从不自行构造 by:Leftyer dt:2024-08-06 */
 var (
@@ -54,17 +54,17 @@ const isdeletedWhere = ` t.isdeleted = 0 `
 
 /* 仓储层统一哨兵错误 by:Leftyer dt:2024-08-06 */
 var (
-	ErrRecordNotFound = errors.New("记录不存在！")
-	ErrEmptyList      = errors.New("列表为空！")
-	ErrInvalidID      = errors.New("ID不能为空！")
-	ErrEntityBase     = errors.New("实体必须嵌入BaseEntity")
-	ErrDBUnavailable  = errors.New("数据库未初始化")
+	ErrRecordNotFound = errors.New(`记录不存在！`)
+	ErrEmptyList      = errors.New(`列表为空！`)
+	ErrInvalidID      = errors.New(`ID不能为空！`)
+	ErrEntityBase     = errors.New(`实体必须嵌入BaseEntity`)
+	ErrDBUnavailable  = errors.New(`数据库未初始化`)
 )
 
 /* ensureDB 仓储的库句柄由宿主启动时注入，未注入时所有方法都要早退，不能等到调用空接口才 panic by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) ensureDB() error {
 	if b.db == nil {
-		Logger("[BaseRepository][ERROR] : 数据库未初始化，表 %s 的操作已拒绝", b.table)
+		Logger(`[BaseRepository][ERROR] : 数据库未初始化，表 %s 的操作已拒绝`, b.table)
 		return ErrDBUnavailable
 	}
 	return nil
@@ -112,18 +112,18 @@ func (b *BaseRepository[T, DTO]) buildQuery(dto DTO, selectSQL string) (string, 
 /* selectQuery 统一 ensureDB 与拼 SELECT，失败按调用方 tag 打点后原样返回 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) selectQuery(dto DTO, selectSQL, tag string) (string, []any, error) {
 	if err := b.ensureDB(); err != nil {
-		return "", nil, err
+		return ``, nil, err
 	}
 	query, args, err := b.buildQuery(dto, selectSQL)
 	if err != nil {
-		Logger("[%s][ERROR] : %v", tag, err)
+		Logger(`[%s][ERROR] : %v`, tag, err)
 	}
 	return query, args, err
 }
 
 /* GetSingle 按条件查一条，无结果返回 ErrRecordNotFound by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, error) {
-	query, args, err := b.selectQuery(dto, `SELECT * FROM %s `, "GetSingle")
+	query, args, err := b.selectQuery(dto, `SELECT * FROM %s `, `GetSingle`)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +133,7 @@ func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, er
 		if errors.Is(err, sql.ErrNoRows) || errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrRecordNotFound
 		}
-		Logger("[GetSingle][ERROR] : %v", err)
+		Logger(`[GetSingle][ERROR] : %v`, err)
 		return nil, err
 	}
 	return &model, nil
@@ -141,7 +141,7 @@ func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, er
 
 /* GetCount 统计符合条件的总行数 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, error) {
-	query, args, err := b.selectQuery(dto, `SELECT COUNT(1) FROM %s `, "GetCount")
+	query, args, err := b.selectQuery(dto, `SELECT COUNT(1) FROM %s `, `GetCount`)
 	if err != nil {
 		return 0, err
 	}
@@ -151,7 +151,7 @@ func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, 
 
 /* GetList 列表查询，按 DTO 追加 ORDER BY 与可选 LIMIT/OFFSET by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, error) {
-	query, args, err := b.selectQuery(dto, `SELECT * FROM %s `, "GetList")
+	query, args, err := b.selectQuery(dto, `SELECT * FROM %s `, `GetList`)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +161,7 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 	}
 	rows, err := b.db.Query(ctx, query, args...)
 	if err != nil {
-		Logger("[GetList][ERROR] : %v", err)
+		Logger(`[GetList][ERROR] : %v`, err)
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
@@ -169,7 +169,7 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 	for rows.Next() {
 		var item T
 		if err := rows.Scan(expandStructAllFields(&item)...); err != nil {
-			Logger("[GetList][ERROR] : %v", err)
+			Logger(`[GetList][ERROR] : %v`, err)
 			return nil, err
 		}
 		list = append(list, &item)
@@ -179,7 +179,7 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 
 /* GetPage 分页查询，用 COUNT(*) OVER() 一次取总数，默认第 1 页每页 8 条 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutility.PageResult[T], error) {
-	query, args, err := b.selectQuery(dto, `SELECT *, COUNT(*) OVER() AS total FROM %s `, "GetPage")
+	query, args, err := b.selectQuery(dto, `SELECT *, COUNT(*) OVER() AS total FROM %s `, `GetPage`)
 	if err != nil {
 		return kitutility.PageResult[T]{}, err
 	}
@@ -192,7 +192,7 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	query += fmt.Sprintf(` LIMIT $%d OFFSET $%d`, len(args)-1, len(args))
 	rows, err := b.db.Query(ctx, query, args...)
 	if err != nil {
-		Logger("[GetPage][ERROR] : %v", err)
+		Logger(`[GetPage][ERROR] : %v`, err)
 		return kitutility.PageResult[T]{}, err
 	}
 	defer func() { _ = rows.Close() }()
@@ -201,7 +201,7 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 		var item T
 		scanDest := append(expandStructAllFields(&item), &res.Total)
 		if err := rows.Scan(scanDest...); err != nil {
-			Logger("[GetPage][ERROR] : %v", err)
+			Logger(`[GetPage][ERROR] : %v`, err)
 			return kitutility.PageResult[T]{}, err
 		}
 		res.List = append(res.List, &item)
@@ -212,7 +212,7 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 /* baseOf 校验实体非空、可解引用且内嵌 BaseEntity，返回基类字段值 by:Leftyer dt:2024-08-06 */
 func baseOf[T any](model *T) (reflect.Value, error) {
 	if model == nil {
-		return reflect.Value{}, fmt.Errorf("model 不能为空")
+		return reflect.Value{}, fmt.Errorf(`model 不能为空`)
 	}
 	rv := indirectValue(reflect.ValueOf(model))
 	if rv.Kind() != reflect.Struct {
@@ -231,22 +231,22 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	if err := b.ensureDB(); err != nil {
 		return err
 	}
-	setField(base, "Id", uuid.NewV7().String())
-	setField(base, "CTime", now)
-	setField(base, "UTime", now)
-	setField(base, "IsDeleted", 0)
+	setField(base, `Id`, uuid.NewV7().String())
+	setField(base, `CTime`, now)
+	setField(base, `UTime`, now)
+	setField(base, `IsDeleted`, 0)
 	fields, values, err := b.expandFieldsForInsert(model)
 	if err != nil {
-		Logger("[Add][ERROR] : %v", err)
-		return fmt.Errorf("组装 %s 表新增字段: %w", b.table, err)
+		Logger(`[Add][ERROR] : %v`, err)
+		return fmt.Errorf(`组装 %s 表新增字段: %w`, b.table, err)
 	}
 
 	_, err = b.db.Exec(ctx, fmt.Sprintf(
-		`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, ","), kitdb.Placeholders(len(fields)),
+		`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, `,`), kitdb.Placeholders(len(fields)),
 	), values...)
 	if err != nil {
-		Logger("[Add][ERROR] : %v", err)
-		return fmt.Errorf("写入 %s 表记录: %w", b.table, err)
+		Logger(`[Add][ERROR] : %v`, err)
+		return fmt.Errorf(`写入 %s 表记录: %w`, b.table, err)
 	}
 	return nil
 }
@@ -257,37 +257,37 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	if err != nil {
 		return err
 	}
-	id := base.FieldByName("Id").String()
-	if id == "" {
+	id := base.FieldByName(`Id`).String()
+	if id == `` {
 		return ErrInvalidID
 	}
 	if err := b.ensureDB(); err != nil {
 		return err
 	}
 	now := time.Now().Format(timeLayout)
-	setField(base, "UTime", now)
+	setField(base, `UTime`, now)
 	sets, values, err := b.expandFieldsForUpdate(model)
 	if err != nil {
-		Logger("[Edit][ERROR] : %v", err)
-		return fmt.Errorf("组装 %s 表更新字段: %w", b.table, err)
+		Logger(`[Edit][ERROR] : %v`, err)
+		return fmt.Errorf(`组装 %s 表更新字段: %w`, b.table, err)
 	}
 	values = append(values, id)
 	result, err := b.db.Exec(ctx, fmt.Sprintf(
-		`UPDATE %s SET %s WHERE id = $%d AND isdeleted = 0`, b.table, strings.Join(sets, ", "), len(values),
+		`UPDATE %s SET %s WHERE id = $%d AND isdeleted = 0`, b.table, strings.Join(sets, `, `), len(values),
 	), values...)
 	if err != nil {
-		Logger("[Edit][ERROR] : %v", err)
-		return fmt.Errorf("更新 %s 表记录 %s: %w", b.table, id, err)
+		Logger(`[Edit][ERROR] : %v`, err)
+		return fmt.Errorf(`更新 %s 表记录 %s: %w`, b.table, id, err)
 	}
-	return ensureAffected(result, b.table, id, "更新")
+	return ensureAffected(result, b.table, id, `更新`)
 }
 
 /* ensureAffected 校验写操作命中行数，0 行按记录不存在返回 by:Leftyer dt:2024-08-06 */
 func ensureAffected(res kitdb.DBResult, table, id, action string) error {
 	rows, err := res.RowsAffected()
 	if err != nil {
-		Logger("[%s][ERROR] : %v", action, err)
-		return fmt.Errorf("读取 %s 表%s结果 %s: %w", table, action, id, err)
+		Logger(`[%s][ERROR] : %v`, action, err)
+		return fmt.Errorf(`读取 %s 表%s结果 %s: %w`, table, action, id, err)
 	}
 	if rows <= 0 {
 		return ErrRecordNotFound
@@ -300,16 +300,16 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	if err := b.ensureDB(); err != nil {
 		return err
 	}
-	if id == "" {
+	if id == `` {
 		return ErrInvalidID
 	}
 	now := time.Now().Format(timeLayout)
 	res, err := b.db.Exec(ctx, fmt.Sprintf(`UPDATE %s SET isdeleted = 1, utime = $1 WHERE isdeleted = 0 AND id = $2`, b.table), now, id)
 	if err != nil {
-		Logger("[Remove][ERROR] : %v", err)
-		return fmt.Errorf("删除 %s 表记录 %s: %w", b.table, id, err)
+		Logger(`[Remove][ERROR] : %v`, err)
+		return fmt.Errorf(`删除 %s 表记录 %s: %w`, b.table, id, err)
 	}
-	return ensureAffected(res, b.table, id, "删除")
+	return ensureAffected(res, b.table, id, `删除`)
 }
 
 /* batchRemoveChunk 单条 IN 的 id 上限；SQLite 默认只允许 999 个绑定变量，留出 utime 的位置 */
@@ -328,8 +328,8 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	}
 	/* 先把所有 id 校验完，避免前几片已删、后面才因空 id 报错留下半截 */
 	for i, id := range ids {
-		if id == "" {
-			return fmt.Errorf("第%d个ID为空", i+1)
+		if id == `` {
+			return fmt.Errorf(`第%d个ID为空`, i+1)
 		}
 	}
 	now := time.Now().Format(timeLayout)
@@ -341,19 +341,19 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 			args, ph := make([]any, 1, len(chunk)+1), make([]string, len(chunk))
 			args[0] = now
 			for i, id := range chunk {
-				ph[i] = "$" + strconv.Itoa(i+2)
+				ph[i] = `$` + strconv.Itoa(i+2)
 				args = append(args, id)
 			}
-			stmt := fmt.Sprintf(`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, ","))
+			stmt := fmt.Sprintf(`UPDATE %s SET isdeleted=1,utime=$1 WHERE isdeleted=0 AND id IN (%s)`, b.table, strings.Join(ph, `,`))
 			res, err := tx.Exec(ctx, stmt, args...)
 			if err != nil {
-				Logger("[BatchRemove][ERROR] : %v", err)
-				return fmt.Errorf("批量删除 %s 表记录: %w", b.table, err)
+				Logger(`[BatchRemove][ERROR] : %v`, err)
+				return fmt.Errorf(`批量删除 %s 表记录: %w`, b.table, err)
 			}
 			rows, err := res.RowsAffected()
 			if err != nil {
-				Logger("[BatchRemove][ERROR] : %v", err)
-				return fmt.Errorf("读取 %s 表批量删除结果: %w", b.table, err)
+				Logger(`[BatchRemove][ERROR] : %v`, err)
+				return fmt.Errorf(`读取 %s 表批量删除结果: %w`, b.table, err)
 			}
 			total += rows
 		}
@@ -392,7 +392,7 @@ func NewWhereFrom(sb *strings.Builder, args []any) *Where { return &Where{sb: sb
 /* Arg 追加参数并返回其 $n 占位符，供复合条件原样拼接 by:Leftyer dt:2024-08-06 */
 func (w *Where) Arg(v any) string {
 	w.args = append(w.args, v)
-	return "$" + strconv.Itoa(len(w.args))
+	return `$` + strconv.Itoa(len(w.args))
 }
 
 /* Raw 原样写入 SQL 片段 by:Leftyer dt:2024-08-06 */
@@ -410,14 +410,14 @@ func (w *Where) write(parts ...string) {
 
 /* Eq 追加 AND t.col = $n，空值照常绑定 by:Leftyer dt:2024-08-06 */
 func (w *Where) Eq(col string, v any) *Where {
-	w.write(" AND t.", col, " = ")
+	w.write(` AND t.`, col, ` = `)
 	w.sb.WriteString(w.Arg(v))
 	return w
 }
 
 /* Str 同 Eq，空串视为不参与过滤 by:Leftyer dt:2024-08-06 */
 func (w *Where) Str(col, v string) *Where {
-	if v == "" {
+	if v == `` {
 		return w
 	}
 	return w.Eq(col, v)
@@ -458,25 +458,25 @@ func (w *Where) InAny(col string, vs []any) *Where {
 	for i, v := range vs {
 		ph[i] = w.Arg(v)
 	}
-	w.write(" AND t.", col, " IN (", strings.Join(ph, ", "), ")")
+	w.write(` AND t.`, col, ` IN (`, strings.Join(ph, `, `), `)`)
 	return w
 }
 
 /* Like 追加 AND t.col LIKE $n，自动补 % by:Leftyer dt:2024-08-06 */
 func (w *Where) Like(col, v string) *Where {
-	if v == "" {
+	if v == `` {
 		return w
 	}
-	w.write(" AND t.", col, " LIKE ", w.Arg("%"+v+"%"))
+	w.write(` AND t.`, col, ` LIKE `, w.Arg(`%`+v+`%`))
 	return w
 }
 
 /* OrLike 供 Group 内使用，追加 OR t.col LIKE $n by:Leftyer dt:2024-08-06 */
 func (w *Where) OrLike(col, v string) *Where {
-	if v == "" {
+	if v == `` {
 		return w
 	}
-	w.write(" OR t.", col, " LIKE ", w.Arg("%"+v+"%"))
+	w.write(` OR t.`, col, ` LIKE `, w.Arg(`%`+v+`%`))
 	return w
 }
 
@@ -488,36 +488,36 @@ func (w *Where) Group(fn func(g *Where)) *Where {
 	if inner.sb.Len() == 0 {
 		return w
 	}
-	w.write(" AND (1=0 ", inner.sb.String(), " ) ")
+	w.write(` AND (1=0 `, inner.sb.String(), ` ) `)
 	return w
 }
 
 /* Between 追加 AND t.col BETWEEN $n AND $n，单端为空时退化为 >= 或 <= by:Leftyer dt:2024-08-06 */
 func (w *Where) Between(col, from, to string) *Where {
 	switch {
-	case from != "" && to != "":
-		w.write(" AND t.", col, " BETWEEN ", w.Arg(from), " AND ", w.Arg(to))
-	case from != "":
-		w.write(" AND t.", col, " >= ", w.Arg(from))
-	case to != "":
-		w.write(" AND t.", col, " <= ", w.Arg(to))
+	case from != `` && to != ``:
+		w.write(` AND t.`, col, ` BETWEEN `, w.Arg(from), ` AND `, w.Arg(to))
+	case from != ``:
+		w.write(` AND t.`, col, ` >= `, w.Arg(from))
+	case to != ``:
+		w.write(` AND t.`, col, ` <= `, w.Arg(to))
 	}
 	return w
 }
 
 /* BuildWhere 拼公共条件：id / idIn / ctime 区间，返回占位参数 by:Leftyer dt:2024-08-06 */
 func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb *strings.Builder) []any {
-	w := NewWhere(sb).Str("id", id).In("id", idIn).Between("ctime", beginCTime, endCTime)
+	w := NewWhere(sb).Str(`id`, id).In(`id`, idIn).Between(`ctime`, beginCTime, endCTime)
 	return w.args
 }
 
 /*##################################### 内部辅助 开始 #####################################*/
 
 /* getTable 把表名别名为 t by:Leftyer dt:2024-08-06 */
-func getTable(tb string) string { return " " + tb + " AS t " }
+func getTable(tb string) string { return ` ` + tb + ` AS t ` }
 
 /* getDefaultSql 默认 FROM..WHERE 骨架，自带软删条件 by:Leftyer dt:2024-08-06 */
-func getDefaultSql(tb string) string { return " " + tb + " AS t WHERE " + isdeletedWhere }
+func getDefaultSql(tb string) string { return ` ` + tb + ` AS t WHERE ` + isdeletedWhere }
 
 /* sortFieldRegex 仅允许合法列标识符，防止 ORDER BY 注入 by:Leftyer dt:2024-08-06 */
 var sortFieldRegex = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
@@ -530,20 +530,20 @@ func getOrderBySql(dto any) string {
 		return defaultOrder
 	}
 	var sortField, sortDir string
-	if f := rv.FieldByName("SortField"); f.IsValid() && f.Kind() == reflect.String {
+	if f := rv.FieldByName(`SortField`); f.IsValid() && f.Kind() == reflect.String {
 		sortField = f.String()
 	}
-	if f := rv.FieldByName("SortType"); f.IsValid() && f.Kind() == reflect.String {
+	if f := rv.FieldByName(`SortType`); f.IsValid() && f.Kind() == reflect.String {
 		sortDir = strings.ToLower(f.String())
 	}
-	if sortField == "" {
+	if sortField == `` {
 		return defaultOrder
 	}
-	dir := "DESC"
-	if sortDir == "asc" {
-		dir = "ASC"
+	dir := `DESC`
+	if sortDir == `asc` {
+		dir = `ASC`
 	}
-	fields := strings.Split(sortField, ",")
+	fields := strings.Split(sortField, `,`)
 	parts := make([]string, 0, len(fields))
 	for _, field := range fields {
 		field = strings.TrimSpace(field)
@@ -561,7 +561,7 @@ func getPaginationParams(dto any) (int, int) {
 	if rv.Kind() != reflect.Struct {
 		return 0, 0
 	}
-	pi, ps := rv.FieldByName("Page_Index"), rv.FieldByName("Page_Size")
+	pi, ps := rv.FieldByName(`Page_Index`), rv.FieldByName(`Page_Size`)
 	if pi.IsValid() && ps.IsValid() {
 		return int(pi.Int()), int(ps.Int())
 	}
@@ -609,13 +609,13 @@ type nullStringSlot struct {
 func (s *nullStringSlot) Scan(value any) error {
 	switch v := value.(type) {
 	case nil:
-		s.dst.SetString("")
+		s.dst.SetString(``)
 	case string:
 		s.dst.SetString(v)
 	case []byte:
 		s.dst.SetString(string(v))
 	default:
-		return fmt.Errorf("无法把 %T 写入字符串字段", value)
+		return fmt.Errorf(`无法把 %T 写入字符串字段`, value)
 	}
 	return nil
 }
@@ -649,11 +649,11 @@ func collectDBFields(typ reflect.Type, prefix []int, out *[]dbField) {
 			collectDBFields(field.Type, path, out)
 			continue
 		}
-		tag := field.Tag.Get("db")
+		tag := field.Tag.Get(`db`)
 		if idx := strings.IndexByte(tag, ','); idx >= 0 {
 			tag = tag[:idx]
 		}
-		if tag != "" && tag != "-" {
+		if tag != `` && tag != `-` {
 			*out = append(*out, dbField{tag: tag, path: path})
 		}
 	}
@@ -689,12 +689,12 @@ func setField(v reflect.Value, name string, val any) {
 
 /* baseEntity 取内嵌 BaseEntity 字段，缺失即非法实体 by:Leftyer dt:2024-08-06 */
 func baseEntity(rv reflect.Value) (reflect.Value, error) {
-	base := rv.FieldByName("BaseEntity")
+	base := rv.FieldByName(`BaseEntity`)
 	if !base.IsValid() {
 		return base, ErrEntityBase
 	}
 	/* 内嵌了 BaseEntity 但字段不全时，反射取值会 panic 或写入 "<invalid Value>"，这里一次判死 */
-	for _, name := range []string{"Id", "CTime", "UTime", "IsDeleted"} {
+	for _, name := range []string{`Id`, `CTime`, `UTime`, `IsDeleted`} {
 		if !base.FieldByName(name).IsValid() {
 			return base, ErrEntityBase
 		}
@@ -709,17 +709,17 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	if err != nil {
 		return nil, nil, err
 	}
-	idField, ctimeField := base.FieldByName("Id"), base.FieldByName("CTime")
-	utimeField, deletedField := base.FieldByName("UTime"), base.FieldByName("IsDeleted")
+	idField, ctimeField := base.FieldByName(`Id`), base.FieldByName(`CTime`)
+	utimeField, deletedField := base.FieldByName(`UTime`), base.FieldByName(`IsDeleted`)
 
-	fields := []string{"id", colCTime, colUTime, colIsDeleted}
+	fields := []string{`id`, colCTime, colUTime, colIsDeleted}
 	values := []any{
 		idField.String(), ctimeField.String(), utimeField.String(), deletedField.Int(),
 	}
 
 	walkDBFields(rv, func(tag string, value reflect.Value) {
 		switch tag {
-		case "id", colCTime, colUTime, colIsDeleted:
+		case `id`, colCTime, colUTime, colIsDeleted:
 			return
 		}
 		fields = append(fields, tag)
@@ -739,10 +739,10 @@ func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []an
 	sets, values := []string{}, []any{}
 	walkDBFields(rv, func(tag string, value reflect.Value) {
 		switch tag {
-		case "id", colCTime, colIsDeleted:
+		case `id`, colCTime, colIsDeleted:
 			return
 		}
-		sets = append(sets, tag+" = $"+strconv.Itoa(len(values)+1))
+		sets = append(sets, tag+` = $`+strconv.Itoa(len(values)+1))
 		values = append(values, value.Interface())
 	})
 

@@ -14,9 +14,9 @@ import (
 /* kitSeedAction 直接写入一条操作，绕过服务层以便造重复位 by:Leftyer dt:2024-08-06 */
 func kitSeedAction(t *testing.T, code string, resourceType, groupType int, bit int64) *kitrepository.SysAction {
 	t.Helper()
-	act := &kitrepository.SysAction{ActCode: code, ActName: code + "名", ResourceType: resourceType, GroupType: groupType, BitFlag: bit, SortOrder: 1}
+	act := &kitrepository.SysAction{ActCode: code, ActName: code + `名`, ResourceType: resourceType, GroupType: groupType, BitFlag: bit, SortOrder: 1}
 	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(context.Background(), act); err != nil {
-		t.Fatalf("写入操作失败: %v", err)
+		t.Fatalf(`写入操作失败: %v`, err)
 	}
 	return act
 }
@@ -26,12 +26,12 @@ func TestAddSysActionRejectsBlank(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	svc := morekit.ManSysActionService()
-	if res := svc.AddSysAction(ctx, kitrepository.SysActionDto{ActCode: "  ", ActName: "新增", ResourceType: 1, GroupType: 1}); res.Code != 0 || res.Message != "操作编码不能为空" {
-		t.Fatalf("空白编码应被拒，实际 code=%v msg=%s", res.Code, res.Message)
+	if res := svc.AddSysAction(ctx, kitrepository.SysActionDto{ActCode: `  `, ActName: `新增`, ResourceType: 1, GroupType: 1}); res.Code != 0 || res.Message != `操作编码不能为空` {
+		t.Fatalf(`空白编码应被拒，实际 code=%v msg=%s`, res.Code, res.Message)
 	}
-	kitSeedAction(t, "add", 1, 1, 1)
-	if res := svc.AddSysAction(ctx, kitrepository.SysActionDto{ActCode: " add ", ActName: "重复", ResourceType: 1, GroupType: 1}); res.Code != 0 {
-		t.Fatalf("去空白后同编码应被拒，实际 code=%v", res.Code)
+	kitSeedAction(t, `add`, 1, 1, 1)
+	if res := svc.AddSysAction(ctx, kitrepository.SysActionDto{ActCode: ` add `, ActName: `重复`, ResourceType: 1, GroupType: 1}); res.Code != 0 {
+		t.Fatalf(`去空白后同编码应被拒，实际 code=%v`, res.Code)
 	}
 }
 
@@ -39,20 +39,20 @@ func TestAddSysActionRejectsBlank(t *testing.T) {
 func TestEditSysActionRejectsBitConflict(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	first := kitSeedAction(t, "view", 1, 1, 1)
-	second := kitSeedAction(t, "edit", 1, 1, 2)
-	dto := kitrepository.SysActionDto{ActCode: "edit", ActName: "编辑", ResourceType: 1, GroupType: 1, BitFlag: 1, SortOrder: 1, Id: second.Id}
+	first := kitSeedAction(t, `view`, 1, 1, 1)
+	second := kitSeedAction(t, `edit`, 1, 1, 2)
+	dto := kitrepository.SysActionDto{ActCode: `edit`, ActName: `编辑`, ResourceType: 1, GroupType: 1, BitFlag: 1, SortOrder: 1, Id: second.Id}
 	res := morekit.ManSysActionService().EditSysAction(ctx, dto)
 	if res.Code != 0 {
-		t.Fatalf("权限位与同组操作冲突应被拒，实际 code=%v", res.Code)
+		t.Fatalf(`权限位与同组操作冲突应被拒，实际 code=%v`, res.Code)
 	}
 	dto.BitFlag = 4
 	if res := morekit.ManSysActionService().EditSysAction(ctx, dto); res.Code != 1 {
-		t.Fatalf("空闲权限位应可保存，实际 %s", res.Message)
+		t.Fatalf(`空闲权限位应可保存，实际 %s`, res.Message)
 	}
 	saved, err := kitrepository.SysActionRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysActionDto{Id: second.Id})
 	if err != nil || saved.BitFlag != 4 {
-		t.Fatalf("权限位未更新: %+v %v", saved, err)
+		t.Fatalf(`权限位未更新: %+v %v`, saved, err)
 	}
 	_ = first
 }
@@ -63,16 +63,16 @@ func TestGetSysActionGroupedEmptyIsArray(t *testing.T) {
 	withServiceDB(t)
 	res := morekit.ManSysActionService().GetSysActionGrouped(ctx, kitrepository.SysActionQuery{})
 	if res.Code != 1 {
-		t.Fatalf("查询失败: %s", res.Message)
+		t.Fatalf(`查询失败: %s`, res.Message)
 	}
 	value := reflect.ValueOf(res.Data)
 	if !value.IsValid() || value.Kind() != reflect.Slice {
-		t.Fatalf("应返回切片，实际 %T", res.Data)
+		t.Fatalf(`应返回切片，实际 %T`, res.Data)
 	}
 	if value.IsNil() {
-		t.Fatalf("空库返回了 nil 切片，JSON 序列化后是 null")
+		t.Fatalf(`空库返回了 nil 切片，JSON 序列化后是 null`)
 	}
 	if value.Len() != 0 {
-		t.Fatalf("空库应返回 0 组，实际 %d", value.Len())
+		t.Fatalf(`空库应返回 0 组，实际 %d`, value.Len())
 	}
 }

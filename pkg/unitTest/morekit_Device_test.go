@@ -11,13 +11,13 @@ import (
 )
 
 /* 断言 GOOS 时用的平台名 */
-const deviceOSWindows = "windows"
+const deviceOSWindows = `windows`
 
 /* TestUnit-DeviceGetInfo by:Leftyer dt:2024-08-06 */
 func TestDeviceGetInfo(t *testing.T) {
 	fmt.Println(`========== DeviceGetInfo Begin ==========`)
 	info := morekit.DeviceGetInfo()
-	if info == nil || info.HostID == "" {
+	if info == nil || info.HostID == `` {
 		t.Fatal(`DeviceGetInfo returned nil or empty HostID`)
 	}
 	fmt.Printf(`DeviceGetInfo:=>%+v`+"\n", info)
@@ -37,7 +37,7 @@ func BenchmarkDeviceGetInfo(b *testing.B) {
 func TestDeviceGetId(t *testing.T) {
 	fmt.Println(`========== DeviceGetId Begin ==========`)
 	id := morekit.DeviceGetId()
-	if id == "" {
+	if id == `` {
 		t.Fatal(`DeviceGetId returned empty`)
 	}
 	fmt.Printf(`DeviceGetId:=>%s`+"\n", id)
@@ -57,7 +57,7 @@ func BenchmarkDeviceGetId(b *testing.B) {
 func TestDeviceGetName(t *testing.T) {
 	fmt.Println(`========== DeviceGetName Begin ==========`)
 	name := morekit.DeviceGetName()
-	if name == "" {
+	if name == `` {
 		t.Fatal(`DeviceGetName returned empty`)
 	}
 	fmt.Printf(`DeviceGetName:=>%s`+"\n", name)
@@ -77,7 +77,7 @@ func BenchmarkDeviceGetName(b *testing.B) {
 func TestDeviceGetBootTime(t *testing.T) {
 	fmt.Println(`========== DeviceGetBootTime Begin ==========`)
 	bt := morekit.DeviceGetBootTime()
-	if bt == "" {
+	if bt == `` {
 		t.Fatal(`DeviceGetBootTime returned empty`)
 	}
 	fmt.Printf(`DeviceGetBootTime:=>%s`+"\n", bt)
@@ -97,7 +97,7 @@ func BenchmarkDeviceGetBootTime(b *testing.B) {
 func TestDeviceGetBIOSUUID(t *testing.T) {
 	fmt.Println(`========== DeviceGetBIOSUUID Begin ==========`)
 	uuid := morekit.DeviceGetBIOSUUID()
-	if uuid == "" {
+	if uuid == `` {
 		t.Fatal(`DeviceGetBIOSUUID returned empty`)
 	}
 	fmt.Printf(`DeviceGetBIOSUUID:=>%s`+"\n", uuid)
@@ -117,7 +117,7 @@ func BenchmarkDeviceGetBIOSUUID(b *testing.B) {
 func TestDeviceGetCPUName(t *testing.T) {
 	fmt.Println(`========== DeviceGetCPUName Begin ==========`)
 	name := morekit.DeviceGetCPUName()
-	if name == "" {
+	if name == `` {
 		t.Fatal(`DeviceGetCPUName returned empty`)
 	}
 	fmt.Printf(`DeviceGetCPUName:=>%s`+"\n", name)
@@ -237,7 +237,7 @@ func BenchmarkDeviceGetMACList(b *testing.B) {
 func TestDeviceGetDefaultIP(t *testing.T) {
 	fmt.Println(`========== DeviceGetDefaultIP Begin ==========`)
 	ip := morekit.DeviceGetDefaultIP()
-	if ip == "" {
+	if ip == `` {
 		t.Fatal(`DeviceGetDefaultIP returned empty`)
 	}
 	fmt.Printf(`DeviceGetDefaultIP:=>%s`+"\n", ip)
@@ -261,12 +261,12 @@ func TestProcessStart(t *testing.T) {
 	switch runtime.GOOS {
 	case deviceOSWindows:
 		exePath = `C:\Windows\System32\timeout.exe`
-		args = []string{"/t", "1"}
+		args = []string{`/t`, `1`}
 	default:
 		exePath = `/bin/sleep`
-		args = []string{"1"}
+		args = []string{`1`}
 	}
-	if err := morekit.ProcessStart(exePath, args, ""); err != nil {
+	if err := morekit.ProcessStart(exePath, args, ``); err != nil {
 		t.Fatalf(`ProcessStart failed: %v`, err)
 	}
 	fmt.Println(`ProcessStart:=>OK`)
@@ -284,7 +284,7 @@ func BenchmarkProcessStart(b *testing.B) {
 		exePath = `/bin/sleep`
 	}
 	for b.Loop() {
-		_ = morekit.ProcessStart(exePath, []string{"0"}, "")
+		_ = morekit.ProcessStart(exePath, []string{`0`}, ``)
 	}
 	fmt.Println(`========== BenchmarkProcessStart End ==========`)
 }

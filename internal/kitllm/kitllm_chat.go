@@ -10,11 +10,11 @@ import (
 
 /* 流式帧类型由 provider 适配层产出、聚合层消费，两侧必须同值，改名等于改协议 */
 const (
-	frameToken     = "token"
-	frameReasoning = "reasoning"
-	frameToolCall  = "tool_call"
-	frameUsage     = "usage"
-	frameFinish    = "finish"
+	frameToken     = `token`
+	frameReasoning = `reasoning`
+	frameToolCall  = `tool_call`
+	frameUsage     = `usage`
+	frameFinish    = `finish`
 )
 
 /* ChatStream 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE by:Leftyer dt:2024-08-06 */
@@ -31,7 +31,7 @@ func ChatStream(
 	if onFrame == nil {
 		onFrame = func(Frame) error { return nil }
 	}
-	if strings.ToLower(provider) == "ollama" {
+	if strings.ToLower(provider) == `ollama` {
 		return chatStreamOllama(ctx, baseURL, model, messages, tools, format, opts, keepAlive, onFrame)
 	}
 	return chatStreamOpenAI(ctx, provider, baseURL, apiKey, model, messages, tools, format, opts, onFrame)
@@ -49,7 +49,7 @@ func Chat(
 	var sb strings.Builder
 	var reasoning strings.Builder
 	usage := TokenUsage{}
-	finishReason := ""
+	finishReason := ``
 	err := ChatStream(ctx, provider, baseURL, apiKey, model, messages, nil, format, opts, keepAlive, func(f Frame) error {
 		switch f.Type {
 		case frameToken:

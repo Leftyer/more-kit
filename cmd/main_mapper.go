@@ -25,15 +25,15 @@ type MapperDemoDst struct {
 /* 结构映射演示的子命令调度器 by:Leftyer dt:2024-08-06 */
 func runMapper(fs *flag.FlagSet) {
 	_ = fs.Parse(os.Args[2:])
-	if boolFlag(fs, "single", "single") {
-		src := MapperDemoSrc{ID: "MAP_001", Text: "单对象转换测试", Num: 123}
+	if boolFlag(fs, `single`, `single`) {
+		src := MapperDemoSrc{ID: `MAP_001`, Text: `单对象转换测试`, Num: 123}
 		dst := morekit.MapperSingle[MapperDemoSrc, MapperDemoDst](src)
 		fmt.Printf("MapperSingle Result:\n%+v\n", dst)
 	}
-	if boolFlag(fs, "batch", "single") {
+	if boolFlag(fs, `batch`, `single`) {
 		srcList := []MapperDemoSrc{
-			{ID: "MAP_001", Text: "批量测试1", Num: 10},
-			{ID: "MAP_002", Text: "批量测试2", Num: 20},
+			{ID: `MAP_001`, Text: `批量测试1`, Num: 10},
+			{ID: `MAP_002`, Text: `批量测试2`, Num: 20},
 		}
 		dstList := morekit.MapperBatch[MapperDemoSrc, MapperDemoDst](srcList)
 		fmt.Printf("MapperBatch Result:\n%+v\n", dstList)
@@ -42,6 +42,6 @@ func runMapper(fs *flag.FlagSet) {
 
 /* 注册映射器子命令标志 by:Leftyer dt:2024-08-06 */
 func defineMapperFlags(fs *flag.FlagSet) {
-	fs.Bool("single", false, "单对象结构体转换演示")
-	fs.Bool("batch", false, "结构体切片批量转换演示")
+	fs.Bool(`single`, false, `单对象结构体转换演示`)
+	fs.Bool(`batch`, false, `结构体切片批量转换演示`)
 }

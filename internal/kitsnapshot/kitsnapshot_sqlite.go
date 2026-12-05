@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
 )
 
-const defaultSnapshotTable = "state_snapshots"
+const defaultSnapshotTable = `state_snapshots`
 
 var snapshotTableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
@@ -26,28 +26,28 @@ type SQLiteStore struct {
 /* NewSQLiteStore 初始化统一状态表；table 为空时使用默认 state_snapshots by:Leftyer dt:2024-08-06 */
 func NewSQLiteStore(db kitdb.DBer, table string) (*SQLiteStore, error) {
 	if db == nil {
-		return nil, fmt.Errorf("snapshot: SQLite 数据库未初始化")
+		return nil, fmt.Errorf(`snapshot: SQLite 数据库未初始化`)
 	}
-	if table == "" {
+	if table == `` {
 		table = defaultSnapshotTable
 	}
 	if !snapshotTableName.MatchString(table) {
-		return nil, fmt.Errorf("snapshot: 无效的状态表名 %q", table)
+		return nil, fmt.Errorf(`snapshot: 无效的状态表名 %q`, table)
 	}
 	store := &SQLiteStore{db: db, table: table}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	query := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (state_key TEXT PRIMARY KEY, state_value TEXT NOT NULL, updated_at TEXT NOT NULL);`, table)
 	if _, err := db.Exec(ctx, query); err != nil {
-		return nil, fmt.Errorf("snapshot: 初始化状态表失败: %w", err)
+		return nil, fmt.Errorf(`snapshot: 初始化状态表失败: %w`, err)
 	}
 	return store, nil
 }
 
 /* Load 读取单项状态，不存在的键返回 nil by:Leftyer dt:2024-08-06 */
 func (s *SQLiteStore) Load(key string) ([]byte, error) {
-	if s == nil || s.db == nil || key == "" {
-		return nil, fmt.Errorf("snapshot: 无效的读取参数")
+	if s == nil || s.db == nil || key == `` {
+		return nil, fmt.Errorf(`snapshot: 无效的读取参数`)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -58,15 +58,15 @@ func (s *SQLiteStore) Load(key string) ([]byte, error) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("snapshot: 读取 %s 失败: %w", key, err)
+		return nil, fmt.Errorf(`snapshot: 读取 %s 失败: %w`, key, err)
 	}
 	return []byte(value), nil
 }
 
 /* Save 使用单条原子 UPSERT 持久化完整快照 by:Leftyer dt:2024-08-06 */
 func (s *SQLiteStore) Save(key string, value []byte) error {
-	if s == nil || s.db == nil || key == "" {
-		return fmt.Errorf("snapshot: 无效的保存参数")
+	if s == nil || s.db == nil || key == `` {
+		return fmt.Errorf(`snapshot: 无效的保存参数`)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -77,7 +77,7 @@ func (s *SQLiteStore) Save(key string, value []byte) error {
 	)
 	_, err := s.db.Exec(ctx, query, key, string(value), time.Now().Format(time.RFC3339Nano))
 	if err != nil {
-		return fmt.Errorf("snapshot: 保存 %s 失败: %w", key, err)
+		return fmt.Errorf(`snapshot: 保存 %s 失败: %w`, key, err)
 	}
 	return nil
 }

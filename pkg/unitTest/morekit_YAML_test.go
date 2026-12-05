@@ -19,12 +19,12 @@ func TestYAMLDuration(t *testing.T) {
 		want    time.Duration
 		wantErr bool
 	}{
-		{name: "短字符串", raw: `value: "5s"`, want: 5 * time.Second},
-		{name: "长字符串", raw: `value: "120s"`, want: 120 * time.Second},
-		{name: "分钟字符串", raw: `value: "10m"`, want: 10 * time.Minute},
-		{name: "纳秒整数", raw: `value: 1500000000`, want: 1500000000 * time.Nanosecond},
-		{name: "非法字符串", raw: `value: "abc"`, wantErr: true},
-		{name: "空字符串", raw: `value: ""`, wantErr: true},
+		{name: `短字符串`, raw: `value: "5s"`, want: 5 * time.Second},
+		{name: `长字符串`, raw: `value: "120s"`, want: 120 * time.Second},
+		{name: `分钟字符串`, raw: `value: "10m"`, want: 10 * time.Minute},
+		{name: `纳秒整数`, raw: `value: 1500000000`, want: 1500000000 * time.Nanosecond},
+		{name: `非法字符串`, raw: `value: "abc"`, wantErr: true},
+		{name: `空字符串`, raw: `value: ""`, wantErr: true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -33,13 +33,13 @@ func TestYAMLDuration(t *testing.T) {
 			}
 			err := yaml.Unmarshal([]byte(test.raw), &target)
 			if test.wantErr {
-				if err == nil || !strings.Contains(err.Error(), "invalid duration") {
-					t.Fatalf("非法输入应返回 invalid duration：%v", err)
+				if err == nil || !strings.Contains(err.Error(), `invalid duration`) {
+					t.Fatalf(`非法输入应返回 invalid duration：%v`, err)
 				}
 				return
 			}
 			if err != nil || target.Value.Value() != test.want {
-				t.Fatalf("Duration 解析错误：got=%v want=%v err=%v", target.Value.Value(), test.want, err)
+				t.Fatalf(`Duration 解析错误：got=%v want=%v err=%v`, target.Value.Value(), test.want, err)
 			}
 		})
 	}

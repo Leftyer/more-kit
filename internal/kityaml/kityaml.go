@@ -18,9 +18,9 @@ func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 		if value.Kind == yaml.AliasNode && value.Alias != nil {
 			return d.UnmarshalYAML(value.Alias)
 		}
-		return fmt.Errorf("duration 需要标量（如 5m 或纳秒整数），实际是 %s", nodeKindName(value.Kind))
+		return fmt.Errorf(`duration 需要标量（如 5m 或纳秒整数），实际是 %s`, nodeKindName(value.Kind))
 	}
-	if value.Tag == "!!null" {
+	if value.Tag == `!!null` {
 		*d = 0
 		return nil
 	}
@@ -31,7 +31,7 @@ func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 	}
 	var num int64
 	if errNum := value.Decode(&num); errNum != nil {
-		return fmt.Errorf("invalid duration %q: 既不是 5m 这类时长，也不是纳秒整数", value.Value)
+		return fmt.Errorf(`invalid duration %q: 既不是 5m 这类时长，也不是纳秒整数`, value.Value)
 	}
 	*d = Duration(num)
 	return nil
@@ -41,13 +41,13 @@ func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 func nodeKindName(kind yaml.Kind) string {
 	switch kind {
 	case yaml.DocumentNode:
-		return "文档"
+		return `文档`
 	case yaml.SequenceNode:
-		return "序列"
+		return `序列`
 	case yaml.MappingNode:
-		return "映射"
+		return `映射`
 	}
-	return "未知节点"
+	return `未知节点`
 }
 
 /* Value 转回标准库 time.Duration by:Leftyer dt:2024-08-06 */

@@ -35,7 +35,7 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskList(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetList(
-		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, entityApprovalTask, "", "",
+		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, entityApprovalTask, ``, ``,
 		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) },
 	)
 }
@@ -60,29 +60,29 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskPage(
 func (s *BizApprovalTaskService) AddBizApprovalTask(
 	ctx context.Context, dto kitrepository.BizApprovalTaskDto,
 ) kitutility.APIResult {
-	if dto.ApprovalId == "" {
-		return fail("审批信息ID不能为空")
+	if dto.ApprovalId == `` {
+		return fail(`审批信息ID不能为空`)
 	}
-	if dto.NodeId == "" {
-		return fail("节点ID不能为空")
+	if dto.NodeId == `` {
+		return fail(`节点ID不能为空`)
 	}
-	if dto.Approvaler == "" {
-		return fail("审批人不能为空")
+	if dto.Approvaler == `` {
+		return fail(`审批人不能为空`)
 	}
 
 	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
-		return fail("校验list失败：" + err.Error())
+		return fail(`校验list失败：` + err.Error())
 	}
 	if len(list) > 0 {
-		return fail("该审批信息下同一节点同一审批人的任务已存在，不能重复添加")
+		return fail(`该审批信息下同一节点同一审批人的任务已存在，不能重复添加`)
 	}
 
 	task := kitmapper.MapperSingle[kitrepository.BizApprovalTaskDto, *kitrepository.BizApprovalTask](dto)
 	task.Operator = kitrepository.CurrentOperatorID()
 	if err := repo.Add(ctx, task); err != nil {
-		return fail("新增审批任务失败：" + err.Error())
+		return fail(`新增审批任务失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task)}
 }
@@ -91,26 +91,26 @@ func (s *BizApprovalTaskService) AddBizApprovalTask(
 func (s *BizApprovalTaskService) EditBizApprovalTask(
 	ctx context.Context, dto kitrepository.BizApprovalTaskDto,
 ) kitutility.APIResult {
-	if dto.Id == "" {
-		return fail("任务ID不能为空")
+	if dto.Id == `` {
+		return fail(`任务ID不能为空`)
 	}
 
 	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
 	oldTask, err := repo.GetSingle(ctx, kitrepository.BizApprovalTaskDto{Id: dto.Id})
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
-			return fail("未查询到该审批任务")
+			return fail(`未查询到该审批任务`)
 		}
-		return fail("查询审批任务失败：" + err.Error())
+		return fail(`查询审批任务失败：` + err.Error())
 	}
 
-	if dto.ApprovalId == "" {
+	if dto.ApprovalId == `` {
 		dto.ApprovalId = oldTask.ApprovalId
 	}
-	if dto.NodeId == "" {
+	if dto.NodeId == `` {
 		dto.NodeId = oldTask.NodeId
 	}
-	if dto.Approvaler == "" {
+	if dto.Approvaler == `` {
 		dto.Approvaler = oldTask.Approvaler
 	}
 	if dto.ApprovalStatus == 0 {
@@ -119,27 +119,27 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(
 	if dto.TaskStatus == 0 {
 		dto.TaskStatus = oldTask.TaskStatus
 	}
-	if dto.TaskDoneTime == "" {
+	if dto.TaskDoneTime == `` {
 		dto.TaskDoneTime = oldTask.TaskDoneTime
 	}
-	if dto.Operator == "" {
+	if dto.Operator == `` {
 		dto.Operator = oldTask.Operator
 	}
 
 	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
-		return fail("校验list失败：" + err.Error())
+		return fail(`校验list失败：` + err.Error())
 	}
 	for _, e := range list {
 		if e.Id != dto.Id {
-			return fail("该审批信息下同一节点同一审批人的任务已存在，不能重复添加")
+			return fail(`该审批信息下同一节点同一审批人的任务已存在，不能重复添加`)
 		}
 	}
 
 	task := kitmapper.MapperSingle[kitrepository.BizApprovalTaskDto, *kitrepository.BizApprovalTask](dto)
 	if err := repo.Edit(ctx, task); err != nil {
-		return fail("编辑审批任务失败：" + err.Error())
+		return fail(`编辑审批任务失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task)}
 }

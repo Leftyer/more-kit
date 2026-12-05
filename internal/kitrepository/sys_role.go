@@ -52,7 +52,7 @@ type sysRoleRepo struct {
 
 /* SysRoleRepo 构造角色仓储 by:Leftyer dt:2024-08-06 */
 func SysRoleRepo(db kitdb.DBer) ISysRoleRepo {
-	base := BaseRepo[SysRole](db, "sys_role", buildSysRoleWhere)
+	base := BaseRepo[SysRole](db, `sys_role`, buildSysRoleWhere)
 	return &sysRoleRepo{BaseRepository: base}
 }
 
@@ -62,15 +62,15 @@ func buildSysRoleWhere(dto SysRoleDto, sb *strings.Builder) ([]any, error) {
 	if dto.IgnoreRoot {
 		w.Raw(` AND t.rolecode <> 'super_admin' `)
 	}
-	w.Str("rolecode", dto.RoleCode).In("rolecode", dto.RoleCodeIn)
-	w.Group(func(g *Where) { g.OrLike("rolecode", dto.RoleCodeLike).OrLike("rolename", dto.RoleNameLike) })
+	w.Str(`rolecode`, dto.RoleCode).In(`rolecode`, dto.RoleCodeIn)
+	w.Group(func(g *Where) { g.OrLike(`rolecode`, dto.RoleCodeLike).OrLike(`rolename`, dto.RoleNameLike) })
 	return w.args, nil
 }
 
 /* IgnoreRootRoleIds 根角色 UUID 白名单，与 SQL 里的 IgnoreRoot 对应，应用层下拉框使用 by:Leftyer dt:2024-08-06 */
 var IgnoreRootRoleIds = map[string]struct{}{
-	"01a02a90-9a3e-749c-b5df-437c88e915e0": {},
-	"01a02a91-0650-7ec5-bf02-42ef6b367ff4": {},
+	`01a02a90-9a3e-749c-b5df-437c88e915e0`: {},
+	`01a02a91-0650-7ec5-bf02-42ef6b367ff4`: {},
 }
 
 /* IgnoreRootsRole 常量级判断是否为根角色 by:Leftyer dt:2024-08-06 */

@@ -14,8 +14,8 @@ import (
 
 /* 数据库类型常量 by:Leftyer dt:2024-08-06 */
 const (
-	DBTypePostgreSQL = "postgresql"
-	DBTypeSQLite     = "sqlite"
+	DBTypePostgreSQL = `postgresql`
+	DBTypeSQLite     = `sqlite`
 )
 
 /* DBConfig 数据库连接配置 by:Leftyer dt:2024-08-06 */
@@ -78,7 +78,7 @@ func DBCore(cfg DBConfig) (DBer, error) {
 	case DBTypeSQLite:
 		return openSQLite(cfg)
 	default:
-		return nil, fmt.Errorf("unsupported db type: %s", cfg.DBType)
+		return nil, fmt.Errorf(`unsupported db type: %s`, cfg.DBType)
 	}
 }
 
@@ -94,11 +94,11 @@ func LogSql(sql string, args ...any) string {
 		}
 		switch v := args[i-1].(type) {
 		case string:
-			return fmt.Sprintf("'%s'", strings.ReplaceAll(v, "'", "''"))
+			return fmt.Sprintf(`'%s'`, strings.ReplaceAll(v, `'`, `''`))
 		case nil:
-			return "NULL"
+			return `NULL`
 		default:
-			return fmt.Sprintf("%v", v)
+			return fmt.Sprintf(`%v`, v)
 		}
 	})
 }
@@ -106,13 +106,13 @@ func LogSql(sql string, args ...any) string {
 /* Placeholders 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */
 func Placeholders(n int) string {
 	if n <= 0 {
-		return ""
+		return ``
 	}
 	items := make([]string, n)
 	for i := range n {
-		items[i] = fmt.Sprintf("$%d", i+1)
+		items[i] = fmt.Sprintf(`$%d`, i+1)
 	}
-	return strings.Join(items, ",")
+	return strings.Join(items, `,`)
 }
 
 /* DataBase-SortedValues 按键排序返回字段名与对应值 by:Leftyer dt:2024-08-06 */
@@ -128,23 +128,23 @@ func SortedValues(data map[string]any) ([]string, []any) {
 /* DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型 by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfMeta(metaType string) string {
 	switch metaType {
-	case "number":
-		return "REAL"
-	case "boolean":
-		return "INTEGER"
+	case `number`:
+		return `REAL`
+	case `boolean`:
+		return `INTEGER`
 	}
-	return "TEXT"
+	return `TEXT`
 }
 
 /* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型 by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfValue(value any) string {
 	switch value.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
-		return "INTEGER"
+		return `INTEGER`
 	case float32, float64:
-		return "REAL"
+		return `REAL`
 	case bool:
-		return "INTEGER"
+		return `INTEGER`
 	}
-	return "TEXT"
+	return `TEXT`
 }

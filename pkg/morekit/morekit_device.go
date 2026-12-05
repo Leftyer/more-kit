@@ -26,7 +26,7 @@ func DeviceGetName() string {
 
 /* Device-GetBootTime by:Leftyer dt:2024-08-06 */
 func DeviceGetBootTime() string {
-	return kitdevice.GetBootTime().Format("2006-01-02 15:04:05")
+	return kitdevice.GetBootTime().Format(`2006-01-02 15:04:05`)
 }
 
 /* Device-GetBIOSUUID by:Leftyer dt:2024-08-06 */

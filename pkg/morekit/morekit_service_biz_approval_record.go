@@ -25,7 +25,7 @@ func ManBizApprovalRecordService() *BizApprovalRecordService {
 func (s *BizApprovalRecordService) GetBizApprovalRecordSingle(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetSingle(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, "审批记录",
+	return kitrepository.CrudGetSingle(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, `审批记录`,
 		func(items []*kitrepository.BizApprovalRecordDto) {
 			kitrepository.BizApprovalRecordEnrichInfo(ctx, items)
 		})
@@ -36,7 +36,7 @@ func (s *BizApprovalRecordService) GetBizApprovalRecordList(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetList(
-		ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, "审批记录", "", "",
+		ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, `审批记录`, ``, ``,
 		func(items []*kitrepository.BizApprovalRecordDto) {
 			kitrepository.BizApprovalRecordEnrichInfo(ctx, items)
 		},
@@ -47,14 +47,14 @@ func (s *BizApprovalRecordService) GetBizApprovalRecordList(
 func (s *BizApprovalRecordService) GetBizApprovalRecordCount(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetCount(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, "审批记录")
+	return kitrepository.CrudGetCount(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, `审批记录`)
 }
 
 /* GetBizApprovalRecordPage 分页查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalRecordService) GetBizApprovalRecordPage(
 	ctx context.Context, query kitrepository.BizApprovalRecordQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, "审批记录",
+	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), query, `审批记录`,
 		func(items []*kitrepository.BizApprovalRecordDto) {
 			kitrepository.BizApprovalRecordEnrichInfo(ctx, items)
 		})
@@ -64,32 +64,32 @@ func (s *BizApprovalRecordService) GetBizApprovalRecordPage(
 func (s *BizApprovalRecordService) AddBizApprovalRecord(
 	ctx context.Context, dto kitrepository.BizApprovalRecordDto,
 ) kitutility.APIResult {
-	if dto.BizId == "" {
-		return fail("业务ID不能为空")
+	if dto.BizId == `` {
+		return fail(`业务ID不能为空`)
 	}
-	if dto.NodeId == "" {
-		return fail("节点ID不能为空")
+	if dto.NodeId == `` {
+		return fail(`节点ID不能为空`)
 	}
-	if dto.Approvaler == "" {
-		return fail("审批人不能为空")
+	if dto.Approvaler == `` {
+		return fail(`审批人不能为空`)
 	}
 	if dto.ApprovalStatus <= 0 {
-		return fail("审批状态不能为空")
+		return fail(`审批状态不能为空`)
 	}
 
 	repo := kitrepository.BizApprovalRecordRepo(kitrepository.DBManager)
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalRecordDto{BizId: dto.BizId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
-		return fail("校验list失败：" + err.Error())
+		return fail(`校验list失败：` + err.Error())
 	}
 	if len(list) > 0 {
-		return fail("该业务下同一节点同一审批人的记录已存在，不能重复添加")
+		return fail(`该业务下同一节点同一审批人的记录已存在，不能重复添加`)
 	}
 
 	record := kitmapper.MapperSingle[kitrepository.BizApprovalRecordDto, *kitrepository.BizApprovalRecord](dto)
 	record.Operator = kitrepository.CurrentOperatorID()
 	if err := repo.Add(ctx, record); err != nil {
-		return fail("新增审批记录失败：" + err.Error())
+		return fail(`新增审批记录失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalRecord, kitrepository.BizApprovalRecordDto](record)}
 }
@@ -98,26 +98,26 @@ func (s *BizApprovalRecordService) AddBizApprovalRecord(
 func (s *BizApprovalRecordService) EditBizApprovalRecord(
 	ctx context.Context, dto kitrepository.BizApprovalRecordDto,
 ) kitutility.APIResult {
-	if dto.Id == "" {
-		return fail("记录ID不能为空")
+	if dto.Id == `` {
+		return fail(`记录ID不能为空`)
 	}
 
 	repo := kitrepository.BizApprovalRecordRepo(kitrepository.DBManager)
 	oldRecord, err := repo.GetSingle(ctx, kitrepository.BizApprovalRecordDto{Id: dto.Id})
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
-			return fail("未查询到该审批记录")
+			return fail(`未查询到该审批记录`)
 		}
-		return fail("查询审批记录失败：" + err.Error())
+		return fail(`查询审批记录失败：` + err.Error())
 	}
 
-	if dto.BizId == "" {
+	if dto.BizId == `` {
 		dto.BizId = oldRecord.BizId
 	}
-	if dto.NodeId == "" {
+	if dto.NodeId == `` {
 		dto.NodeId = oldRecord.NodeId
 	}
-	if dto.Approvaler == "" {
+	if dto.Approvaler == `` {
 		dto.Approvaler = oldRecord.Approvaler
 	}
 	if dto.ApprovalStatus == 0 {
@@ -126,36 +126,36 @@ func (s *BizApprovalRecordService) EditBizApprovalRecord(
 	if dto.ApprovalAction == 0 {
 		dto.ApprovalAction = oldRecord.ApprovalAction
 	}
-	if dto.Operator == "" {
+	if dto.Operator == `` {
 		dto.Operator = oldRecord.Operator
 	}
 
 	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalRecordDto{BizId: dto.BizId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
-		return fail("校验list失败：" + err.Error())
+		return fail(`校验list失败：` + err.Error())
 	}
 	for _, e := range list {
 		if e.Id != dto.Id {
-			return fail("该业务下同一节点同一审批人的记录已存在，不能重复添加")
+			return fail(`该业务下同一节点同一审批人的记录已存在，不能重复添加`)
 		}
 	}
 
 	record := kitmapper.MapperSingle[kitrepository.BizApprovalRecordDto, *kitrepository.BizApprovalRecord](dto)
 	if err := repo.Edit(ctx, record); err != nil {
-		return fail("编辑审批记录失败：" + err.Error())
+		return fail(`编辑审批记录失败：` + err.Error())
 	}
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalRecord, kitrepository.BizApprovalRecordDto](record)}
 }
 
 /* RemoveBizApprovalRecord 软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalRecordService) RemoveBizApprovalRecord(ctx context.Context, id string) kitutility.APIResult {
-	return kitrepository.CrudRemove(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), id, "审批记录")
+	return kitrepository.CrudRemove(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), id, `审批记录`)
 }
 
 /* BatchRemoveBizApprovalRecord 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalRecordService) BatchRemoveBizApprovalRecord(
 	ctx context.Context, ids []string,
 ) kitutility.APIResult {
-	return kitrepository.CrudBatchRemove(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), ids, "审批记录")
+	return kitrepository.CrudBatchRemove(ctx, kitrepository.BizApprovalRecordRepo(kitrepository.DBManager), ids, `审批记录`)
 }

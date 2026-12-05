@@ -15,9 +15,9 @@ var designerSQL string
 
 const (
 	/* ScopeSys 系统表前缀 sys_ */
-	ScopeSys = "sys"
+	ScopeSys = `sys`
 	/* ScopeBiz 审批表前缀 biz_ */
-	ScopeBiz = "biz"
+	ScopeBiz = `biz`
 )
 
 /* tableRefPattern 匹配 CREATE TABLE 或 CREATE INDEX ... ON 后的表名 */
@@ -40,19 +40,19 @@ var statements = splitStatements(designerSQL)
 
 /* splitStatements 以分号切分 DDL，并解析所属表名 by:Leftyer dt:2024-08-06 */
 func splitStatements(raw string) []Statement {
-	cleaned := lineCommentPattern.ReplaceAllString(blockCommentPattern.ReplaceAllString(raw, "\n"), "")
-	parts := strings.Split(cleaned, ";")
+	cleaned := lineCommentPattern.ReplaceAllString(blockCommentPattern.ReplaceAllString(raw, "\n"), ``)
+	parts := strings.Split(cleaned, `;`)
 	out := make([]Statement, 0, len(parts))
 	for _, part := range parts {
 		stmt := strings.TrimSpace(part)
-		if stmt == "" || !strings.Contains(strings.ToUpper(stmt), "CREATE ") {
+		if stmt == `` || !strings.Contains(strings.ToUpper(stmt), `CREATE `) {
 			continue
 		}
-		table := ""
+		table := ``
 		if match := tableRefPattern.FindStringSubmatch(stmt); len(match) == 2 {
 			table = strings.ToLower(match[1])
 		}
-		out = append(out, Statement{Table: table, SQL: stmt + ";"})
+		out = append(out, Statement{Table: table, SQL: stmt + `;`})
 	}
 	return out
 }
@@ -60,12 +60,12 @@ func splitStatements(raw string) []Statement {
 /* ScopeOf 按表名前缀判定作用域 by:Leftyer dt:2024-08-06 */
 func ScopeOf(table string) string {
 	switch {
-	case strings.HasPrefix(table, "sys_"):
+	case strings.HasPrefix(table, `sys_`):
 		return ScopeSys
-	case strings.HasPrefix(table, "biz_"):
+	case strings.HasPrefix(table, `biz_`):
 		return ScopeBiz
 	default:
-		return ""
+		return ``
 	}
 }
 
@@ -94,7 +94,7 @@ func Tables(scope string) []string {
 	seen := make(map[string]bool)
 	var out []string
 	for _, stmt := range statements {
-		if stmt.Table == "" || (wanted != nil && !wanted[ScopeOf(stmt.Table)]) || seen[stmt.Table] {
+		if stmt.Table == `` || (wanted != nil && !wanted[ScopeOf(stmt.Table)]) || seen[stmt.Table] {
 			continue
 		}
 		seen[stmt.Table] = true
@@ -119,7 +119,7 @@ func SQLForTable(table string) []string {
 func scopeSet(scopes ...string) (map[string]bool, error) {
 	filtered := make([]string, 0, len(scopes))
 	for _, scope := range scopes {
-		if scope != "" {
+		if scope != `` {
 			filtered = append(filtered, scope)
 		}
 	}
@@ -132,7 +132,7 @@ func scopeSet(scopes ...string) (map[string]bool, error) {
 		case ScopeSys, ScopeBiz:
 			wanted[scope] = true
 		default:
-			return nil, fmt.Errorf("kitschema: 未知作用域 %q", scope)
+			return nil, fmt.Errorf(`kitschema: 未知作用域 %q`, scope)
 		}
 	}
 	return wanted, nil

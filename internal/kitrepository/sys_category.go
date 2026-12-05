@@ -61,17 +61,17 @@ type sysCategoryRepo struct {
 
 /* SysCategoryRepo 构造分类字典仓储 by:Leftyer dt:2024-08-06 */
 func SysCategoryRepo(db kitdb.DBer) ISysCategoryRepo {
-	base := BaseRepo[SysCategory](db, "sys_category", buildSysCategoryWhere)
+	base := BaseRepo[SysCategory](db, `sys_category`, buildSysCategoryWhere)
 	return &sysCategoryRepo{BaseRepository: base}
 }
 
 /* buildSysCategoryWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Ints("categorytype", dto.CategoryTypeIn)
-	w.Str("parentid", dto.ParentId).In("parentid", dto.ParentIdIn).Str("tag", dto.Tag)
+	w.Ints(`categorytype`, dto.CategoryTypeIn)
+	w.Str(`parentid`, dto.ParentId).In(`parentid`, dto.ParentIdIn).Str(`tag`, dto.Tag)
 	/* 模糊检索组 (1=0 OR title LIKE .. OR tag LIKE ..) by:Leftyer dt:2024-08-06 */
-	w.Group(func(g *Where) { g.OrLike("title", dto.TitleLike).OrLike("tag", dto.TagLike) })
-	w.Int("categorytype", dto.CategoryType).Int("categorystatus", dto.CategoryStatus)
+	w.Group(func(g *Where) { g.OrLike(`title`, dto.TitleLike).OrLike(`tag`, dto.TagLike) })
+	w.Int(`categorytype`, dto.CategoryType).Int(`categorystatus`, dto.CategoryStatus)
 	return w.args, nil
 }

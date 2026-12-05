@@ -30,51 +30,51 @@ type sqliteDB struct {
 
 /* buildDsn 拼装连接串，口令非空时带上加密参数；WAL 下并发写需要 busy_timeout，否则第二个写者立刻报 database is locked by:Leftyer dt:2024-08-06 */
 func buildDsn(dbPath, dbName, password string) string {
-	dsn := filepath.Join(dbPath, dbName+".db")
-	if password != "" {
+	dsn := filepath.Join(dbPath, dbName+`.db`)
+	if password != `` {
 		key := hex.EncodeToString([]byte(password))
-		return dsn + "?_pragma_key=" + url.QueryEscape(key) + "&_journal_mode=WAL&_busy_timeout=5000"
+		return dsn + `?_pragma_key=` + url.QueryEscape(key) + `&_journal_mode=WAL&_busy_timeout=5000`
 	}
-	return dsn + "?_journal_mode=WAL&_busy_timeout=5000"
+	return dsn + `?_journal_mode=WAL&_busy_timeout=5000`
 }
 
 /* openSQLite 打开 SQLite 库并按需建目录 by:Leftyer dt:2024-08-06 */
 func openSQLite(cfg DBConfig) (DBer, error) {
-	if cfg.DBName == "" {
-		return nil, fmt.Errorf("SQLite 数据库名不能为空")
+	if cfg.DBName == `` {
+		return nil, fmt.Errorf(`SQLite 数据库名不能为空`)
 	}
 	if !dbNamePattern.MatchString(cfg.DBName) {
-		return nil, fmt.Errorf("SQLite 数据库名 %q 含非法字符，仅允许字母、数字、下划线与短横线", cfg.DBName)
+		return nil, fmt.Errorf(`SQLite 数据库名 %q 含非法字符，仅允许字母、数字、下划线与短横线`, cfg.DBName)
 	}
 	var dbPath string
-	if cfg.ConnStr != "" {
+	if cfg.ConnStr != `` {
 		dbPath = cfg.ConnStr
 	} else {
 		dir, err := os.Getwd()
 		if err != nil {
-			return nil, fmt.Errorf("获取工作目录失败: %w", err)
+			return nil, fmt.Errorf(`获取工作目录失败: %w`, err)
 		}
-		dbPath = filepath.Join(dir, "data")
+		dbPath = filepath.Join(dir, `data`)
 	}
-	if strings.ContainsAny(dbPath, "?#") {
-		return nil, fmt.Errorf("SQLite 目录 %q 含 ? 或 #，会破坏连接串", dbPath)
+	if strings.ContainsAny(dbPath, `?#`) {
+		return nil, fmt.Errorf(`SQLite 目录 %q 含 ? 或 #，会破坏连接串`, dbPath)
 	}
 	if err := os.MkdirAll(dbPath, 0o755); err != nil {
 		fallback := defaultSQLiteDir()
-		if fallback == "" {
-			return nil, fmt.Errorf("创建 SQLite 目录 %s 失败: %w", dbPath, err)
+		if fallback == `` {
+			return nil, fmt.Errorf(`创建 SQLite 目录 %s 失败: %w`, dbPath, err)
 		}
 		if errFallback := os.MkdirAll(fallback, 0o755); errFallback != nil {
-			return nil, fmt.Errorf("创建 SQLite 目录 %s 失败: %w（回落 %s 也失败: %v）", dbPath, err, fallback, errFallback)
+			return nil, fmt.Errorf(`创建 SQLite 目录 %s 失败: %w（回落 %s 也失败: %v）`, dbPath, err, fallback, errFallback)
 		}
 		dbPath = fallback
 	}
 
 	dsn := buildDsn(dbPath, cfg.DBName, cfg.Password)
 
-	db, err := sql.Open("sqlite3", dsn)
+	db, err := sql.Open(`sqlite3`, dsn)
 	if err != nil {
-		return nil, fmt.Errorf("open sqlite: %w", err)
+		return nil, fmt.Errorf(`open sqlite: %w`, err)
 	}
 	maxOpen := cfg.MaxOpenConn
 	if maxOpen <= 0 {
@@ -92,7 +92,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	defer pingCancel()
 	if err := db.PingContext(pingCtx); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("ping sqlite: %w", err)
+		return nil, fmt.Errorf(`ping sqlite: %w`, err)
 	}
 	return &sqliteDB{db: db}, nil
 }
@@ -100,10 +100,10 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 /* defaultSQLiteDir 只读安装目录下的兜底数据目录 by:Leftyer dt:2024-08-06 */
 func defaultSQLiteDir() string {
 	dir, err := os.UserConfigDir()
-	if err != nil || dir == "" {
-		return ""
+	if err != nil || dir == `` {
+		return ``
 	}
-	return filepath.Join(dir, "morekit", "data")
+	return filepath.Join(dir, `morekit`, `data`)
 }
 
 /* sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2024-08-06 */
@@ -141,9 +141,9 @@ func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
 /* sqliteTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2024-08-06 */
 func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]ColumnInfo, error) {
 	if !tableNamePattern.MatchString(tbl) {
-		return nil, fmt.Errorf("无效的表名 %q", tbl)
+		return nil, fmt.Errorf(`无效的表名 %q`, tbl)
 	}
-	rows, err := q.QueryContext(ctx, "PRAGMA table_info("+tbl+")")
+	rows, err := q.QueryContext(ctx, `PRAGMA table_info(`+tbl+`)`)
 	if err != nil {
 		return nil, err
 	}

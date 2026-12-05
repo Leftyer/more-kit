@@ -61,7 +61,7 @@ type sysUserOrgRoleRepo struct {
 
 /* SysUserOrgRoleRepo 构造三元绑定仓储 by:Leftyer dt:2024-08-06 */
 func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
-	base := BaseRepo[SysUserOrgRole](db, "sys_user_org_role", buildSysUserOrgRoleWhere)
+	base := BaseRepo[SysUserOrgRole](db, `sys_user_org_role`, buildSysUserOrgRoleWhere)
 	return &sysUserOrgRoleRepo{BaseRepository: base}
 }
 
@@ -71,9 +71,9 @@ func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
  */
 func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("userid", dto.UserId).In("userid", dto.UserIdIn)
-	w.Str("orgid", dto.OrgId).In("orgid", dto.OrgIdIn)
-	w.Str("roleid", dto.RoleId).In("roleid", dto.RoleIdIn)
+	w.Str(`userid`, dto.UserId).In(`userid`, dto.UserIdIn)
+	w.Str(`orgid`, dto.OrgId).In(`orgid`, dto.OrgIdIn)
+	w.Str(`roleid`, dto.RoleId).In(`roleid`, dto.RoleIdIn)
 	return w.args, nil
 }
 
@@ -89,13 +89,13 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 
 	um, om, rm := make(map[string]struct{}), make(map[string]struct{}), make(map[string]struct{})
 	for _, v := range list {
-		if v.UserId != "" {
+		if v.UserId != `` {
 			um[v.UserId] = struct{}{}
 		}
-		if v.OrgId != "" {
+		if v.OrgId != `` {
 			om[v.OrgId] = struct{}{}
 		}
-		if v.RoleId != "" {
+		if v.RoleId != `` {
 			rm[v.RoleId] = struct{}{}
 		}
 	}
@@ -112,7 +112,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	userMap := make(map[string]SysUserDto)
 	if len(um) > 0 {
 		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
-			Logger("[SysUserOrgRoleEnrichInfo] 查用户失败: %v", err)
+			Logger(`[SysUserOrgRoleEnrichInfo] 查用户失败: %v`, err)
 		} else {
 			for _, u := range us {
 				userMap[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
@@ -124,7 +124,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	orgMap := make(map[string]SysOrgDto)
 	if len(om) > 0 {
 		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
-			Logger("[SysUserOrgRoleEnrichInfo] 查组织失败: %v", err)
+			Logger(`[SysUserOrgRoleEnrichInfo] 查组织失败: %v`, err)
 		} else {
 			for _, o := range os {
 				orgMap[o.Id] = kitmapper.MapperSingle[*SysOrg, SysOrgDto](o)
@@ -136,7 +136,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	roleMap := make(map[string]SysRoleDto)
 	if len(rm) > 0 {
 		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {
-			Logger("[SysUserOrgRoleEnrichInfo] 查角色失败: %v", err)
+			Logger(`[SysUserOrgRoleEnrichInfo] 查角色失败: %v`, err)
 		} else {
 			for _, r := range rs {
 				roleMap[r.Id] = kitmapper.MapperSingle[*SysRole, SysRoleDto](r)

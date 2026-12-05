@@ -29,8 +29,8 @@ type kitRepo[T any, D any] interface {
 
 /* kitRepoSchema: 仓库表的DDL；列顺序与SELECT *扫描时的结构匹配 by:Leftyer dt:2024-08-06 */
 const (
-	demoOperator = "u001"
-	demoBizID    = "biz1"
+	demoOperator = `u001`
+	demoBizID    = `biz1`
 )
 
 const kitRepoSchema = `CREATE TABLE IF NOT EXISTS sys_dict (
@@ -98,13 +98,13 @@ CREATE TABLE IF NOT EXISTS biz_approval_task (
 /* execKitRepoSchema: 按分号分割 DDL 并逐条执行语句 by:Leftyer dt:2024-08-06 */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
 	ctx := context.Background()
-	for stmt := range strings.SplitSeq(schema, ";") {
+	for stmt := range strings.SplitSeq(schema, `;`) {
 		stmt = strings.TrimSpace(stmt)
-		if stmt == "" {
+		if stmt == `` {
 			continue
 		}
 		if _, err := db.Exec(ctx, stmt); err != nil {
-			return fmt.Errorf("执行 kitrepo 建表语句 %s: %w", strings.SplitN(stmt, "\n", 2)[0], err)
+			return fmt.Errorf(`执行 kitrepo 建表语句 %s: %w`, strings.SplitN(stmt, "\n", 2)[0], err)
 		}
 	}
 	return nil
@@ -114,72 +114,72 @@ func execKitRepoSchema(db morekit.DBer, schema string) error {
 func kitRepoDemo(fs *flag.FlagSet) int {
 	_ = fs.Parse(os.Args[2:])
 
-	dir, err := os.MkdirTemp("", "morekit_kitrepo")
+	dir, err := os.MkdirTemp(``, `morekit_kitrepo`)
 	if err != nil {
-		fmt.Println("temp dir err:", err)
+		fmt.Println(`temp dir err:`, err)
 		return 1
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 
-	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "kitrepo_demo", ConnStr: dir}
+	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `kitrepo_demo`, ConnStr: dir}
 	db, err := morekit.DBCore(cfg)
 	if err != nil {
-		fmt.Println("DBCore err:", err)
+		fmt.Println(`DBCore err:`, err)
 		return 1
 	}
 	defer func() { _ = db.Close() }()
 
 	if err := execKitRepoSchema(db, kitRepoSchema); err != nil {
-		fmt.Println("create table err:", err)
+		fmt.Println(`create table err:`, err)
 		return 1
 	}
 
 	userSeq := 0
-	demoKitRepo("SysDict", kitrepository.SysDictRepo(db), func() *kitrepository.SysDict {
-		return &kitrepository.SysDict{Dickey: "PRODUCT_NAME", DicVal: "MorePro", DicType: 1, SortOrder: 1}
+	demoKitRepo(`SysDict`, kitrepository.SysDictRepo(db), func() *kitrepository.SysDict {
+		return &kitrepository.SysDict{Dickey: `PRODUCT_NAME`, DicVal: `MorePro`, DicType: 1, SortOrder: 1}
 	})
-	demoKitRepo("SysUser", kitrepository.SysUserRepo(db), func() *kitrepository.SysUser {
+	demoKitRepo(`SysUser`, kitrepository.SysUserRepo(db), func() *kitrepository.SysUser {
 		userSeq++
-		return &kitrepository.SysUser{AccountNo: fmt.Sprintf("u%03d", userSeq), Phone: fmt.Sprintf("138%08d", userSeq), AccountPwd: "hash", IsActive: 1, AccountType: 2}
+		return &kitrepository.SysUser{AccountNo: fmt.Sprintf(`u%03d`, userSeq), Phone: fmt.Sprintf(`138%08d`, userSeq), AccountPwd: `hash`, IsActive: 1, AccountType: 2}
 	})
-	demoKitRepo("SysLog", kitrepository.SysLogRepo(db), func() *kitrepository.SysLog {
-		return &kitrepository.SysLog{LogTitle: "登录", Operator: demoOperator, LogLevel: 1, LogType: 1}
+	demoKitRepo(`SysLog`, kitrepository.SysLogRepo(db), func() *kitrepository.SysLog {
+		return &kitrepository.SysLog{LogTitle: `登录`, Operator: demoOperator, LogLevel: 1, LogType: 1}
 	})
-	demoKitRepo("SysRole", kitrepository.SysRoleRepo(db), func() *kitrepository.SysRole {
-		return &kitrepository.SysRole{RoleCode: "admin", RoleName: "管理员", SortOrder: 1}
+	demoKitRepo(`SysRole`, kitrepository.SysRoleRepo(db), func() *kitrepository.SysRole {
+		return &kitrepository.SysRole{RoleCode: `admin`, RoleName: `管理员`, SortOrder: 1}
 	})
-	demoKitRepo("SysOrg", kitrepository.SysOrgRepo(db), func() *kitrepository.SysOrg {
-		return &kitrepository.SysOrg{OrgCode: "root", OrgName: "总部", OrgLevel: 1, SortOrder: 1}
+	demoKitRepo(`SysOrg`, kitrepository.SysOrgRepo(db), func() *kitrepository.SysOrg {
+		return &kitrepository.SysOrg{OrgCode: `root`, OrgName: `总部`, OrgLevel: 1, SortOrder: 1}
 	})
-	demoKitRepo("SysAction", kitrepository.SysActionRepo(db), func() *kitrepository.SysAction {
-		return &kitrepository.SysAction{ActCode: "sys:add", ActName: "新增", ResourceType: 1, GroupType: 1, SortOrder: 1}
+	demoKitRepo(`SysAction`, kitrepository.SysActionRepo(db), func() *kitrepository.SysAction {
+		return &kitrepository.SysAction{ActCode: `sys:add`, ActName: `新增`, ResourceType: 1, GroupType: 1, SortOrder: 1}
 	})
-	demoKitRepo("SysRolePermis", kitrepository.SysRolePermisRepo(db), func() *kitrepository.SysRolePermis {
-		return &kitrepository.SysRolePermis{RoleId: "r1", ActionId: "a1", ResourceType: 1, DataScope: 1}
+	demoKitRepo(`SysRolePermis`, kitrepository.SysRolePermisRepo(db), func() *kitrepository.SysRolePermis {
+		return &kitrepository.SysRolePermis{RoleId: `r1`, ActionId: `a1`, ResourceType: 1, DataScope: 1}
 	})
-	demoKitRepo("SysUserOrgRole", kitrepository.SysUserOrgRoleRepo(db), func() *kitrepository.SysUserOrgRole {
-		return &kitrepository.SysUserOrgRole{UserId: "u1", OrgId: "o1", RoleId: "r1"}
+	demoKitRepo(`SysUserOrgRole`, kitrepository.SysUserOrgRoleRepo(db), func() *kitrepository.SysUserOrgRole {
+		return &kitrepository.SysUserOrgRole{UserId: `u1`, OrgId: `o1`, RoleId: `r1`}
 	})
-	demoKitRepo("SysCategory", kitrepository.SysCategoryRepo(db), func() *kitrepository.SysCategory {
-		return &kitrepository.SysCategory{Title: "菜单", Icon: "fa", Tag: "menu", CategoryType: 1, CategoryStatus: 1, SortOrder: 1}
+	demoKitRepo(`SysCategory`, kitrepository.SysCategoryRepo(db), func() *kitrepository.SysCategory {
+		return &kitrepository.SysCategory{Title: `菜单`, Icon: `fa`, Tag: `menu`, CategoryType: 1, CategoryStatus: 1, SortOrder: 1}
 	})
-	demoKitRepo("BizApprovalFlow", kitrepository.BizApprovalFlowRepo(db), func() *kitrepository.BizApprovalFlow {
-		return &kitrepository.BizApprovalFlow{FlowName: "通用审批流", OrgId: "o1", BizType: 1, FlowType: 1, Operator: demoOperator}
+	demoKitRepo(`BizApprovalFlow`, kitrepository.BizApprovalFlowRepo(db), func() *kitrepository.BizApprovalFlow {
+		return &kitrepository.BizApprovalFlow{FlowName: `通用审批流`, OrgId: `o1`, BizType: 1, FlowType: 1, Operator: demoOperator}
 	})
-	demoKitRepo("BizApprovalFlowNode", kitrepository.BizApprovalFlowNodeRepo(db), func() *kitrepository.BizApprovalFlowNode {
-		return &kitrepository.BizApprovalFlowNode{FlowId: "f1", NodeName: "审批节点", NodeId: "n1", NodeType: 1, SortOrder: 1, Operator: demoOperator}
+	demoKitRepo(`BizApprovalFlowNode`, kitrepository.BizApprovalFlowNodeRepo(db), func() *kitrepository.BizApprovalFlowNode {
+		return &kitrepository.BizApprovalFlowNode{FlowId: `f1`, NodeName: `审批节点`, NodeId: `n1`, NodeType: 1, SortOrder: 1, Operator: demoOperator}
 	})
-	demoKitRepo("BizApproval", kitrepository.BizApprovalRepo(db), func() *kitrepository.BizApproval {
-		return &kitrepository.BizApproval{BizId: demoBizID, OrgId: "o1", FlowId: "f1", ApprovalType: 1, ApprovalStatus: 1, Operator: demoOperator}
+	demoKitRepo(`BizApproval`, kitrepository.BizApprovalRepo(db), func() *kitrepository.BizApproval {
+		return &kitrepository.BizApproval{BizId: demoBizID, OrgId: `o1`, FlowId: `f1`, ApprovalType: 1, ApprovalStatus: 1, Operator: demoOperator}
 	})
-	demoKitRepo("BizApprovalRecord", kitrepository.BizApprovalRecordRepo(db), func() *kitrepository.BizApprovalRecord {
-		return &kitrepository.BizApprovalRecord{BizId: demoBizID, OrgId: "o1", NodeId: "n1", Approvaler: demoOperator, ApprovalStatus: 1, ApprovalAction: 1, Operator: demoOperator}
+	demoKitRepo(`BizApprovalRecord`, kitrepository.BizApprovalRecordRepo(db), func() *kitrepository.BizApprovalRecord {
+		return &kitrepository.BizApprovalRecord{BizId: demoBizID, OrgId: `o1`, NodeId: `n1`, Approvaler: demoOperator, ApprovalStatus: 1, ApprovalAction: 1, Operator: demoOperator}
 	})
-	demoKitRepo("BizApprovalTask", kitrepository.BizApprovalTaskRepo(db), func() *kitrepository.BizApprovalTask {
-		return &kitrepository.BizApprovalTask{ApprovalId: "ap1", BizId: demoBizID, NodeId: "n1", Approvaler: demoOperator, ApprovalStatus: 1, TaskStatus: 1, Operator: demoOperator}
+	demoKitRepo(`BizApprovalTask`, kitrepository.BizApprovalTaskRepo(db), func() *kitrepository.BizApprovalTask {
+		return &kitrepository.BizApprovalTask{ApprovalId: `ap1`, BizId: demoBizID, NodeId: `n1`, Approvaler: demoOperator, ApprovalStatus: 1, TaskStatus: 1, Operator: demoOperator}
 	})
 
-	fmt.Println("kitrepo demo finished.")
+	fmt.Println(`kitrepo demo finished.`)
 
 	return 0
 }
@@ -263,12 +263,12 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 func modelId(model any) string {
 	rv := reflect.ValueOf(model)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
-		return ""
+		return ``
 	}
-	if f := rv.Elem().FieldByName("Id"); f.IsValid() && f.Kind() == reflect.String {
+	if f := rv.Elem().FieldByName(`Id`); f.IsValid() && f.Kind() == reflect.String {
 		return f.String()
 	}
-	return ""
+	return ``
 }
 
 /* setDtoId: reflect-set BaseEntity.Id 对于 DTO 指针 by:Leftyer dt:2024-08-06 */
@@ -277,7 +277,7 @@ func setDtoId(dto any, id string) {
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
 		return
 	}
-	if f := rv.Elem().FieldByName("Id"); f.IsValid() && f.CanSet() && f.Kind() == reflect.String {
+	if f := rv.Elem().FieldByName(`Id`); f.IsValid() && f.CanSet() && f.Kind() == reflect.String {
 		f.SetString(id)
 	}
 }
@@ -289,10 +289,10 @@ func setDtoPage(dto any, index, size int) {
 		return
 	}
 	e := rv.Elem()
-	if f := e.FieldByName("Page_Index"); f.IsValid() && f.CanSet() {
+	if f := e.FieldByName(`Page_Index`); f.IsValid() && f.CanSet() {
 		f.SetInt(int64(index))
 	}
-	if f := e.FieldByName("Page_Size"); f.IsValid() && f.CanSet() {
+	if f := e.FieldByName(`Page_Size`); f.IsValid() && f.CanSet() {
 		f.SetInt(int64(size))
 	}
 }

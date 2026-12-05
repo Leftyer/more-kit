@@ -17,27 +17,27 @@ func Transact(ctx context.Context, db DBer, fn func(tx DBer) error) error {
 	case *pgxpool.Pool:
 		tx, err := raw.Begin(ctx)
 		if err != nil {
-			return fmt.Errorf("开启 PostgreSQL 事务: %w", err)
+			return fmt.Errorf(`开启 PostgreSQL 事务: %w`, err)
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
 		if err := fn(pgTxDB{tx: tx}); err != nil {
 			return err
 		}
 		if err := tx.Commit(ctx); err != nil {
-			return fmt.Errorf("提交 PostgreSQL 事务: %w", err)
+			return fmt.Errorf(`提交 PostgreSQL 事务: %w`, err)
 		}
 		return nil
 	case *sql.DB:
 		tx, err := raw.BeginTx(ctx, nil)
 		if err != nil {
-			return fmt.Errorf("开启 SQLite 事务: %w", err)
+			return fmt.Errorf(`开启 SQLite 事务: %w`, err)
 		}
 		defer func() { _ = tx.Rollback() }()
 		if err := fn(sqlTxDB{tx: tx}); err != nil {
 			return err
 		}
 		if err := tx.Commit(); err != nil {
-			return fmt.Errorf("提交 SQLite 事务: %w", err)
+			return fmt.Errorf(`提交 SQLite 事务: %w`, err)
 		}
 		return nil
 	default:

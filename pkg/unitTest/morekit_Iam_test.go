@@ -16,13 +16,13 @@ import (
 func TestUpAvatarRejectsOversize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
-	user := kitSeedUser(t, "avatar-big")
-	res := morekit.ManSysService().UpAvatar(context.Background(), user.Id, make([]byte, (4<<20)+1), "png")
+	user := kitSeedUser(t, `avatar-big`)
+	res := morekit.ManSysService().UpAvatar(context.Background(), user.Id, make([]byte, (4<<20)+1), `png`)
 	if res.Code == 1 {
-		t.Fatal("超过 4MB 的头像应被拒绝")
+		t.Fatal(`超过 4MB 的头像应被拒绝`)
 	}
-	if !strings.Contains(res.Message, "4 MB") {
-		t.Fatalf("错误文案应点明体积上限，实际 %s", res.Message)
+	if !strings.Contains(res.Message, `4 MB`) {
+		t.Fatalf(`错误文案应点明体积上限，实际 %s`, res.Message)
 	}
 }
 
@@ -31,17 +31,17 @@ func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
 	ctx := context.Background()
-	user := kitSeedUser(t, "avatar-ok")
-	res := morekit.ManSysService().UpAvatar(ctx, user.Id, []byte("png-bytes"), "PNG")
+	user := kitSeedUser(t, `avatar-ok`)
+	res := morekit.ManSysService().UpAvatar(ctx, user.Id, []byte(`png-bytes`), `PNG`)
 	if res.Code != 1 {
-		t.Fatalf("正常头像应保存成功: %s", res.Message)
+		t.Fatalf(`正常头像应保存成功: %s`, res.Message)
 	}
 	got, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: user.Id})
 	if err != nil {
-		t.Fatalf("回查用户失败: %v", err)
+		t.Fatalf(`回查用户失败: %v`, err)
 	}
-	if got.Avatar != "/Avatar/"+user.Id+".png" {
-		t.Fatalf("头像路径异常: %q", got.Avatar)
+	if got.Avatar != `/Avatar/`+user.Id+`.png` {
+		t.Fatalf(`头像路径异常: %q`, got.Avatar)
 	}
 }
 
@@ -49,21 +49,21 @@ func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 func TestUpPwdRejectsSamePassword(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	hash, err := kitencryption.BcryptHash("pass-1234")
+	hash, err := kitencryption.BcryptHash(`pass-1234`)
 	if err != nil {
-		t.Fatalf("造密码失败: %v", err)
+		t.Fatalf(`造密码失败: %v`, err)
 	}
-	user := kitSeedUser(t, "pwd-same")
+	user := kitSeedUser(t, `pwd-same`)
 	user.AccountPwd = hash
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Edit(ctx, user); err != nil {
-		t.Fatalf("写密码失败: %v", err)
+		t.Fatalf(`写密码失败: %v`, err)
 	}
-	res := morekit.ManSysService().UpPwd(ctx, user.Id, "pass-1234", "pass-1234")
+	res := morekit.ManSysService().UpPwd(ctx, user.Id, `pass-1234`, `pass-1234`)
 	if res.Code == 1 {
-		t.Fatal("新旧密码相同应被拒绝")
+		t.Fatal(`新旧密码相同应被拒绝`)
 	}
-	if !strings.Contains(res.Message, "相同") {
-		t.Fatalf("错误文案应点明相同，实际 %s", res.Message)
+	if !strings.Contains(res.Message, `相同`) {
+		t.Fatalf(`错误文案应点明相同，实际 %s`, res.Message)
 	}
 }
 
@@ -71,35 +71,35 @@ func TestUpPwdRejectsSamePassword(t *testing.T) {
 func TestGetUserOrgListStableOrder(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	user := kitSeedUser(t, "org-order")
-	orgs := []*kitrepository.SysOrg{kitSeedOrg(t, "o1", ""), kitSeedOrg(t, "o2", ""), kitSeedOrg(t, "o3", "")}
-	role := &kitrepository.SysRole{RoleCode: "r1", RoleName: "角色1", SortOrder: 1}
+	user := kitSeedUser(t, `org-order`)
+	orgs := []*kitrepository.SysOrg{kitSeedOrg(t, `o1`, ``), kitSeedOrg(t, `o2`, ``), kitSeedOrg(t, `o3`, ``)}
+	role := &kitrepository.SysRole{RoleCode: `r1`, RoleName: `角色1`, SortOrder: 1}
 	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(ctx, role); err != nil {
-		t.Fatalf("造角色失败: %v", err)
+		t.Fatalf(`造角色失败: %v`, err)
 	}
 	orgIds := []string{orgs[0].Id, orgs[1].Id, orgs[2].Id}
 	if res := morekit.ManSysUserOrgRoleService().BindUserOrgRoles(ctx, user.Id, orgIds, []string{role.Id}); res.Code != 1 {
-		t.Fatalf("绑定失败: %s", res.Message)
+		t.Fatalf(`绑定失败: %s`, res.Message)
 	}
 
 	svc := morekit.ManSysService()
 	first := svc.GetUserOrgList(ctx, user.Id)
 	if first.Code != 1 {
-		t.Fatalf("查组织失败: %s", first.Message)
+		t.Fatalf(`查组织失败: %s`, first.Message)
 	}
 	want, ok := first.Data.([]kitrepository.SysOrgDto)
 	if !ok || len(want) != 3 {
-		t.Fatalf("组织数量异常: %T len=%d", first.Data, len(want))
+		t.Fatalf(`组织数量异常: %T len=%d`, first.Data, len(want))
 	}
 	for i := 0; i < 5; i++ {
 		res := svc.GetUserOrgList(ctx, user.Id)
 		got, ok := res.Data.([]kitrepository.SysOrgDto)
 		if !ok || len(got) != len(want) {
-			t.Fatalf("第 %d 次返回结构异常", i)
+			t.Fatalf(`第 %d 次返回结构异常`, i)
 		}
 		for j := range want {
 			if got[j].Id != want[j].Id {
-				t.Fatalf("第 %d 次顺序漂移: %s != %s", i, got[j].Id, want[j].Id)
+				t.Fatalf(`第 %d 次顺序漂移: %s != %s`, i, got[j].Id, want[j].Id)
 			}
 		}
 	}

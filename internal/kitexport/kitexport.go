@@ -3,10 +3,10 @@
 package kitexport
 
 /* DefaultTitle 未指定标题时的导出文件名 */
-const DefaultTitle = "export"
+const DefaultTitle = `export`
 
 /* DefaultSheet 未指定工作表时的默认工作表名 */
-const DefaultSheet = "Sheet1"
+const DefaultSheet = `Sheet1`
 
 /* ExportColumn 导出列定义；Key 对应 Rows 中 map 的键 */
 type ExportColumn struct {

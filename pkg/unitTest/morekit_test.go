@@ -10,7 +10,7 @@ import (
 
 /* tmp 统一使用系统临时目录，避免硬编码盘符路径 by:Leftyer dt:2024-08-06 */
 var tmp = func() string {
-	dir, err := os.MkdirTemp("", "morekit-test-")
+	dir, err := os.MkdirTemp(``, `morekit-test-`)
 	if err != nil {
 		panic(err)
 	}

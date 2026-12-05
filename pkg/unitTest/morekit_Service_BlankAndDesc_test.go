@@ -14,13 +14,13 @@ import (
 func TestAddSysOrgRejectsBlank(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	res := morekit.ManSysOrgService().AddSysOrg(ctx, kitrepository.SysOrgDto{OrgCode: "   ", OrgName: "  ", SortOrder: 1})
-	if res.Code != 0 || res.Message != "组织编码不能为空" {
-		t.Fatalf("空白编码应被拒，实际 code=%v msg=%s", res.Code, res.Message)
+	res := morekit.ManSysOrgService().AddSysOrg(ctx, kitrepository.SysOrgDto{OrgCode: `   `, OrgName: `  `, SortOrder: 1})
+	if res.Code != 0 || res.Message != `组织编码不能为空` {
+		t.Fatalf(`空白编码应被拒，实际 code=%v msg=%s`, res.Code, res.Message)
 	}
-	res = morekit.ManSysOrgService().AddSysOrg(ctx, kitrepository.SysOrgDto{OrgCode: "ORG-BLANK", OrgName: "  ", SortOrder: 1})
-	if res.Code != 0 || res.Message != "组织名称不能为空" {
-		t.Fatalf("空白名称应被拒，实际 code=%v msg=%s", res.Code, res.Message)
+	res = morekit.ManSysOrgService().AddSysOrg(ctx, kitrepository.SysOrgDto{OrgCode: `ORG-BLANK`, OrgName: `  `, SortOrder: 1})
+	if res.Code != 0 || res.Message != `组织名称不能为空` {
+		t.Fatalf(`空白名称应被拒，实际 code=%v msg=%s`, res.Code, res.Message)
 	}
 }
 
@@ -28,17 +28,17 @@ func TestAddSysOrgRejectsBlank(t *testing.T) {
 func TestEditSysOrgKeepsTrimmed(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	org := kitSeedOrg(t, "ORG-T", "")
-	dto := kitrepository.SysOrgDto{OrgCode: " ORG-T ", OrgName: " 新名 ", SortOrder: 1, Id: org.Id}
+	org := kitSeedOrg(t, `ORG-T`, ``)
+	dto := kitrepository.SysOrgDto{OrgCode: ` ORG-T `, OrgName: ` 新名 `, SortOrder: 1, Id: org.Id}
 	if res := morekit.ManSysOrgService().EditSysOrg(ctx, dto); res.Code != 1 {
-		t.Fatalf("编辑应成功，实际 code=%v msg=%s", res.Code, res.Message)
+		t.Fatalf(`编辑应成功，实际 code=%v msg=%s`, res.Code, res.Message)
 	}
 	saved, err := kitrepository.SysOrgRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysOrgDto{Id: org.Id})
 	if err != nil {
-		t.Fatalf("回读失败: %v", err)
+		t.Fatalf(`回读失败: %v`, err)
 	}
-	if saved.OrgCode != "ORG-T" || saved.OrgName != "新名" {
-		t.Fatalf("首尾空白未去掉: %q %q", saved.OrgCode, saved.OrgName)
+	if saved.OrgCode != `ORG-T` || saved.OrgName != `新名` {
+		t.Fatalf(`首尾空白未去掉: %q %q`, saved.OrgCode, saved.OrgName)
 	}
 }
 
@@ -50,13 +50,13 @@ func TestAddSysCategoryRejectsBlank(t *testing.T) {
 		dto kitrepository.SysCategoryDto
 		msg string
 	}{
-		{kitrepository.SysCategoryDto{Title: " ", Icon: "i", Tag: "t"}, "分类名称不能为空"},
-		{kitrepository.SysCategoryDto{Title: "t", Icon: " ", Tag: "t"}, "分类图标不能为空"},
-		{kitrepository.SysCategoryDto{Title: "t", Icon: "i", Tag: " "}, "分类标识Tag不能为空"},
+		{kitrepository.SysCategoryDto{Title: ` `, Icon: `i`, Tag: `t`}, `分类名称不能为空`},
+		{kitrepository.SysCategoryDto{Title: `t`, Icon: ` `, Tag: `t`}, `分类图标不能为空`},
+		{kitrepository.SysCategoryDto{Title: `t`, Icon: `i`, Tag: ` `}, `分类标识Tag不能为空`},
 	}
 	for _, c := range cases {
 		if res := morekit.ManSysCategoryService().AddSysCategory(ctx, c.dto); res.Code != 0 || res.Message != c.msg {
-			t.Fatalf("期望 %s，实际 code=%v msg=%s", c.msg, res.Code, res.Message)
+			t.Fatalf(`期望 %s，实际 code=%v msg=%s`, c.msg, res.Code, res.Message)
 		}
 	}
 }
@@ -65,13 +65,13 @@ func TestAddSysCategoryRejectsBlank(t *testing.T) {
 func TestGetDescendantOrgIdsEmptyRoot(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	kitSeedOrg(t, "ROOT-1", "")
-	ids, err := morekit.GetDescendantOrgIds(ctx, "  ")
+	kitSeedOrg(t, `ROOT-1`, ``)
+	ids, err := morekit.GetDescendantOrgIds(ctx, `  `)
 	if err != nil {
-		t.Fatalf("空根不应报错: %v", err)
+		t.Fatalf(`空根不应报错: %v`, err)
 	}
 	if len(ids) != 0 {
-		t.Fatalf("空根应返回空列表，实际 %v", ids)
+		t.Fatalf(`空根应返回空列表，实际 %v`, ids)
 	}
 }
 
@@ -80,16 +80,16 @@ func TestEditSysRoleKeepsRootCode(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
-	role := &kitrepository.SysRole{RoleCode: "super_admin", RoleName: "超级管理员", SortOrder: 1}
+	role := &kitrepository.SysRole{RoleCode: `super_admin`, RoleName: `超级管理员`, SortOrder: 1}
 	if err := repo.Add(ctx, role); err != nil {
-		t.Fatalf("写入角色失败: %v", err)
+		t.Fatalf(`写入角色失败: %v`, err)
 	}
-	dto := kitrepository.SysRoleDto{RoleCode: "normal", RoleName: "改个名", SortOrder: 1, Id: role.Id}
-	if res := morekit.ManSysRoleService().EditSysRole(ctx, dto); res.Code != 0 || res.Message != "系统保留角色的角色编码不允许修改" {
-		t.Fatalf("保留角色改编码应被拒，实际 code=%v msg=%s", res.Code, res.Message)
+	dto := kitrepository.SysRoleDto{RoleCode: `normal`, RoleName: `改个名`, SortOrder: 1, Id: role.Id}
+	if res := morekit.ManSysRoleService().EditSysRole(ctx, dto); res.Code != 0 || res.Message != `系统保留角色的角色编码不允许修改` {
+		t.Fatalf(`保留角色改编码应被拒，实际 code=%v msg=%s`, res.Code, res.Message)
 	}
-	dto.RoleCode = "super_admin"
+	dto.RoleCode = `super_admin`
 	if res := morekit.ManSysRoleService().EditSysRole(ctx, dto); res.Code != 1 {
-		t.Fatalf("仅改名应成功，实际 code=%v msg=%s", res.Code, res.Message)
+		t.Fatalf(`仅改名应成功，实际 code=%v msg=%s`, res.Code, res.Message)
 	}
 }

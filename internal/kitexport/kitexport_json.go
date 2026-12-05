@@ -6,5 +6,5 @@ import "encoding/json"
 
 /* buildJSON 将完整导出请求中的交付字段序列化为 JSON by:Leftyer dt:2024-08-06 */
 func buildJSON(req ExportRequest) ([]byte, error) {
-	return json.Marshal(map[string]any{"title": req.Title, "columns": req.Columns, "rows": req.Rows})
+	return json.Marshal(map[string]any{`title`: req.Title, `columns`: req.Columns, `rows`: req.Rows})
 }

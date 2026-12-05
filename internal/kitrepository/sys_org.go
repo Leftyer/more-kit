@@ -54,23 +54,23 @@ type sysOrgRepo struct {
 
 /* SysOrgRepo 构造组织层级仓储 by:Leftyer dt:2024-08-06 */
 func SysOrgRepo(db kitdb.DBer) ISysOrgRepo {
-	base := BaseRepo[SysOrg](db, "sys_org", buildSysOrgWhere)
+	base := BaseRepo[SysOrg](db, `sys_org`, buildSysOrgWhere)
 	return &sysOrgRepo{BaseRepository: base}
 }
 
 /* buildSysOrgWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("orgcode", dto.OrgCode).In("orgcode", dto.OrgCodeIn)
+	w.Str(`orgcode`, dto.OrgCode).In(`orgcode`, dto.OrgCodeIn)
 	/* 历史哨兵 "0" 表示顶层节点，绑定空串 by:Leftyer dt:2024-08-06 */
-	if dto.ParentId != "" {
+	if dto.ParentId != `` {
 		par := dto.ParentId
-		if par == "0" {
-			par = ""
+		if par == `0` {
+			par = ``
 		}
-		w.Eq("parentid", par)
+		w.Eq(`parentid`, par)
 	}
-	w.In("parentid", dto.ParentIdIn).Int("orglevel", dto.OrgLevel)
-	w.Group(func(g *Where) { g.OrLike("orgcode", dto.OrgCodeLike).OrLike("orgname", dto.OrgNameLike) })
+	w.In(`parentid`, dto.ParentIdIn).Int(`orglevel`, dto.OrgLevel)
+	w.Group(func(g *Where) { g.OrLike(`orgcode`, dto.OrgCodeLike).OrLike(`orgname`, dto.OrgNameLike) })
 	return w.args, nil
 }

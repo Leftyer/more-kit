@@ -13,26 +13,26 @@ import (
 func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	kitSeedDynTable(t, ctx, "t_dyn_rm", 2)
-	id := kitDynFirstID(t, ctx, "t_dyn_rm")
-	if res := kitrepository.RemoveCategoryData(ctx, "t_dyn_rm", []string{id}, ""); res.Code != 1 {
-		t.Fatalf("删除失败: %s", res.Message)
+	kitSeedDynTable(t, ctx, `t_dyn_rm`, 2)
+	id := kitDynFirstID(t, ctx, `t_dyn_rm`)
+	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_rm`, []string{id}, ``); res.Code != 1 {
+		t.Fatalf(`删除失败: %s`, res.Message)
 	}
 	var deleted int64
 	if err := kitrepository.DBManager.QueryRow(ctx,
 		`SELECT isdeleted FROM t_dyn_rm WHERE id = $1`, id).Scan(&deleted); err != nil {
-		t.Fatalf("回查失败: %v", err)
+		t.Fatalf(`回查失败: %v`, err)
 	}
 	if deleted != 1 {
-		t.Fatalf("isdeleted 应为 1，实际 %d", deleted)
+		t.Fatalf(`isdeleted 应为 1，实际 %d`, deleted)
 	}
 	var left int64
 	if err := kitrepository.DBManager.QueryRow(ctx,
 		`SELECT COUNT(*) FROM t_dyn_rm WHERE isdeleted = 0`).Scan(&left); err != nil {
-		t.Fatalf("统计失败: %v", err)
+		t.Fatalf(`统计失败: %v`, err)
 	}
 	if left != 1 {
-		t.Fatalf("应剩 1 行可见数据，实际 %d 行", left)
+		t.Fatalf(`应剩 1 行可见数据，实际 %d 行`, left)
 	}
 }
 
@@ -40,17 +40,17 @@ func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 func TestRemoveCategoryDataScopedByWorkspace(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	kitSeedDynTable(t, ctx, "t_dyn_ws", 1)
-	id := kitDynFirstID(t, ctx, "t_dyn_ws")
-	if res := kitrepository.RemoveCategoryData(ctx, "t_dyn_ws", []string{id}, "other-ws"); res.Code == 1 {
-		t.Fatal("工区不匹配时不应删除成功")
+	kitSeedDynTable(t, ctx, `t_dyn_ws`, 1)
+	id := kitDynFirstID(t, ctx, `t_dyn_ws`)
+	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_ws`, []string{id}, `other-ws`); res.Code == 1 {
+		t.Fatal(`工区不匹配时不应删除成功`)
 	}
 	var left int64
 	if err := kitrepository.DBManager.QueryRow(ctx,
 		`SELECT COUNT(*) FROM t_dyn_ws WHERE isdeleted = 0`).Scan(&left); err != nil {
-		t.Fatalf("统计失败: %v", err)
+		t.Fatalf(`统计失败: %v`, err)
 	}
 	if left != 1 {
-		t.Fatalf("工区不匹配时不应动数据，实际可见 %d 行", left)
+		t.Fatalf(`工区不匹配时不应动数据，实际可见 %d 行`, left)
 	}
 }

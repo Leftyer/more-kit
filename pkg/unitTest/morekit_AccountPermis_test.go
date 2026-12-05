@@ -15,12 +15,12 @@ import (
 func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	kitSeedUser(t, "leftyer")
-	other := kitSeedUser(t, "other")
+	kitSeedUser(t, `leftyer`)
+	other := kitSeedUser(t, `other`)
 
-	res := morekit.ManSysUserService().EditSysUser(ctx, kitrepository.SysUserDto{Id: other.Id, AccountNo: "leftyer", IsActive: 1})
-	if res.Code != 0 || !strings.Contains(res.Message, "账号已存在") {
-		t.Fatalf("期望拒绝重名，实得 code=%v msg=%s", res.Code, res.Message)
+	res := morekit.ManSysUserService().EditSysUser(ctx, kitrepository.SysUserDto{Id: other.Id, AccountNo: `leftyer`, IsActive: 1})
+	if res.Code != 0 || !strings.Contains(res.Message, `账号已存在`) {
+		t.Fatalf(`期望拒绝重名，实得 code=%v msg=%s`, res.Code, res.Message)
 	}
 }
 
@@ -28,18 +28,18 @@ func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
 func TestEditSysUserAcceptsOwnAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	user := kitSeedUser(t, "leftyer")
+	user := kitSeedUser(t, `leftyer`)
 
-	res := morekit.ManSysUserService().EditSysUser(ctx, kitrepository.SysUserDto{Id: user.Id, AccountNo: "leftyer", IsActive: 1, Remark: "本人保存"})
+	res := morekit.ManSysUserService().EditSysUser(ctx, kitrepository.SysUserDto{Id: user.Id, AccountNo: `leftyer`, IsActive: 1, Remark: `本人保存`})
 	if res.Code != 1 {
-		t.Fatalf("期望保存成功，实得 msg=%s", res.Message)
+		t.Fatalf(`期望保存成功，实得 msg=%s`, res.Message)
 	}
 	back, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: user.Id})
 	if err != nil {
-		t.Fatalf("回读失败: %v", err)
+		t.Fatalf(`回读失败: %v`, err)
 	}
-	if back.Remark != "本人保存" {
-		t.Fatalf("备注未落库: %q", back.Remark)
+	if back.Remark != `本人保存` {
+		t.Fatalf(`备注未落库: %q`, back.Remark)
 	}
 }
 
@@ -48,20 +48,20 @@ func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	svc := morekit.ManSysRolePermisService()
-	dto := kitrepository.SysRolePermisDto{RoleId: "role1", MenuId: "menu1", ActionId: "act1", ResourceType: 1}
+	dto := kitrepository.SysRolePermisDto{RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}
 	if res := svc.AddSysRolePermis(ctx, dto); res.Code != 1 {
-		t.Fatalf("首次新增失败: %s", res.Message)
+		t.Fatalf(`首次新增失败: %s`, res.Message)
 	}
 	res := svc.AddSysRolePermis(ctx, dto)
-	if res.Code != 0 || !strings.Contains(res.Message, "不能重复添加") {
-		t.Fatalf("期望拒绝重复授权，实得 code=%v msg=%s", res.Code, res.Message)
+	if res.Code != 0 || !strings.Contains(res.Message, `不能重复添加`) {
+		t.Fatalf(`期望拒绝重复授权，实得 code=%v msg=%s`, res.Code, res.Message)
 	}
-	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: "role1"})
+	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: `role1`})
 	if err != nil {
-		t.Fatalf("查询失败: %v", err)
+		t.Fatalf(`查询失败: %v`, err)
 	}
 	if len(list) != 1 {
-		t.Fatalf("期望仅 1 条授权，实得 %d 条", len(list))
+		t.Fatalf(`期望仅 1 条授权，实得 %d 条`, len(list))
 	}
 }
 
@@ -71,23 +71,23 @@ func TestBatchAddSysRolePermisDedups(t *testing.T) {
 	withServiceDB(t)
 	svc := morekit.ManSysRolePermisService()
 	if res := svc.AddSysRolePermis(ctx, kitrepository.SysRolePermisDto{
-		RoleId: "role1", MenuId: "menu1", ActionId: "act1", ResourceType: 1,
+		RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1,
 	}); res.Code != 1 {
-		t.Fatalf("预置授权失败: %s", res.Message)
+		t.Fatalf(`预置授权失败: %s`, res.Message)
 	}
 	res := svc.BatchAddSysRolePermis(ctx, []kitrepository.SysRolePermisDto{
-		{RoleId: "role1", MenuId: "menu1", ActionId: "act1", ResourceType: 1}, /* 库内已有 */
-		{RoleId: "role1", MenuId: "menu2", ActionId: "", ResourceType: 1},     /* 新增 */
-		{RoleId: "role1", MenuId: "menu2", ActionId: "", ResourceType: 1},     /* 批内重复 */
+		{RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}, /* 库内已有 */
+		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /* 新增 */
+		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /* 批内重复 */
 	})
-	if res.Code != 1 || !strings.Contains(res.Message, "共 1 条") {
-		t.Fatalf("期望仅新增 1 条，实得 code=%v msg=%s", res.Code, res.Message)
+	if res.Code != 1 || !strings.Contains(res.Message, `共 1 条`) {
+		t.Fatalf(`期望仅新增 1 条，实得 code=%v msg=%s`, res.Code, res.Message)
 	}
-	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: "role1"})
+	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: `role1`})
 	if err != nil {
-		t.Fatalf("查询失败: %v", err)
+		t.Fatalf(`查询失败: %v`, err)
 	}
 	if len(list) != 2 {
-		t.Fatalf("期望库内共 2 条授权，实得 %d 条", len(list))
+		t.Fatalf(`期望库内共 2 条授权，实得 %d 条`, len(list))
 	}
 }

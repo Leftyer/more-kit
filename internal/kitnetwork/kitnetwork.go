@@ -13,7 +13,7 @@ func IsPortActivate(port int) bool {
 	if port <= 0 || port > 65535 {
 		return true
 	}
-	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
+	listener, err := net.Listen(`tcp`, fmt.Sprintf(`:%d`, port))
 	if err != nil {
 		return true
 	}

@@ -56,7 +56,7 @@ func MapperSingle[Src any, Dst any](src Src) Dst {
 	}
 
 	if err := copier.Copy(dstVal.Addr().Interface(), src); err != nil {
-		log.Printf("[MapperSingle][ERROR] 字段映射不完整: %v", err)
+		log.Printf(`[MapperSingle][ERROR] 字段映射不完整: %v`, err)
 	}
 	return dst
 }
@@ -154,7 +154,7 @@ func collectMapperPairs(src, dst reflect.Type, srcPrefix, dstPrefix []int) ([]ma
 			pairs = append(pairs, sub...)
 			continue
 		}
-		if field.PkgPath != "" {
+		if field.PkgPath != `` {
 			continue /* 未导出字段 copier 也写不进去 */
 		}
 		from, found := src.FieldByName(field.Name)

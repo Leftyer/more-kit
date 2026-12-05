@@ -52,15 +52,15 @@ type sysDictRepo struct {
 
 /* SysDictRepo 构造字典仓储 by:Leftyer dt:2024-08-06 */
 func SysDictRepo(db kitdb.DBer) ISysDictRepo {
-	base := BaseRepo[SysDict](db, "sys_dict", buildSysDictWhere)
+	base := BaseRepo[SysDict](db, `sys_dict`, buildSysDictWhere)
 	return &sysDictRepo{BaseRepository: base}
 }
 
 /* buildSysDictWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildSysDictWhere(dto SysDictDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("dickey", dto.Dickey).In("dickey", dto.DickeyIn)
-	w.Group(func(g *Where) { g.OrLike("dickey", dto.DickeyLike).OrLike("dicval", dto.DicValLike) })
-	w.Int("dictype", dto.DicType)
+	w.Str(`dickey`, dto.Dickey).In(`dickey`, dto.DickeyIn)
+	w.Group(func(g *Where) { g.OrLike(`dickey`, dto.DickeyLike).OrLike(`dicval`, dto.DicValLike) })
+	w.Int(`dictype`, dto.DicType)
 	return w.args, nil
 }

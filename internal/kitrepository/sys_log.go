@@ -61,7 +61,7 @@ type sysLogRepo struct {
 
 /* SysLogRepo 构造审计日志仓储 by:Leftyer dt:2024-08-06 */
 func SysLogRepo(db kitdb.DBer) ISysLogRepo {
-	base := BaseRepo[SysLog](db, "sys_log", buildSysLogWhere)
+	base := BaseRepo[SysLog](db, `sys_log`, buildSysLogWhere)
 	return &sysLogRepo{BaseRepository: base}
 }
 
@@ -69,16 +69,16 @@ func SysLogRepo(db kitdb.DBer) ISysLogRepo {
 func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	/* 关键字横跨日志标题与操作员账号（子查询沿用内联 SQL） by:Leftyer dt:2024-08-06 */
-	if dto.Keyword != "" {
-		kw := "%" + dto.Keyword + "%"
+	if dto.Keyword != `` {
+		kw := `%` + dto.Keyword + `%`
 		w.Raw(` AND (t.logtitle LIKE `).Raw(w.Arg(kw))
 		w.Raw(` OR t.operator IN (SELECT id FROM sys_user WHERE accountno LIKE `).Raw(w.Arg(kw)).Raw(`))`)
 	}
-	w.Like("logtitle", dto.LogTitleLike).Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn)
-	w.Str("operator", dto.Operator).Int("loglevel", dto.LogLevel).Int("logtype", dto.LogType)
+	w.Like(`logtitle`, dto.LogTitleLike).Like(`operator`, dto.OperatorLike).In(`operator`, dto.OperatorIn)
+	w.Str(`operator`, dto.Operator).Int(`loglevel`, dto.LogLevel).Int(`logtype`, dto.LogType)
 	/* 仅两端齐备时才加区间，保持既有语义 by:Leftyer dt:2024-08-06 */
-	if dto.CtimeStart != "" && dto.CtimeEnd != "" {
-		w.Between("ctime", dto.CtimeStart, dto.CtimeEnd)
+	if dto.CtimeStart != `` && dto.CtimeEnd != `` {
+		w.Between(`ctime`, dto.CtimeStart, dto.CtimeEnd)
 	}
 	return w.args, nil
 }
@@ -102,7 +102,7 @@ func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
 	if err != nil {
-		Logger("[repository_SysLog][SysLogEnrichInfo][ERROR] 批量查询用户失败: %v", err)
+		Logger(`[repository_SysLog][SysLogEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
 		return
 	}
 	m := make(map[string]SysUserDto, len(users))

@@ -23,7 +23,7 @@ func NewResolver(_ context.Context, models []ModelEntry) (*Resolver, error) {
 	for _, m := range models {
 		for _, role := range m.Roles {
 			if existing, ok := r.byRole[role]; ok {
-				return nil, fmt.Errorf("resolver: 角色 %q 重复配置，模型 %q 与 %q 冲突", role, existing.Entry.Name, m.Name)
+				return nil, fmt.Errorf(`resolver: 角色 %q 重复配置，模型 %q 与 %q 冲突`, role, existing.Entry.Name, m.Name)
 			}
 			r.byRole[role] = ResolvedModel{Entry: m}
 		}
@@ -35,7 +35,7 @@ func NewResolver(_ context.Context, models []ModelEntry) (*Resolver, error) {
 func (r *Resolver) ForRole(role string) (ResolvedModel, error) {
 	m, ok := r.byRole[role]
 	if !ok {
-		return ResolvedModel{}, fmt.Errorf("resolver: 角色 %q 未配置模型", role)
+		return ResolvedModel{}, fmt.Errorf(`resolver: 角色 %q 未配置模型`, role)
 	}
 	return m, nil
 }

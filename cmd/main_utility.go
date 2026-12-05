@@ -13,25 +13,25 @@ import (
 /* Utility by:Leftyer dt:2024-08-06 */
 func runUtility(fs *flag.FlagSet) {
 	var (
-		cmd     = fs.String("c", "", "sub-command: appdata-path")
-		appName = fs.String("n", "", "app name (appdata-path)")
+		cmd     = fs.String(`c`, ``, `sub-command: appdata-path`)
+		appName = fs.String(`n`, ``, `app name (appdata-path)`)
 	)
 	_ = fs.Parse(os.Args[2:])
 
 	switch *cmd {
 
 	/*-------------------- Tool Begin --------------------*/
-	case "appdata-path":
-		if *appName == "" {
-			fmt.Println("utility appdata-path: need -n appName")
+	case `appdata-path`:
+		if *appName == `` {
+			fmt.Println(`utility appdata-path: need -n appName`)
 			os.Exit(1)
 		}
 		path, err := morekit.AppDataPath(*appName)
 		if err != nil {
-			fmt.Println("appdata-path err:", err)
+			fmt.Println(`appdata-path err:`, err)
 			os.Exit(1)
 		}
-		fmt.Println("appdata-path →", path)
+		fmt.Println(`appdata-path →`, path)
 	/*-------------------- Tool End --------------------*/
 
 	default:

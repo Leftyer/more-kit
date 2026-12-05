@@ -22,7 +22,7 @@ func openPostgreSQL(cfg DBConfig) (DBer, error) {
 
 	pcfg, err := pgxpool.ParseConfig(cfg.ConnStr)
 	if err != nil {
-		return nil, fmt.Errorf("parse config: %w", err)
+		return nil, fmt.Errorf(`parse config: %w`, err)
 	}
 	if cfg.MaxOpenConn > 0 {
 		pcfg.MaxConns = int32(cfg.MaxOpenConn)
@@ -32,11 +32,11 @@ func openPostgreSQL(cfg DBConfig) (DBer, error) {
 
 	pool, err := pgxpool.NewWithConfig(ctx, pcfg)
 	if err != nil {
-		return nil, fmt.Errorf("create pool: %w", err)
+		return nil, fmt.Errorf(`create pool: %w`, err)
 	}
 	if err := pool.Ping(ctx); err != nil {
 		pool.Close()
-		return nil, fmt.Errorf("ping: %w", err)
+		return nil, fmt.Errorf(`ping: %w`, err)
 	}
 	return &pgDB{pool}, nil
 }
@@ -88,7 +88,7 @@ func pgTableColumns(ctx context.Context, q pgQueryer, tbl string) ([]ColumnInfo,
 		if err := rows.Scan(&ci.Name, &ci.DataType, &ci.UDTName, &yn, &ci.DefaultValue, &ci.Position); err != nil {
 			return nil, err
 		}
-		ci.IsNullable = yn == "YES"
+		ci.IsNullable = yn == `YES`
 		list = append(list, ci)
 	}
 	return list, rows.Err()

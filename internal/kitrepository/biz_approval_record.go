@@ -59,21 +59,21 @@ type bizApprovalRecordRepo struct {
 
 /* BizApprovalRecordRepo 构造审批记录仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalRecordRepo(db kitdb.DBer) IBizApprovalRecordRepo {
-	base := BaseRepo[BizApprovalRecord](db, "biz_approval_record", buildBizApprovalRecordWhere)
+	base := BaseRepo[BizApprovalRecord](db, `biz_approval_record`, buildBizApprovalRecordWhere)
 	return &bizApprovalRecordRepo{BaseRepository: base}
 }
 
 /* buildBizApprovalRecordWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	w.Str("biz_id", dto.BizId).In("biz_id", dto.BizIdIn).Like("biz_id", dto.BizIdLike)
-	w.Str("org_id", dto.OrgId).In("org_id", dto.OrgIdIn).Str("role_id", dto.RoleId)
-	w.Str("node_id", dto.NodeId).In("node_id", dto.NodeIdIn)
-	w.Str("approver", dto.Approvaler).In("approver", dto.ApprovalerIn).Like("approver", dto.ApprovalerLike)
-	w.Int("approval_status", dto.ApprovalStatus).InAny("approval_status", toAnySlice(dto.ApprovalStatusIn))
-	w.Int("approval_action", dto.ApprovalAction).Like("approval_comment", dto.ApprovalCommentLike)
-	w.Str("delegate_to_id", dto.DelegateToId)
-	w.Like("operator", dto.OperatorLike).In("operator", dto.OperatorIn).Str("operator", dto.Operator)
+	w.Str(`biz_id`, dto.BizId).In(`biz_id`, dto.BizIdIn).Like(`biz_id`, dto.BizIdLike)
+	w.Str(`org_id`, dto.OrgId).In(`org_id`, dto.OrgIdIn).Str(`role_id`, dto.RoleId)
+	w.Str(`node_id`, dto.NodeId).In(`node_id`, dto.NodeIdIn)
+	w.Str(`approver`, dto.Approvaler).In(`approver`, dto.ApprovalerIn).Like(`approver`, dto.ApprovalerLike)
+	w.Int(`approval_status`, dto.ApprovalStatus).InAny(`approval_status`, toAnySlice(dto.ApprovalStatusIn))
+	w.Int(`approval_action`, dto.ApprovalAction).Like(`approval_comment`, dto.ApprovalCommentLike)
+	w.Str(`delegate_to_id`, dto.DelegateToId)
+	w.Like(`operator`, dto.OperatorLike).In(`operator`, dto.OperatorIn).Str(`operator`, dto.Operator)
 	return w.args, nil
 }
 
@@ -92,7 +92,7 @@ func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordD
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
 	if err != nil {
-		Logger("[repository_BizApprovalRecord][BizApprovalRecordEnrichInfo][ERROR] 批量查询用户失败: %v", err)
+		Logger(`[repository_BizApprovalRecord][BizApprovalRecordEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
 		return
 	}
 	m := make(map[string]SysUserDto, len(users))
