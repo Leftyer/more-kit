@@ -162,10 +162,7 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](updateRole)}
 }
 
-/*
- * rootRoleCode 保留角色判定：以表里的 rolecode 为准（super_admin/admin/root），UUID 白名单只作旧库兜底
- * 换机器或重建库后角色 UUID 必然重生成，只认白名单会让管理员角色失去删除保护 by:Leftyer dt:2024-08-06
- */
+/* rootRoleCode 保留角色判定：以表里的 rolecode 为准（super_admin/admin/root），UUID 白名单只作旧库兜底 换机器或重建库后角色 UUID 必然重生成，只认白名单会让管理员角色失去删除保护 by:Leftyer dt:2024-08-06 */
 func rootRoleCode(roleCode, id string) bool {
 	return rootRoleCodes[roleCode] || kitrepository.IgnoreRootsRole(id)
 }

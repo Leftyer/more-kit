@@ -1,5 +1,4 @@
-/* morekit_global_service.go 全局服务门面（缓存路径、系统信息、版本检查、动态表格
-   CRUD） by:Leftyer dt:2024-08-06 */
+/* morekit_global_service.go 全局服务门面（缓存路径、系统信息、版本检查、动态表格 CRUD） by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -12,10 +11,8 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* 本文件是宿主可调用的全局服务层，位于门面之上，提供缓存路径与动态表 CRUD
-   by:Leftyer dt:2024-08-06 */
-/* 登录上下文 CurrentUserInfo 已下沉至 kitrepository（crud.go），通过 Set/GetCurrentUserInfo
-   访问 dt:2024-08-06 */
+/* 本文件是宿主可调用的全局服务层，位于门面之上，提供缓存路径与动态表 CRUD by:Leftyer dt:2024-08-06 */
+/* 登录上下文 CurrentUserInfo 已下沉至 kitrepository（crud.go），通过 Set/GetCurrentUserInfo 访问 dt:2024-08-06 */
 
 /* GlobalService 无状态的全局操作封装，由 ManGlobalService 构造 by:Leftyer dt:2024-08-06 */
 type GlobalService struct{}
@@ -74,17 +71,12 @@ func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIRe
 	return kitutility.APIResult{Code: 1, Message: `检查成功`, Data: map[string]any{`currentVersion`: Version, `latestVersion`: latestVersion, `hasUpdate`: hasUpdate}}
 }
 
-/* SyncCurrentUserInfo 刷新当前操作人快照：
- * 1) 从 sqlite 的 DBManager 重查用户（不走 PG）；查不到或查失败一律失败返回，不伪造空快照
- * 2) 经跨仓映射补齐角色/组织及名称
- * 3) 覆写全局 kitrepository.CurrentUserInfo（审计与 EnrichInfo 的数据源）
- * by:Leftyer dt:2024-08-06 */
+/* SyncCurrentUserInfo 刷新当前操作人快照： 1) 从 sqlite 的 DBManager 重查用户（不走 PG）；查不到或查失败一律失败返回，不伪造空快照 2) 经跨仓映射补齐角色/组织及名称 3) 覆写全局 kitrepository.CurrentUserInfo（审计与 EnrichInfo 的数据源） by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitrepository.SysUserQuery) kitutility.APIResult {
 	if model.Id == `` {
 		return kitutility.APIResult{Code: 0, Message: `同步失败`}
 	}
-	/* 已建立快照后只允许同步本人：防止前端把全局当前用户切成他人；
-	   首次登录时快照为空，必须允许以此建立初始值（口令已在登录接口校验） */
+	/* 已建立快照后只允许同步本人：防止前端把全局当前用户切成他人； 首次登录时快照为空，必须允许以此建立初始值（口令已在登录接口校验） */
 	if current := kitrepository.GetCurrentUserInfo(); current != nil && current.Id != model.Id {
 		return fail(`只能同步当前登录用户的信息`)
 	}

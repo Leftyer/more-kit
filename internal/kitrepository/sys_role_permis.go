@@ -9,10 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/*
- * SysRolePermis 表实体：一条授权，串起角色、菜单、动作，并带数据范围与不透明扩展字段
- * by:Leftyer dt:2024-08-06
- */
+/* SysRolePermis 表实体：一条授权，串起角色、菜单、动作，并带数据范围与不透明扩展字段 by:Leftyer dt:2024-08-06 */
 type SysRolePermis struct {
 	kitutility.BaseEntity
 	RoleId       string `db:"roleid" json:"roleId"`
@@ -31,10 +28,7 @@ type SysRolePermisDto struct {
 	MenuIdIn   []string `db:"-" json:"menuIdIn,omitempty"`
 }
 
-/*
- * SysRolePermisQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
- * 零值仍表示不过滤，矩阵只做精确匹配 by:Leftyer dt:2024-08-06
- */
+/* SysRolePermisQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 零值仍表示不过滤，矩阵只做精确匹配 by:Leftyer dt:2024-08-06 */
 type SysRolePermisQuery struct {
 	SysRolePermisDto
 	kitutility.QueryAuditShadow
@@ -62,10 +56,7 @@ func SysRolePermisRepo(db kitdb.DBer) ISysRolePermisRepo {
 	return &sysRolePermisRepo{BaseRepository: base}
 }
 
-/*
- * buildSysRolePermisWhere 只拼精确匹配条件，不加 (1=0) 模糊组，因为矩阵行不参与文本搜索
- * by:Leftyer dt:2024-08-06
- */
+/* buildSysRolePermisWhere 只拼精确匹配条件，不加 (1=0) 模糊组，因为矩阵行不参与文本搜索 by:Leftyer dt:2024-08-06 */
 func buildSysRolePermisWhere(dto SysRolePermisDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`roleid`, dto.RoleId).In(`roleid`, dto.RoleIdIn).Str(`menuid`, dto.MenuId).In(`menuid`, dto.MenuIdIn)

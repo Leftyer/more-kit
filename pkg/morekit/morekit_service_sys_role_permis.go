@@ -135,11 +135,7 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos [
 	return kitutility.APIResult{Code: 1, Message: `批量新增成功，共 ` + strconv.Itoa(len(entities)) + ` 条`}
 }
 
-/*
- * EditSysRolePermis 编辑授权：先取原记录再按字段合并
- * 权限矩阵常只回传被改动的那一格，整行覆盖会把 roleid 清空成孤儿授权
- * by:Leftyer dt:2024-08-06
- */
+/* EditSysRolePermis 编辑授权：先取原记录再按字段合并 权限矩阵常只回传被改动的那一格，整行覆盖会把 roleid 清空成孤儿授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) EditSysRolePermis(ctx context.Context, dto kitrepository.SysRolePermisDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`记录ID不能为空`)
@@ -218,12 +214,7 @@ const resTypeMenu = 1
 /* actCodeView: 查看权限位码，与前端 isViewAction 同口径；回填只授查看，等于“菜单可见且能回显” */
 const actCodeView = `VIEW`
 
-/*
- * grantRoleMenus: 给角色补齐默认菜单授权（幂等，按 menuid|actionid 判重）。
- * 建角色即授全量、管理员再按需收回；升级回填与 AddSysRole 共用。
- * 授“查看”而非纯菜单行，设置页勾选可回显，保存不会静默抹掉已授权菜单。
- * by:Leftyer dt:2024-08-06
- */
+/* grantRoleMenus: 给角色补齐默认菜单授权（幂等，按 menuid|actionid 判重）。 建角色即授全量、管理员再按需收回；升级回填与 AddSysRole 共用。 授“查看”而非纯菜单行，设置页勾选可回显，保存不会静默抹掉已授权菜单。 by:Leftyer dt:2024-08-06 */
 func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	if roleId == `` {
 		return 0, errors.New(`角色ID不能为空`)
@@ -284,11 +275,7 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	return len(pending), nil
 }
 
-/*
- * EnsureRoleMenuGrants: 升级回填，给全部角色补齐默认菜单授权。
- * 调用方用 SnapshotInitOnce 保证只跑一次；函数本身幂等。
- * by:Leftyer dt:2024-08-06
- */
+/* EnsureRoleMenuGrants: 升级回填，给全部角色补齐默认菜单授权。 调用方用 SnapshotInitOnce 保证只跑一次；函数本身幂等。 by:Leftyer dt:2024-08-06 */
 func EnsureRoleMenuGrants(ctx context.Context) (int, error) {
 	roles, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{})
 	if err != nil {

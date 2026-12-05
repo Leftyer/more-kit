@@ -509,9 +509,6 @@ func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb
 
 /*##################################### 内部辅助 开始 #####################################*/
 
-/* getTable 把表名别名为 t by:Leftyer dt:2024-08-06 */
-func getTable(tb string) string { return ` ` + tb + ` AS t ` }
-
 /* getDefaultSql 默认 FROM..WHERE 骨架，自带软删条件 by:Leftyer dt:2024-08-06 */
 func getDefaultSql(tb string) string { return ` ` + tb + ` AS t WHERE ` + isdeletedWhere }
 

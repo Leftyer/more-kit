@@ -41,12 +41,7 @@ func (s *SysActionService) GetSysActionPage(ctx context.Context, query kitreposi
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
-/*
- * GetSysActionGrouped 按（资源类型, 分组类型）复合键聚合
- * SortField 直接写 'grouptype,sortorder'（历史列名，不要改名）
- * 这是操作域里唯一不用通用查询形态的列表
- * by:Leftyer dt:2024-08-06
- */
+/* GetSysActionGrouped 按（资源类型, 分组类型）复合键聚合 SortField 直接写 'grouptype,sortorder'（历史列名，不要改名） 这是操作域里唯一不用通用查询形态的列表 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionGrouped(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysActionQuery, kitrepository.SysActionDto](query)
 	dto.SortField = `grouptype,sortorder`
@@ -80,13 +75,7 @@ func (s *SysActionService) GetSysActionGrouped(ctx context.Context, query kitrep
 /* maxActionBit 权限位上限：位掩码按 2 倍递推，越过此值继续左移会与既有位重叠或回绕成负数 by:Leftyer dt:2024-08-06 */
 const maxActionBit = 1 << 30
 
-/*
- * AddSysAction 新增操作：
- * 唯一性范围是（操作编码, 资源类型, 分组类型）
- * 权限位按同组最大值乘 2 递推，排序号顺延；位运算留在服务层，不进仓储
- * 用内置 max 计算排序号
- * by:Leftyer dt:2024-08-06
- */
+/* AddSysAction 新增操作： 唯一性范围是（操作编码, 资源类型, 分组类型） 权限位按同组最大值乘 2 递推，排序号顺延；位运算留在服务层，不进仓储 用内置 max 计算排序号 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
 	dto.ActCode, dto.ActName = strings.TrimSpace(dto.ActCode), strings.TrimSpace(dto.ActName)
 	if dto.ActCode == `` {

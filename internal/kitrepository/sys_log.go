@@ -33,11 +33,7 @@ type SysLogDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/*
- * SysLogQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
- * OperatorInfo 影子成指针（json 的 omitempty 对结构体值无效），仅用于补齐，不参与 WHERE
- * by:Leftyer dt:2024-08-06
- */
+/* SysLogQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 OperatorInfo 影子成指针（json 的 omitempty 对结构体值无效），仅用于补齐，不参与 WHERE by:Leftyer dt:2024-08-06 */
 type SysLogQuery struct {
 	SysLogDto
 	kitutility.QueryAuditShadow
@@ -83,11 +79,7 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	return w.args, nil
 }
 
-/*
- * SysLogEnrichInfo 列表查出后补齐操作人信息
- * 操作人先去重再批量查：整页 500 条同几个人时不会把参数个数顶穿 sqlite 的单语句上限
- * by:Leftyer dt:2024-08-06
- */
+/* SysLogEnrichInfo 列表查出后补齐操作人信息 操作人先去重再批量查：整页 500 条同几个人时不会把参数个数顶穿 sqlite 的单语句上限 by:Leftyer dt:2024-08-06 */
 func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
 	if len(list) == 0 {
 		return

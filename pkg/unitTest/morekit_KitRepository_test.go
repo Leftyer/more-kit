@@ -132,12 +132,7 @@ func kitSetDtoPage(dto any, index, size int) {
 	}
 }
 
-/*
- * seedKitRepoCRUD 通用全流程增删改查：Add/GetCount/GetSingle/GetList/GetPage/Edit
- * 返回 m1（已编辑）与 m2（未动的第二条），供后续按 DTO 过滤断言使用
- * 种子阶段不做软删，删除生命周期由调用方自己管理
- * by:Leftyer dt:2024-08-06
- */
+/* seedKitRepoCRUD 通用全流程增删改查：Add/GetCount/GetSingle/GetList/GetPage/Edit 返回 m1（已编辑）与 m2（未动的第二条），供后续按 DTO 过滤断言使用 种子阶段不做软删，删除生命周期由调用方自己管理 by:Leftyer dt:2024-08-06 */
 func seedKitRepoCRUD[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[T, DTO], newModel func() *T) (*T, *T) {
 	t.Helper()
 	ctx := context.Background()
@@ -503,11 +498,7 @@ func TestKitRepositorySysCategory(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysCategory End ==========`)
 }
 
-/*
- * BenchmarkKitRepositorySysDict 字典仓储基准测试
- * 历史问题：DBCore 的错误被下划线丢弃（v1.1 遗留）；b.Loop() 需 Go1.24 工具链
- * by:Leftyer dt:2024-08-06
- */
+/* BenchmarkKitRepositorySysDict 字典仓储基准测试 历史问题：DBCore 的错误被下划线丢弃（v1.1 遗留）；b.Loop() 需 Go1.24 工具链 by:Leftyer dt:2024-08-06 */
 func BenchmarkKitRepositorySysDict(b *testing.B) {
 	fmt.Println(`========== BenchmarkKitRepositorySysDict Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `kitrepo_bench`, ConnStr: b.TempDir()}

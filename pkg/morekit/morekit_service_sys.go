@@ -1,5 +1,4 @@
-/* morekit_service_sys.go IAM 操作员生命周期服务门面（登录/改密/头像/组织信息）
-   by:Leftyer dt:2024-08-06 */
+/* morekit_service_sys.go IAM 操作员生命周期服务门面（登录/改密/头像/组织信息） by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -31,16 +30,7 @@ type SysService struct{}
 /* ManSysService 构造函数（ManSysLogService 链路与 Log 热路径都会调） by:Leftyer dt:2024-08-06 */
 func ManSysService() *SysService { return &SysService{} }
 
-/*
- * LoginAsync 登录：
- * 1) 走 sqlite 按账号/手机号/工号三选一解析用户
- * 2) 校验 Bcrypt 口令与 IsActive 状态，成功后清除口令字段
- * 3) 经 getUserRelevantInfo 与 getOrgListByUserId 回填角色/组织
- * 4) 覆写 kitrepository.CurrentUserInfo（登录上下文的唯一写入点）
- * 5) 经 LogInfo 记审计日志
- * 注意：LastLoginTime 只存在内存里，库里那一列已废弃（见 v1.1 待办）
- * by:Leftyer dt:2024-08-06
- */
+/* LoginAsync 登录： 1) 走 sqlite 按账号/手机号/工号三选一解析用户 2) 校验 Bcrypt 口令与 IsActive 状态，成功后清除口令字段 3) 经 getUserRelevantInfo 与 getOrgListByUserId 回填角色/组织 4) 覆写 kitrepository.CurrentUserInfo（登录上下文的唯一写入点） 5) 经 LogInfo 记审计日志 注意：LastLoginTime 只存在内存里，库里那一列已废弃（见 v1.1 待办） by:Leftyer dt:2024-08-06 */
 func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	/* 输入框粘进来的首尾空格会让按账号/手机号/工号的等值查询查不到人，登录表现成"账号或密码错误" */
 	query.AccountNo = strings.TrimSpace(query.AccountNo)
@@ -221,12 +211,7 @@ func (s *SysService) GetUserOrgList(ctx context.Context, userId string) kitutili
 	return kitutility.APIResult{Code: 1, Message: `用户组织获取成功`, Data: result}
 }
 
-/*
- * getOrgListByUserId 查用户所属组织：
- * UOR 仓储 → 批量映射 → SysUserOrgRoleEnrichInfo 补组织信息
- * 用 orgMap 按组织 id 去重，供 SyncCurrentUserInfo.OrgList 使用
- * by:Leftyer dt:2024-08-06
- */
+/* getOrgListByUserId 查用户所属组织： UOR 仓储 → 批量映射 → SysUserOrgRoleEnrichInfo 补组织信息 用 orgMap 按组织 id 去重，供 SyncCurrentUserInfo.OrgList 使用 by:Leftyer dt:2024-08-06 */
 func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysOrgDto {
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil {
@@ -255,11 +240,7 @@ func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysO
 	return orgList
 }
 
-/*
- * getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串
- * 供 LoginAsync 与 SyncCurrentUserInfo 回填使用；查询失败回传错误，由调用方决定是否阻断
- * by:Leftyer dt:2024-08-06
- */
+/* getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串 供 LoginAsync 与 SyncCurrentUserInfo 回填使用；查询失败回传错误，由调用方决定是否阻断 by:Leftyer dt:2024-08-06 */
 func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleNames, orgNames []string, err error) {
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil || len(list) == 0 {
@@ -291,11 +272,7 @@ func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleN
 	return
 }
 
-/*
- * currentRoleIDs 从服务端登录快照读当前操作人的角色 id，未登录返回 nil
- * RBAC 一律不信任调用方传来的角色 id
- * by:Leftyer dt:2024-08-06
- */
+/* currentRoleIDs 从服务端登录快照读当前操作人的角色 id，未登录返回 nil RBAC 一律不信任调用方传来的角色 id by:Leftyer dt:2024-08-06 */
 func currentRoleIDs(ctx context.Context) []string {
 	u := GetCurrentUserInfo()
 	if u == nil || u.Id == `` {
@@ -308,13 +285,7 @@ func currentRoleIDs(ctx context.Context) []string {
 	return roles
 }
 
-/*
- * getMenuIdsByRoleIds 按角色 id 读菜单 id：
- * 只认 sys_role_permis 里的授权，不做分类兜底
- * （曾因"类型 2/3 全给"导致任何角色都有授权，权限闸门形同虚设）
- * 用 seen 集合去重，全部走 sqlite
- * by:Leftyer dt:2024-08-06
- */
+/* getMenuIdsByRoleIds 按角色 id 读菜单 id： 只认 sys_role_permis 里的授权，不做分类兜底 （曾因"类型 2/3 全给"导致任何角色都有授权，权限闸门形同虚设） 用 seen 集合去重，全部走 sqlite by:Leftyer dt:2024-08-06 */
 func getMenuIdsByRoleIds(ctx context.Context, roleIds []string) []string {
 	if len(roleIds) == 0 {
 		return []string{}

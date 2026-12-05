@@ -40,22 +40,13 @@ func (s *SysDictService) GetSysDictPage(ctx context.Context, query kitrepository
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), query, `字典`)
 }
 
-/*
-dictReservedKeys 启动流程依赖的字典键：版本检查读 LASTESTVERSION，系统信息读 PRODUCTNAME
-
-	（LASTESTVERSION 少一个 T，线上库就是这条，改拼写等于让启动期读不到配置） by:Leftyer dt:2024-08-06
-*/
+/* dictReservedKeys 启动流程依赖的字典键：版本检查读 LASTESTVERSION，系统信息读 PRODUCTNAME （LASTESTVERSION 少一个 T，线上库就是这条，改拼写等于让启动期读不到配置） by:Leftyer dt:2024-08-06 */
 var dictReservedKeys = map[string]bool{`LASTESTVERSION`: true, `PRODUCTNAME`: true}
 
 /* isReservedDictKey 判定是否启动期保留键 by:Leftyer dt:2024-08-06 */
 func isReservedDictKey(dickey string) bool { return dictReservedKeys[dickey] }
 
-/*
- * AddSysDict 新增字典项：
- * 唯一性范围是（字典键, 字典类型），排序号自动取同类型最大值加 1
- * 注意：代码里任何地方都不要改 LASTESTVERSION 的拼写，启动流程依赖它
- * by:Leftyer dt:2024-08-06
- */
+/* AddSysDict 新增字典项： 唯一性范围是（字典键, 字典类型），排序号自动取同类型最大值加 1 注意：代码里任何地方都不要改 LASTESTVERSION 的拼写，启动流程依赖它 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDictDto) kitutility.APIResult {
 	/* 键带首尾空格会和启动期读取的字面量对不上，值全空格则等于把配置清空 */
 	dto.Dickey = strings.TrimSpace(dto.Dickey)

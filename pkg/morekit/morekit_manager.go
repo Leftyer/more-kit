@@ -13,11 +13,7 @@ import (
 )
 
 /*---------------  管理器与模型 ---------------*/
-/*
- * 宿主侧门面：把应用启动流程接到 kitRepository 内部实现。
- * main/cmd 只允许导入这一层；仓储内部实现保持不导出。
- * by:Leftyer dt:2024-08-06
- */
+/* 宿主侧门面：把应用启动流程接到 kitRepository 内部实现。 main/cmd 只允许导入这一层；仓储内部实现保持不导出。 by:Leftyer dt:2024-08-06 */
 
 /* SetDBManager 注入 sqlite 版 DBManager（单例接线） by:Leftyer dt:2024-08-06 */
 func SetDBManager(db DBer) { kitrepository.SetDBManager(db) }
@@ -38,11 +34,7 @@ type ColumnMeta = kitrepository.ColumnMeta
 func SetCategoryColumnMap(m map[string][]ColumnMeta) { kitrepository.SetCategoryColumns(m) }
 
 /*---------------  系统域类型导出 ---------------*/
-/*
- * IAM 域类型的再导出面。
- * 全部是类型别名（=）而非新结构体，内存布局仍在 kitrepository。
- * by:Leftyer dt:2024-08-06
- */
+/* IAM 域类型的再导出面。 全部是类型别名（=）而非新结构体，内存布局仍在 kitrepository。 by:Leftyer dt:2024-08-06 */
 type (
 	SysAction           = kitrepository.SysAction
 	SysActionDto        = kitrepository.SysActionDto
@@ -74,11 +66,7 @@ type (
 )
 
 /*---------------  审批域类型导出 ---------------*/
-/*
- * 审批流类型的再导出面。
- * 由启动期 EnableApproval 开关控制；精简部署下相关表可能不存在。
- * by:Leftyer dt:2024-08-06
- */
+/* 审批流类型的再导出面。 由启动期 EnableApproval 开关控制；精简部署下相关表可能不存在。 by:Leftyer dt:2024-08-06 */
 type (
 	BizApproval              = kitrepository.BizApproval
 	BizApprovalDto           = kitrepository.BizApprovalDto
@@ -98,10 +86,7 @@ type (
 )
 
 /*---------------  运行时配置（由宿主启动时注入） ---------------*/
-/*
- * 只在启动期赋值，运行期不是并发安全的。
- * by:Leftyer dt:2024-08-06
- */
+/* 只在启动期赋值，运行期不是并发安全的。 by:Leftyer dt:2024-08-06 */
 var (
 	CachePath      string
 	Version        = `v1.0.0`
@@ -136,12 +121,7 @@ func SetManagerLogger(fn func(format string, args ...any)) {
 
 /*---------------  版本升级检查 ---------------*/
 
-/*
- * CheckLatestVersion 走 PG 查 sys_dict（不是 sqlite）。
- * IsOnline=false 时直接短路，不触网。
- * 'LASTESTVERSION' 少一个 T，但线上库就是这条记录，代码里不要改拼写。
- * by:Leftyer dt:2024-08-06
- */
+/* CheckLatestVersion 走 PG 查 sys_dict（不是 sqlite）。 IsOnline=false 时直接短路，不触网。 'LASTESTVERSION' 少一个 T，但线上库就是这条记录，代码里不要改拼写。 by:Leftyer dt:2024-08-06 */
 func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersion string, hasUpdate bool, err error) {
 	if !IsOnline {
 		return ``, false, fmt.Errorf(`当前离线，无法检查更新`)

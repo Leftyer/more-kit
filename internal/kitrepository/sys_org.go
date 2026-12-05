@@ -28,10 +28,7 @@ type SysOrgDto struct {
 	ParentIdIn  []string `db:"-" json:"parentIdIn,omitempty"`
 }
 
-/*
- * SysOrgQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
- * 零值仍表示不过滤 by:Leftyer dt:2024-08-06
- */
+/* SysOrgQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 零值仍表示不过滤 by:Leftyer dt:2024-08-06 */
 type SysOrgQuery struct {
 	SysOrgDto
 	kitutility.QueryAuditShadow

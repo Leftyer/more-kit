@@ -48,15 +48,7 @@ func (s *SysCategoryService) GetSysCategorySingle(ctx context.Context, query kit
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, `分类`)
 }
 
-/*
- * GetSysCategoryList 全局权限闸门：
- * 角色只从服务端登录快照取：query.Roles 由调用方控制，伪造管理员角色 id 就能骗过 isRoot
- * 非根角色：IdIn 取该角色的菜单授权；授权为空直接返回空列表，绝不退化成不过滤
- * （BuildWhere 在 idIn 为空时会跳过 IN 条件）
- * 根角色（admin/root）不受菜单过滤
- * 排序字面量 'categorytype,sortorder'（历史列名，不要改名）
- * by:Leftyer dt:2024-08-06
- */
+/* GetSysCategoryList 全局权限闸门： 角色只从服务端登录快照取：query.Roles 由调用方控制，伪造管理员角色 id 就能骗过 isRoot 非根角色：IdIn 取该角色的菜单授权；授权为空直接返回空列表，绝不退化成不过滤 （BuildWhere 在 idIn 为空时会跳过 IN 条件） 根角色（admin/root）不受菜单过滤 排序字面量 'categorytype,sortorder'（历史列名，不要改名） by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) GetSysCategoryList(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysCategoryQuery, kitrepository.SysCategoryDto](query)
 	dto.SortField = `categorytype,sortorder`
@@ -156,8 +148,7 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 		return fail(`查询分类失败：` + err.Error())
 	}
 
-	/* 库层防御：调用方可能只传部分字段，而类型/状态没有 0 语义，回填旧值避免被静默清空；
-	   SortOrder=0（排首位）与 ParentId=""（移到顶级）都是合法语义，不能回填 */
+	/* 库层防御：调用方可能只传部分字段，而类型/状态没有 0 语义，回填旧值避免被静默清空； SortOrder=0（排首位）与 ParentId=""（移到顶级）都是合法语义，不能回填 */
 	if dto.CategoryType <= 0 {
 		dto.CategoryType = oldCate.CategoryType
 	}

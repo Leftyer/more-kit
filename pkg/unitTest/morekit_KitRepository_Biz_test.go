@@ -289,11 +289,7 @@ func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutilit
 	return got, res
 }
 
-/*
- * TestResolveApproversHonorsApproverType 审批方式为 2（人员）时，组织里残留的 id 不得算进审批人
- * 旧实现不区分 approver_type，会把整个组织的人一起放进来，等于扩大审批权限
- * by:Leftyer dt:2024-08-06
- */
+/* TestResolveApproversHonorsApproverType 审批方式为 2（人员）时，组织里残留的 id 不得算进审批人 旧实现不区分 approver_type，会把整个组织的人一起放进来，等于扩大审批权限 by:Leftyer dt:2024-08-06 */
 func TestResolveApproversHonorsApproverType(t *testing.T) {
 	db := withBizServiceDB(t)
 	inOrg, explicit := seedApproverFixture(t, db, 2, `$ORG`, `$EXPLICIT`)
@@ -324,11 +320,7 @@ func TestResolveApproversMixedType(t *testing.T) {
 	}
 }
 
-/*
- * TestResolveApproversOrgQueryErrorSurfaces 组织表查询失败必须报真实原因
- * 旧实现 `if err == nil` 吞掉错误，最终误报“审批节点未配置有效的审批人”
- * by:Leftyer dt:2024-08-06
- */
+/* TestResolveApproversOrgQueryErrorSurfaces 组织表查询失败必须报真实原因 旧实现 `if err == nil` 吞掉错误，最终误报“审批节点未配置有效的审批人” by:Leftyer dt:2024-08-06 */
 func TestResolveApproversOrgQueryErrorSurfaces(t *testing.T) {
 	db := withBizServiceDB(t)
 	seedApproverFixture(t, db, 1, `$ORG`, ``)

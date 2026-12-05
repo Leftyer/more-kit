@@ -11,9 +11,7 @@ import (
 	"strings"
 )
 
-/* AppDataPath 按操作系统解析配置目录（Win 用 AppData，Darwin 用 Library/AS，Linux 用 XDG 或 ~/.config）
- * 环境变量缺失时回退 os.UserConfigDir，绝不能返回相对路径把文件写进工作目录
- * by:Leftyer dt:2024-08-06 */
+/* AppDataPath 按操作系统解析配置目录（Win 用 AppData，Darwin 用 Library/AS，Linux 用 XDG 或 ~/.config） 环境变量缺失时回退 os.UserConfigDir，绝不能返回相对路径把文件写进工作目录 by:Leftyer dt:2024-08-06 */
 func AppDataPath(appName string) (string, error) {
 	if appName == `` {
 		return ``, fmt.Errorf(`应用名不能为空`)
@@ -71,10 +69,7 @@ type BasePageEntity struct {
 	Page_Size  int `db:"-" json:"pageSize,omitempty"`
 }
 
-/* BaseEntity 审计字段与查询补齐基类，所有 Sys* 结构体内嵌
- * IsDeleted 不进 JSON，软删标记不外泄到接口
- * IdIn/BeginCTime/EndCTime/SortField/SortType 是 BuildWhere() 取参来源
- * by:Leftyer dt:2024-08-06 */
+/* BaseEntity 审计字段与查询补齐基类，所有 Sys* 结构体内嵌 IsDeleted 不进 JSON，软删标记不外泄到接口 IdIn/BeginCTime/EndCTime/SortField/SortType 是 BuildWhere() 取参来源 by:Leftyer dt:2024-08-06 */
 type BaseEntity struct {
 	BasePageEntity
 	CTime     string `db:"ctime" json:"ctime"`
@@ -90,14 +85,7 @@ type BaseEntity struct {
 	SortType   string   `db:"-" json:"sortType,omitempty"`
 }
 
-/*
- * QueryAuditShadow 查询结构体的审计字段影子层
- * 重声明 Id/CTime/UTime/Remark 并带 omitempty，让 Wails 绑定把它们生成为可选（?）
- * 调用方只传自己要过滤的字段即可（如 { title: kw }），不必拼完整零值 DTO
- * json 反序列化与 copier 都先命中外层影子字段，映射器 Query->Dto 按字段名拷
- * 仓储层 WHERE 语义不变：零值即不过滤
- * by:Leftyer dt:2024-08-06
- */
+/* QueryAuditShadow 查询结构体的审计字段影子层 重声明 Id/CTime/UTime/Remark 并带 omitempty，让 Wails 绑定把它们生成为可选（?） 调用方只传自己要过滤的字段即可（如 { title: kw }），不必拼完整零值 DTO json 反序列化与 copier 都先命中外层影子字段，映射器 Query->Dto 按字段名拷 仓储层 WHERE 语义不变：零值即不过滤 by:Leftyer dt:2024-08-06 */
 type QueryAuditShadow struct {
 	Id     string `db:"-" json:"id,omitempty"`
 	CTime  string `db:"-" json:"ctime,omitempty"`
@@ -105,10 +93,7 @@ type QueryAuditShadow struct {
 	Remark string `db:"-" json:"remark,omitempty"`
 }
 
-/*
- * PageResult[T] 泛型分页返回：List 是指针切片，Total 来自 COUNT(*)
- * by:Leftyer dt:2024-08-06
- */
+/* PageResult[T] 泛型分页返回：List 是指针切片，Total 来自 COUNT(*) by:Leftyer dt:2024-08-06 */
 type PageResult[T any] struct {
 	List  []*T  `json:"list"`
 	Total int64 `json:"total"`
@@ -174,9 +159,7 @@ func ToString(v any) string {
 	}
 }
 
-/* SqlQuote 历史字符串转义工具，已被仓储层的 $N 参数化查询取代
- * 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用；nil 转义为 NULL 而不是空串
- * by:Leftyer dt:2024-08-06 */
+/* SqlQuote 历史字符串转义工具，已被仓储层的 $N 参数化查询取代 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用；nil 转义为 NULL 而不是空串 by:Leftyer dt:2024-08-06 */
 func SqlQuote(v any) string {
 	if v == nil {
 		return `NULL`

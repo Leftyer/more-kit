@@ -27,10 +27,7 @@ func ManSysUserService() *SysUserService {
 /* rootAccountType 超管账号类型，与 buildSysUserWhere 的 IgnoreRoot 过滤口径保持一致 by:Leftyer dt:2024-08-06 */
 const rootAccountType = 1
 
-/*
- * isRootUser 判定保留账号：以表里的 accounttype 为准，UUID 白名单只作旧库兼容兜底
- * 换机器或重建库后 UUID 必然重生成，只认白名单会让超管账号彻底失去删除保护 by:Leftyer dt:2024-08-06
- */
+/* isRootUser 判定保留账号：以表里的 accounttype 为准，UUID 白名单只作旧库兼容兜底 换机器或重建库后 UUID 必然重生成，只认白名单会让超管账号彻底失去删除保护 by:Leftyer dt:2024-08-06 */
 func isRootUser(accountType int, id string) bool {
 	return accountType == rootAccountType || kitrepository.IgnoreRootsUser(id)
 }
@@ -123,11 +120,7 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserDto](user)}
 }
 
-/*
- * EditSysUser 编辑账号：按字段合并，口令留空则保留原哈希
- * isActive 有 0/1 业务语义（0=禁用），不能按非零判断，仍以请求值为准；其余字段只在非空/非零时覆盖
- * by:Leftyer dt:2024-08-06
- */
+/* EditSysUser 编辑账号：按字段合并，口令留空则保留原哈希 isActive 有 0/1 业务语义（0=禁用），不能按非零判断，仍以请求值为准；其余字段只在非空/非零时覆盖 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`用户ID不能为空`)

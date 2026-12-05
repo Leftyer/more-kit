@@ -58,11 +58,7 @@ func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogD
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
 
-/*
- * EditSysLog 供管理员补录：先取原记录再按字段合并
- * 补录表单常只带若干字段，直接整行覆盖会把没提交的标题、描述、操作人一起清空
- * by:Leftyer dt:2024-08-06
- */
+/* EditSysLog 供管理员补录：先取原记录再按字段合并 补录表单常只带若干字段，直接整行覆盖会把没提交的标题、描述、操作人一起清空 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`日志ID不能为空`)

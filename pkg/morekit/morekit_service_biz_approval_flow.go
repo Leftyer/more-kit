@@ -143,13 +143,7 @@ func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context,
 	return kitrepository.CrudBatchRemove(ctx, repo, ids, entityApprovalFlow)
 }
 
-/*
- * SaveApprovalFlow 保存流程：流程本身 upsert，节点整体替换
- * 新增走 Add 并生成流程号；编辑走 Edit，先软删旧节点再重建
- * 节点类型默认 2（审批节点），nodeId 缺省用 'node_N'，排序号取 i+1
- * 整链在单事务内完成，审计操作人取自 kitrepository.CurrentOperatorID()。
- * by:Leftyer dt:2024-08-06
- */
+/* SaveApprovalFlow 保存流程：流程本身 upsert，节点整体替换 新增走 Add 并生成流程号；编辑走 Edit，先软删旧节点再重建 节点类型默认 2（审批节点），nodeId 缺省用 'node_N'，排序号取 i+1 整链在单事务内完成，审计操作人取自 kitrepository.CurrentOperatorID()。 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) SaveApprovalFlow(ctx context.Context, flow kitrepository.BizApprovalFlowDto, nodes []kitrepository.BizApprovalFlowNodeDto) kitutility.APIResult {
 	if flow.FlowName == `` {
 		return fail(`审批链名称不能为空`)
@@ -265,11 +259,7 @@ const (
 	approverTypeMixed = 3
 )
 
-/*
- * checkApprovalNode 审批节点配置自洽校验：名称非空；类型 2 的节点必须按审批方式配上对应一侧的 id
- * 1=组织展开、2=显式人员、3=两侧混合、0=历史数据（两侧都取，至少一侧非空）
- * 与 ResolveApprovers 的取值口径严格同源，避免"保存成功却解析不出审批人" by:Leftyer dt:2024-08-06
- */
+/* checkApprovalNode 审批节点配置自洽校验：名称非空；类型 2 的节点必须按审批方式配上对应一侧的 id 1=组织展开、2=显式人员、3=两侧混合、0=历史数据（两侧都取，至少一侧非空） 与 ResolveApprovers 的取值口径严格同源，避免"保存成功却解析不出审批人" by:Leftyer dt:2024-08-06 */
 func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds string) error {
 	if name == `` {
 		return fmt.Errorf(`名称不能为空`)
@@ -300,14 +290,7 @@ func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds 
 	return nil
 }
 
-/*
- * ResolveApprovers 解析审批人：
- * 1) 按排序号取第一个审批节点（类型 2），没有就取第一个节点
- * 2) 按节点审批方式取值：1=组织展开绑定用户，2=只取显式人员，3=两侧合并，0（历史数据）两侧都取
- * 3) 去重后经用户仓储补齐信息，返回前清除口令字段
- * 注意：必须按 approver_type 过滤，否则节点里残留的另一侧 id 会把范围外的用户算成审批人
- * by:Leftyer dt:2024-08-06
- */
+/* ResolveApprovers 解析审批人： 1) 按排序号取第一个审批节点（类型 2），没有就取第一个节点 2) 按节点审批方式取值：1=组织展开绑定用户，2=只取显式人员，3=两侧合并，0（历史数据）两侧都取 3) 去重后经用户仓储补齐信息，返回前清除口令字段 注意：必须按 approver_type 过滤，否则节点里残留的另一侧 id 会把范围外的用户算成审批人 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId string) kitutility.APIResult {
 	if flowId == `` {
 		return fail(`审批链ID不能为空`)

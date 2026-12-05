@@ -25,11 +25,7 @@ type repoTestDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-/*
- * buildRepoTestWhere 构建测试条件：Id 精确匹配加 NameLike 模糊（等价 ILIKE，$N 占位、sqlite 方言）
- * 占位序号由闭包自增；此处不注入排序，SortField 由仓储层处理
- * by:Leftyer dt:2024-08-06
- */
+/* buildRepoTestWhere 构建测试条件：Id 精确匹配加 NameLike 模糊（等价 ILIKE，$N 占位、sqlite 方言） 占位序号由闭包自增；此处不注入排序，SortField 由仓储层处理 by:Leftyer dt:2024-08-06 */
 func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -147,14 +143,7 @@ func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository End ==========`)
 }
 
-/*
- * TestBuildWhere 条件构建用例
- * 场景一：id 精确 + IN + BETWEEN（完整语句）
- * 场景二：只给起始时间，即 ctime >=
- * 场景三：只给结束时间，即 ctime <=
- * 占位序号每个 Builder 重新计数，用例之间靠 sb.Reset() 复位
- * by:Leftyer dt:2024-08-06
- */
+/* TestBuildWhere 条件构建用例 场景一：id 精确 + IN + BETWEEN（完整语句） 场景二：只给起始时间，即 ctime >= 场景三：只给结束时间，即 ctime <= 占位序号每个 Builder 重新计数，用例之间靠 sb.Reset() 复位 by:Leftyer dt:2024-08-06 */
 func TestBuildWhere(t *testing.T) {
 	var sb strings.Builder
 	params := morekit.BuildWhere(`id1`, []string{`a`, `b`}, `2024-08-06`, `2024-08-06`, &sb)
@@ -179,12 +168,7 @@ func TestBuildWhere(t *testing.T) {
 	}
 }
 
-/*
- * BenchmarkRepository 仓储基准测试
- * 历史问题：DBCore 的错误被下划线丢弃，与九表基准同一处遗留
- * b.Loop() 需 Go1.24 工具链；建表语句内联，不复用夹具
- * by:Leftyer dt:2024-08-06
- */
+/* BenchmarkRepository 仓储基准测试 历史问题：DBCore 的错误被下划线丢弃，与九表基准同一处遗留 b.Loop() 需 Go1.24 工具链；建表语句内联，不复用夹具 by:Leftyer dt:2024-08-06 */
 func BenchmarkRepository(b *testing.B) {
 	fmt.Println(`========== BenchmarkRepository Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `repo_bench`, ConnStr: b.TempDir()}

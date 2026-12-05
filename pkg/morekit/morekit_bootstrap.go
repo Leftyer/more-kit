@@ -48,8 +48,7 @@ const (
 	snapshotTableName   = `app_state`
 )
 
-/* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。 by:Leftyer dt:2024-08-06
- * 顺序不可调换：种子阶段不依赖全局 DBManager，回填阶段必须已 SetDBManager。 */
+/* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。 by:Leftyer dt:2024-08-06 顺序不可调换：种子阶段不依赖全局 DBManager，回填阶段必须已 SetDBManager。 */
 func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if cfg.DBName == `` {
 		return nil, fmt.Errorf(`数据库名不能为空`)

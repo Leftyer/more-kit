@@ -19,10 +19,7 @@ type SysUserOrgRole struct {
 	RoleId string `db:"roleid" json:"roleId"`
 }
 
-/*
- * SysUserOrgRoleDto 查询模型：三向 IN 集合加补齐用的视图对象，UserInfo/RoleInfo/OrgInfo 只由 EnrichInfo 填充
- * by:Leftyer dt:2024-08-06
- */
+/* SysUserOrgRoleDto 查询模型：三向 IN 集合加补齐用的视图对象，UserInfo/RoleInfo/OrgInfo 只由 EnrichInfo 填充 by:Leftyer dt:2024-08-06 */
 type SysUserOrgRoleDto struct {
 	SysUserOrgRole
 	UserIdIn []string   `db:"-" json:"userIdIn,omitempty"`
@@ -33,11 +30,7 @@ type SysUserOrgRoleDto struct {
 	OrgInfo  SysOrgDto  `db:"-" json:"orgInfo"`
 }
 
-/*
- * SysUserOrgRoleQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
- * 补齐用的视图结构影子成指针（json 的 omitempty 对结构体值无效），只做补齐，不参与 WHERE
- * by:Leftyer dt:2024-08-06
- */
+/* SysUserOrgRoleQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 补齐用的视图结构影子成指针（json 的 omitempty 对结构体值无效），只做补齐，不参与 WHERE by:Leftyer dt:2024-08-06 */
 type SysUserOrgRoleQuery struct {
 	SysUserOrgRoleDto
 	kitutility.QueryAuditShadow
@@ -65,10 +58,7 @@ func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
 	return &sysUserOrgRoleRepo{BaseRepository: base}
 }
 
-/*
- * buildSysUserOrgRoleWhere 只拼外键精确匹配条件，不加 (1=0) 模糊组，因为绑定行不参与文本搜索
- * by:Leftyer dt:2024-08-06
- */
+/* buildSysUserOrgRoleWhere 只拼外键精确匹配条件，不加 (1=0) 模糊组，因为绑定行不参与文本搜索 by:Leftyer dt:2024-08-06 */
 func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`userid`, dto.UserId).In(`userid`, dto.UserIdIn)
@@ -77,11 +67,7 @@ func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any
 	return w.args, nil
 }
 
-/* SysUserOrgRoleEnrichInfo 应用层三向补齐
- * 1) 用 map 收集去重后的 id，天然完成 enrichOperatorInfo 草稿的诉求
- * 2) 依次向用户、组织、角色仓储取列表（SQLite 单连接下并发只会互相排队，串行更省事）
- * 3) 回填 DTO 的补齐槽位，全程不走 SQL JOIN；某一维度查询失败只跳过该维度，不连累其它维度
- * by:Leftyer dt:2024-08-06 */
+/* SysUserOrgRoleEnrichInfo 应用层三向补齐 1) 用 map 收集去重后的 id，天然完成 enrichOperatorInfo 草稿的诉求 2) 依次向用户、组织、角色仓储取列表（SQLite 单连接下并发只会互相排队，串行更省事） 3) 回填 DTO 的补齐槽位，全程不走 SQL JOIN；某一维度查询失败只跳过该维度，不连累其它维度 by:Leftyer dt:2024-08-06 */
 func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(list) == 0 {
 		return

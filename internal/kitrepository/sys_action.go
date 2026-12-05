@@ -29,10 +29,7 @@ type SysActionDto struct {
 	ActNameLike string   `db:"-" json:"actNameLike,omitempty"`
 }
 
-/*
- * SysActionQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
- * 零值仍表示不过滤 by:Leftyer dt:2024-08-06
- */
+/* SysActionQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 零值仍表示不过滤 by:Leftyer dt:2024-08-06 */
 type SysActionQuery struct {
 	SysActionDto
 	kitutility.QueryAuditShadow

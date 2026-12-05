@@ -21,10 +21,7 @@ type SysUser struct {
 	WkNo        string `db:"wkno" json:"wkNo"`
 }
 
-/*
- * SysUserDto 查询模型：承载补齐后的角色与组织（查询后填充，不进 SQL），IgnoreRoot 控制应用层排除根用户
- * by:Leftyer dt:2024-08-06
- */
+/* SysUserDto 查询模型：承载补齐后的角色与组织（查询后填充，不进 SQL），IgnoreRoot 控制应用层排除根用户 by:Leftyer dt:2024-08-06 */
 type SysUserDto struct {
 	SysUser
 	AccountLike string      `db:"-" json:"accountLike,omitempty"`
@@ -38,11 +35,7 @@ type SysUserDto struct {
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }
 
-/*
- * SysUserQuery 查询包装：LastLoginTime 只用于展示，buildSysUserWhere 尚未使用
- * 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；OrgList/IgnoreRoot 沿用 DTO 层字段名
- * 空列表或 false 仍表示不过滤 by:Leftyer dt:2024-08-06
- */
+/* SysUserQuery 查询包装：LastLoginTime 只用于展示，buildSysUserWhere 尚未使用 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；OrgList/IgnoreRoot 沿用 DTO 层字段名 空列表或 false 仍表示不过滤 by:Leftyer dt:2024-08-06 */
 type SysUserQuery struct {
 	SysUserDto
 	kitutility.QueryAuditShadow
@@ -74,10 +67,7 @@ func SysUserRepo(db kitdb.DBer) ISysUserRepo {
 	return &sysUserRepo{BaseRepository: base}
 }
 
-/*
- * buildSysUserWhere 精确匹配加三字段模糊 OR 组；IgnoreRoot 为真时排除 accounttype=1（超管）
- * by:Leftyer dt:2024-08-06
- */
+/* buildSysUserWhere 精确匹配加三字段模糊 OR 组；IgnoreRoot 为真时排除 accounttype=1（超管） by:Leftyer dt:2024-08-06 */
 func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	if dto.IgnoreRoot {
@@ -97,11 +87,7 @@ var IgnoreRootUserIds = map[string]struct{}{
 	`01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba`: {},
 }
 
-/*
- * IgnoreRootsUser 常量级白名单判断，不查库，可安全放进循环
- * 单靠白名单在换机器或重建库后必然失效，调用方须同时按 accounttype 判定（见门面 isRootUser）
- * by:Leftyer dt:2024-08-06
- */
+/* IgnoreRootsUser 常量级白名单判断，不查库，可安全放进循环 单靠白名单在换机器或重建库后必然失效，调用方须同时按 accounttype 判定（见门面 isRootUser） by:Leftyer dt:2024-08-06 */
 func IgnoreRootsUser(id string) bool {
 	_, ok := IgnoreRootUserIds[id]
 	return ok

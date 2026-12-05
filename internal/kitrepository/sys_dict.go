@@ -26,11 +26,7 @@ type SysDictDto struct {
 	DicValLike string   `db:"-" json:"dicValLike,omitempty"`
 }
 
-/*
- * SysDictQuery 查询包装，形式与 SysAction/SysCategory 一致
- * 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；零值仍表示不过滤
- * by:Leftyer dt:2024-08-06
- */
+/* SysDictQuery 查询包装，形式与 SysAction/SysCategory 一致 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；零值仍表示不过滤 by:Leftyer dt:2024-08-06 */
 type SysDictQuery struct {
 	SysDictDto
 	kitutility.QueryAuditShadow

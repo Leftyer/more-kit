@@ -1,5 +1,4 @@
-/* morekit_QueryShadow_test.go 端到端验证 Query shadow 层：JSON 反序列化落点、MapperSingle 拷贝、
-   buildXxxWhere 生成的 SQL 与改造前一致（零值不过滤、具名值生效） by:Leftyer dt:2024-08-06 */
+/* morekit_QueryShadow_test.go 端到端验证 Query shadow 层：JSON 反序列化落点、MapperSingle 拷贝、 buildXxxWhere 生成的 SQL 与改造前一致（零值不过滤、具名值生效） by:Leftyer dt:2024-08-06 */
 
 package unitTest
 

@@ -30,11 +30,7 @@ type SysCategoryDto struct {
 	ParentIdIn     []string `db:"-" json:"parentIdIn,omitempty"`
 }
 
-/*
- * SysCategoryQuery 查询包装：带 RBAC 可见性提示（Roles/OrgId），尚未在 buildSysCategoryWhere 生效
- * 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；零值仍表示不过滤
- * by:Leftyer dt:2024-08-06
- */
+/* SysCategoryQuery 查询包装：带 RBAC 可见性提示（Roles/OrgId），尚未在 buildSysCategoryWhere 生效 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；零值仍表示不过滤 by:Leftyer dt:2024-08-06 */
 type SysCategoryQuery struct {
 	SysCategoryDto
 	kitutility.QueryAuditShadow
