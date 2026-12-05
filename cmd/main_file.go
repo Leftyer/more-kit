@@ -11,11 +11,11 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* fileUploadUsage 文件上传的调用示例文案；含 %s，用常量传入 Println 以避开 vet 的格式串误判 by:Leftyer dt:2024-08-06 */
+/* fileUploadUsage 文件上传的调用示例文案 by:Leftyer dt:2024-08-06 */
 var fileUploadUsage = `Example usage in code:
- result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)
- if err != nil { log.Fatal(err) }
- fmt.Printf("Saved: %s\n", result.SavedName)`
+result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)
+if err != nil { log.Fatal(err) }
+fmt.Printf("Saved: %s\n", result.SavedName)`
 
 /* 文件夹 by:Leftyer dt:2024-08-06 */
 func runFolder(fs *flag.FlagSet) {

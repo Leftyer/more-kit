@@ -185,7 +185,7 @@ func kitRepoDemo(fs *flag.FlagSet) int {
 	return 0
 }
 
-/* runKitRepo 只负责把 demo 退出码交给进程，让 defer 清理（临时库、连接）先跑完 by:Leftyer dt:2024-08-06 */
+/* runKitRepo 只负责把 demo 退出码交给进程 by:Leftyer dt:2024-08-06 */
 func runKitRepo(fs *flag.FlagSet) {
 	os.Exit(kitRepoDemo(fs))
 }
