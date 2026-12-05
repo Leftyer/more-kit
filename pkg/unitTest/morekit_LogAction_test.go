@@ -22,8 +22,7 @@ func TestAddSysLogClipsTitle(t *testing.T) {
 		t.Fatalf(`新增日志失败: %s`, res.Message)
 	}
 	var title string
-	if err := kitrepository.DBManager.QueryRow(ctx,
-		`SELECT logtitle FROM sys_log ORDER BY ctime DESC LIMIT 1`).Scan(&title); err != nil {
+	if err := kitrepository.DBManager.QueryRow(ctx, `SELECT logtitle FROM sys_log ORDER BY ctime DESC LIMIT 1`).Scan(&title); err != nil {
 		t.Fatalf(`查 sys_log 失败: %v`, err)
 	}
 	if got := len([]rune(title)); got != 32 {

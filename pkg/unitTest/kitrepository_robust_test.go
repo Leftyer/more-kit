@@ -31,8 +31,7 @@ func TestKitRepositoryRejectsIllegalKeywordColumn(t *testing.T) {
 	db := useTempDB(t, `catrobust`, `CREATE TABLE cat_a (id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER DEFAULT 0,
 		remark TEXT, workspace TEXT, name TEXT);`)
 	ctx := context.Background()
-	if _, err := db.Exec(ctx, `INSERT INTO cat_a (id, ctime, utime, isdeleted, workspace, name) VALUES ($1, $2, $3, 0, '', 'abc')`,
-		`r1`, `2024-08-06 10:00:00`, `2024-08-06 10:00:00`); err != nil {
+	if _, err := db.Exec(ctx, `INSERT INTO cat_a (id, ctime, utime, isdeleted, workspace, name) VALUES ($1, $2, $3, 0, '', 'abc')`, `r1`, `2024-08-06 10:00:00`, `2024-08-06 10:00:00`); err != nil {
 		t.Fatalf(`插入测试数据失败: %v`, err)
 	}
 	previous := kitrepository.CategoryColumns(`cat_a`)

@@ -116,9 +116,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	}
 
 	var total int64
-	if err := DBManager.QueryRow(
-		ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s %s`, tag, where), args...,
-	).Scan(&total); err != nil {
+	if err := DBManager.QueryRow(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s %s`, tag, where), args...).Scan(&total); err != nil {
 		return kitutility.APIResult{Code: 0, Message: err.Error()}
 	}
 
@@ -386,9 +384,7 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 			known[lower] = true
 		}
 	}
-	if _, err := db.Exec(
-		ctx, fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (%s)`, tag, strings.Join(definitions, `, `)),
-	); err != nil {
+	if _, err := db.Exec(ctx, fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (%s)`, tag, strings.Join(definitions, `, `))); err != nil {
 		return fmt.Errorf(`创建动态数据表 %s: %w`, tag, err)
 	}
 
@@ -404,9 +400,7 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 		if !identifierPattern.MatchString(name) || existing[strings.ToLower(name)] {
 			continue
 		}
-		if _, err := db.Exec(
-			ctx, fmt.Sprintf(`ALTER TABLE %s ADD COLUMN %s %s`, tag, name, kitdb.ColumnTypeOfValue(value)),
-		); err != nil {
+		if _, err := db.Exec(ctx, fmt.Sprintf(`ALTER TABLE %s ADD COLUMN %s %s`, tag, name, kitdb.ColumnTypeOfValue(value))); err != nil {
 			return fmt.Errorf(`动态数据表 %s 追加列 %s: %w`, tag, name, err)
 		}
 		existing[strings.ToLower(name)] = true

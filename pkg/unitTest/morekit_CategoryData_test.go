@@ -82,8 +82,7 @@ func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 		t.Fatalf(`重复 id 应去重后删除成功，实际 %s`, res.Message)
 	}
 	var left int64
-	if err := kitrepository.DBManager.QueryRow(ctx,
-		`SELECT COUNT(*) FROM t_dyn_dup WHERE isdeleted = 0`).Scan(&left); err != nil {
+	if err := kitrepository.DBManager.QueryRow(ctx, `SELECT COUNT(*) FROM t_dyn_dup WHERE isdeleted = 0`).Scan(&left); err != nil {
 		t.Fatalf(`统计失败: %v`, err)
 	}
 	if left != 0 {
@@ -95,8 +94,7 @@ func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 func kitDynFirstID(t *testing.T, ctx context.Context, tag string) string {
 	t.Helper()
 	var id string
-	if err := kitrepository.DBManager.QueryRow(ctx,
-		`SELECT id FROM `+tag+` WHERE isdeleted = 0 LIMIT 1`).Scan(&id); err != nil {
+	if err := kitrepository.DBManager.QueryRow(ctx, `SELECT id FROM `+tag+` WHERE isdeleted = 0 LIMIT 1`).Scan(&id); err != nil {
 		t.Fatalf(`取动态表首行失败: %v`, err)
 	}
 	return id

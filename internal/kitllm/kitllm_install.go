@@ -96,10 +96,7 @@ func InstallOllama(ctx context.Context, baseURL string) OllamaStatus {
 	if findOllamaBinary() == `` {
 		installCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
-		cmd := exec.CommandContext(
-			installCtx, `winget`, `install`, `--id`, `Ollama.Ollama`, `--exact`,
-			`--accept-source-agreements`, `--accept-package-agreements`, `--silent`,
-		)
+		cmd := exec.CommandContext(installCtx, `winget`, `install`, `--id`, `Ollama.Ollama`, `--exact`, `--accept-source-agreements`, `--accept-package-agreements`, `--silent`)
 		output, err := cmd.CombinedOutput()
 		if err != nil {
 			logf(`[Ollama][ERROR] 一键安装失败: %v %s`, err, output)

@@ -19,16 +19,14 @@ func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 		t.Fatalf(`删除失败: %s`, res.Message)
 	}
 	var deleted int64
-	if err := kitrepository.DBManager.QueryRow(ctx,
-		`SELECT isdeleted FROM t_dyn_rm WHERE id = $1`, id).Scan(&deleted); err != nil {
+	if err := kitrepository.DBManager.QueryRow(ctx, `SELECT isdeleted FROM t_dyn_rm WHERE id = $1`, id).Scan(&deleted); err != nil {
 		t.Fatalf(`回查失败: %v`, err)
 	}
 	if deleted != 1 {
 		t.Fatalf(`isdeleted 应为 1，实际 %d`, deleted)
 	}
 	var left int64
-	if err := kitrepository.DBManager.QueryRow(ctx,
-		`SELECT COUNT(*) FROM t_dyn_rm WHERE isdeleted = 0`).Scan(&left); err != nil {
+	if err := kitrepository.DBManager.QueryRow(ctx, `SELECT COUNT(*) FROM t_dyn_rm WHERE isdeleted = 0`).Scan(&left); err != nil {
 		t.Fatalf(`统计失败: %v`, err)
 	}
 	if left != 1 {
@@ -46,8 +44,7 @@ func TestRemoveCategoryDataScopedByWorkspace(t *testing.T) {
 		t.Fatal(`工区不匹配时不应删除成功`)
 	}
 	var left int64
-	if err := kitrepository.DBManager.QueryRow(ctx,
-		`SELECT COUNT(*) FROM t_dyn_ws WHERE isdeleted = 0`).Scan(&left); err != nil {
+	if err := kitrepository.DBManager.QueryRow(ctx, `SELECT COUNT(*) FROM t_dyn_ws WHERE isdeleted = 0`).Scan(&left); err != nil {
 		t.Fatalf(`统计失败: %v`, err)
 	}
 	if left != 1 {

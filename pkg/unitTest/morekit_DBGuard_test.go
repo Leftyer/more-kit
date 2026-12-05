@@ -47,8 +47,7 @@ func TestLogTruncatesExplicitTitle(t *testing.T) {
 	long := strings.Repeat(`长`, 50)
 	morekit.Log(context.Background(), `正文`, 2, 1, long)
 	var title string
-	if err := kitrepository.DBManager.QueryRow(context.Background(),
-		`SELECT logtitle FROM sys_log ORDER BY ctime DESC LIMIT 1`).Scan(&title); err != nil {
+	if err := kitrepository.DBManager.QueryRow(context.Background(), `SELECT logtitle FROM sys_log ORDER BY ctime DESC LIMIT 1`).Scan(&title); err != nil {
 		t.Fatalf(`查 sys_log 失败: %v`, err)
 	}
 	if got := len([]rune(title)); got != 32 {

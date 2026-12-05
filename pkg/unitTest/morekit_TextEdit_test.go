@@ -18,9 +18,7 @@ func TestTextEditParse(t *testing.T) {
 	if err != nil || len(edits) != 1 || edits[0].Old != `old` || edits[0].New != fileNewDir {
 		t.Fatalf(`代码块修改单解析错误：edits=%+v err=%v`, edits, err)
 	}
-	if _, err := morekit.TextEditParse("```json\n{\"edits\":[]}"); err == nil || !strings.Contains(
-		err.Error(), `未闭合`,
-	) {
+	if _, err := morekit.TextEditParse("```json\n{\"edits\":[]}"); err == nil || !strings.Contains(err.Error(), `未闭合`) {
 		t.Fatalf(`未闭合代码块应被拒绝：%v`, err)
 	}
 	placeholder := `{"edits":[{"mode":"append","old":"","new":"待提供"}]}`

@@ -290,16 +290,10 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 		args := make([]any, 0, len(toInsert)*6)
 		for i, p := range toInsert {
 			base := i * 6
-			valueStrings = append(valueStrings, fmt.Sprintf(
-				`($%d, $%d, $%d, 0, '', $%d, $%d, $%d)`,
-				base+1, base+2, base+3, base+4, base+5, base+6,
-			))
+			valueStrings = append(valueStrings, fmt.Sprintf(`($%d, $%d, $%d, 0, '', $%d, $%d, $%d)`, base+1, base+2, base+3, base+4, base+5, base+6))
 			args = append(args, uuid.NewV7().String(), now, now, userId, p.orgId, p.roleId)
 		}
-		insertSQL := fmt.Sprintf(
-			`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES %s`,
-			strings.Join(valueStrings, `, `),
-		)
+		insertSQL := fmt.Sprintf(`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES %s`, strings.Join(valueStrings, `, `))
 		if _, err := tx.Exec(ctx, insertSQL, args...); err != nil {
 			return fmt.Errorf(`写入关联失败：%w`, err)
 		}

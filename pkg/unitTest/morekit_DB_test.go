@@ -152,17 +152,13 @@ func newExecTestDB(t *testing.T) morekit.DBer {
 /* TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 by:Leftyer dt:2024-08-06 */
 func TestDBExecSQL(t *testing.T) {
 	db := newExecTestDB(t)
-	if err := morekit.DBExecSQL(
-		context.Background(), db, `InitDBDataConfig`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`,
-	); err != nil {
+	if err := morekit.DBExecSQL(context.Background(), db, `InitDBDataConfig`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`); err != nil {
 		t.Fatalf(`单条初始化语句执行失败：%v`, err)
 	}
 	var logs []string
 	morekit.DBSetLogger(func(format string, args ...any) { logs = append(logs, fmt.Sprintf(format, args...)) })
 	t.Cleanup(func() { morekit.DBSetLogger(nil) })
-	if err := morekit.DBExecSQL(
-		context.Background(), db, `InitDBDataConfig`, `INSERT INTO missing_table VALUES (1);`,
-	); err == nil {
+	if err := morekit.DBExecSQL(context.Background(), db, `InitDBDataConfig`, `INSERT INTO missing_table VALUES (1);`); err == nil {
 		t.Fatal(`失败 SQL 应返回 error`)
 	}
 	if len(logs) != 1 || !strings.HasPrefix(logs[0], `[InitDBDataConfig][ERROR] : `) {
@@ -174,11 +170,7 @@ func TestDBExecSQL(t *testing.T) {
 func TestDBExecAll(t *testing.T) {
 	db := newExecTestDB(t)
 	ctx := context.Background()
-	err := morekit.DBExecAll(ctx, db, `InitDBData`,
-		`CREATE TABLE exec_item (id TEXT PRIMARY KEY);`,
-		`INSERT INTO exec_item (id) VALUES ('first');`,
-		`INSERT INTO exec_item (id) VALUES ('second');`,
-	)
+	err := morekit.DBExecAll(ctx, db, `InitDBData`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`, `INSERT INTO exec_item (id) VALUES ('first');`, `INSERT INTO exec_item (id) VALUES ('second');`)
 	if err != nil {
 		t.Fatalf(`顺序执行初始化语句失败：%v`, err)
 	}
@@ -187,11 +179,7 @@ func TestDBExecAll(t *testing.T) {
 		t.Fatalf(`顺序执行结果错误：count=%d err=%v`, count, err)
 	}
 	morekit.DBSetLogger(nil)
-	err = morekit.DBExecAll(ctx, db, `InitDBData`,
-		`DELETE FROM exec_item;`,
-		`INSERT INTO missing_table VALUES (1);`,
-		`INSERT INTO exec_item (id) VALUES ('third');`,
-	)
+	err = morekit.DBExecAll(ctx, db, `InitDBData`, `DELETE FROM exec_item;`, `INSERT INTO missing_table VALUES (1);`, `INSERT INTO exec_item (id) VALUES ('third');`)
 	if err == nil {
 		t.Fatal(`中途失败应返回 error`)
 	}

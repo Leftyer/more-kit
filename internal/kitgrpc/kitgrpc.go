@@ -34,11 +34,7 @@ func NewClient(target string, maxMsgSize int) (*grpc.ClientConn, error) {
 		opts = append(opts, CallOptions(maxMsgSize)...)
 		return streamer(ctx, desc, cc, method, opts...)
 	}
-	return grpc.NewClient(target,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithUnaryInterceptor(sizeInterceptor),
-		grpc.WithStreamInterceptor(streamInterceptor),
-	)
+	return grpc.NewClient(target, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithUnaryInterceptor(sizeInterceptor), grpc.WithStreamInterceptor(streamInterceptor))
 }
 
 /* NewServer 创建 grpc 服务端 by:Leftyer dt:2024-08-06 */

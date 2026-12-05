@@ -241,9 +241,7 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 		return fmt.Errorf(`组装 %s 表新增字段: %w`, b.table, err)
 	}
 
-	_, err = b.db.Exec(ctx, fmt.Sprintf(
-		`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, `,`), kitdb.Placeholders(len(fields)),
-	), values...)
+	_, err = b.db.Exec(ctx, fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s)`, b.table, strings.Join(fields, `,`), kitdb.Placeholders(len(fields))), values...)
 	if err != nil {
 		Logger(`[Add][ERROR] : %v`, err)
 		return fmt.Errorf(`写入 %s 表记录: %w`, b.table, err)
@@ -272,9 +270,7 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 		return fmt.Errorf(`组装 %s 表更新字段: %w`, b.table, err)
 	}
 	values = append(values, id)
-	result, err := b.db.Exec(ctx, fmt.Sprintf(
-		`UPDATE %s SET %s WHERE id = $%d AND isdeleted = 0`, b.table, strings.Join(sets, `, `), len(values),
-	), values...)
+	result, err := b.db.Exec(ctx, fmt.Sprintf(`UPDATE %s SET %s WHERE id = $%d AND isdeleted = 0`, b.table, strings.Join(sets, `, `), len(values)), values...)
 	if err != nil {
 		Logger(`[Edit][ERROR] : %v`, err)
 		return fmt.Errorf(`更新 %s 表记录 %s: %w`, b.table, id, err)
