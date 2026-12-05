@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
@@ -86,14 +87,14 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`Add err:`, err)
 		return 1
 	}
-	fmt.Printf("Add → id=%s name=%s\n", m1.Id, m1.Name)
+	fmt.Println(`Add → id=`+m1.Id, `name=`+m1.Name)
 
 	m2 := &RepoDemoEntity{Name: `李四`}
 	if err := repo.Add(ctx, m2); err != nil {
 		fmt.Println(`Add err:`, err)
 		return 1
 	}
-	fmt.Printf("Add → id=%s name=%s\n", m2.Id, m2.Name)
+	fmt.Println(`Add → id=`+m2.Id, `name=`+m2.Name)
 
 	/* GetSingle */
 	dto := RepoDemoDto{Id: m1.Id}
@@ -110,7 +111,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`GetList err:`, err)
 		return 1
 	}
-	fmt.Printf("GetList → count=%d\n", len(list))
+	fmt.Println(`GetList → count=` + strconv.Itoa(int(len(list))))
 
 	/* GetPage */
 	pageDto := RepoDemoDto{Page_Index: 1, Page_Size: 10, SortField: `ctime`, SortType: `asc`}
@@ -119,7 +120,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`GetPage err:`, err)
 		return 1
 	}
-	fmt.Printf("GetPage → total=%d list=%d\n", page.Total, len(page.List))
+	fmt.Println(`GetPage → total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(int(len(page.List))))
 
 	/* Edit */
 	m1.Name = `张三(改)`
@@ -127,7 +128,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`Edit err:`, err)
 		return 1
 	}
-	fmt.Printf("Edit → id=%s name=%s\n", m1.Id, m1.Name)
+	fmt.Println(`Edit → id=`+m1.Id, `name=`+m1.Name)
 
 	/* GetCount */
 	total, err := repo.GetCount(ctx, RepoDemoDto{})
@@ -142,7 +143,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`Remove err:`, err)
 		return 1
 	}
-	fmt.Printf("Remove → id=%s\n", m2.Id)
+	fmt.Println(`Remove → id=` + m2.Id)
 
 	total, _ = repo.GetCount(ctx, RepoDemoDto{})
 	fmt.Println(`After Remove GetCount →`, total)

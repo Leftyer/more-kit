@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
@@ -195,68 +196,68 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 
 	m1 := factory()
 	if err := repo.Add(ctx, m1); err != nil {
-		fmt.Printf("[%s] Add err: %v\n", label, err)
+		fmt.Println(`[`+label, `] Add err:`, err)
 		return
 	}
-	fmt.Printf("[%s] Add ok id=%s\n", label, modelId(m1))
+	fmt.Println(`[`+label, `] Add ok id=`+modelId(m1))
 
 	m2 := factory()
 	if err := repo.Add(ctx, m2); err != nil {
-		fmt.Printf("[%s] Add#2 err: %v\n", label, err)
+		fmt.Println(`[`+label, `] Add#2 err:`, err)
 		return
 	}
-	fmt.Printf("[%s] Add#2 ok id=%s\n", label, modelId(m2))
+	fmt.Println(`[`+label, `] Add#2 ok id=`+modelId(m2))
 
 	var dto D
 	if total, err := repo.GetCount(ctx, dto); err != nil {
-		fmt.Printf("[%s] GetCount err: %v\n", label, err)
+		fmt.Println(`[`+label, `] GetCount err:`, err)
 		return
 	} else {
-		fmt.Printf("[%s] GetCount=%d\n", label, total)
+		fmt.Println(`[`+label, `] GetCount=`+strconv.Itoa(int(total)))
 	}
 
 	setDtoId(&dto, modelId(m1))
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
-		fmt.Printf("[%s] GetSingle err: %v\n", label, err)
+		fmt.Println(`[`+label, `] GetSingle err:`, err)
 		return
 	}
-	fmt.Printf("[%s] GetSingle ok id=%s\n", label, modelId(one))
+	fmt.Println(`[`+label, `] GetSingle ok id=`+modelId(one))
 
 	var listDto D
 	if list, err := repo.GetList(ctx, listDto); err != nil {
-		fmt.Printf("[%s] GetList err: %v\n", label, err)
+		fmt.Println(`[`+label, `] GetList err:`, err)
 		return
 	} else {
-		fmt.Printf("[%s] GetList count=%d\n", label, len(list))
+		fmt.Println(`[`+label, `] GetList count=`+strconv.Itoa(int(len(list))))
 	}
 
 	var pageDto D
 	setDtoPage(&pageDto, 1, 10)
 	if page, err := repo.GetPage(ctx, pageDto); err != nil {
-		fmt.Printf("[%s] GetPage err: %v\n", label, err)
+		fmt.Println(`[`+label, `] GetPage err:`, err)
 		return
 	} else {
-		fmt.Printf("[%s] GetPage total=%d list=%d\n", label, page.Total, len(page.List))
+		fmt.Println(`[`+label, `] GetPage total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(int(len(page.List))))
 	}
 
 	if err := repo.Edit(ctx, one); err != nil {
-		fmt.Printf("[%s] Edit err: %v\n", label, err)
+		fmt.Println(`[`+label, `] Edit err:`, err)
 		return
 	}
-	fmt.Printf("[%s] Edit ok id=%s\n", label, modelId(one))
+	fmt.Println(`[`+label, `] Edit ok id=`+modelId(one))
 
 	if err := repo.Remove(ctx, modelId(m2)); err != nil {
-		fmt.Printf("[%s] Remove err: %v\n", label, err)
+		fmt.Println(`[`+label, `] Remove err:`, err)
 		return
 	}
-	fmt.Printf("[%s] Remove ok id=%s\n", label, modelId(m2))
+	fmt.Println(`[`+label, `] Remove ok id=`+modelId(m2))
 
 	if err := repo.BatchRemove(ctx, []string{modelId(m1)}); err != nil {
-		fmt.Printf("[%s] BatchRemove err: %v\n", label, err)
+		fmt.Println(`[`+label, `] BatchRemove err:`, err)
 		return
 	}
-	fmt.Printf("[%s] BatchRemove ok id=%s\n", label, modelId(m1))
+	fmt.Println(`[`+label, `] BatchRemove ok id=`+modelId(m1))
 }
 
 /* modelId: 从模型指针中获取 BaseEntity.Id by:Leftyer dt:2024-08-06 */

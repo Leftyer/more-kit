@@ -4,6 +4,7 @@ package unitTest
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
@@ -14,9 +15,9 @@ func TestNetworkIsPortActivate(t *testing.T) {
 	fmt.Println(`========== TestNetworkIsPortActivate Begin ==========`)
 	port := 80
 	if !morekit.NetworkIsPortActivate(port) {
-		fmt.Printf("Port %d is not in use.\n", port)
+		fmt.Println(`Port`, strconv.Itoa(int(port)), `is not in use.`)
 	} else {
-		fmt.Printf("Port %d is already in use.\n", port)
+		fmt.Println(`Port`, strconv.Itoa(int(port)), `is already in use.`)
 	}
 	fmt.Println(`========== TestNetworkIsPortActivate End ==========`)
 }

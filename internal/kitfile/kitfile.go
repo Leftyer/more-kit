@@ -463,7 +463,7 @@ func FileLogger(logPath string) func(format string, args ...any) {
 	return func(format string, args ...any) {
 		msg := fmt.Sprintf(format, args...)
 		if err := WriteFile(logPath, msg+"\n", true); err != nil {
-			_, _ = fmt.Fprintf(os.Stderr, "[more-kit] 写日志 %s 失败: %v；原始日志: %s\n", logPath, err, msg)
+			_, _ = fmt.Fprintln(os.Stderr, `[more-kit] 写日志`, logPath, `失败:`, err, `；原始日志:`, msg)
 		}
 	}
 }

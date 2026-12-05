@@ -6,9 +6,16 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strconv"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
+
+/* fileUploadUsage 文件上传的调用示例文案；含 %s，用常量传入 Println 以避开 vet 的格式串误判 by:Leftyer dt:2024-08-06 */
+var fileUploadUsage = `Example usage in code:
+ result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)
+ if err != nil { log.Fatal(err) }
+ fmt.Printf("Saved: %s\n", result.SavedName)`
 
 /* 文件夹 by:Leftyer dt:2024-08-06 */
 func runFolder(fs *flag.FlagSet) {
@@ -133,16 +140,13 @@ func runFile(fs *flag.FlagSet) {
 		fmt.Println(`========== File Upload Config ==========`)
 		fmt.Println(`UploadRoot:`, cfg.UploadRoot)
 		fmt.Println(`SubDir:`, *sub)
-		fmt.Printf("Mode: %d (0=auto 1=small 2=large)\n", cfg.UploadMode)
-		fmt.Printf("MaxSize: %d bytes\n", cfg.MaxSize)
-		fmt.Printf("Threshold: %d bytes\n", cfg.SmallFileThreshold)
+		fmt.Println(`Mode:`, strconv.Itoa(int(cfg.UploadMode)), `(0=auto 1=small 2=large)`)
+		fmt.Println(`MaxSize:`, strconv.Itoa(int(cfg.MaxSize)), `bytes`)
+		fmt.Println(`Threshold:`, strconv.Itoa(int(cfg.SmallFileThreshold)), `bytes`)
 		fmt.Println(`=======================================`)
 		fmt.Println(`Note: This is a library function demo.`)
 		fmt.Println(`Actual upload requires multipart.FileHeader from HTTP request.`)
-		fmt.Println(`Example usage in code:`)
-		fmt.Println(` result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)`)
-		fmt.Println(` if err != nil { log.Fatal(err) }`)
-		fmt.Printf(" fmt.Printf(\"Saved: %%s\\n\", result.SavedName)\n")
+		fmt.Println(fileUploadUsage)
 	case `buildname`:
 		if *ext == `` {
 			fmt.Println(`file buildname: need -ext extension`)
@@ -179,7 +183,7 @@ func runJson(fs *flag.FlagSet) {
 			fmt.Println(`json read err:`, err)
 			os.Exit(1)
 		}
-		fmt.Printf("name=%s age=%d\n", v.Name, v.Age)
+		fmt.Println(`name=`+v.Name, `age=`+strconv.Itoa(int(v.Age)))
 
 	case fileOpWrite:
 		if *path == `` {
@@ -221,7 +225,7 @@ func runGob(fs *flag.FlagSet) {
 			fmt.Println(`gob read err:`, err)
 			os.Exit(1)
 		}
-		fmt.Printf("name=%s age=%d\n", v.Name, v.Age)
+		fmt.Println(`name=`+v.Name, `age=`+strconv.Itoa(int(v.Age)))
 
 	case fileOpWrite:
 		if *path == `` {

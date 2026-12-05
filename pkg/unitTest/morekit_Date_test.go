@@ -25,7 +25,7 @@ func TestDateFormatDay(t *testing.T) {
 	}
 	for _, c := range cases {
 		got := morekit.DateFormatDay(c.in)
-		fmt.Printf(`Input:=>%s Output:=>%s`+"\n", c.in, got)
+		fmt.Println(`Input:=>`+c.in, `Output:=>`+got)
 		if got != c.want {
 			t.Fatalf(`want %q, got %q`, c.want, got)
 		}
