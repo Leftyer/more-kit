@@ -13,7 +13,7 @@
  ## Quick Start
 ```bash
  # version
- morekit -v 0.4.62
+ morekit -v 0.5.0
 
 
 # reference
@@ -452,7 +452,7 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
 
- ### v0.4.62 变更
+ ### v0.5.0 变更
 
 定位收敛：本仓是框架无关的通用库，UI 框架胶水不再进本仓；同时修 4 处正确性缺陷。
 
@@ -1173,7 +1173,7 @@ domains.DBManager, domains.CachePath = res.DB, res.CachePath
 
  ### v0.4.8 变更
 
-> 该子包已在 **v0.4.62 移除**，wails 胶水回归 `more-empty` 模板仓；以下内容仅作历史记录，不要再 import。
+> 该子包已在 **v0.5.0 移除**，wails 胶水回归 `more-empty` 模板仓；以下内容仅作历史记录，不要再 import。
 
 新增 `pkg/kitwails` 子包，把两个宿主里逐字重复的 wails 胶水下沉（原先两仓各一份 `DefaultBoxService` / `OpenDefaultBox` / `assetHandler`）。
 

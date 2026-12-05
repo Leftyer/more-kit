@@ -28,7 +28,7 @@ func GetFreePort() int {
 		lo, hi := rg[0], rg[1]
 		size := hi - lo + 1
 		start := lo + rand.IntN(size)
-		for step := 0; step < size; step++ {
+		for step := range size {
 			if p := lo + (start-lo+step)%size; !IsPortActivate(p) {
 				return p
 			}
