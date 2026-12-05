@@ -18,7 +18,10 @@ var sqlIdentifierPattern = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*$`)
 func buildSQL(req ExportRequest) ([]byte, error) {
 	var b strings.Builder
 	table := `t_` + strings.ToLower(sqlIdentifier(req.Title, `export`))
-	_, _ = fmt.Fprintf(&b, "-- Export: %s\n-- Table: %s\n\n", req.Title, table)
+	_, _ = fmt.Fprintf(&b, `-- Export: %s
+-- Table: %s
+
+`, req.Title, table)
 	if len(req.Rows) == 0 {
 		b.WriteString("-- (no data)\n")
 		return []byte(b.String()), nil
@@ -36,7 +39,8 @@ func buildSQL(req ExportRequest) ([]byte, error) {
 		for i, c := range req.Columns {
 			vals[i] = kitutility.SqlQuote(row[c.Key])
 		}
-		_, _ = fmt.Fprintf(&b, "INSERT INTO %s (%s) VALUES (%s);\n", table, colSQL, strings.Join(vals, `, `))
+		_, _ = fmt.Fprintf(&b, `INSERT INTO %s (%s) VALUES (%s);
+`, table, colSQL, strings.Join(vals, `, `))
 	}
 	return []byte(b.String()), nil
 }

@@ -289,7 +289,8 @@ func TestJsonRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fmt.Printf(`JsonContent:=>%+v`+"\n", v)
+	fmt.Printf(`JsonContent:=>%+v
+`, v)
 	fmt.Println(`========== TestJsonRead End ==========`)
 }
 
@@ -365,7 +366,8 @@ func TestGobRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fmt.Printf(`GobContent:=>%+v`+"\n", *v)
+	fmt.Printf(`GobContent:=>%+v
+`, *v)
 	fmt.Println(`========== TestGobRead End ==========`)
 }
 
