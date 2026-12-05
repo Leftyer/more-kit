@@ -1,4 +1,4 @@
-/* morekit_Service_UserBlank_test.go 账号空白入参、保留账号类型守卫与批量删除不存在 id 的用例 by:Leftyer dt:2026-12-04 */
+/* morekit_Service_UserBlank_test.go 账号空白入参、保留账号类型守卫与批量删除不存在 id 的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,30 +10,24 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestAddSysUserRejectsBlankAccount 全空格账号/手机号必须被拒 */
+/* TestAddSysUserRejectsBlankAccount 全空格账号/手机号必须被拒 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	svc := morekit.ManSysUserService()
-	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{
-		SysUser: kitrepository.SysUser{AccountNo: "   ", Phone: "13800000000", AccountPwd: "x", AccountType: 2},
-	}); res.Code != 0 || res.Message != "账号不能为空" {
+	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: "   ", Phone: "13800000000", AccountPwd: "x", AccountType: 2}); res.Code != 0 || res.Message != "账号不能为空" {
 		t.Fatalf("空白账号应被拒，实际 code=%v msg=%s", res.Code, res.Message)
 	}
-	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{
-		SysUser: kitrepository.SysUser{AccountNo: "blank01", Phone: "  ", AccountPwd: "x", AccountType: 2},
-	}); res.Code != 0 || res.Message != "手机号不能为空" {
+	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: "blank01", Phone: "  ", AccountPwd: "x", AccountType: 2}); res.Code != 0 || res.Message != "手机号不能为空" {
 		t.Fatalf("空白手机号应被拒，实际 code=%v msg=%s", res.Code, res.Message)
 	}
 }
 
-/* TestAddSysUserTrimsAccount 账号首尾空白被去掉后落库，且能按去空白后的账号查到 */
+/* TestAddSysUserTrimsAccount 账号首尾空白被去掉后落库，且能按去空白后的账号查到 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserTrimsAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	res := morekit.ManSysUserService().AddSysUser(ctx, kitrepository.SysUserDto{
-		SysUser: kitrepository.SysUser{AccountNo: "  trim01  ", Phone: " 13800000000 ", AccountPwd: "x", AccountType: 2},
-	})
+	res := morekit.ManSysUserService().AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: "  trim01  ", Phone: " 13800000000 ", AccountPwd: "x", AccountType: 2})
 	if res.Code != 1 {
 		t.Fatalf("新增应成功，实际 %v", res.Message)
 	}
@@ -46,7 +40,7 @@ func TestAddSysUserTrimsAccount(t *testing.T) {
 	}
 }
 
-/* TestEditSysUserKeepsRootAccountType 保留账号不允许改 accounttype，否则降级后就能被删 */
+/* TestEditSysUserKeepsRootAccountType 保留账号不允许改 accounttype，否则降级后就能被删 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -55,8 +49,7 @@ func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 		t.Fatalf("写入超管失败: %v", err)
 	}
 	svc := morekit.ManSysUserService()
-	dto := kitrepository.SysUserDto{SysUser: kitrepository.SysUser{AccountNo: "root01", AccountType: 2, IsActive: 1}}
-	dto.Id = root.Id
+	dto := kitrepository.SysUserDto{AccountNo: "root01", AccountType: 2, IsActive: 1, Id: root.Id}
 	if res := svc.EditSysUser(ctx, dto); res.Code != 0 || res.Message != "系统保留账号的账号类型不允许修改" {
 		t.Fatalf("降级超管应被拒，实际 code=%v msg=%s", res.Code, res.Message)
 	}
@@ -66,7 +59,7 @@ func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 	}
 }
 
-/* TestBatchRemoveSysUserRejectsMissing 批量删除混进不存在的 id 必须报错，不能报“成功” */
+/* TestBatchRemoveSysUserRejectsMissing 批量删除混进不存在的 id 必须报错，不能报“成功” by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysUserRejectsMissing(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

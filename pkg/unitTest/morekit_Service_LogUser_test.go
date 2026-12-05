@@ -1,4 +1,4 @@
-/* morekit_Service_LogUser_test.go 日志补录与保留账号删除保护的服务层用例 by:Leftyer dt:2026-12-03 */
+/* morekit_Service_LogUser_test.go 日志补录与保留账号删除保护的服务层用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* withServiceDB 把服务层全局 DBManager 指向临时库，用例结束恢复原值 by:Leftyer dt:2026-12-03 */
+/* withServiceDB 把服务层全局 DBManager 指向临时库，用例结束恢复原值 by:Leftyer dt:2024-08-06 */
 func withServiceDB(t *testing.T) {
 	t.Helper()
 	prev := kitrepository.DBManager
@@ -19,7 +19,7 @@ func withServiceDB(t *testing.T) {
 	t.Cleanup(func() { morekit.SetDBManager(prev) })
 }
 
-/* TestEditSysLogKeepsUnsetFields 补录只带标题时，原描述/操作人/级别/分类必须原样保留 by:Leftyer dt:2026-12-03 */
+/* TestEditSysLogKeepsUnsetFields 补录只带标题时，原描述/操作人/级别/分类必须原样保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysLogKeepsUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -30,9 +30,7 @@ func TestEditSysLogKeepsUnsetFields(t *testing.T) {
 	if err := repo.Add(ctx, log); err != nil {
 		t.Fatalf("写入日志失败: %v", err)
 	}
-	if res := morekit.ManSysLogService().EditSysLog(
-		ctx, kitrepository.SysLogDto{Id: log.Id, LogTitle: "补录标题"},
-	); res.Code != 1 {
+	if res := morekit.ManSysLogService().EditSysLog(ctx, kitrepository.SysLogDto{Id: log.Id, LogTitle: "补录标题"}); res.Code != 1 {
 		t.Fatalf("补录应成功，实际: %s", res.Message)
 	}
 	got, err := repo.GetSingle(ctx, kitrepository.SysLogDto{Id: log.Id})
@@ -47,10 +45,7 @@ func TestEditSysLogKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/*
- * TestRemoveSysUserProtectsRootByAccountType 根账号保护按表内 accounttype 判定
- * 数据库重建后 UUID 变化，白名单不再命中，删除必须仍被拒绝 by:Leftyer dt:2026-12-03
- */
+/* TestRemoveSysUserProtectsRootByAccountType 根账号保护按表内 accounttype 判定 数据库重建后 UUID 变化，白名单不再命中，删除必须仍被拒绝 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysUserProtectsRootByAccountType(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

@@ -1,4 +1,4 @@
-/* morekit_Service_DictReserve_test.go 字典键去空白与启动期保留键保护的用例 by:Leftyer dt:2026-12-04 */
+/* morekit_Service_DictReserve_test.go 字典键去空白与启动期保留键保护的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedDict 直接写一条字典项，绕过门面的排序与查重 */
+/* kitSeedDict 直接写一条字典项，绕过门面的排序与查重 by:Leftyer dt:2024-08-06 */
 func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepository.SysDict {
 	t.Helper()
 	dict := &kitrepository.SysDict{Dickey: dickey, DicVal: dicVal, DicType: dicType, SortOrder: 1}
@@ -20,38 +20,30 @@ func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepositor
 	return dict
 }
 
-/* TestAddSysDictTrimsKey 键带首尾空格落库去空白，纯空格键与纯空格值都拒绝 */
+/* TestAddSysDictTrimsKey 键带首尾空格落库去空白，纯空格键与纯空格值都拒绝 by:Leftyer dt:2024-08-06 */
 func TestAddSysDictTrimsKey(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	svc := morekit.ManSysDictService()
 
-	res := svc.AddSysDict(ctx, kitrepository.SysDictDto{SysDict: kitrepository.SysDict{
-		Dickey: "  PRODUCTNAME  ", DicVal: "豆包办公", DicType: 1,
-	}})
+	res := svc.AddSysDict(ctx, kitrepository.SysDictDto{Dickey: "  PRODUCTNAME  ", DicVal: "豆包办公", DicType: 1})
 	if res.Code != 1 {
 		t.Fatalf("去空白新增应成功, got %v %s", res.Code, res.Message)
 	}
-	list, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetList(
-		ctx, kitrepository.SysDictDto{SysDict: kitrepository.SysDict{Dickey: "PRODUCTNAME"}},
-	)
+	list, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysDictDto{Dickey: "PRODUCTNAME"})
 	if err != nil || len(list) != 1 {
 		t.Fatalf("应能按无空格键查到, got %d %v", len(list), err)
 	}
 
-	if res := svc.AddSysDict(ctx, kitrepository.SysDictDto{SysDict: kitrepository.SysDict{
-		Dickey: "   ", DicVal: "x", DicType: 1,
-	}}); res.Code != 0 {
+	if res := svc.AddSysDict(ctx, kitrepository.SysDictDto{Dickey: "   ", DicVal: "x", DicType: 1}); res.Code != 0 {
 		t.Fatalf("纯空格键应拒绝, got %v", res.Code)
 	}
-	if res := svc.AddSysDict(ctx, kitrepository.SysDictDto{SysDict: kitrepository.SysDict{
-		Dickey: "BLANKVAL", DicVal: "   ", DicType: 1,
-	}}); res.Code != 0 {
+	if res := svc.AddSysDict(ctx, kitrepository.SysDictDto{Dickey: "BLANKVAL", DicVal: "   ", DicType: 1}); res.Code != 0 {
 		t.Fatalf("纯空格值应拒绝, got %v", res.Code)
 	}
 }
 
-/* TestRemoveSysDictReserve 保留键单删被拒、批删自动跳过，普通键照常删 */
+/* TestRemoveSysDictReserve 保留键单删被拒、批删自动跳过，普通键照常删 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysDictReserve(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -84,7 +76,7 @@ func TestRemoveSysDictReserve(t *testing.T) {
 	}
 }
 
-/* TestEditSysDictReserveKey 保留键禁止改名但允许改值，普通键改名照常 */
+/* TestEditSysDictReserveKey 保留键禁止改名但允许改值，普通键改名照常 by:Leftyer dt:2024-08-06 */
 func TestEditSysDictReserveKey(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -93,33 +85,22 @@ func TestEditSysDictReserveKey(t *testing.T) {
 	version := kitSeedDict(t, "LASTESTVERSION", "0.4.60", 1)
 	normal := kitSeedDict(t, "THEME", "dark", 2)
 
-	res := svc.EditSysDict(ctx, kitrepository.SysDictDto{SysDict: kitrepository.SysDict{
-		Dickey: "LATESTVERSION", DicVal: "0.4.61", DicType: 1,
-	}})
+	res := svc.EditSysDict(ctx, kitrepository.SysDictDto{Dickey: "LATESTVERSION", DicVal: "0.4.61", DicType: 1})
 	if res.Code != 0 {
 		t.Fatalf("缺 ID 应拒绝, got %v", res.Code)
 	}
 
-	rename := kitrepository.SysDictDto{SysDict: kitrepository.SysDict{
-		Dickey: "LATESTVERSION", DicVal: "0.4.61", DicType: 1,
-	}}
-	rename.Id = version.Id
+	rename := kitrepository.SysDictDto{Dickey: "LATESTVERSION", DicVal: "0.4.61", DicType: 1, Id: version.Id}
 	if res := svc.EditSysDict(ctx, rename); res.Code != 0 {
 		t.Fatalf("保留键改名应拒绝, got %v %s", res.Code, res.Message)
 	}
 
-	revalue := kitrepository.SysDictDto{SysDict: kitrepository.SysDict{
-		Dickey: "LASTESTVERSION", DicVal: "0.4.61", DicType: 1,
-	}}
-	revalue.Id = version.Id
+	revalue := kitrepository.SysDictDto{Dickey: "LASTESTVERSION", DicVal: "0.4.61", DicType: 1, Id: version.Id}
 	if res := svc.EditSysDict(ctx, revalue); res.Code != 1 {
 		t.Fatalf("保留键改值应成功, got %v %s", res.Code, res.Message)
 	}
 
-	normalEdit := kitrepository.SysDictDto{SysDict: kitrepository.SysDict{
-		Dickey: "THEME_MODE", DicVal: "light", DicType: 2,
-	}}
-	normalEdit.Id = normal.Id
+	normalEdit := kitrepository.SysDictDto{Dickey: "THEME_MODE", DicVal: "light", DicType: 2, Id: normal.Id}
 	if res := svc.EditSysDict(ctx, normalEdit); res.Code != 1 {
 		t.Fatalf("普通键改名应成功, got %v %s", res.Code, res.Message)
 	}

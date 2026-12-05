@@ -1,4 +1,4 @@
-/* morekit_Service_Category_test.go 分类树成环防护、删节点清授权与登录快照容错的用例 by:Leftyer dt:2026-12-03 */
+/* morekit_Service_Category_test.go 分类树成环防护、删节点清授权与登录快照容错的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,26 +10,22 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedCategory 写入一个分类节点并返回实体 by:Leftyer dt:2026-12-03 */
+/* kitSeedCategory 写入一个分类节点并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedCategory(t *testing.T, title, parentId string, cateType int) *kitrepository.SysCategory {
 	t.Helper()
-	cate := &kitrepository.SysCategory{
-		Title: title, Icon: "icon", Tag: title, CategoryType: cateType, CategoryStatus: 1, ParentId: parentId,
-	}
+	cate := &kitrepository.SysCategory{Title: title, Icon: "icon", Tag: title, CategoryType: cateType, CategoryStatus: 1, ParentId: parentId}
 	if err := kitrepository.SysCategoryRepo(kitrepository.DBManager).Add(context.Background(), cate); err != nil {
 		t.Fatalf("写入分类失败: %v", err)
 	}
 	return cate
 }
 
-/* TestEditSysCategoryRejectsDanglingParent 父级不存在时必须报错；旧实现吞掉 NotFound 静默放行 by:Leftyer dt:2026-12-03 */
+/* TestEditSysCategoryRejectsDanglingParent 父级不存在时必须报错；旧实现吞掉 NotFound 静默放行 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	cate := kitSeedCategory(t, "菜单A", "", 3)
-	dto := kitrepository.SysCategoryDto{SysCategory: kitrepository.SysCategory{
-		Title: "菜单A", Icon: "icon", Tag: "菜单A", CategoryType: 3,
-	}}
+	dto := kitrepository.SysCategoryDto{Title: "菜单A", Icon: "icon", Tag: "菜单A", CategoryType: 3}
 	dto.Id, dto.ParentId = cate.Id, "no-such-parent"
 	res := morekit.ManSysCategoryService().EditSysCategory(ctx, dto)
 	if res.Code != 0 || res.Message != "父级分类不存在" {
@@ -37,7 +33,7 @@ func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
 	}
 }
 
-/* TestEditSysCategoryBreaksOnDirtyRing 表里已有环时上溯必须按步数上限退出，不能挂住请求 by:Leftyer dt:2026-12-03 */
+/* TestEditSysCategoryBreaksOnDirtyRing 表里已有环时上溯必须按步数上限退出，不能挂住请求 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -58,9 +54,7 @@ func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 		t.Fatalf("造环 B 失败: %v", err)
 	}
 	leaf := kitSeedCategory(t, "叶子", "", 3)
-	dto := kitrepository.SysCategoryDto{SysCategory: kitrepository.SysCategory{
-		Title: "叶子", Icon: "icon", Tag: "叶子", CategoryType: 3,
-	}}
+	dto := kitrepository.SysCategoryDto{Title: "叶子", Icon: "icon", Tag: "叶子", CategoryType: 3}
 	dto.Id, dto.ParentId = leaf.Id, a.Id
 	res := morekit.ManSysCategoryService().EditSysCategory(ctx, dto)
 	if res.Code != 0 || res.Message != "父级分类层级异常，可能存在循环引用，请先修正数据" {
@@ -68,7 +62,7 @@ func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysCategoryClearsRolePermis 删除菜单节点后不能留孤儿授权 by:Leftyer dt:2026-12-03 */
+/* TestRemoveSysCategoryClearsRolePermis 删除菜单节点后不能留孤儿授权 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -76,9 +70,7 @@ func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 	other := kitSeedCategory(t, "保留菜单", "", 3)
 	permis := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
 	for _, menuId := range []string{cate.Id, other.Id} {
-		if err := permis.Add(ctx, &kitrepository.SysRolePermis{
-			RoleId: "role1", MenuId: menuId, ResourceType: 1,
-		}); err != nil {
+		if err := permis.Add(ctx, &kitrepository.SysRolePermis{RoleId: "role1", MenuId: menuId, ResourceType: 1}); err != nil {
 			t.Fatalf("写入授权失败: %v", err)
 		}
 	}
@@ -98,7 +90,7 @@ func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 	}
 }
 
-/* TestSyncCurrentUserInfoRejectsMissingUser 用户不存在时不得伪造空快照返回成功 by:Leftyer dt:2026-12-03 */
+/* TestSyncCurrentUserInfoRejectsMissingUser 用户不存在时不得伪造空快照返回成功 by:Leftyer dt:2024-08-06 */
 func TestSyncCurrentUserInfoRejectsMissingUser(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

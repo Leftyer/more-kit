@@ -1,4 +1,4 @@
-/* morekit_SysHelper_test.go 启动期读取助手的空参数拦截用例 by:Leftyer dt:2026-12-04 */
+/* morekit_SysHelper_test.go 启动期读取助手的空参数拦截用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestGetSysDictValueRejectsEmptyKey 空键会让 dickey 过滤被跳过，必须直接拒绝而不是返回任意字典行 by:Leftyer dt:2026-12-04 */
+/* TestGetSysDictValueRejectsEmptyKey 空键会让 dickey 过滤被跳过，必须直接拒绝而不是返回任意字典行 by:Leftyer dt:2024-08-06 */
 func TestGetSysDictValueRejectsEmptyKey(t *testing.T) {
 	withServiceDB(t)
 	_, err := morekit.GetSysDictValue(context.Background(), kitrepository.DBManager, "")
@@ -21,7 +21,7 @@ func TestGetSysDictValueRejectsEmptyKey(t *testing.T) {
 	}
 }
 
-/* TestGetSysCategoryListByTypeRejectsZero categoryType 为零会把整棵分类树当成某类型返回 by:Leftyer dt:2026-12-04 */
+/* TestGetSysCategoryListByTypeRejectsZero categoryType 为零会把整棵分类树当成某类型返回 by:Leftyer dt:2024-08-06 */
 func TestGetSysCategoryListByTypeRejectsZero(t *testing.T) {
 	withServiceDB(t)
 	list, err := morekit.GetSysCategoryListByType(context.Background(), 0)
@@ -30,7 +30,7 @@ func TestGetSysCategoryListByTypeRejectsZero(t *testing.T) {
 	}
 }
 
-/* TestErrDBUnavailableExported 宿主需要能拿到哨兵做 errors.Is 判定，门面必须转出该变量 by:Leftyer dt:2026-12-04 */
+/* TestErrDBUnavailableExported 宿主需要能拿到哨兵做 errors.Is 判定，门面必须转出该变量 by:Leftyer dt:2024-08-06 */
 func TestErrDBUnavailableExported(t *testing.T) {
 	_, err := kitrepository.SysUserRepo(nil).GetCount(context.Background(), kitrepository.SysUserDto{})
 	if !errors.Is(err, morekit.ErrDBUnavailable) {

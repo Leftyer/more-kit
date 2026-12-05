@@ -1,4 +1,4 @@
-/* morekit_Utility_test.go 文件头注释 by:Leftyer dt:2025-11-01 */
+/* morekit_Utility_test.go 文件头注释 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 /* 版本号用例的统一期望值 */
 const utilityTestVersion = "1.0.0"
 
-/* TestUnit-AppDataPath by:Leftyer dt:2025-11-01 */
+/* TestUnit-AppDataPath by:Leftyer dt:2024-08-06 */
 func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath Begin ==========`)
 	app := "Test"
@@ -25,7 +25,7 @@ func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath End ==========`)
 }
 
-/* TestBenchmark-AppDataPath by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-AppDataPath by:Leftyer dt:2024-08-06 */
 func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath Begin ==========`)
 	app := "benchApp"
@@ -35,7 +35,7 @@ func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath End ==========`)
 }
 
-/* TestCompareVersion 版本比较 by:Leftyer dt:2026-09-21 */
+/* TestCompareVersion 版本比较 by:Leftyer dt:2024-08-06 */
 func TestCompareVersion(t *testing.T) {
 	fmt.Println(`========== TestCompareVersion Begin ==========`)
 	cases := []struct {

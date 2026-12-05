@@ -268,7 +268,7 @@ _ = morekit.VersionCompare("1.0.0", "1.0.1")
 # /*---------------  Date Area ---------------*/
 
 # Date FormatDay
-_ = morekit.DateFormatDay("2025-11-18T14:23:45Z")
+_ = morekit.DateFormatDay("2024-08-06T14:23:45Z")
 
 
 
@@ -1091,8 +1091,8 @@ IAM 门面与启动装配 4 处，第 1 处是一段**永远为 nil 的错误判
 
 | 位置 | 形式 | 示例 |
 | ---- | ---- | ---- |
-| 文件头 | `/* <真实文件名> <中文一句话职责> by:Leftyer dt:YYYY-MM-DD */` | `/* kitrepository.go 泛型仓储：查询 / 分页 / 增删改与反射字段缓存 by:Leftyer dt:2026-10-13 */` |
-| 符号 | `/* <Symbol> <中文职责> by:Leftyer dt:... */` | `/* GetPage 分页查询，用 COUNT(*) OVER() 一次取总数 by:Leftyer dt:2026-10-13 */` |
+| 文件头 | `/* <真实文件名> <中文一句话职责> by:Leftyer dt:YYYY-MM-DD */` | `/* kitrepository.go 泛型仓储：查询 / 分页 / 增删改与反射字段缓存 by:Leftyer dt:2024-08-06 */` |
+| 符号 | `/* <Symbol> <中文职责> by:Leftyer dt:... */` | `/* GetPage 分页查询，用 COUNT(*) OVER() 一次取总数 by:Leftyer dt:2024-08-06 */` |
 | 多行 | `/*` + 续行 ` * ` | `SaveApprovalFlow` / `QueryAuditShadow` |
 | 分区横幅 | `/*---------------  中文  ---------------*/` | `/*---------------  数据库  ---------------*/` |
 

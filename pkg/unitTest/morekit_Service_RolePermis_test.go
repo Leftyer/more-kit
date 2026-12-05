@@ -1,4 +1,4 @@
-/* morekit_Service_RolePermis_test.go 权限矩阵编辑合并、按角色清空与默认授权回填的用例 by:Leftyer dt:2026-12-03 */
+/* morekit_Service_RolePermis_test.go 权限矩阵编辑合并、按角色清空与默认授权回填的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,24 +10,16 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/*
- * TestEditSysRolePermisKeepsUnsetFields 权限矩阵只回传一格时，roleid/menuid 必须保留
- * 旧实现整行覆盖，半截 payload 会把授权写成 roleid 为空的孤儿行
- * by:Leftyer dt:2026-12-03
- */
+/* TestEditSysRolePermisKeepsUnsetFields 权限矩阵只回传一格时，roleid/menuid 必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
-	rp := &kitrepository.SysRolePermis{
-		RoleId: "role1", MenuId: "menu1", ActionId: "act1", ResourceType: 1, DataScope: 2, Extensions: `{"a":1}`,
-	}
+	rp := &kitrepository.SysRolePermis{RoleId: "role1", MenuId: "menu1", ActionId: "act1", ResourceType: 1, DataScope: 2, Extensions: `{"a":1}`}
 	if err := repo.Add(ctx, rp); err != nil {
 		t.Fatalf("写入授权失败: %v", err)
 	}
-	if res := morekit.ManSysRolePermisService().EditSysRolePermis(
-		ctx, kitrepository.SysRolePermisDto{Id: rp.Id, DataScope: 3},
-	); res.Code != 1 {
+	if res := morekit.ManSysRolePermisService().EditSysRolePermis(ctx, kitrepository.SysRolePermisDto{Id: rp.Id, DataScope: 3}); res.Code != 1 {
 		t.Fatalf("编辑授权失败: %s", res.Message)
 	}
 	got, err := repo.GetSingle(ctx, kitrepository.SysRolePermisDto{Id: rp.Id})
@@ -42,15 +34,13 @@ func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/* TestClearByRoleRemovesAll 按角色清空必须一次清干净，且不碰其他角色 by:Leftyer dt:2026-12-03 */
+/* TestClearByRoleRemovesAll 按角色清空必须一次清干净，且不碰其他角色 by:Leftyer dt:2024-08-06 */
 func TestClearByRoleRemovesAll(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
 	for i, roleId := range []string{"role1", "role1", "role1", "role2"} {
-		if err := repo.Add(ctx, &kitrepository.SysRolePermis{
-			RoleId: roleId, MenuId: "menu" + string(rune('a'+i)), ResourceType: 1,
-		}); err != nil {
+		if err := repo.Add(ctx, &kitrepository.SysRolePermis{RoleId: roleId, MenuId: "menu" + string(rune('a'+i)), ResourceType: 1}); err != nil {
 			t.Fatalf("写入授权失败: %v", err)
 		}
 	}
@@ -70,25 +60,19 @@ func TestClearByRoleRemovesAll(t *testing.T) {
 	}
 }
 
-/* TestEnsureRoleMenuGrantsIdempotent 默认授权回填：首轮补菜单、第二轮为零，且行数与菜单数一致 by:Leftyer dt:2026-12-03 */
+/* TestEnsureRoleMenuGrantsIdempotent 默认授权回填：首轮补菜单、第二轮为零，且行数与菜单数一致 by:Leftyer dt:2024-08-06 */
 func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(
-		ctx, &kitrepository.SysAction{ActCode: "VIEW", ActName: "查看", BitFlag: 1},
-	); err != nil {
+	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysAction{ActCode: "VIEW", ActName: "查看", BitFlag: 1}); err != nil {
 		t.Fatalf("写入动作失败: %v", err)
 	}
 	for i, cateType := range []int{1, 3} {
-		if err := kitrepository.SysCategoryRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysCategory{
-			Title: "菜单" + string(rune('A'+i)), CategoryType: cateType, CategoryStatus: 1,
-		}); err != nil {
+		if err := kitrepository.SysCategoryRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysCategory{Title: "菜单" + string(rune('A'+i)), CategoryType: cateType, CategoryStatus: 1}); err != nil {
 			t.Fatalf("写入分类失败: %v", err)
 		}
 	}
-	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(
-		ctx, &kitrepository.SysRole{RoleCode: "role1", RoleName: "角色1"},
-	); err != nil {
+	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysRole{RoleCode: "role1", RoleName: "角色1"}); err != nil {
 		t.Fatalf("写入角色失败: %v", err)
 	}
 	first, err := morekit.EnsureRoleMenuGrants(ctx)

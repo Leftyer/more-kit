@@ -1,4 +1,4 @@
-/* morekit_Template_test.go 文件头注释 by:Leftyer dt:2025-11-01 */
+/* morekit_Template_test.go 文件头注释 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestUnit-TplLoad by:Leftyer dt:2025-11-19 */
+/* TestUnit-TplLoad by:Leftyer dt:2024-08-06 */
 func TestTplLoad(t *testing.T) {
 	fmt.Println(`========== TestTplLoad Begin ==========`)
 	tplFile := filepath.Join(tmp, "test.tpl")
@@ -44,7 +44,7 @@ func TestTplLoad(t *testing.T) {
 	fmt.Println(`========== TestTplLoad End ==========`)
 }
 
-/* TestBenchmark-TplLoad by:Leftyer dt:2025-11-19 */
+/* TestBenchmark-TplLoad by:Leftyer dt:2024-08-06 */
 func BenchmarkTplLoad(b *testing.B) {
 	fmt.Println(`========== BenchmarkTplLoad Begin ==========`)
 

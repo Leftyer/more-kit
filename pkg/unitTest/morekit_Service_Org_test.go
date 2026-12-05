@@ -1,4 +1,4 @@
-/* morekit_Service_Org_test.go 组织父链校验、删组织清绑定与批量删子节点检查的用例 by:Leftyer dt:2026-12-03 */
+/* morekit_Service_Org_test.go 组织父链校验、删组织清绑定与批量删子节点检查的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedOrg 写入一个组织节点并返回实体 by:Leftyer dt:2026-12-03 */
+/* kitSeedOrg 写入一个组织节点并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 	t.Helper()
 	org := &kitrepository.SysOrg{OrgCode: code, OrgName: code + "名", ParentId: parentId, SortOrder: 1}
@@ -20,32 +20,32 @@ func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 	return org
 }
 
-/* TestEditSysOrgRejectsDanglingParent 父级不存在时必须报错 by:Leftyer dt:2026-12-03 */
+/* TestEditSysOrgRejectsDanglingParent 父级不存在时必须报错 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsDanglingParent(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	org := kitSeedOrg(t, "ORG-A", "")
-	dto := kitrepository.SysOrgDto{SysOrg: kitrepository.SysOrg{OrgCode: "ORG-A", OrgName: "ORG-A名", SortOrder: 1}}
+	dto := kitrepository.SysOrgDto{OrgCode: "ORG-A", OrgName: "ORG-A名", SortOrder: 1}
 	dto.Id, dto.ParentId = org.Id, "missing-parent"
 	if res := morekit.ManSysOrgService().EditSysOrg(ctx, dto); res.Code != 0 || res.Message != "父级组织不存在" {
 		t.Fatalf("应拦下不存在的父级，实际 code=%v msg=%s", res.Code, res.Message)
 	}
 }
 
-/* TestEditSysOrgRejectsCycle 父级选到自己的子孙必须拒绝 by:Leftyer dt:2026-12-03 */
+/* TestEditSysOrgRejectsCycle 父级选到自己的子孙必须拒绝 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsCycle(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	root := kitSeedOrg(t, "ROOT", "")
 	child := kitSeedOrg(t, "CHILD", root.Id)
-	dto := kitrepository.SysOrgDto{SysOrg: kitrepository.SysOrg{OrgCode: "ROOT", OrgName: "ROOT名", SortOrder: 1}}
+	dto := kitrepository.SysOrgDto{OrgCode: "ROOT", OrgName: "ROOT名", SortOrder: 1}
 	dto.Id, dto.ParentId = root.Id, child.Id
 	if res := morekit.ManSysOrgService().EditSysOrg(ctx, dto); res.Code != 0 || res.Message != "不能将父级设置为自己的子组织，避免循环引用" {
 		t.Fatalf("成环应被拒绝，实际 code=%v msg=%s", res.Code, res.Message)
 	}
 }
 
-/* TestRemoveSysOrgClearsUserBinds 删组织后用户绑定必须一起清掉，不能留着指向已删组织 by:Leftyer dt:2026-12-03 */
+/* TestRemoveSysOrgClearsUserBinds 删组织后用户绑定必须一起清掉，不能留着指向已删组织 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -72,7 +72,7 @@ func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
 	}
 }
 
-/* TestBatchRemoveSysOrgChecksChildrenOnce 批量删除一次查子节点，命中任一子节点整批拒绝 by:Leftyer dt:2026-12-03 */
+/* TestBatchRemoveSysOrgChecksChildrenOnce 批量删除一次查子节点，命中任一子节点整批拒绝 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysOrgChecksChildrenOnce(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -83,9 +83,7 @@ func TestBatchRemoveSysOrgChecksChildrenOnce(t *testing.T) {
 	if res.Code != 0 {
 		t.Fatalf("有子组织时整批应拒绝，实际 code=%v", res.Code)
 	}
-	if again, _ := kitrepository.SysOrgRepo(kitrepository.DBManager).GetSingle(
-		ctx, kitrepository.SysOrgDto{Id: lonely.Id},
-	); again == nil {
+	if again, _ := kitrepository.SysOrgRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysOrgDto{Id: lonely.Id}); again == nil {
 		t.Fatal("整批拒绝时不得删除任何一行")
 	}
 	if res := morekit.ManSysOrgService().BatchRemoveSysOrg(ctx, []string{lonely.Id}); res.Code != 1 {

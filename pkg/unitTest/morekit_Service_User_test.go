@@ -1,4 +1,4 @@
-/* morekit_Service_User_test.go 账号编辑合并、批量删除不改入参、删用户清绑定与账号唯一的用例 by:Leftyer dt:2026-12-03 */
+/* morekit_Service_User_test.go 账号编辑合并、批量删除不改入参、删用户清绑定与账号唯一的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,19 +10,17 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedUser 写入一个账号并返回实体 by:Leftyer dt:2026-12-03 */
+/* kitSeedUser 写入一个账号并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedUser(t *testing.T, accountNo string) *kitrepository.SysUser {
 	t.Helper()
-	user := &kitrepository.SysUser{
-		AccountNo: accountNo, Phone: "13800000000", AccountPwd: "x", IsActive: 1, AccountType: 2,
-	}
+	user := &kitrepository.SysUser{AccountNo: accountNo, Phone: "13800000000", AccountPwd: "x", IsActive: 1, AccountType: 2}
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(context.Background(), user); err != nil {
 		t.Fatalf("写入用户失败: %v", err)
 	}
 	return user
 }
 
-/* TestEditSysUserKeepsUnsetFields 只改账号名时手机号/工号/头像/备注/账号类型必须保留 by:Leftyer dt:2026-12-03 */
+/* TestEditSysUserKeepsUnsetFields 只改账号名时手机号/工号/头像/备注/账号类型必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -37,8 +35,7 @@ func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 		t.Fatalf("补齐字段失败: %v", err)
 	}
 
-	dto := kitrepository.SysUserDto{SysUser: kitrepository.SysUser{AccountNo: "leftyer2", IsActive: 1}}
-	dto.Id = user.Id
+	dto := kitrepository.SysUserDto{AccountNo: "leftyer2", IsActive: 1, Id: user.Id}
 	if res := morekit.ManSysUserService().EditSysUser(ctx, dto); res.Code != 1 {
 		t.Fatalf("编辑失败: %s", res.Message)
 	}
@@ -52,7 +49,7 @@ func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/* TestBatchRemoveSysUserKeepsArgIntact 批量删除会剔除保留账号，但不得就地改写调用方切片 by:Leftyer dt:2026-12-03 */
+/* TestBatchRemoveSysUserKeepsArgIntact 批量删除会剔除保留账号，但不得就地改写调用方切片 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysUserKeepsArgIntact(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -80,7 +77,7 @@ func TestBatchRemoveSysUserKeepsArgIntact(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysUserClearsBinds 删用户后其组织角色绑定必须一起清掉 by:Leftyer dt:2026-12-03 */
+/* TestRemoveSysUserClearsBinds 删用户后其组织角色绑定必须一起清掉 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysUserClearsBinds(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -103,14 +100,12 @@ func TestRemoveSysUserClearsBinds(t *testing.T) {
 	}
 }
 
-/* TestAddSysUserRejectsDuplicateAccount 同一账号不得重复新增 by:Leftyer dt:2026-12-03 */
+/* TestAddSysUserRejectsDuplicateAccount 同一账号不得重复新增 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserRejectsDuplicateAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	kitSeedUser(t, "dup-acc")
-	dto := kitrepository.SysUserDto{SysUser: kitrepository.SysUser{
-		AccountNo: "dup-acc", Phone: "13900000000", AccountPwd: "pwd123", IsActive: 1,
-	}}
+	dto := kitrepository.SysUserDto{AccountNo: "dup-acc", Phone: "13900000000", AccountPwd: "pwd123", IsActive: 1}
 	if res := morekit.ManSysUserService().AddSysUser(ctx, dto); res.Code != 0 {
 		t.Fatalf("重复账号应被拒绝，实际 code=%v", res.Code)
 	}
