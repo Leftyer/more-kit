@@ -1,4 +1,4 @@
-/* main.go 命令行入口：子命令注册、分发与退出码 by:Leftyer dt:2024-08-06 */
+/* main.go 命令行入口 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -9,18 +9,19 @@ import (
 	"runtime/debug"
 )
 
-/* 子命令名同时作为 cmds 的 key 与 switch 分支，handler 与 FlagSet 绑在同一条记录里，避免两张 map 的 key 漂移 */
+/* 子命令名同时作为 cmds 的 key 与 switch 分支 by:Leftyer dt:2024-08-06 */
 const (
 	cmdNameVersion = "version"
 	cmdNameHelp    = "help"
 )
 
-/* cmdSpec 把 FlagSet 与 handler 绑在一起，杜绝「注册了 handler 却漏了旗标集」的不可达分支 */
+/* cmdSpec 把 FlagSet 与 handler 绑在一起  by:Leftyer dt:2024-08-06 */
 type cmdSpec struct {
 	fs  *flag.FlagSet
 	run func(*flag.FlagSet)
 }
 
+/* cmds CLI 子命令注册表 by:Leftyer dt:2024-08-06 */
 var cmds = map[string]cmdSpec{
 	"device":     {flag.NewFlagSet("device", flag.ExitOnError), runDevice},
 	"folder":     {flag.NewFlagSet("folder", flag.ExitOnError), runFolder},
@@ -48,8 +49,6 @@ func main() {
 
 /* run 承载子命令分发与退出码，panic 在此转成带堆栈的 stderr 输出与退出码 2 by:Leftyer dt:2024-08-06 */
 func run() (code int) {
-	/* 子命令 handler 的 panic 必须落到带堆栈的 stderr
-	   并退出非零码，否则进程静默崩溃无日志可查 */
 	defer func() {
 		if r := recover(); r != nil {
 			fmt.Fprintf(os.Stderr, "命令执行 panic: %v\n%s", r, debug.Stack())
@@ -79,7 +78,7 @@ func run() (code int) {
 	return 0
 }
 
-/* boolFlag: parse a bool flag; with no explicit flags only name==def is true by:Leftyer dt:2024-08-06 */
+/* boolFlag:解析布尔标志；如果没有显式的标志，只有 name==def 为真时才成立 by:Leftyer dt:2024-08-06 */
 func boolFlag(fs *flag.FlagSet, name, def string) bool {
 	f := fs.Lookup(name)
 	if f == nil {

@@ -1,4 +1,4 @@
-/* main_encryption.go 加密子命令：摘要、对称与非对称加密 by:Leftyer dt:2024-08-06 */
+/* main_encryption.go 加密子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Validate required args; print usage and exit if any value is empty by:Leftyer dt:2024-08-06 */
+/*验证必需参数 by:Leftyer dt:2024-08-06 */
 func need(usage string, vals ...string) {
 	for _, v := range vals {
 		if v == "" {
@@ -20,7 +20,7 @@ func need(usage string, vals ...string) {
 	}
 }
 
-/* Exit on error: print label and err, then terminate by:Leftyer dt:2024-08-06 */
+/* 出错时退出 by:Leftyer dt:2024-08-06 */
 func must(label string, err error) {
 	if err != nil {
 		fmt.Println(label, "err:", err)
@@ -28,13 +28,13 @@ func must(label string, err error) {
 	}
 }
 
-/* encryptionSubCommands 是 -c 的帮助文案，新增算法时必须在这里追加，否则用户看不到该子命令 */
+/* encryptionSubCommands 是 -c 的帮助文案，新增算法时必须在这里追加，否则用户看不到该子命令 by:Leftyer dt:2024-08-06 */
 const encryptionSubCommands = "sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|" +
 	"enc-hmac-sha512|enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|" +
 	"enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|" +
 	"dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt"
 
-/* Sub-command dispatcher for all encryption/hash/encoding operations by:Leftyer dt:2024-08-06 */
+/* 所有加密/哈希/编码操作的子命令分发器 by:Leftyer dt:2024-08-06 */
 func runEncryption(fs *flag.FlagSet) {
 	var (
 		cmd    = fs.String("c", "", encryptionSubCommands)
@@ -214,11 +214,11 @@ func runEncryption(fs *flag.FlagSet) {
 
 	default:
 		fmt.Println(`encryption: need -c <cmd>
-  Hash:              enc-md5 | enc-sha1 | enc-sha256 | enc-sha512 | enc-hmac-sha256 | enc-hmac-sha512
-  Encoding:          enc-base64 | dec-base64 | enc-base64url | dec-base64url | enc-url | dec-url
-  Symmetric Encrypt: enc-aes-gcm | dec-aes-gcm | enc-aes-cbc | dec-aes-cbc | enc-des | dec-des
-  RSA:               enc-rsa-gen | enc-rsa-enc | dec-rsa | enc-rsa-sign | enc-rsa-verify
-  Password Hash:     enc-arg2id | ver-arg2id | enc-bcrypt | ver-bcrypt`)
+		Hash:              enc-md5 | enc-sha1 | enc-sha256 | enc-sha512 | enc-hmac-sha256 | enc-hmac-sha512
+		Encoding:          enc-base64 | dec-base64 | enc-base64url | dec-base64url | enc-url | dec-url
+		Symmetric Encrypt: enc-aes-gcm | dec-aes-gcm | enc-aes-cbc | dec-aes-cbc | enc-des | dec-des
+		RSA:               enc-rsa-gen | enc-rsa-enc | dec-rsa | enc-rsa-sign | enc-rsa-verify
+		Password Hash:     enc-arg2id | ver-arg2id | enc-bcrypt | ver-bcrypt`)
 		os.Exit(1)
 	}
 }

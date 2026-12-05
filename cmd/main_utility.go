@@ -1,4 +1,4 @@
-/* main_utility.go 工具子命令：应用目录与版本比较 by:Leftyer dt:2024-08-06 */
+/* main_utility.go 工具子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -36,7 +36,7 @@ func runUtility(fs *flag.FlagSet) {
 
 	default:
 		fmt.Println(`utility: need -c <cmd>
-  Tool:              appdata-path`)
+		Tool:              appdata-path`)
 		os.Exit(1)
 	}
 }

@@ -1,4 +1,4 @@
-/* main_device.go 设备子命令：查询机器与进程信息 by:Leftyer dt:2024-08-06 */
+/* main_device.go 设备子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Device-flags by:Leftyer dt:2024-08-06 */
+/* 设备信息 by:Leftyer dt:2024-08-06 */
 func defineDeviceFlags(fs *flag.FlagSet) {
 	fs.Bool("id", false, "get device HostID")
 	fs.Bool("name", false, "get hostname")
@@ -30,10 +30,9 @@ func defineDeviceFlags(fs *flag.FlagSet) {
 	fs.String("dir", "", "working directory for external executable")
 }
 
-/* runDevice 分发设备信息查询与外部进程启动 flag by:Leftyer dt:2024-08-06 */
+/* 设备 by:Leftyer dt:2024-08-06 */
 func runDevice(fs *flag.FlagSet) {
 	_ = fs.Parse(os.Args[2:])
-	/* -exe 与查询类 flag 互斥，优先处理进程启动 */
 	if exe := fs.Lookup("exe").Value.String(); exe != "" {
 		args := fs.Lookup("args").Value.String()
 		dir := fs.Lookup("dir").Value.String()

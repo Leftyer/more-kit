@@ -1,4 +1,4 @@
-/* main_mapper.go 映射子命令：结构体与 DTO 互转 by:Leftyer dt:2024-08-06 */
+/* main_mapper.go 映射子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Demo entities for command-line mapping demonstration by:Leftyer dt:2024-08-06 */
+/* 命令行映射演示的示例实体 by:Leftyer dt:2024-08-06 */
 type MapperDemoSrc struct {
 	ID   string
 	Text string
@@ -22,7 +22,7 @@ type MapperDemoDst struct {
 	Num  int
 }
 
-/* Sub-command dispatcher for struct mapping demos by:Leftyer dt:2024-08-06 */
+/* 结构映射演示的子命令调度器 by:Leftyer dt:2024-08-06 */
 func runMapper(fs *flag.FlagSet) {
 	_ = fs.Parse(os.Args[2:])
 	if boolFlag(fs, "single", "single") {
@@ -40,7 +40,7 @@ func runMapper(fs *flag.FlagSet) {
 	}
 }
 
-/* Register mapper sub-command flags by:Leftyer dt:2024-08-06 */
+/* 注册映射器子命令标志 by:Leftyer dt:2024-08-06 */
 func defineMapperFlags(fs *flag.FlagSet) {
 	fs.Bool("single", false, "单对象结构体转换演示")
 	fs.Bool("batch", false, "结构体切片批量转换演示")

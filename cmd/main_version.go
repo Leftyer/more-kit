@@ -1,4 +1,4 @@
-/* main_version.go 版本子命令：版本号解析与比较 by:Leftyer dt:2024-08-06 */
+/* main_version.go 版本子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 

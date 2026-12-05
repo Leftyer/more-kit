@@ -1,4 +1,4 @@
-/* main_repository.go 仓储子命令：通用 CRUD 演示 by:Leftyer dt:2024-08-06 */
+/* main_repository.go 仓储子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -12,13 +12,13 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Demo entity embedding BaseEntity by:Leftyer dt:2024-08-06 */
+/* 演示实体嵌入 基本实体 by:Leftyer dt:2024-08-06 */
 type RepoDemoEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-/* Demo DTO: embeds entity, appends query conditions and sort fields by:Leftyer dt:2024-08-06 */
+/* 演示 DTO：嵌入实体，附加查询条件和排序字段 by:Leftyer dt:2024-08-06 */
 type RepoDemoDto struct {
 	RepoDemoEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -26,7 +26,7 @@ type RepoDemoDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-/* buildRepoDemoWhere: assemble WHERE clauses and positional parameters ($1,$2...) by:Leftyer dt:2024-08-06 */
+/* buildRepoDemoWhere: 组装 WHERE 子句和位置参数（$1, $2...） by:Leftyer dt:2024-08-06 */
 func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -46,7 +46,7 @@ func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/* Sub-command dispatcher: bootstrap sqlite env and run full BaseRepo CRUD demo by:Leftyer dt:2024-08-06 */
+/* Sub-command 调度器 by:Leftyer dt:2024-08-06 */
 func repositoryDemo(fs *flag.FlagSet) int {
 	_ = fs.Parse(os.Args[2:])
 
@@ -67,13 +67,12 @@ func repositoryDemo(fs *flag.FlagSet) int {
 
 	ctx := context.Background()
 	createSQL := `CREATE TABLE IF NOT EXISTS repo_demo (
-		id TEXT PRIMARY KEY,
-		ctime TEXT,
-		utime TEXT,
-		isdeleted INTEGER,
-		remark TEXT,
-		name TEXT
-	)`
+	id TEXT PRIMARY KEY,
+	ctime TEXT,
+	utime TEXT,
+	isdeleted INTEGER,
+	remark TEXT,
+	name TEXT)`
 	if _, err := db.Exec(ctx, createSQL); err != nil {
 		fmt.Println("create table err:", err)
 		return 1

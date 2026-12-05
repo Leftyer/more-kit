@@ -1,4 +1,4 @@
-/* main_kitrepo.go 仓储演示子命令：建表、分页与批量操作样例 by:Leftyer dt:2024-08-06 */
+/* main_kitrepo.go 仓储种子子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -15,7 +15,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitRepo: abstract common CRUD methods shared by all kitRepository instances for unified demo */
+/* kitRepo: 所有 kitRepository 实例共用的通用 CRUD 方法 */
 type kitRepo[T any, D any] interface {
 	Add(ctx context.Context, model *T) error
 	Edit(ctx context.Context, model *T) error
@@ -27,15 +27,14 @@ type kitRepo[T any, D any] interface {
 	GetPage(ctx context.Context, dto D) (kitutility.PageResult[T], error)
 }
 
-/* kitRepoSchema: DDL for 14 repo tables; column order matches structs for SELECT * scan by:Leftyer dt:2024-08-06 */
-/* demo 数据里的固定操作人与业务单号，改这里即可整体换样例 */
+/* kitRepoSchema: 仓库表的DDL；列顺序与SELECT *扫描时的结构匹配 by:Leftyer dt:2024-08-06 */
 const (
 	demoOperator = "u001"
 	demoBizID    = "biz1"
 )
 
 const kitRepoSchema = `CREATE TABLE IF NOT EXISTS sys_dict (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
+id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
   dickey TEXT, dicval TEXT, dictype INTEGER, sortorder INTEGER
 );
 CREATE TABLE IF NOT EXISTS sys_user (
@@ -96,7 +95,7 @@ CREATE TABLE IF NOT EXISTS biz_approval_task (
 );
 `
 
-/* execKitRepoSchema: split DDL by semicolon and execute statements one by one by:Leftyer dt:2024-08-06 */
+/* execKitRepoSchema: 按分号分割 DDL 并逐条执行语句 by:Leftyer dt:2024-08-06 */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
 	ctx := context.Background()
 	for stmt := range strings.SplitSeq(schema, ";") {
@@ -111,7 +110,7 @@ func execKitRepoSchema(db morekit.DBer, schema string) error {
 	return nil
 }
 
-/* Sub-command dispatcher: bootstrap sqlite demo env and run all 14 repository CRUD demos by:Leftyer dt:2024-08-06 */
+/* Sub-command 调度器 by:Leftyer dt:2024-08-06 */
 func kitRepoDemo(fs *flag.FlagSet) int {
 	_ = fs.Parse(os.Args[2:])
 
@@ -135,7 +134,6 @@ func kitRepoDemo(fs *flag.FlagSet) int {
 		return 1
 	}
 
-	/* 9 system repositories */
 	userSeq := 0
 	demoKitRepo("SysDict", kitrepository.SysDictRepo(db), func() *kitrepository.SysDict {
 		return &kitrepository.SysDict{Dickey: "PRODUCT_NAME", DicVal: "MorePro", DicType: 1, SortOrder: 1}
@@ -165,17 +163,12 @@ func kitRepoDemo(fs *flag.FlagSet) int {
 	demoKitRepo("SysCategory", kitrepository.SysCategoryRepo(db), func() *kitrepository.SysCategory {
 		return &kitrepository.SysCategory{Title: "菜单", Icon: "fa", Tag: "menu", CategoryType: 1, CategoryStatus: 1, SortOrder: 1}
 	})
-
-	/* 5 approval workflow repositories */
 	demoKitRepo("BizApprovalFlow", kitrepository.BizApprovalFlowRepo(db), func() *kitrepository.BizApprovalFlow {
 		return &kitrepository.BizApprovalFlow{FlowName: "通用审批流", OrgId: "o1", BizType: 1, FlowType: 1, Operator: demoOperator}
 	})
-	demoKitRepo(
-		"BizApprovalFlowNode", kitrepository.BizApprovalFlowNodeRepo(db),
-		func() *kitrepository.BizApprovalFlowNode {
-			return &kitrepository.BizApprovalFlowNode{FlowId: "f1", NodeName: "审批节点", NodeId: "n1", NodeType: 1, SortOrder: 1, Operator: demoOperator}
-		},
-	)
+	demoKitRepo("BizApprovalFlowNode", kitrepository.BizApprovalFlowNodeRepo(db), func() *kitrepository.BizApprovalFlowNode {
+		return &kitrepository.BizApprovalFlowNode{FlowId: "f1", NodeName: "审批节点", NodeId: "n1", NodeType: 1, SortOrder: 1, Operator: demoOperator}
+	})
 	demoKitRepo("BizApproval", kitrepository.BizApprovalRepo(db), func() *kitrepository.BizApproval {
 		return &kitrepository.BizApproval{BizId: demoBizID, OrgId: "o1", FlowId: "f1", ApprovalType: 1, ApprovalStatus: 1, Operator: demoOperator}
 	})
@@ -196,7 +189,7 @@ func runKitRepo(fs *flag.FlagSet) {
 	os.Exit(kitRepoDemo(fs))
 }
 
-/* demoKitRepo: run the full CRUD lifecycle for a single repository instance by:Leftyer dt:2024-08-06 */
+/* demoKitRepo: 运行单个仓库实例的完整 CRUD 生命周期 by:Leftyer dt:2024-08-06 */
 func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() *T) {
 	ctx := context.Background()
 
@@ -266,7 +259,7 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 	fmt.Printf("[%s] BatchRemove ok id=%s\n", label, modelId(m1))
 }
 
-/* modelId: reflect-read BaseEntity.Id from model pointer by:Leftyer dt:2024-08-06 */
+/* modelId: 从模型指针中获取 BaseEntity.Id by:Leftyer dt:2024-08-06 */
 func modelId(model any) string {
 	rv := reflect.ValueOf(model)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -278,7 +271,7 @@ func modelId(model any) string {
 	return ""
 }
 
-/* setDtoId: reflect-set BaseEntity.Id on DTO pointer by:Leftyer dt:2024-08-06 */
+/* setDtoId: reflect-set BaseEntity.Id 对于 DTO 指针 by:Leftyer dt:2024-08-06 */
 func setDtoId(dto any, id string) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -289,7 +282,7 @@ func setDtoId(dto any, id string) {
 	}
 }
 
-/* setDtoPage: reflect-set pagination fields (Page_Index / Page_Size) on DTO pointer by:Leftyer dt:2024-08-06 */
+/* setDtoPage: 在 DTO 指针上反映分页字段（Page_Index / Page_Size） by:Leftyer dt:2024-08-06 */
 func setDtoPage(dto any, index, size int) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {

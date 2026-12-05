@@ -1,4 +1,4 @@
-/* main_file.go 文件子命令：读写、复制、上传与命名 by:Leftyer dt:2024-08-06 */
+/* main_file.go 文件子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Folder by:Leftyer dt:2024-08-06 */
+/* 文件夹 by:Leftyer dt:2024-08-06 */
 func runFolder(fs *flag.FlagSet) {
 	var (
 		cmd = fs.String("c", "", "sub-command: copy|exist|clear")
@@ -57,8 +57,7 @@ func runFolder(fs *flag.FlagSet) {
 	}
 }
 
-/* File by:Leftyer dt:2024-08-06 */
-/* 文件与目录子命令的操作名，三处分发器共用一套取值 */
+/* 文件 by:Leftyer dt:2024-08-06 */
 const (
 	fileOpRead  = "read"
 	fileOpWrite = "write"
