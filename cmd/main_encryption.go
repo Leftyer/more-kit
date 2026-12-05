@@ -29,10 +29,10 @@ func must(label string, err error) {
 }
 
 /* encryptionSubCommands 是 -c 的帮助文案，新增算法时必须在这里追加，否则用户看不到该子命令 by:Leftyer dt:2024-08-06 */
-const encryptionSubCommands = `sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|` +
-	`enc-hmac-sha512|enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|` +
-	`enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|` +
-	`dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt`
+const encryptionSubCommands = `sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|enc-hmac-sha512|
+enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|
+enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|
+dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt`
 
 /* 所有加密/哈希/编码操作的子命令分发器 by:Leftyer dt:2024-08-06 */
 func runEncryption(fs *flag.FlagSet) {

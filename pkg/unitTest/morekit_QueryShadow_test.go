@@ -13,8 +13,8 @@ import (
 
 /* TestQueryShadowUnmarshalAndMap: shadow 字段接收 JSON、mapper 拷入 Dto、审计字段同步到 Dto by:Leftyer dt:2024-08-06 */
 func TestQueryShadowUnmarshalAndMap(t *testing.T) {
-	raw := []byte(`{"id":"n1","title":"菜单","icon":"HomeOutlined","tag":"moreUser",` +
-		`"parentId":"p1","categoryType":4,"categoryStatus":1,"sortOrder":3,"categoryTypeIn":[1,4]}`)
+	raw := []byte(`{"id":"n1","title":"菜单","icon":"HomeOutlined","tag":"moreUser",
+	"parentId":"p1","categoryType":4,"categoryStatus":1,"sortOrder":3,"categoryTypeIn":[1,4]}`)
 	var q kitrepository.SysCategoryQuery
 	if err := json.Unmarshal(raw, &q); err != nil {
 		t.Fatal(err)

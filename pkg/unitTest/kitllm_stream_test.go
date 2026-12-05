@@ -35,8 +35,11 @@ func llmServer(t *testing.T, contentType, payload string) (string, *map[string]a
 
 /* TestKitLLMChatFinishWithoutDone 只发 finish_reason 就关流的服务，正文完整必须按成功返回 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatFinishWithoutDone(t *testing.T) {
-	url, _ := llmServer(t, ctSSE, "data: {\"choices\":[{\"delta\":{\"content\":\"你\"}}]}\n\n"+
-		"data: {\"choices\":[{\"delta\":{\"content\":\"好\"},\"finish_reason\":\"stop\"}]}\n\n")
+	url, _ := llmServer(t, ctSSE, `data: {"choices":[{"delta":{"content":"你"}}]}
+
+data: {"choices":[{"delta":{"content":"好"},"finish_reason":"stop"}]}
+
+`)
 	res, err := kitllm.Chat(context.Background(), `deepseek`, url, `k`, `m`, []kitllm.Message{{Role: `user`, Content: `hi`}}, nil, nil, ``)
 	if err != nil || res.Text != `你好` || res.FinishReason != `stop` {
 		t.Fatalf(`缺 [DONE] 但已发 finish 应视为成功: %+v %v`, res, err)
@@ -53,7 +56,11 @@ func TestKitLLMChatEmptyStream(t *testing.T) {
 
 /* TestKitLLMChatOptionNumeric 宿主经 YAML/JSON 传 float64 时 max_tokens 与 temperature 不能丢 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOptionNumeric(t *testing.T) {
-	url, got := llmServer(t, ctSSE, "data: {\"choices\":[{\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+	url, got := llmServer(t, ctSSE, `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 	opts := map[string]any{`num_predict`: float64(128), `temperature`: json.Number(`0.7`)}
 	if _, err := kitllm.Chat(context.Background(), `kimi`, url, `k`, `m`, []kitllm.Message{{Role: `user`, Content: `hi`}}, nil, opts, ``); err != nil {
 		t.Fatalf(`调用失败: %v`, err)
@@ -68,7 +75,9 @@ func TestKitLLMChatOptionNumeric(t *testing.T) {
 
 /* TestKitLLMPullModelErrorChunk 下载中断时 Ollama 只回一帧 error，不能当成下载完成 by:Leftyer dt:2024-08-06 */
 func TestKitLLMPullModelErrorChunk(t *testing.T) {
-	url, _ := llmServer(t, ctSSE, "{\"status\":\"pulling manifest\"}\n{\"error\":\"pull model manifest: file does not exist\"}\n")
+	url, _ := llmServer(t, ctSSE, `{"status":"pulling manifest"}
+{"error":"pull model manifest: file does not exist"}
+`)
 	progress := 0
 	err := kitllm.PullModel(context.Background(), url, `qwen3:8b`, func(string, string, int64, int64) { progress++ })
 	if err == nil || !strings.Contains(err.Error(), `file does not exist`) || progress != 1 {
@@ -78,8 +87,9 @@ func TestKitLLMPullModelErrorChunk(t *testing.T) {
 
 /* TestKitLLMChatOllamaThink 默认关闭思考，opts 显式 think=true 时必须放行 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOllamaThink(t *testing.T) {
-	payload := "{\"message\":{\"content\":\"ok\"},\"done\":false}\n" +
-		"{\"message\":{\"content\":\"\"},\"done\":true,\"done_reason\":\"stop\",\"prompt_eval_count\":3,\"eval_count\":2}\n"
+	payload := `{"message":{"content":"ok"},"done":false}
+{"message":{"content":""},"done":true,"done_reason":"stop","prompt_eval_count":3,"eval_count":2}
+`
 	for _, want := range []bool{false, true} {
 		url, got := llmServer(t, ctSSE, payload)
 		opts := map[string]any{`think`: want}
@@ -95,9 +105,10 @@ func TestKitLLMChatOllamaThink(t *testing.T) {
 
 /* TestKitLLMChatOllamaReasoningFrames 思考内容走 message.thinking，必须作为 reasoning 帧单独推出 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOllamaReasoningFrames(t *testing.T) {
-	url, _ := llmServer(t, ctSSE, "{\"message\":{\"thinking\":\"先想\"},\"done\":false}\n"+
-		"{\"message\":{\"content\":\"答案\"},\"done\":false}\n"+
-		"{\"message\":{\"content\":\"\"},\"done\":true,\"done_reason\":\"stop\",\"prompt_eval_count\":5,\"eval_count\":3}\n")
+	url, _ := llmServer(t, ctSSE, `{"message":{"thinking":"先想"},"done":false}
+{"message":{"content":"答案"},"done":false}
+{"message":{"content":""},"done":true,"done_reason":"stop","prompt_eval_count":5,"eval_count":3}
+`)
 	var reasoning, text []string
 	err := kitllm.ChatStream(context.Background(), `ollama`, url, ``, `qwen3`,
 		[]kitllm.Message{{Role: `user`, Content: `hi`}}, nil, nil, map[string]any{`think`: true}, ``,
@@ -116,7 +127,8 @@ func TestKitLLMChatOllamaReasoningFrames(t *testing.T) {
 
 /* TestKitLLMChatStreamMissingDone 无 done 帧就断流时必须报错并带模型名 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatStreamMissingDone(t *testing.T) {
-	url, _ := llmServer(t, ctSSE, "{\"message\":{\"content\":\"半\"},\"done\":false}\n")
+	url, _ := llmServer(t, ctSSE, `{"message":{"content":"半"},"done":false}
+`)
 	err := kitllm.ChatStream(context.Background(), `ollama`, url, ``, `qwen3`,
 		[]kitllm.Message{{Role: `user`, Content: `hi`}}, nil, nil, nil, ``, func(kitllm.Frame) error { return nil })
 	if err == nil || !strings.Contains(err.Error(), `qwen3`) || !strings.Contains(err.Error(), `done`) {

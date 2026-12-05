@@ -11,8 +11,9 @@ import (
 )
 
 /* projTwo 两个文件各改一处的标准修改单 by:Leftyer dt:2024-08-06 */
-const projTwo = `{"files":[{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},` +
-	`{"path":"b.go","edits":[{"mode":"replace","old":"listen(8090)","new":"listen(8080)"}]}]}`
+const projTwo = `{"files":[
+	{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},
+	{"path":"b.go","edits":[{"mode":"replace","old":"listen(8090)","new":"listen(8080)"}]}]}`
 
 /* TestKitTextEditParseProjectForms 验证单文件与多文件两种形态的解析与互斥约束 by:Leftyer dt:2024-08-06 */
 func TestKitTextEditParseProjectForms(t *testing.T) {
@@ -20,8 +21,9 @@ func TestKitTextEditParseProjectForms(t *testing.T) {
 	if err != nil || len(single) != 1 || single[0].Path != `` || len(single[0].Edits) != 1 {
 		t.Fatalf(`单文件形态结果不符合约定：%+v %v`, single, err)
 	}
-	multi, err := kittextedit.ParseProject(`{"files":[{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},` +
-		`{"path":"b.go","edits":[{"mode":"replace","old":"listen(8090)","new":"listen(8080)"}]}]}`)
+	multi, err := kittextedit.ParseProject(`{"files":[
+	{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},
+	{"path":"b.go","edits":[{"mode":"replace","old":"listen(8090)","new":"listen(8080)"}]}]}`)
 	if err != nil || len(multi) != 2 || multi[0].Path != `a.go` || multi[1].Path != `b.go` {
 		t.Fatalf(`多文件形态结果不符合约定：%+v %v`, multi, err)
 	}
@@ -56,9 +58,9 @@ func TestKitTextEditApplyProjectTwoPhase(t *testing.T) {
 		}
 	}
 	write(`a.go`, "port = 8090\n")
-	broken, _ := kittextedit.ParseProject(`{"files":[` +
-		`{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},` +
-		`{"path":"b.go","edits":[{"mode":"replace","old":"不存在锚点","new":"x"}]}]}`)
+	broken, _ := kittextedit.ParseProject(`{"files":[
+	{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},
+	{"path":"b.go","edits":[{"mode":"replace","old":"不存在锚点","new":"x"}]}]}`)
 	if _, err := kittextedit.ApplyProject(root, broken, 1<<20); err == nil {
 		t.Fatal(`锚点错误必须整体失败`)
 	}
@@ -72,9 +74,9 @@ func TestKitTextEditApplyProjectTwoPhase(t *testing.T) {
 
 /* TestKitTextEditParseProjectRejectsDuplicate 同一文件在 files 里出现两次必须拒绝，否则后一份会覆盖前一份 by:Leftyer dt:2024-08-06 */
 func TestKitTextEditParseProjectRejectsDuplicate(t *testing.T) {
-	if _, err := kittextedit.ParseProject(`{"files":[` +
-		`{"path":"a.go","edits":[{"mode":"replace","old":"x","new":"y"}]},` +
-		`{"path":"./A.GO","edits":[{"mode":"replace","old":"y","new":"z"}]}]}`); err == nil {
+	if _, err := kittextedit.ParseProject(`{"files":[
+	{"path":"a.go","edits":[{"mode":"replace","old":"x","new":"y"}]},
+	{"path":"./A.GO","edits":[{"mode":"replace","old":"y","new":"z"}]}]}`); err == nil {
 		t.Fatal(`重复目标文件必须被拒绝`)
 	}
 }

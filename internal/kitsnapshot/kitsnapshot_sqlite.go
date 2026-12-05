@@ -70,11 +70,8 @@ func (s *SQLiteStore) Save(key string, value []byte) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	query := fmt.Sprintf(
-		`INSERT INTO %s (state_key, state_value, updated_at) VALUES ($1, $2, $3) `+
-			`ON CONFLICT(state_key) DO UPDATE SET state_value = excluded.state_value, updated_at = excluded.updated_at;`,
-		s.table,
-	)
+	query := fmt.Sprintf(`INSERT INTO %s (state_key, state_value, updated_at) VALUES ($1, $2, $3)
+	ON CONFLICT(state_key) DO UPDATE SET state_value = excluded.state_value, updated_at = excluded.updated_at;`, s.table)
 	_, err := s.db.Exec(ctx, query, key, string(value), time.Now().Format(time.RFC3339Nano))
 	if err != nil {
 		return fmt.Errorf(`snapshot: 保存 %s 失败: %w`, key, err)
