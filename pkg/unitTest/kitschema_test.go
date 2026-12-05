@@ -1,0 +1,76 @@
+/* kitschema_test.go 内置 DDL 拆分、作用域过滤与注释剥离验证 by:Leftyer dt:2024-08-06 */
+
+package unitTest
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"gitee.com/Leftyer/more-kit/internal/kitschema"
+)
+
+/* TestKitSchemaStatementsWellFormed 每条 DDL 都必须解析出表名，且不含注释残留、以分号收尾 by:Leftyer dt:2024-08-06 */
+func TestKitSchemaStatementsWellFormed(t *testing.T) {
+	tables := kitschema.Tables("")
+	if len(tables) < 10 {
+		t.Fatalf("DDL 拆分结果异常，仅 %d 张表", len(tables))
+	}
+	for _, table := range tables {
+		for _, stmt := range kitschema.SQLForTable(table) {
+			if strings.Contains(stmt, "--") || strings.Contains(stmt, "/*") {
+				t.Fatalf("%s 的 DDL 残留注释: %.80s", table, stmt)
+			}
+			if !strings.HasSuffix(strings.TrimSpace(stmt), ";") {
+				t.Fatalf("%s 的 DDL 未以分号收尾: %.80s", table, stmt)
+			}
+		}
+	}
+}
+
+/* TestKitSchemaScopeFilter 分作用域取的 DDL 之和必须等于全量，未知作用域必须报错 by:Leftyer dt:2024-08-06 */
+func TestKitSchemaScopeFilter(t *testing.T) {
+	all, err := kitschema.SQL()
+	if err != nil {
+		t.Fatalf("全量取 DDL 失败: %v", err)
+	}
+	sys, err := kitschema.SQL(kitschema.ScopeSys)
+	if err != nil {
+		t.Fatalf("取 sys 作用域失败: %v", err)
+	}
+	biz, err := kitschema.SQL(kitschema.ScopeBiz)
+	if err != nil {
+		t.Fatalf("取 biz 作用域失败: %v", err)
+	}
+	if len(sys)+len(biz) != len(all) {
+		t.Fatalf("作用域漏表：全量 %d，sys %d + biz %d", len(all), len(sys), len(biz))
+	}
+	for _, stmt := range slices.Concat(sys, biz) {
+		if !strings.Contains(stmt, "CREATE TABLE IF NOT EXISTS ") && !strings.Contains(stmt, "CREATE INDEX") {
+			t.Fatalf("未识别的 DDL 类型: %.60s", stmt)
+		}
+	}
+	if _, err := kitschema.SQL("unknown"); err == nil {
+		t.Fatal("未知作用域必须报错")
+	}
+}
+
+/* TestKitSchemaTables 表名去重、作用域不串味，单表 DDL 能取全 by:Leftyer dt:2024-08-06 */
+func TestKitSchemaTables(t *testing.T) {
+	seen := make(map[string]bool)
+	for _, table := range kitschema.Tables(kitschema.ScopeSys) {
+		if seen[table] {
+			t.Fatalf("表名重复: %s", table)
+		}
+		seen[table] = true
+		if !strings.HasPrefix(table, "sys_") {
+			t.Fatalf("sys 作用域混入非系统表: %s", table)
+		}
+		if len(kitschema.SQLForTable(strings.ToUpper(table))) == 0 {
+			t.Fatalf("表 %s 取不到 DDL", table)
+		}
+	}
+	if len(seen) == 0 {
+		t.Fatal("sys 作用域表名为空")
+	}
+}
