@@ -28,9 +28,7 @@ func runMapper(fs *flag.FlagSet) {
 	if boolFlag(fs, `single`, `single`) {
 		src := MapperDemoSrc{ID: `MAP_001`, Text: `单对象转换测试`, Num: 123}
 		dst := morekit.MapperSingle[MapperDemoSrc, MapperDemoDst](src)
-		fmt.Printf(`MapperSingle Result:
-%+v
-`, dst)
+		fmt.Printf("MapperSingle Result:\n%+v\n", dst)
 	}
 	if boolFlag(fs, `batch`, `single`) {
 		srcList := []MapperDemoSrc{
@@ -38,9 +36,7 @@ func runMapper(fs *flag.FlagSet) {
 			{ID: `MAP_002`, Text: `批量测试2`, Num: 20},
 		}
 		dstList := morekit.MapperBatch[MapperDemoSrc, MapperDemoDst](srcList)
-		fmt.Printf(`MapperBatch Result:
-%+v
-`, dstList)
+		fmt.Printf("MapperBatch Result:\n%+v\n", dstList)
 	}
 }
 

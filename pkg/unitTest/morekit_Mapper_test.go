@@ -28,8 +28,7 @@ func TestMapperSingle(t *testing.T) {
 	if dst.Id != src.Id || dst.Name != src.Name || dst.Age != src.Age {
 		t.Fatal(`MapperSingle 字段复制不匹配`)
 	}
-	fmt.Printf(`MapperSingle Result:=>%+v
-`, dst)
+	fmt.Printf("MapperSingle Result:=>%+v\n", dst)
 	fmt.Println(`========== MapperSingle End ==========`)
 }
 
@@ -54,8 +53,7 @@ func TestMapperBatch(t *testing.T) {
 	if len(dstList) != len(srcList) {
 		t.Fatal(`MapperBatch 数组长度不一致`)
 	}
-	fmt.Printf(`MapperBatch Result:=>%+v
-`, dstList)
+	fmt.Printf("MapperBatch Result:=>%+v\n", dstList)
 	fmt.Println(`========== MapperBatch End ==========`)
 }
 

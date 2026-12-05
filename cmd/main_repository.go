@@ -103,8 +103,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`GetSingle err:`, err)
 		return 1
 	}
-	fmt.Printf(`GetSingle → %+v
-`, *one)
+	fmt.Printf("GetSingle → %+v\n", *one)
 
 	/* GetList */
 	list, err := repo.GetList(ctx, RepoDemoDto{NameLike: `张`})

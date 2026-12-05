@@ -20,8 +20,7 @@ func TestDeviceGetInfo(t *testing.T) {
 	if info == nil || info.HostID == `` {
 		t.Fatal(`DeviceGetInfo returned nil or empty HostID`)
 	}
-	fmt.Printf(`DeviceGetInfo:=>%+v
-`, info)
+	fmt.Printf("DeviceGetInfo:=>%+v\n", info)
 	fmt.Println(`========== DeviceGetInfo End ==========`)
 }
 
@@ -161,8 +160,7 @@ func TestDeviceGetMemoryGB(t *testing.T) {
 	if gb == 0 {
 		t.Fatal(`DeviceGetMemoryGB returned 0`)
 	}
-	fmt.Printf(`DeviceGetMemoryGB:=>%.2f GB
-`, gb)
+	fmt.Printf("DeviceGetMemoryGB:=>%.2f GB\n", gb)
 	fmt.Println(`========== DeviceGetMemoryGB End ==========`)
 }
 
@@ -182,8 +180,7 @@ func TestDeviceGetDiskTotalGB(t *testing.T) {
 	if gb == 0 {
 		t.Fatal(`DeviceGetDiskTotalGB returned 0`)
 	}
-	fmt.Printf(`DeviceGetDiskTotalGB:=>%.2f GB
-`, gb)
+	fmt.Printf("DeviceGetDiskTotalGB:=>%.2f GB\n", gb)
 	fmt.Println(`========== DeviceGetDiskTotalGB End ==========`)
 }
 
