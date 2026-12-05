@@ -1,4 +1,4 @@
-/* kitllm_chat_openai.go OpenAI 兼容 SSE 流式解析 by:Leftyer dt:2026-11-09 */
+/* kitllm_chat_openai.go OpenAI 兼容 SSE 流式解析 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -47,7 +47,7 @@ type openAIChunk struct {
 	} `json:"error"`
 }
 
-/* chatStreamOpenAI 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 */
+/* chatStreamOpenAI 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 by:Leftyer dt:2024-08-06 */
 func chatStreamOpenAI(
 	ctx context.Context,
 	provider, baseURL, apiKey, model string,
@@ -60,10 +60,7 @@ func chatStreamOpenAI(
 	if format != nil && len(tools) > 0 {
 		return errors.New("llm: format 与 tools 互斥")
 	}
-	reqBody := openAIRequest{
-		Model: model, Messages: messages, Stream: true,
-		StreamOptions: map[string]any{"include_usage": true}, Tools: tools,
-	}
+	reqBody := openAIRequest{Model: model, Messages: messages, Stream: true, StreamOptions: map[string]any{"include_usage": true}, Tools: tools}
 	if opts != nil {
 		if v, ok := floatOption(opts, "temperature"); ok {
 			reqBody.Temperature = v

@@ -1,4 +1,4 @@
-/* sqlite.go SQLite 驱动适配层 by:Leftyer dt:2025-11-19 */
+/* sqlite.go SQLite 驱动适配层 by:Leftyer dt:2024-08-06 */
 
 package kitdb
 
@@ -23,12 +23,12 @@ var tableNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 /* dbNamePattern 数据库名白名单：库名会拼进文件路径，禁止分隔符与点点 */
 var dbNamePattern = regexp.MustCompile(`^[A-Za-z0-9_\-]+$`)
 
-/* sqliteDB SQLite 连接持有者 by:Leftyer dt:2025-11-19 */
+/* sqliteDB SQLite 连接持有者 by:Leftyer dt:2024-08-06 */
 type sqliteDB struct {
 	db *sql.DB
 }
 
-/* buildDsn 拼装连接串，口令非空时带上加密参数；WAL 下并发写需要 busy_timeout，否则第二个写者立刻报 database is locked by:Leftyer dt:2026-12-04 */
+/* buildDsn 拼装连接串，口令非空时带上加密参数；WAL 下并发写需要 busy_timeout，否则第二个写者立刻报 database is locked by:Leftyer dt:2024-08-06 */
 func buildDsn(dbPath, dbName, password string) string {
 	dsn := filepath.Join(dbPath, dbName+".db")
 	if password != "" {
@@ -38,7 +38,7 @@ func buildDsn(dbPath, dbName, password string) string {
 	return dsn + "?_journal_mode=WAL&_busy_timeout=5000"
 }
 
-/* openSQLite 打开 SQLite 库并按需建目录 by:Leftyer dt:2025-11-19 */
+/* openSQLite 打开 SQLite 库并按需建目录 by:Leftyer dt:2024-08-06 */
 func openSQLite(cfg DBConfig) (DBer, error) {
 	/* 库名直接参与文件路径拼接：空名会生成 ".db" 隐藏文件，带 ../ 或分隔符会写出配置目录 */
 	if cfg.DBName == "" {
@@ -101,7 +101,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	return &sqliteDB{db: db}, nil
 }
 
-/* defaultSQLiteDir 只读安装目录下的兜底数据目录；取不到用户配置目录时返回空串 */
+/* defaultSQLiteDir 只读安装目录下的兜底数据目录；取不到用户配置目录时返回空串 by:Leftyer dt:2024-08-06 */
 func defaultSQLiteDir() string {
 	dir, err := os.UserConfigDir()
 	if err != nil || dir == "" {
@@ -110,10 +110,10 @@ func defaultSQLiteDir() string {
 	return filepath.Join(dir, "morekit", "data")
 }
 
-/* sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Raw() any { return d.db }
 
-/* sqliteDB.Close 关闭库与缓存语句 by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Close 关闭库与缓存语句 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Close() error {
 	return d.db.Close()
 }
@@ -123,7 +123,7 @@ type sqlQueryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-/* sqliteTableNames 取全部用户表名，句柄可能是连接池也可能是事务 */
+/* sqliteTableNames 取全部用户表名，句柄可能是连接池也可能是事务 by:Leftyer dt:2024-08-06 */
 func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
 	rows, err := q.QueryContext(ctx,
 		`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
@@ -143,7 +143,7 @@ func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
 	return list, rows.Err()
 }
 
-/* sqliteTableColumns 用 pragma table_info 取列元信息 */
+/* sqliteTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2024-08-06 */
 func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]ColumnInfo, error) {
 	if !tableNamePattern.MatchString(tbl) {
 		return nil, fmt.Errorf("无效的表名 %q", tbl)
@@ -162,13 +162,7 @@ func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]Column
 		if err := rows.Scan(&cid, &name, &typ, &notNull, &def, &pk); err != nil {
 			return nil, err
 		}
-		ci := ColumnInfo{
-			Name:       name,
-			DataType:   typ,
-			UDTName:    typ,
-			IsNullable: notNull == 0,
-			Position:   cid + 1,
-		}
+		ci := ColumnInfo{Name: name, DataType: typ, UDTName: typ, IsNullable: notNull == 0, Position: cid + 1}
 		if def.Valid {
 			ci.DefaultValue = &def.String
 		}
@@ -177,27 +171,27 @@ func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]Column
 	return list, rows.Err()
 }
 
-/* sqliteDB.GetTableNames 取全部用户表名 by:Leftyer dt:2025-11-19 */
+/* sqliteDB.GetTableNames 取全部用户表名 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
 	return sqliteTableNames(ctx, d.db)
 }
 
-/* sqliteDB.GetTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2025-11-19 */
+/* sqliteDB.GetTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
 	return sqliteTableColumns(ctx, d.db, tbl)
 }
 
-/* sqliteDB.Exec 执行写语句 by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Exec 执行写语句 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
 	return d.db.ExecContext(ctx, query, args...)
 }
 
-/* sqliteDB.Query 执行查询 by:Leftyer dt:2025-11-19 */
+/* sqliteDB.Query 执行查询 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Query(ctx context.Context, query string, args ...any) (Rows, error) {
 	return d.db.QueryContext(ctx, query, args...)
 }
 
-/* sqliteDB.QueryRow 查询单行 by:Leftyer dt:2025-11-19 */
+/* sqliteDB.QueryRow 查询单行 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) QueryRow(ctx context.Context, query string, args ...any) Row {
 	return d.db.QueryRowContext(ctx, query, args...)
 }

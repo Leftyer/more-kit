@@ -1,4 +1,4 @@
-/* kitexport_sql.go SQL INSERT 导出与值转义 by:Leftyer dt:2026-11-09 */
+/* kitexport_sql.go SQL INSERT 导出与值转义 by:Leftyer dt:2024-08-06 */
 
 package kitexport
 
@@ -14,7 +14,7 @@ import (
 /* 列名必须是合法 SQL 标识符 */
 var sqlIdentifierPattern = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*$`)
 
-/* buildSQL 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 */
+/* buildSQL 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 by:Leftyer dt:2024-08-06 */
 func buildSQL(req ExportRequest) ([]byte, error) {
 	var b strings.Builder
 	table := "t_" + strings.ToLower(sqlIdentifier(req.Title, "export"))
@@ -41,7 +41,7 @@ func buildSQL(req ExportRequest) ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-/* sqlIdentifier 清理表名与列名标识符，空值回退 fallback by:Leftyer dt:2026-12-03 */
+/* sqlIdentifier 清理表名与列名标识符，空值回退 fallback by:Leftyer dt:2024-08-06 */
 func sqlIdentifier(raw, fallback string) string {
 	var b strings.Builder
 	for _, r := range raw {

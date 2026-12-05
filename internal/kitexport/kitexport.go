@@ -1,4 +1,4 @@
-/* kitexport.go 通用导出请求、结果与格式描述 by:Leftyer dt:2026-11-09 */
+/* kitexport.go 通用导出请求、结果与格式描述 by:Leftyer dt:2024-08-06 */
 
 package kitexport
 

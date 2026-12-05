@@ -1,4 +1,4 @@
-/* biz_approval_flow_node.go 审批链节点仓储 by:Leftyer dt:2026-10-13 */
+/* biz_approval_flow_node.go 审批链节点仓储 by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* BizApprovalFlowNode 表实体：审批流里的单个节点 by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowNode 表实体：审批流里的单个节点 by:Leftyer dt:2024-08-06 */
 type BizApprovalFlowNode struct {
 	kitutility.BaseEntity
 	FlowId       string `db:"flow_id"       json:"flowId"`
@@ -25,7 +25,7 @@ type BizApprovalFlowNode struct {
 	Operator     string `db:"operator"      json:"operator"`
 }
 
-/* BizApprovalFlowNodeDto 查询模型：附加查询条件、LIKE/IN 过滤与操作人补齐载荷 by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowNodeDto 查询模型：附加查询条件、LIKE/IN 过滤与操作人补齐载荷 by:Leftyer dt:2024-08-06 */
 type BizApprovalFlowNodeDto struct {
 	BizApprovalFlowNode
 	FlowIdIn     []string   `db:"-" json:"flowIdIn,omitempty"`
@@ -36,28 +36,28 @@ type BizApprovalFlowNodeDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/* BizApprovalFlowNodeQuery 查询包装，预留扩展 by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowNodeQuery 查询包装，预留扩展 by:Leftyer dt:2024-08-06 */
 type BizApprovalFlowNodeQuery struct {
 	BizApprovalFlowNodeDto
 }
 
-/* IBizApprovalFlowNodeRepo 审批流节点仓储接口 by:Leftyer dt:2026-10-13 */
+/* IBizApprovalFlowNodeRepo 审批流节点仓储接口 by:Leftyer dt:2024-08-06 */
 type IBizApprovalFlowNodeRepo interface {
 	IBaseRepository[BizApprovalFlowNode, BizApprovalFlowNodeDto]
 }
 
-/* bizApprovalFlowNodeRepo 审批流节点仓储实现 by:Leftyer dt:2026-10-13 */
+/* bizApprovalFlowNodeRepo 审批流节点仓储实现 by:Leftyer dt:2024-08-06 */
 type bizApprovalFlowNodeRepo struct {
 	*BaseRepository[BizApprovalFlowNode, BizApprovalFlowNodeDto]
 }
 
-/* BizApprovalFlowNodeRepo 构造审批流节点仓储 by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowNodeRepo 构造审批流节点仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalFlowNodeRepo(db kitdb.DBer) IBizApprovalFlowNodeRepo {
 	base := BaseRepo[BizApprovalFlowNode](db, "biz_approval_flow_node", buildBizApprovalFlowNodeWhere)
 	return &bizApprovalFlowNodeRepo{BaseRepository: base}
 }
 
-/* buildBizApprovalFlowNodeWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-13 */
+/* buildBizApprovalFlowNodeWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalFlowNodeWhere(dto BizApprovalFlowNodeDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("flow_id", dto.FlowId).In("flow_id", dto.FlowIdIn)
@@ -68,7 +68,7 @@ func buildBizApprovalFlowNodeWhere(dto BizApprovalFlowNodeDto, sb *strings.Build
 	return w.args, nil
 }
 
-/* BizApprovalFlowNodeEnrichInfo 经用户仓储补齐节点列表的操作人信息 by:Leftyer dt:2026-10-13 */
+/* BizApprovalFlowNodeEnrichInfo 经用户仓储补齐节点列表的操作人信息 by:Leftyer dt:2024-08-06 */
 func BizApprovalFlowNodeEnrichInfo(ctx context.Context, list []*BizApprovalFlowNodeDto) {
 	if len(list) == 0 {
 		return

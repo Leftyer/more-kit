@@ -1,4 +1,4 @@
-/* kitllm_chat.go 双协议对话入口与 Token 估算 by:Leftyer dt:2026-11-09 */
+/* kitllm_chat.go 双协议对话入口与 Token 估算 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -17,7 +17,7 @@ const (
 	frameFinish    = "finish"
 )
 
-/* ChatStream 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE */
+/* ChatStream 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE by:Leftyer dt:2024-08-06 */
 func ChatStream(
 	ctx context.Context,
 	provider, baseURL, apiKey, model string,
@@ -37,7 +37,7 @@ func ChatStream(
 	return chatStreamOpenAI(ctx, provider, baseURL, apiKey, model, messages, tools, format, opts, onFrame)
 }
 
-/* Chat 非流式对话并返回实际或估算的 Token 使用量 */
+/* Chat 非流式对话并返回实际或估算的 Token 使用量 by:Leftyer dt:2024-08-06 */
 func Chat(
 	ctx context.Context,
 	provider, baseURL, apiKey, model string,
@@ -75,7 +75,7 @@ func Chat(
 	return ChatResult{Text: sb.String(), Reasoning: reasoning.String(), Usage: usage, FinishReason: finishReason}, err
 }
 
-/* intOption 从补全参数里取整数；宿主经 YAML/JSON 传入时数值是 float64 或 json.Number，一律兼容 */
+/* intOption 从补全参数里取整数；宿主经 YAML/JSON 传入时数值是 float64 或 json.Number，一律兼容 by:Leftyer dt:2024-08-06 */
 func intOption(opts map[string]any, key string) (int, bool) {
 	switch v := opts[key].(type) {
 	case int:
@@ -92,7 +92,7 @@ func intOption(opts map[string]any, key string) (int, bool) {
 	return 0, false
 }
 
-/* floatOption 从补全参数里取浮点数，同样兼容 int / int64 / json.Number */
+/* floatOption 从补全参数里取浮点数，同样兼容 int / int64 / json.Number by:Leftyer dt:2024-08-06 */
 func floatOption(opts map[string]any, key string) (float64, bool) {
 	switch v := opts[key].(type) {
 	case float64:

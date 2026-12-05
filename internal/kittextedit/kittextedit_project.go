@@ -1,4 +1,4 @@
-/* kittextedit_project.go 多文件动态修改单的解析、试运行与逐文件应用 by:Leftyer dt:2026-11-20 */
+/* kittextedit_project.go 多文件动态修改单的解析、试运行与逐文件应用 by:Leftyer dt:2024-08-06 */
 
 package kittextedit
 
@@ -18,7 +18,7 @@ type FileEdits struct {
 	Edits []Edit
 }
 
-/* stripCodeFence 去除修改单外层 Markdown 代码块，与单文件解析保持一致 */
+/* stripCodeFence 去除修改单外层 Markdown 代码块，与单文件解析保持一致 by:Leftyer dt:2024-08-06 */
 func stripCodeFence(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if strings.HasPrefix(raw, "```") {
@@ -31,7 +31,7 @@ func stripCodeFence(raw string) (string, error) {
 	return raw, nil
 }
 
-/* ParseProject 解析单文件 {"edits":[...]} 或多文件 {"files":[{"path":...,"edits":[...]}]} 修改单 */
+/* ParseProject 解析单文件 {"edits":[...]} 或多文件 {"files":[{"path":...,"edits":[...]}]} 修改单 by:Leftyer dt:2024-08-06 */
 func ParseProject(raw string) ([]FileEdits, error) {
 	stripped, err := stripCodeFence(raw)
 	if err != nil {
@@ -84,7 +84,7 @@ func ParseProject(raw string) ([]FileEdits, error) {
 	return entries, nil
 }
 
-/* ValidateProject 试运行多文件修改单：全部条目锚点核对通过才返回 nil，不写盘 */
+/* ValidateProject 试运行多文件修改单：全部条目锚点核对通过才返回 nil，不写盘 by:Leftyer dt:2024-08-06 */
 func ValidateProject(root string, entries []FileEdits, maxBytes int64) error {
 	for _, entry := range entries {
 		data, _, _, err := kitfile.ReadProjectTextFile(root, entry.Path, maxBytes)
@@ -98,7 +98,7 @@ func ValidateProject(root string, entries []FileEdits, maxBytes int64) error {
 	return nil
 }
 
-/* ApplyProject 两阶段应用多文件修改单：先全部试运行再统一写盘并读回核对，返回实际变更文件列表；写盘中断时同时回传已落盘的文件 */
+/* ApplyProject 两阶段应用多文件修改单：先全部试运行再统一写盘并读回核对，返回实际变更文件列表；写盘中断时同时回传已落盘的文件 by:Leftyer dt:2024-08-06 */
 func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, error) {
 	type prepared struct {
 		entry    FileEdits
@@ -117,9 +117,7 @@ func ApplyProject(root string, entries []FileEdits, maxBytes int64) ([]string, e
 		if err != nil {
 			return nil, fmt.Errorf("试运行 %s: %w", entry.Path, err)
 		}
-		plans = append(plans, prepared{
-			entry: entry, mode: mode, realPath: realPath, updated: updated, changed: changed,
-		})
+		plans = append(plans, prepared{entry: entry, mode: mode, realPath: realPath, updated: updated, changed: changed})
 	}
 	changedFiles := make([]string, 0, len(plans))
 	for _, plan := range plans {

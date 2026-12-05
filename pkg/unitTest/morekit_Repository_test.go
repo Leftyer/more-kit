@@ -1,4 +1,4 @@
-/* morekit_Repository_test.go 泛型仓储与条件构建夹具（10-13 历史快照） by:Leftyer dt:2026-10-13 */
+/* morekit_Repository_test.go 泛型仓储与条件构建夹具（10-13 历史快照） by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,13 +11,13 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* repoTestEntity 最小测试模型，内嵌 BaseEntity by:Leftyer dt:2026-10-13 */
+/* repoTestEntity 最小测试模型，内嵌 BaseEntity by:Leftyer dt:2024-08-06 */
 type repoTestEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-/* repoTestDto 查询模型，NameLike/SortField/SortType 是不落库的投影维度 by:Leftyer dt:2026-10-13 */
+/* repoTestDto 查询模型，NameLike/SortField/SortType 是不落库的投影维度 by:Leftyer dt:2024-08-06 */
 type repoTestDto struct {
 	repoTestEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -28,7 +28,7 @@ type repoTestDto struct {
 /*
  * buildRepoTestWhere 构建测试条件：Id 精确匹配加 NameLike 模糊（等价 ILIKE，$N 占位、sqlite 方言）
  * 占位序号由闭包自增；此处不注入排序，SortField 由仓储层处理
- * by:Leftyer dt:2026-10-13
+ * by:Leftyer dt:2024-08-06
  */
 func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	var (
@@ -49,7 +49,7 @@ func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/* newRepoTest 建临时 sqlite 目录并初始化 repo_test 表，返回指定类型的仓储 by:Leftyer dt:2026-10-13 */
+/* newRepoTest 建临时 sqlite 目录并初始化 repo_test 表，返回指定类型的仓储 by:Leftyer dt:2024-08-06 */
 func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestDto] {
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "repo_test", ConnStr: t.TempDir()}
 	db, err := morekit.DBCore(cfg)
@@ -73,7 +73,7 @@ func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestD
 	return morekit.BaseRepo[repoTestEntity](db, "repo_test", buildRepoTestWhere)
 }
 
-/* TestRepository 全生命周期用例 Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2026-10-13 */
+/* TestRepository 全生命周期用例 Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2024-08-06 */
 func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository Begin ==========`)
 	repo := newRepoTest(t)
@@ -98,8 +98,7 @@ func TestRepository(t *testing.T) {
 	}
 
 	/* 单条查询 */
-	dto := repoTestDto{
-		Id: m1.Id}
+	dto := repoTestDto{Id: m1.Id}
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
 		t.Fatalf("GetSingle fail: %v", err)
@@ -118,9 +117,7 @@ func TestRepository(t *testing.T) {
 	}
 
 	/* 分页查询 */
-	pageDto := repoTestDto{
-		Page_Index: 1,
-		Page_Size:  10}
+	pageDto := repoTestDto{Page_Index: 1, Page_Size: 10}
 	page, err := repo.GetPage(ctx, pageDto)
 	if err != nil {
 		t.Fatalf("GetPage fail: %v", err)
@@ -156,28 +153,28 @@ func TestRepository(t *testing.T) {
  * 场景二：只给起始时间，即 ctime >=
  * 场景三：只给结束时间，即 ctime <=
  * 占位序号每个 Builder 重新计数，用例之间靠 sb.Reset() 复位
- * by:Leftyer dt:2026-10-13
+ * by:Leftyer dt:2024-08-06
  */
 func TestBuildWhere(t *testing.T) {
 	var sb strings.Builder
-	params := morekit.BuildWhere("id1", []string{"a", "b"}, "2026-01-01", "2026-01-31", &sb)
+	params := morekit.BuildWhere("id1", []string{"a", "b"}, "2024-08-06", "2024-08-06", &sb)
 	if want := ` AND t.id = $1 AND t.id IN ($2, $3) AND t.ctime BETWEEN $4 AND $5`; sb.String() != want {
 		t.Fatalf("BuildWhere sql=%q want %q", sb.String(), want)
 	}
 	if len(params) != 5 || params[0] != "id1" || params[1] != "a" || params[2] != "b" ||
-		params[3] != "2026-01-01" || params[4] != "2026-01-31" {
+		params[3] != "2024-08-06" || params[4] != "2024-08-06" {
 		t.Fatalf("BuildWhere params=%v", params)
 	}
 
 	sb.Reset()
-	params = morekit.BuildWhere("", nil, "2026-02-01", "", &sb)
-	if want := ` AND t.ctime >= $1`; sb.String() != want || len(params) != 1 || params[0] != "2026-02-01" {
+	params = morekit.BuildWhere("", nil, "2024-08-06", "", &sb)
+	if want := ` AND t.ctime >= $1`; sb.String() != want || len(params) != 1 || params[0] != "2024-08-06" {
 		t.Fatalf("BuildWhere begin-only sql=%q params=%v", sb.String(), params)
 	}
 
 	sb.Reset()
-	params = morekit.BuildWhere("", nil, "", "2026-02-28", &sb)
-	if want := ` AND t.ctime <= $1`; sb.String() != want || len(params) != 1 || params[0] != "2026-02-28" {
+	params = morekit.BuildWhere("", nil, "", "2024-08-06", &sb)
+	if want := ` AND t.ctime <= $1`; sb.String() != want || len(params) != 1 || params[0] != "2024-08-06" {
 		t.Fatalf("BuildWhere end-only sql=%q params=%v", sb.String(), params)
 	}
 }
@@ -186,7 +183,7 @@ func TestBuildWhere(t *testing.T) {
  * BenchmarkRepository 仓储基准测试
  * 历史问题：DBCore 的错误被下划线丢弃，与九表基准同一处遗留
  * b.Loop() 需 Go1.24 工具链；建表语句内联，不复用夹具
- * by:Leftyer dt:2026-10-13
+ * by:Leftyer dt:2024-08-06
  */
 func BenchmarkRepository(b *testing.B) {
 	fmt.Println(`========== BenchmarkRepository Begin ==========`)

@@ -1,4 +1,4 @@
-/* mapper_nil_test.go 批量映射遇 nil 指针元素 by:Leftyer dt:2026-12-04 */
+/* mapper_nil_test.go 批量映射遇 nil 指针元素 by:Leftyer dt:2024-08-06 */
 
 package kitmapper
 
@@ -16,7 +16,7 @@ type kitNilDst struct {
 	Name string
 }
 
-/* TestMapperBatchNilElement 整批快路径遇 nil 指针元素不得 panic，且该位置保持零值 */
+/* TestMapperBatchNilElement 整批快路径遇 nil 指针元素不得 panic，且该位置保持零值 by:Leftyer dt:2024-08-06 */
 func TestMapperBatchNilElement(t *testing.T) {
 	src := []*kitNilSrc{{Id: 1, Name: "a"}, nil, {Id: 3, Name: "c"}}
 	dst := MapperBatch[*kitNilSrc, kitNilDst](src)
@@ -34,7 +34,7 @@ func TestMapperBatchNilElement(t *testing.T) {
 	}
 }
 
-/* TestMapperSingleNilPointer 单条路径 nil 指针同样返回零值，与批量行为一致 */
+/* TestMapperSingleNilPointer 单条路径 nil 指针同样返回零值，与批量行为一致 by:Leftyer dt:2024-08-06 */
 func TestMapperSingleNilPointer(t *testing.T) {
 	dst := MapperSingle[*kitNilSrc, kitNilDst](nil)
 	if dst.Id != 0 || dst.Name != "" {

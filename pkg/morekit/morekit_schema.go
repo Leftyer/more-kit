@@ -1,4 +1,4 @@
-/* morekit_schema.go 内置表结构与模块重置门面 by:Leftyer dt:2026-12-02 */
+/* morekit_schema.go 内置表结构与模块重置门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -14,22 +14,22 @@ import (
 /* 重置表名白名单，禁止拼接未校验的表名 */
 var resetTablePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-/* DBInitSysSchema 幂等创建全部 sys_ 系统表与索引 */
+/* DBInitSysSchema 幂等创建全部 sys_ 系统表与索引 by:Leftyer dt:2024-08-06 */
 func DBInitSysSchema(ctx context.Context, db DBer) error {
 	return dbInitSchema(ctx, db, kitschema.ScopeSys)
 }
 
-/* DBInitBizSchema 幂等创建全部 biz_ 审批表与索引 */
+/* DBInitBizSchema 幂等创建全部 biz_ 审批表与索引 by:Leftyer dt:2024-08-06 */
 func DBInitBizSchema(ctx context.Context, db DBer) error {
 	return dbInitSchema(ctx, db, kitschema.ScopeBiz)
 }
 
-/* DBInitSchema 按作用域建表；不传作用域表示全部 */
+/* DBInitSchema 按作用域建表；不传作用域表示全部 by:Leftyer dt:2024-08-06 */
 func DBInitSchema(ctx context.Context, db DBer, scopes ...string) error {
 	return dbInitSchema(ctx, db, scopes...)
 }
 
-/* dbInitSchema 读取内置 DDL 并顺序执行 */
+/* dbInitSchema 读取内置 DDL 并顺序执行 by:Leftyer dt:2024-08-06 */
 func dbInitSchema(ctx context.Context, db DBer, scopes ...string) error {
 	queries, err := kitschema.SQL(scopes...)
 	if err != nil {
@@ -48,7 +48,7 @@ func dbInitSchema(ctx context.Context, db DBer, scopes ...string) error {
  * DBResetTables 逐表执行 DELETE -> 内置 DDL 补建（IF NOT EXISTS，不修改既有结构）-> 宿主种子 SQL。
  * seeds 为表名到种子语句的映射，由宿主提供，库不内置业务数据。
  * 先整体校验表名再在单事务内执行：中途失败会连 DELETE 一起回滚，不留半清理状态。
- * 返回实际处理完成的表名。
+ * 返回实际处理完成的表名。 by:Leftyer dt:2024-08-06
  */
 func DBResetTables(
 	ctx context.Context, db DBer, tables []string, seeds map[string][]string,

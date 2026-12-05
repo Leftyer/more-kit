@@ -1,4 +1,4 @@
-/* morekit_LLM_test.go 通用模型路由、流式帧与双协议解析验证 by:Leftyer dt:2026-11-09 */
+/* morekit_LLM_test.go 通用模型路由、流式帧与双协议解析验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -21,7 +21,7 @@ const (
 	llmRoleUser       = "user"
 )
 
-/* TestLLMResolverRejectsDuplicateRole 验证同一角色不能指向多个模型 */
+/* TestLLMResolverRejectsDuplicateRole 验证同一角色不能指向多个模型 by:Leftyer dt:2024-08-06 */
 func TestLLMResolverRejectsDuplicateRole(t *testing.T) {
 	models := []morekit.LLMModelEntry{
 		{Name: "first", Roles: []string{"planner"}},
@@ -33,7 +33,7 @@ func TestLLMResolverRejectsDuplicateRole(t *testing.T) {
 	}
 }
 
-/* TestLLMResolverRequiresConfiguredRole 验证未配置角色不会回落到其他模型 */
+/* TestLLMResolverRequiresConfiguredRole 验证未配置角色不会回落到其他模型 by:Leftyer dt:2024-08-06 */
 func TestLLMResolverRequiresConfiguredRole(t *testing.T) {
 	resolver, err := morekit.LLMNewResolver(context.Background(), nil)
 	if err != nil {
@@ -45,7 +45,7 @@ func TestLLMResolverRequiresConfiguredRole(t *testing.T) {
 	}
 }
 
-/* TestLLMFrameFields 验证通用帧不携带宿主任务字段且保留负载 */
+/* TestLLMFrameFields 验证通用帧不携带宿主任务字段且保留负载 by:Leftyer dt:2024-08-06 */
 func TestLLMFrameFields(t *testing.T) {
 	usage := morekit.LLMTokenUsage{InputTokens: 3, OutputTokens: 5}
 	frame := morekit.LLMFrame{Type: "usage", Delta: "增量", Data: usage}
@@ -54,7 +54,7 @@ func TestLLMFrameFields(t *testing.T) {
 	}
 }
 
-/* TestLLMChatStreamRejectsFormatWithTools 验证两个 Provider 都在联网前拒绝互斥参数 */
+/* TestLLMChatStreamRejectsFormatWithTools 验证两个 Provider 都在联网前拒绝互斥参数 by:Leftyer dt:2024-08-06 */
 func TestLLMChatStreamRejectsFormatWithTools(t *testing.T) {
 	for _, provider := range []string{llmProviderOllama, "deepseek"} {
 		t.Run(provider, func(t *testing.T) {
@@ -69,7 +69,7 @@ func TestLLMChatStreamRejectsFormatWithTools(t *testing.T) {
 	}
 }
 
-/* TestLLMChatOllama 验证 NDJSON 文本、结束原因与服务端 Token 用量 */
+/* TestLLMChatOllama 验证 NDJSON 文本、结束原因与服务端 Token 用量 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOllama(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/chat" {
@@ -77,17 +77,11 @@ func TestLLMChatOllama(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/x-ndjson")
 		_, _ = fmt.Fprintln(w, `{"message":{"role":"assistant","content":"你好"},"done":false}`)
-		_, _ = fmt.Fprintln(
-			w,
-			`{"message":{"role":"assistant","content":"世界"},"done":true,`+
-				`"done_reason":"stop","prompt_eval_count":7,"eval_count":2}`,
-		)
+		_, _ = fmt.Fprintln(w, `{"message":{"role":"assistant","content":"世界"},"done":true,`+`"done_reason":"stop","prompt_eval_count":7,"eval_count":2}`)
 	}))
 	defer server.Close()
 	result, err := morekit.LLMChat(
-		context.Background(), llmProviderOllama, server.URL, "", "qwen", []morekit.LLMMessage{{
-			Role: llmRoleUser, Content: "打招呼",
-		}}, nil, nil, "5s",
+		context.Background(), llmProviderOllama, server.URL, "", "qwen", []morekit.LLMMessage{{Role: llmRoleUser, Content: "打招呼"}}, nil, nil, "5s",
 	)
 	if err != nil {
 		t.Fatalf("Ollama 对话失败：%v", err)
@@ -101,7 +95,7 @@ func TestLLMChatOllama(t *testing.T) {
 	}
 }
 
-/* TestLLMChatOpenAI 验证 SSE 文本、结束原因、usage 与 DONE 终止 */
+/* TestLLMChatOpenAI 验证 SSE 文本、结束原因、usage 与 DONE 终止 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOpenAI(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/chat/completions" ||
@@ -110,10 +104,7 @@ func TestLLMChatOpenAI(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"content":"你好"},"finish_reason":""}]}`)
-		_, _ = fmt.Fprintln(
-			w,
-			`data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":11,"completion_tokens":1}}`,
-		)
+		_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":11,"completion_tokens":1}}`)
 		_, _ = fmt.Fprintln(w, "data: [DONE]")
 	}))
 	defer server.Close()
@@ -130,7 +121,7 @@ func TestLLMChatOpenAI(t *testing.T) {
 	}
 }
 
-/* TestLLMChatOpenAIReasoningContent 验证思考型模型的 reasoning_content 被单独聚合，正文与思考互不污染 */
+/* TestLLMChatOpenAIReasoningContent 验证思考型模型的 reasoning_content 被单独聚合，正文与思考互不污染 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOpenAIReasoningContent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -158,23 +149,17 @@ func TestLLMChatOpenAIReasoningContent(t *testing.T) {
 	}
 }
 
-/* TestLLMChatStreamToolCalls 验证 NDJSON 与 SSE 都原样上报工具调用 */
+/* TestLLMChatStreamToolCalls 验证 NDJSON 与 SSE 都原样上报工具调用 by:Leftyer dt:2024-08-06 */
 func TestLLMChatStreamToolCalls(t *testing.T) {
 	for _, provider := range []string{llmProviderOllama, "deepseek"} {
 		t.Run(provider, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if provider == llmProviderOllama {
-					_, _ = fmt.Fprintln(
-						w,
-						`{"message":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]},"done":false}`,
-					)
+					_, _ = fmt.Fprintln(w, `{"message":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]},"done":false}`)
 					_, _ = fmt.Fprintln(w, `{"message":{},"done":true,"done_reason":"stop"}`)
 					return
 				}
-				_, _ = fmt.Fprintln(
-					w,
-					`data: {"choices":[{"delta":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]}}]}`,
-				)
+				_, _ = fmt.Fprintln(w, `data: {"choices":[{"delta":{"tool_calls":[{"function":{"name":"scan_folder","arguments":{"path":"."}}}]}}]}`)
 				_, _ = fmt.Fprintln(w, "data: [DONE]")
 			}))
 			defer server.Close()
@@ -202,7 +187,7 @@ func TestLLMChatStreamToolCalls(t *testing.T) {
 	}
 }
 
-/* TestLLMChatEstimatesUsage 验证服务端无用量时按消息与回复字符数估算 */
+/* TestLLMChatEstimatesUsage 验证服务端无用量时按消息与回复字符数估算 by:Leftyer dt:2024-08-06 */
 func TestLLMChatEstimatesUsage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintln(w, `{"message":{"content":"好"},"done":true,"done_reason":"stop"}`)
@@ -220,7 +205,7 @@ func TestLLMChatEstimatesUsage(t *testing.T) {
 	}
 }
 
-/* TestLLMOnlineModelsJSONContract 验证线上模型库与前端约定的小写字段契约 */
+/* TestLLMOnlineModelsJSONContract 验证线上模型库与前端约定的小写字段契约 by:Leftyer dt:2024-08-06 */
 func TestLLMOnlineModelsJSONContract(t *testing.T) {
 	raw, err := json.Marshal(morekit.LLMOnlineModelsResult{List: []string{"qwen3"}, HasMore: true})
 	if err != nil {
@@ -232,7 +217,7 @@ func TestLLMOnlineModelsJSONContract(t *testing.T) {
 	}
 }
 
-/* TestLLMChatOpenAIDisableThinking 验证 reasoning_effort=off 时请求体携带关闭思考的多厂商兼容字段 */
+/* TestLLMChatOpenAIDisableThinking 验证 reasoning_effort=off 时请求体携带关闭思考的多厂商兼容字段 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOpenAIDisableThinking(t *testing.T) {
 	var body map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

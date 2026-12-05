@@ -1,4 +1,4 @@
-/* morekit_Encryption_test.go 文件头注释 by:Leftyer dt:2025-11-01 */
+/* morekit_Encryption_test.go 摘要、对称/非对称加密与口令散列用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -22,7 +22,7 @@ const (
 	encRSABenchKey = "bench-kit-rsa"
 )
 
-/* TestUnit-EncMd5 by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncMd5 by:Leftyer dt:2024-08-06 */
 func TestEncMd5(t *testing.T) {
 	fmt.Println(`========== TestEncMd5 Begin ==========`)
 	in := encPlainText
@@ -38,7 +38,7 @@ func TestEncMd5(t *testing.T) {
 	fmt.Println(`========== TestEncMd5 End ==========`)
 }
 
-/* TestBenchmark-EncMd5 by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncMd5 by:Leftyer dt:2024-08-06 */
 func BenchmarkEncMd5(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncMd5 Begin ==========`)
 	in := encBenchKey
@@ -48,7 +48,7 @@ func BenchmarkEncMd5(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncMd5 End ==========`)
 }
 
-/* TestUnit-EncSha1 by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncSha1 by:Leftyer dt:2024-08-06 */
 func TestEncSha1(t *testing.T) {
 	fmt.Println(`========== TestEncSha1 Begin ==========`)
 	in := encPlainText
@@ -64,7 +64,7 @@ func TestEncSha1(t *testing.T) {
 	fmt.Println(`========== TestEncSha1 End ==========`)
 }
 
-/* TestBenchmark-EncSha1 by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncSha1 by:Leftyer dt:2024-08-06 */
 func BenchmarkEncSha1(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha1 Begin ==========`)
 	in := encBenchKey
@@ -74,7 +74,7 @@ func BenchmarkEncSha1(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha1 End ==========`)
 }
 
-/* TestUnit-EncSha256 by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncSha256 by:Leftyer dt:2024-08-06 */
 func TestEncSha256(t *testing.T) {
 	fmt.Println(`========== TestEncSha256 Begin ==========`)
 	in := encPlainText
@@ -90,7 +90,7 @@ func TestEncSha256(t *testing.T) {
 	fmt.Println(`========== TestEncSha256 End ==========`)
 }
 
-/* TestBenchmark-EncSha256 by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncSha256 by:Leftyer dt:2024-08-06 */
 func BenchmarkEncSha256(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha256 Begin ==========`)
 	in := encBenchKey
@@ -100,7 +100,7 @@ func BenchmarkEncSha256(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha256 End ==========`)
 }
 
-/* TestUnit-EncSha512 by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncSha512 by:Leftyer dt:2024-08-06 */
 func TestEncSha512(t *testing.T) {
 	fmt.Println(`========== TestEncSha512 Begin ==========`)
 	in := encPlainText
@@ -116,7 +116,7 @@ func TestEncSha512(t *testing.T) {
 	fmt.Println(`========== TestEncSha512 End ==========`)
 }
 
-/* TestBenchmark-EncSha512 by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncSha512 by:Leftyer dt:2024-08-06 */
 func BenchmarkEncSha512(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha512 Begin ==========`)
 	in := encBenchKey
@@ -126,7 +126,7 @@ func BenchmarkEncSha512(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncSha512 End ==========`)
 }
 
-/* TestUnit-EncHmacSha256 by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncHmacSha256 by:Leftyer dt:2024-08-06 */
 func TestEncHmacSha256(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha256 Begin ==========`)
 	in := encPlainText
@@ -144,7 +144,7 @@ func TestEncHmacSha256(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha256 End ==========`)
 }
 
-/* TestBenchmark-EncHmacSha256 by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncHmacSha256 by:Leftyer dt:2024-08-06 */
 func BenchmarkEncHmacSha256(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncHmacSha256 Begin ==========`)
 	in := encBenchKey
@@ -155,7 +155,7 @@ func BenchmarkEncHmacSha256(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncHmacSha256 End ==========`)
 }
 
-/* TestUnit-EncHmacSha512 by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncHmacSha512 by:Leftyer dt:2024-08-06 */
 func TestEncHmacSha512(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha512 Begin ==========`)
 	in := encPlainText
@@ -173,7 +173,7 @@ func TestEncHmacSha512(t *testing.T) {
 	fmt.Println(`========== TestEncHmacSha512 End ==========`)
 }
 
-/* TestBenchmark-EncHmacSha512 by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncHmacSha512 by:Leftyer dt:2024-08-06 */
 func BenchmarkEncHmacSha512(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncHmacSha512 Begin ==========`)
 	in := encBenchKey
@@ -184,7 +184,7 @@ func BenchmarkEncHmacSha512(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncHmacSha512 End ==========`)
 }
 
-/* TestUnit-EncAesGcm by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncAesGcm by:Leftyer dt:2024-08-06 */
 func TestEncAesGcm(t *testing.T) {
 	fmt.Println(`========== TestEncAesGcm Begin ==========`)
 	in := "hello,kit-aes-gcm"
@@ -207,7 +207,7 @@ func TestEncAesGcm(t *testing.T) {
 	fmt.Println(`========== TestEncAesGcm End ==========`)
 }
 
-/* TestBenchmark-EncAesGcmEncrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncAesGcmEncrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncAesGcmEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmEncrypt Begin ==========`)
 	in := "bench-kit-aes-gcm-data"
@@ -218,7 +218,7 @@ func BenchmarkEncAesGcmEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmEncrypt End ==========`)
 }
 
-/* TestBenchmark-EncAesGcmDecrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncAesGcmDecrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncAesGcmDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmDecrypt Begin ==========`)
 	in := "bench-kit-aes-gcm-data"
@@ -230,7 +230,7 @@ func BenchmarkEncAesGcmDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesGcmDecrypt End ==========`)
 }
 
-/* TestUnit-EncAesCbc by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncAesCbc by:Leftyer dt:2024-08-06 */
 func TestEncAesCbc(t *testing.T) {
 	fmt.Println(`========== TestEncAesCbc Begin ==========`)
 	in := "hello,kit-aes-cbc"
@@ -253,7 +253,7 @@ func TestEncAesCbc(t *testing.T) {
 	fmt.Println(`========== TestEncAesCbc End ==========`)
 }
 
-/* TestBenchmark-EncAesCbcEncrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncAesCbcEncrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncAesCbcEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcEncrypt Begin ==========`)
 	in := "bench-kit-aes-cbc-data"
@@ -264,7 +264,7 @@ func BenchmarkEncAesCbcEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcEncrypt End ==========`)
 }
 
-/* TestBenchmark-EncAesCbcDecrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncAesCbcDecrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncAesCbcDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcDecrypt Begin ==========`)
 	in := "bench-kit-aes-cbc-data"
@@ -276,7 +276,7 @@ func BenchmarkEncAesCbcDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncAesCbcDecrypt End ==========`)
 }
 
-/* TestUnit-EncDes by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncDes by:Leftyer dt:2024-08-06 */
 func TestEncDes(t *testing.T) {
 	fmt.Println(`========== TestEncDes Begin ==========`)
 	in := "hello,kit-des"
@@ -299,7 +299,7 @@ func TestEncDes(t *testing.T) {
 	fmt.Println(`========== TestEncDes End ==========`)
 }
 
-/* TestBenchmark-EncDesEncrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncDesEncrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncDesEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncDesEncrypt Begin ==========`)
 	in := "bench-kit-des"
@@ -310,7 +310,7 @@ func BenchmarkEncDesEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncDesEncrypt End ==========`)
 }
 
-/* TestBenchmark-EncDesDecrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncDesDecrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncDesDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncDesDecrypt Begin ==========`)
 	in := "bench-kit-des"
@@ -322,7 +322,7 @@ func BenchmarkEncDesDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncDesDecrypt End ==========`)
 }
 
-/* TestUnit-EncBase64 by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncBase64 by:Leftyer dt:2024-08-06 */
 func TestEncBase64(t *testing.T) {
 	fmt.Println(`========== TestEncBase64 Begin ==========`)
 	in := "hello,kit-base64"
@@ -340,7 +340,7 @@ func TestEncBase64(t *testing.T) {
 	fmt.Println(`========== TestEncBase64 End ==========`)
 }
 
-/* TestBenchmark-EncBase64Encode by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncBase64Encode by:Leftyer dt:2024-08-06 */
 func BenchmarkEncBase64Encode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64Encode Begin ==========`)
 	in := "bench-kit-base64-data"
@@ -350,7 +350,7 @@ func BenchmarkEncBase64Encode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64Encode End ==========`)
 }
 
-/* TestBenchmark-EncBase64Decode by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncBase64Decode by:Leftyer dt:2024-08-06 */
 func BenchmarkEncBase64Decode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64Decode Begin ==========`)
 	in := "bench-kit-base64-data"
@@ -361,7 +361,7 @@ func BenchmarkEncBase64Decode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64Decode End ==========`)
 }
 
-/* TestUnit-EncBase64URL by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncBase64URL by:Leftyer dt:2024-08-06 */
 func TestEncBase64URL(t *testing.T) {
 	fmt.Println(`========== TestEncBase64URL Begin ==========`)
 	in := "hello,kit-base64-url/+="
@@ -379,7 +379,7 @@ func TestEncBase64URL(t *testing.T) {
 	fmt.Println(`========== TestEncBase64URL End ==========`)
 }
 
-/* TestBenchmark-EncBase64URLEncode by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncBase64URLEncode by:Leftyer dt:2024-08-06 */
 func BenchmarkEncBase64URLEncode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64URLEncode Begin ==========`)
 	in := "bench-kit-base64-url-data/+="
@@ -389,7 +389,7 @@ func BenchmarkEncBase64URLEncode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64URLEncode End ==========`)
 }
 
-/* TestBenchmark-EncBase64URLDecode by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncBase64URLDecode by:Leftyer dt:2024-08-06 */
 func BenchmarkEncBase64URLDecode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64URLDecode Begin ==========`)
 	in := "bench-kit-base64-url-data/+="
@@ -400,7 +400,7 @@ func BenchmarkEncBase64URLDecode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBase64URLDecode End ==========`)
 }
 
-/* TestUnit-EncRsa by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncRsa by:Leftyer dt:2024-08-06 */
 func TestEncRsa(t *testing.T) {
 	fmt.Println(`========== TestEncRsa Begin ==========`)
 	priKey, pubKey, err := morekit.EncRsaGenerateKey(2048)
@@ -433,7 +433,7 @@ func TestEncRsa(t *testing.T) {
 	fmt.Println(`========== TestEncRsa End ==========`)
 }
 
-/* TestBenchmark-EncRsaGenerateKey by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncRsaGenerateKey by:Leftyer dt:2024-08-06 */
 func BenchmarkEncRsaGenerateKey(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaGenerateKey Begin ==========`)
 	for b.Loop() {
@@ -442,7 +442,7 @@ func BenchmarkEncRsaGenerateKey(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaGenerateKey End ==========`)
 }
 
-/* TestBenchmark-EncRsaEncrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncRsaEncrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncRsaEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaEncrypt Begin ==========`)
 	_, pubKey, _ := morekit.EncRsaGenerateKey(2048)
@@ -453,7 +453,7 @@ func BenchmarkEncRsaEncrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaEncrypt End ==========`)
 }
 
-/* TestBenchmark-EncRsaDecrypt by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncRsaDecrypt by:Leftyer dt:2024-08-06 */
 func BenchmarkEncRsaDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaDecrypt Begin ==========`)
 	priKey, pubKey, _ := morekit.EncRsaGenerateKey(2048)
@@ -465,7 +465,7 @@ func BenchmarkEncRsaDecrypt(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaDecrypt End ==========`)
 }
 
-/* TestBenchmark-EncRsaSign by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncRsaSign by:Leftyer dt:2024-08-06 */
 func BenchmarkEncRsaSign(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaSign Begin ==========`)
 	priKey, _, _ := morekit.EncRsaGenerateKey(2048)
@@ -476,7 +476,7 @@ func BenchmarkEncRsaSign(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaSign End ==========`)
 }
 
-/* TestBenchmark-EncRsaVerify by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncRsaVerify by:Leftyer dt:2024-08-06 */
 func BenchmarkEncRsaVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaVerify Begin ==========`)
 	priKey, pubKey, _ := morekit.EncRsaGenerateKey(2048)
@@ -488,7 +488,7 @@ func BenchmarkEncRsaVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncRsaVerify End ==========`)
 }
 
-/* TestUnit-EncUrl by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncUrl by:Leftyer dt:2024-08-06 */
 func TestEncUrl(t *testing.T) {
 	fmt.Println(`========== TestEncUrl Begin ==========`)
 	in := "hello kit?name=左耳&age=18"
@@ -506,7 +506,7 @@ func TestEncUrl(t *testing.T) {
 	fmt.Println(`========== TestEncUrl End ==========`)
 }
 
-/* TestBenchmark-EncUrlEncode by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncUrlEncode by:Leftyer dt:2024-08-06 */
 func BenchmarkEncUrlEncode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncUrlEncode Begin ==========`)
 	in := "bench kit url encode?param=test&value=123"
@@ -516,7 +516,7 @@ func BenchmarkEncUrlEncode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncUrlEncode End ==========`)
 }
 
-/* TestBenchmark-EncUrlDecode by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncUrlDecode by:Leftyer dt:2024-08-06 */
 func BenchmarkEncUrlDecode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncUrlDecode Begin ==========`)
 	in := "bench kit url encode?param=test&value=123"
@@ -527,7 +527,7 @@ func BenchmarkEncUrlDecode(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncUrlDecode End ==========`)
 }
 
-/* TestUnit-EncArgon2id by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncArgon2id by:Leftyer dt:2024-08-06 */
 func TestEncArgon2id(t *testing.T) {
 	fmt.Println(`========== TestEncArgon2id Begin ==========`)
 	password := "my-secret-password"
@@ -547,7 +547,7 @@ func TestEncArgon2id(t *testing.T) {
 	fmt.Println(`========== TestEncArgon2id End ==========`)
 }
 
-/* TestBenchmark-EncArgon2idHash by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncArgon2idHash by:Leftyer dt:2024-08-06 */
 func BenchmarkEncArgon2idHash(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncArgon2idHash Begin ==========`)
 	password := "bench-password"
@@ -557,7 +557,7 @@ func BenchmarkEncArgon2idHash(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncArgon2idHash End ==========`)
 }
 
-/* TestBenchmark-EncArgon2idVerify by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncArgon2idVerify by:Leftyer dt:2024-08-06 */
 func BenchmarkEncArgon2idVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncArgon2idVerify Begin ==========`)
 	password := "bench-password"
@@ -568,7 +568,7 @@ func BenchmarkEncArgon2idVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncArgon2idVerify End ==========`)
 }
 
-/* TestUnit-EncBcrypt by:Leftyer dt:2025-11-01 */
+/* TestUnit-EncBcrypt by:Leftyer dt:2024-08-06 */
 func TestEncBcrypt(t *testing.T) {
 	fmt.Println(`========== TestEncBcrypt Begin ==========`)
 	password := "my-bcrypt-password"
@@ -585,7 +585,7 @@ func TestEncBcrypt(t *testing.T) {
 	fmt.Println(`========== TestEncBcrypt End ==========`)
 }
 
-/* TestBenchmark-EncBcryptHash by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncBcryptHash by:Leftyer dt:2024-08-06 */
 func BenchmarkEncBcryptHash(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBcryptHash Begin ==========`)
 	password := "bench-bcrypt"
@@ -595,7 +595,7 @@ func BenchmarkEncBcryptHash(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBcryptHash End ==========`)
 }
 
-/* TestBenchmark-EncBcryptVerify by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-EncBcryptVerify by:Leftyer dt:2024-08-06 */
 func BenchmarkEncBcryptVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBcryptVerify Begin ==========`)
 	password := "bench-bcrypt"
@@ -609,7 +609,7 @@ func BenchmarkEncBcryptVerify(b *testing.B) {
 /*
  * TestEncBcryptLongPassword 超过 72 字节的口令也要能注册与校验
  * 旧实现直接把原文交给 bcrypt，24 个汉字以上就报英文原文错误，改密与建号被拦
- * by:Leftyer dt:2026-12-03
+ * by:Leftyer dt:2024-08-06
  */
 func TestEncBcryptLongPassword(t *testing.T) {
 	fmt.Println(`========== TestEncBcryptLongPassword Begin ==========`)
@@ -637,7 +637,7 @@ func TestEncBcryptLongPassword(t *testing.T) {
 	fmt.Println(`========== TestEncBcryptLongPassword End ==========`)
 }
 
-/* TestEncArgon2idRejectsOversizedParams 超大内存参数的哈希串必须直接报错，不能真去申请几 GB by:Leftyer dt:2026-12-03 */
+/* TestEncArgon2idRejectsOversizedParams 超大内存参数的哈希串必须直接报错，不能真去申请几 GB by:Leftyer dt:2024-08-06 */
 func TestEncArgon2idRejectsOversizedParams(t *testing.T) {
 	fmt.Println(`========== TestEncArgon2idRejectsOversizedParams Begin ==========`)
 	salt := base64.RawStdEncoding.EncodeToString(make([]byte, 16))
@@ -659,7 +659,7 @@ func TestEncArgon2idRejectsOversizedParams(t *testing.T) {
 /*
  * TestRsaDecryptAcceptsPKCS8 openssl genpkey 产出的 PKCS8 私钥也要能解
  * 本库自己产的是 PKCS1，只认 PKCS1 会让外部生成的密钥对直接不可用
- * by:Leftyer dt:2026-12-03
+ * by:Leftyer dt:2024-08-06
  */
 func TestRsaDecryptAcceptsPKCS8(t *testing.T) {
 	fmt.Println(`========== TestRsaDecryptAcceptsPKCS8 Begin ==========`)

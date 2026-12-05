@@ -13,9 +13,7 @@ import (
 /* kitBindRows 取某用户当前全部绑定，返回 "org|role" 集合 by:Leftyer dt:2024-08-06 */
 func kitBindRows(t *testing.T, userId string) map[string]bool {
 	t.Helper()
-	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(
-		context.Background(), kitrepository.SysUserOrgRoleDto{UserId: userId},
-	)
+	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(context.Background(), kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil {
 		t.Fatalf("查询绑定失败: %v", err)
 	}

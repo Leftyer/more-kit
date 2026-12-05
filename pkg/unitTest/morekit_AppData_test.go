@@ -1,4 +1,4 @@
-/* morekit_AppData_test.go 应用名目录校验、nil 值 SQL 转义与快照占位符兼容的用例 by:Leftyer dt:2026-12-04 */
+/* morekit_AppData_test.go 应用名目录校验、nil 值 SQL 转义与快照占位符兼容的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -9,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestAppDataPathRejectsSeparator 应用名带分隔符或为 . / .. 时直接拒绝，不能跳出配置根目录 by:Leftyer dt:2026-12-04 */
+/* TestAppDataPathRejectsSeparator 应用名带分隔符或为 . / .. 时直接拒绝，不能跳出配置根目录 by:Leftyer dt:2024-08-06 */
 func TestAppDataPathRejectsSeparator(t *testing.T) {
 	for _, name := range []string{"../evil", `a\b`, "a/b", ".", ".."} {
 		if got, err := morekit.AppDataPath(name); err == nil {
@@ -25,7 +25,7 @@ func TestAppDataPathRejectsSeparator(t *testing.T) {
 	}
 }
 
-/* TestSqlQuoteNil SqlQuote(nil) 必须产出 NULL，不能变成空串改变比较语义 by:Leftyer dt:2026-12-04 */
+/* TestSqlQuoteNil SqlQuote(nil) 必须产出 NULL，不能变成空串改变比较语义 by:Leftyer dt:2024-08-06 */
 func TestSqlQuoteNil(t *testing.T) {
 	if got := morekit.SqlQuote(nil); got != "NULL" {
 		t.Fatalf("nil 转义=%q want NULL", got)
@@ -35,7 +35,7 @@ func TestSqlQuoteNil(t *testing.T) {
 	}
 }
 
-/* TestSnapshotPostgresPlaceholder 快照表使用 $N 占位符，SQLite 下同样能建表与读写 by:Leftyer dt:2026-12-04 */
+/* TestSnapshotPostgresPlaceholder 快照表使用 $N 占位符，SQLite 下同样能建表与读写 by:Leftyer dt:2024-08-06 */
 func TestSnapshotPostgresPlaceholder(t *testing.T) {
 	db := openSchemaDB(t)
 	store, err := morekit.NewSQLiteSnapshotStore(db, "pg_style_state")

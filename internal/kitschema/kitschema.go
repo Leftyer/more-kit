@@ -1,4 +1,4 @@
-/* kitschema.go 内置系统/审批表 DDL 的单一来源与作用域过滤 by:Leftyer dt:2026-12-02 */
+/* kitschema.go 内置系统/审批表 DDL 的单一来源与作用域过滤 by:Leftyer dt:2024-08-06 */
 
 package kitschema
 
@@ -38,7 +38,7 @@ type Statement struct {
 /* statements 启动时拆分一次，后续只读 */
 var statements = splitStatements(designerSQL)
 
-/* splitStatements 以分号切分 DDL，并解析所属表名 */
+/* splitStatements 以分号切分 DDL，并解析所属表名 by:Leftyer dt:2024-08-06 */
 func splitStatements(raw string) []Statement {
 	cleaned := lineCommentPattern.ReplaceAllString(blockCommentPattern.ReplaceAllString(raw, "\n"), "")
 	parts := strings.Split(cleaned, ";")
@@ -57,7 +57,7 @@ func splitStatements(raw string) []Statement {
 	return out
 }
 
-/* ScopeOf 按表名前缀判定作用域 */
+/* ScopeOf 按表名前缀判定作用域 by:Leftyer dt:2024-08-06 */
 func ScopeOf(table string) string {
 	switch {
 	case strings.HasPrefix(table, "sys_"):
@@ -69,7 +69,7 @@ func ScopeOf(table string) string {
 	}
 }
 
-/* SQL 返回指定作用域内可幂等执行的 DDL；不传作用域返回全部 */
+/* SQL 返回指定作用域内可幂等执行的 DDL；不传作用域返回全部 by:Leftyer dt:2024-08-06 */
 func SQL(scopes ...string) ([]string, error) {
 	wanted, err := scopeSet(scopes...)
 	if err != nil {
@@ -85,7 +85,7 @@ func SQL(scopes ...string) ([]string, error) {
 	return out, nil
 }
 
-/* Tables 返回指定作用域内的表名（去重、保持 DDL 顺序） */
+/* Tables 返回指定作用域内的表名（去重、保持 DDL 顺序） by:Leftyer dt:2024-08-06 */
 func Tables(scope string) []string {
 	wanted, err := scopeSet(scope)
 	if err != nil {
@@ -103,7 +103,7 @@ func Tables(scope string) []string {
 	return out
 }
 
-/* SQLForTable 返回单表的 DDL（建表 + 索引） */
+/* SQLForTable 返回单表的 DDL（建表 + 索引） by:Leftyer dt:2024-08-06 */
 func SQLForTable(table string) []string {
 	table = strings.ToLower(table)
 	var out []string
@@ -115,7 +115,7 @@ func SQLForTable(table string) []string {
 	return out
 }
 
-/* scopeSet 校验作用域参数；空参数表示全部 */
+/* scopeSet 校验作用域参数；空参数表示全部 by:Leftyer dt:2024-08-06 */
 func scopeSet(scopes ...string) (map[string]bool, error) {
 	filtered := make([]string, 0, len(scopes))
 	for _, scope := range scopes {

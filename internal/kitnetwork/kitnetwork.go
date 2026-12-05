@@ -1,4 +1,4 @@
-/* kitnetwork.go 网络端口工具 by:Leftyer dt:2025-11-21 */
+/* kitnetwork.go 网络端口工具 by:Leftyer dt:2024-08-06 */
 
 package kitnetwork
 
@@ -8,7 +8,7 @@ import (
 	"net"
 )
 
-/* IsPortActivate 判断本机端口是否已被占用；非法端口按不可用处理 by:Leftyer dt:2026-12-03 */
+/* IsPortActivate 判断本机端口是否已被占用；非法端口按不可用处理 by:Leftyer dt:2024-08-06 */
 func IsPortActivate(port int) bool {
 	if port <= 0 || port > 65535 {
 		return true
@@ -21,7 +21,7 @@ func IsPortActivate(port int) bool {
 	return false
 }
 
-/* GetFreePort 在预设端口段内取一个可用端口；每段随机起点，减少并发抢同一端口 by:Leftyer dt:2026-12-03 */
+/* GetFreePort 在预设端口段内取一个可用端口；每段随机起点，减少并发抢同一端口 by:Leftyer dt:2024-08-06 */
 func GetFreePort() int {
 	ranges := [][2]int{{50000, 60000}, {40000, 49999}, {30000, 39999}, {20000, 29999}, {10000, 19999}, {2000, 9999}}
 	for _, rg := range ranges {

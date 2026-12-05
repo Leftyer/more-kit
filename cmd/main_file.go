@@ -1,4 +1,4 @@
-/* main_file.go main-define by:Leftyer dt:2025-11-01 */
+/* main_file.go 文件子命令：读写、复制、上传与命名 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Folder by:Leftyer dt:2025-11-01 */
+/* Folder by:Leftyer dt:2024-08-06 */
 func runFolder(fs *flag.FlagSet) {
 	var (
 		cmd = fs.String("c", "", "sub-command: copy|exist|clear")
@@ -57,13 +57,14 @@ func runFolder(fs *flag.FlagSet) {
 	}
 }
 
-/* File by:Leftyer dt:2025-11-01 */
+/* File by:Leftyer dt:2024-08-06 */
 /* 文件与目录子命令的操作名，三处分发器共用一套取值 */
 const (
 	fileOpRead  = "read"
 	fileOpWrite = "write"
 )
 
+/* runFile 分发文件与目录子命令并输出结果 by:Leftyer dt:2024-08-06 */
 func runFile(fs *flag.FlagSet) {
 	var (
 		cmd      = fs.String("c", "", "sub-command: copy|exist|read|readlarge|write|upload|buildname")
@@ -129,12 +130,7 @@ func runFile(fs *flag.FlagSet) {
 		}
 		fmt.Println("file written →", *dst)
 	case "upload":
-		cfg := morekit.FileConfig{
-			UploadRoot:         *root,
-			MaxSize:            *max,
-			SmallFileThreshold: *thr,
-			UploadMode:         *mode,
-		}
+		cfg := morekit.FileConfig{UploadRoot: *root, MaxSize: *max, SmallFileThreshold: *thr, UploadMode: *mode}
 		fmt.Println("========== File Upload Config ==========")
 		fmt.Printf("UploadRoot: %s\n", cfg.UploadRoot)
 		fmt.Printf("SubDir: %s\n", *sub)
@@ -161,7 +157,7 @@ func runFile(fs *flag.FlagSet) {
 	}
 }
 
-/* Json by:Leftyer dt:2025-11-01 */
+/* Json by:Leftyer dt:2024-08-06 */
 func runJson(fs *flag.FlagSet) {
 	type sample struct {
 		Name string `json:"name"`
@@ -203,7 +199,7 @@ func runJson(fs *flag.FlagSet) {
 	}
 }
 
-/* Gob by:Leftyer dt:2025-12-08 */
+/* Gob by:Leftyer dt:2024-08-06 */
 func runGob(fs *flag.FlagSet) {
 	type sample struct {
 		Name string

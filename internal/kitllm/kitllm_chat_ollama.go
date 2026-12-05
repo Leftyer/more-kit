@@ -1,4 +1,4 @@
-/* kitllm_chat_ollama.go Ollama NDJSON 流式解析 by:Leftyer dt:2026-11-09 */
+/* kitllm_chat_ollama.go Ollama NDJSON 流式解析 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -41,7 +41,7 @@ type ollamaChunk struct {
 	EvalCount       int    `json:"eval_count"`
 }
 
-/* chatStreamOllama 解析 Ollama /api/chat NDJSON；format 与 tools 互斥 */
+/* chatStreamOllama 解析 Ollama /api/chat NDJSON；format 与 tools 互斥 by:Leftyer dt:2024-08-06 */
 func chatStreamOllama(
 	ctx context.Context,
 	baseURL, model string,
@@ -60,17 +60,12 @@ func chatStreamOllama(
 	if v, ok := opts["think"].(bool); ok {
 		think = v
 	}
-	body := chatRequest{
-		Model: model, Messages: messages, Stream: true, Format: format, Tools: tools,
-		Options: opts, KeepAlive: keepAlive, Think: &think,
-	}
+	body := chatRequest{Model: model, Messages: messages, Stream: true, Format: format, Tools: tools, Options: opts, KeepAlive: keepAlive, Think: &think}
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return fmt.Errorf("marshal: %w", err)
 	}
-	req, err := http.NewRequestWithContext(
-		ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/chat", bytes.NewReader(raw),
-	)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/chat", bytes.NewReader(raw))
 	if err != nil {
 		return fmt.Errorf("构建 Ollama 对话请求: %w", err)
 	}
@@ -126,5 +121,5 @@ func chatStreamOllama(
 		return fmt.Errorf("读取 Ollama NDJSON 响应流（模型 %s）: %w", model, err)
 	}
 	/* 连接正常关闭但始终没等到 done 帧：服务端半途收尾，不能让调用方把半截回答当完整结果 */
-	return fmt.Errorf("Ollama 响应流提前结束（模型 %s 未返回 done 帧）: %w", model, io.ErrUnexpectedEOF)
+	return fmt.Errorf("响应流提前结束：Ollama 模型 %s 未返回 done 帧: %w", model, io.ErrUnexpectedEOF)
 }

@@ -1,4 +1,4 @@
-/* where_builder_test.go Where 构建器的 SQL 与参数顺序回归 by:Leftyer dt:2026-12-03 */
+/* where_builder_test.go Where 构建器的 SQL 与参数顺序回归 by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-/* flatten 折叠空白，避免断言受空格数量影响 */
+/* flatten 折叠空白，避免断言受空格数量影响 by:Leftyer dt:2024-08-06 */
 func flatten(sql string) string { return strings.Join(strings.Fields(sql), " ") }
 
-/* TestBuildWhereCore: 公共 id / idIn / ctime 片段的占位符顺序 */
+/* TestBuildWhereCore: 公共 id / idIn / ctime 片段的占位符顺序 by:Leftyer dt:2024-08-06 */
 func TestBuildWhereCore(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -43,7 +43,7 @@ func TestBuildWhereCore(t *testing.T) {
 	}
 }
 
-/* TestWhereClauseParity: 典型仓储构建器的完整片段与参数顺序 */
+/* TestWhereClauseParity: 典型仓储构建器的完整片段与参数顺序 by:Leftyer dt:2024-08-06 */
 func TestWhereClauseParity(t *testing.T) {
 	t.Run("sys_user 精确+模糊组+IgnoreRoot", func(t *testing.T) {
 		var dto SysUserDto
@@ -86,7 +86,7 @@ func TestWhereClauseParity(t *testing.T) {
 	})
 }
 
-/* assertWhere 执行构建器并比对折叠后的 SQL 与参数 */
+/* assertWhere 执行构建器并比对折叠后的 SQL 与参数 by:Leftyer dt:2024-08-06 */
 func assertWhere(t *testing.T, build func(*strings.Builder) ([]any, error), want string, wantArgs []any) {
 	t.Helper()
 	var sb strings.Builder

@@ -1,4 +1,4 @@
-/* kitllm_online_test.go 线上库查询编码与删除模型错误帧用例 by:Leftyer dt:2026-12-04 */
+/* kitllm_online_test.go 线上库查询编码与删除模型错误帧用例 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-/* TestGetOnlineModelsEncodesQuery 关键字含空格与 & 时必须编码，不能把查询串拆坏 by:Leftyer dt:2026-12-04 */
+/* TestGetOnlineModelsEncodesQuery 关键字含空格与 & 时必须编码，不能把查询串拆坏 by:Leftyer dt:2024-08-06 */
 func TestGetOnlineModelsEncodesQuery(t *testing.T) {
 	var gotQ, gotPage, gotSort string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -41,7 +41,7 @@ func TestGetOnlineModelsEncodesQuery(t *testing.T) {
 	}
 }
 
-/* TestDeleteModelErrorFrame 删除不存在的模型回 200 + error 帧，必须报错 by:Leftyer dt:2026-12-04 */
+/* TestDeleteModelErrorFrame 删除不存在的模型回 200 + error 帧，必须报错 by:Leftyer dt:2024-08-06 */
 func TestDeleteModelErrorFrame(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"error":"model 'gone' not found"}`))
@@ -54,7 +54,7 @@ func TestDeleteModelErrorFrame(t *testing.T) {
 	}
 }
 
-/* TestDeleteModelRejectsEmptyName 空模型名不发请求直接拒绝 by:Leftyer dt:2026-12-04 */
+/* TestDeleteModelRejectsEmptyName 空模型名不发请求直接拒绝 by:Leftyer dt:2024-08-06 */
 func TestDeleteModelRejectsEmptyName(t *testing.T) {
 	if err := DeleteModel(context.Background(), "http://127.0.0.1:1", "  "); err == nil ||
 		!strings.Contains(err.Error(), "模型名为空") {

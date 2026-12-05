@@ -1,5 +1,5 @@
 /* where_shadow_test.go 包内验证：Query shadow 经 mapper 后 buildXxxWhere 生成的 SQL 与改造前语义一致
-   （零值不过滤、具名值生效、审计字段不进 WHERE） by:Leftyer dt:2026-11-19 */
+   （零值不过滤、具名值生效、审计字段不进 WHERE） by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 )
 
-/* shadowQueryDto: JSON → Query → Dto 的组合快捷方式 */
+/* shadowQueryDto: JSON → Query → Dto 的组合快捷方式 by:Leftyer dt:2024-08-06 */
 func shadowQueryDto[T any, D any](t *testing.T, raw string) D {
 	t.Helper()
 	var q T
@@ -24,7 +24,7 @@ func shadowQueryDto[T any, D any](t *testing.T, raw string) D {
 /*
 TestShadowWhereCategory: 只传 tag 时仅生成 tag 精确匹配（where 不消费 title 精确值，模糊走 TitleLike），
 
-	审计字段不参与
+	审计字段不参与 by:Leftyer dt:2024-08-06
 */
 func TestShadowWhereCategory(t *testing.T) {
 	dto := shadowQueryDto[SysCategoryQuery, SysCategoryDto](t, `{"tag":"moreUser","titleLike":"系"}`)
@@ -48,7 +48,7 @@ func TestShadowWhereCategory(t *testing.T) {
 	}
 }
 
-/* TestShadowWhereCategoryEmpty: 空 Query 生成零 WHERE 片段（与改造前语义一致） */
+/* TestShadowWhereCategoryEmpty: 空 Query 生成零 WHERE 片段（与改造前语义一致） by:Leftyer dt:2024-08-06 */
 func TestShadowWhereCategoryEmpty(t *testing.T) {
 	dto := shadowQueryDto[SysCategoryQuery, SysCategoryDto](t, `{}`)
 	sb := &strings.Builder{}
@@ -62,7 +62,7 @@ func TestShadowWhereCategoryEmpty(t *testing.T) {
 	}
 }
 
-/* TestShadowWhereUser: accountNo/IgnoreRoot 的 WHERE 行为 */
+/* TestShadowWhereUser: accountNo/IgnoreRoot 的 WHERE 行为 by:Leftyer dt:2024-08-06 */
 func TestShadowWhereUser(t *testing.T) {
 	dto := shadowQueryDto[SysUserQuery, SysUserDto](t, `{"accountNo":"admin","IgnoreRoot":true}`)
 	sb := &strings.Builder{}
@@ -77,7 +77,7 @@ func TestShadowWhereUser(t *testing.T) {
 	}
 }
 
-/* TestShadowWhereRole: roleCode + IgnoreRoot 排除 super_admin */
+/* TestShadowWhereRole: roleCode + IgnoreRoot 排除 super_admin by:Leftyer dt:2024-08-06 */
 func TestShadowWhereRole(t *testing.T) {
 	dto := shadowQueryDto[SysRoleQuery, SysRoleDto](t, `{"roleCode":"admin","IgnoreRoot":true}`)
 	sb := &strings.Builder{}
@@ -92,7 +92,7 @@ func TestShadowWhereRole(t *testing.T) {
 	}
 }
 
-/* TestShadowWhereLogFuzzy: logTitleLike 模糊组生效，operatorInfo 不进 WHERE */
+/* TestShadowWhereLogFuzzy: logTitleLike 模糊组生效，operatorInfo 不进 WHERE by:Leftyer dt:2024-08-06 */
 func TestShadowWhereLogFuzzy(t *testing.T) {
 	dto := shadowQueryDto[SysLogQuery, SysLogDto](t, `{"logTitleLike":"登录","operatorInfo":{"accountNo":"op1"}}`)
 	sb := &strings.Builder{}

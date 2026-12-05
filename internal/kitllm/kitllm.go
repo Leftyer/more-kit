@@ -1,4 +1,4 @@
-/* kitllm.go 通用模型对话类型、路由配置与 Ollama 状态 by:Leftyer dt:2026-11-09 */
+/* kitllm.go 通用模型对话类型、路由配置与 Ollama 状态 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 

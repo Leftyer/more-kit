@@ -1,4 +1,4 @@
-/* kitllm_online.go Ollama 线上模型库、拉取与删除 by:Leftyer dt:2026-11-09 */
+/* kitllm_online.go Ollama 线上模型库、拉取与删除 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -37,7 +37,7 @@ const (
 	onlineUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 )
 
-/* GetOnlineModels 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag */
+/* GetOnlineModels 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag by:Leftyer dt:2024-08-06 */
 func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page int) (*OnlineModelsResult, error) {
 	offline := &OnlineModelsResult{List: []string{}, HasMore: false, Offline: true}
 	if page < 1 {
@@ -153,12 +153,10 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	return &OnlineModelsResult{List: uniqueModels, HasMore: hasMore, Offline: false}, nil
 }
 
-/* PullModel 流式拉取模型，并通过回调上报原始字节进度 */
+/* PullModel 流式拉取模型，并通过回调上报原始字节进度 by:Leftyer dt:2024-08-06 */
 func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgress) error {
 	jsonBody, _ := json.Marshal(map[string]any{"name": name, "stream": true})
-	req, err := http.NewRequestWithContext(
-		ctx, http.MethodPost, fmt.Sprintf("%s/api/pull", baseURL), bytes.NewBuffer(jsonBody),
-	)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fmt.Sprintf("%s/api/pull", baseURL), bytes.NewBuffer(jsonBody))
 	if err != nil {
 		return fmt.Errorf("构建拉取模型 %s 的请求失败: %w", name, err)
 	}
@@ -203,7 +201,7 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 	return nil
 }
 
-/* DeleteModel 删除本地模型文件 */
+/* DeleteModel 删除本地模型文件 by:Leftyer dt:2024-08-06 */
 func DeleteModel(ctx context.Context, baseURL, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -213,9 +211,7 @@ func DeleteModel(ctx context.Context, baseURL, name string) error {
 	if err != nil {
 		return fmt.Errorf("序列化删除模型 %s 的请求失败: %w", name, err)
 	}
-	req, err := http.NewRequestWithContext(
-		ctx, http.MethodDelete, fmt.Sprintf("%s/api/delete", strings.TrimRight(baseURL, "/")), bytes.NewBuffer(jsonBody),
-	)
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, fmt.Sprintf("%s/api/delete", strings.TrimRight(baseURL, "/")), bytes.NewBuffer(jsonBody))
 	if err != nil {
 		return fmt.Errorf("构建删除模型 %s 的请求失败: %w", name, err)
 	}

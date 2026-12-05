@@ -1,4 +1,4 @@
-/* morekit_Lang_test.go Go 工具链 PATH 与 GOROOT 查找顺序验证 by:Leftyer dt:2026-11-09 */
+/* morekit_Lang_test.go Go 工具链 PATH 与 GOROOT 查找顺序验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -14,7 +14,7 @@ import (
 /* 语言探测用例固定跑在 windows 分支上 */
 const langOSWindows = "windows"
 
-/* writeFakeGo 创建仅供定位测试使用的平台 Go 可执行文件占位 */
+/* writeFakeGo 创建仅供定位测试使用的平台 Go 可执行文件占位 by:Leftyer dt:2024-08-06 */
 func writeFakeGo(t *testing.T, dir string) string {
 	t.Helper()
 	name := "go"
@@ -31,7 +31,7 @@ func writeFakeGo(t *testing.T, dir string) string {
 	return path
 }
 
-/* TestLangFindGoCommandPATH 验证 PATH 命中优先于 GOROOT */
+/* TestLangFindGoCommandPATH 验证 PATH 命中优先于 GOROOT by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandPATH(t *testing.T) {
 	dir := t.TempDir()
 	want := writeFakeGo(t, dir)
@@ -43,7 +43,7 @@ func TestLangFindGoCommandPATH(t *testing.T) {
 	}
 }
 
-/* TestLangFindGoCommandGOROOT 验证 PATH 未命中时读取显式 GOROOT */
+/* TestLangFindGoCommandGOROOT 验证 PATH 未命中时读取显式 GOROOT by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandGOROOT(t *testing.T) {
 	root := t.TempDir()
 	want := writeFakeGo(t, filepath.Join(root, "bin"))
@@ -55,7 +55,7 @@ func TestLangFindGoCommandGOROOT(t *testing.T) {
 	}
 }
 
-/* TestLangFindGoCommandDefault 验证 PATH 与 GOROOT 未命中后使用 Windows 默认目录 */
+/* TestLangFindGoCommandDefault 验证 PATH 与 GOROOT 未命中后使用 Windows 默认目录 by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandDefault(t *testing.T) {
 	if runtime.GOOS != langOSWindows {
 		t.Skip("当前用例验证 Windows 默认目录分支")
@@ -72,7 +72,7 @@ func TestLangFindGoCommandDefault(t *testing.T) {
 	}
 }
 
-/* TestLangFindGoCommandNotFound 验证全部未命中时返回包含 PATH 或 GOROOT 的错误 */
+/* TestLangFindGoCommandNotFound 验证全部未命中时返回包含 PATH 或 GOROOT 的错误 by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandNotFound(t *testing.T) {
 	if runtime.GOOS != langOSWindows {
 		t.Skip("当前用例通过清空 Windows 环境变量构造全部未命中")

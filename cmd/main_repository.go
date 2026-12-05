@@ -1,4 +1,4 @@
-/* main_repository.go main-define by:Leftyer dt:2026-10-13 */
+/* main_repository.go 仓储子命令：通用 CRUD 演示 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -12,13 +12,13 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Demo entity embedding BaseEntity by:Leftyer dt:2026-10-13 */
+/* Demo entity embedding BaseEntity by:Leftyer dt:2024-08-06 */
 type RepoDemoEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-/* Demo DTO: embeds entity, appends query conditions and sort fields by:Leftyer dt:2026-10-13 */
+/* Demo DTO: embeds entity, appends query conditions and sort fields by:Leftyer dt:2024-08-06 */
 type RepoDemoDto struct {
 	RepoDemoEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -26,7 +26,7 @@ type RepoDemoDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-/* buildRepoDemoWhere: assemble WHERE clauses and positional parameters ($1,$2...) by:Leftyer dt:2026-10-13 */
+/* buildRepoDemoWhere: assemble WHERE clauses and positional parameters ($1,$2...) by:Leftyer dt:2024-08-06 */
 func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -46,7 +46,7 @@ func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/* Sub-command dispatcher: bootstrap sqlite env and run full BaseRepo CRUD demo by:Leftyer dt:2026-10-13 */
+/* Sub-command dispatcher: bootstrap sqlite env and run full BaseRepo CRUD demo by:Leftyer dt:2024-08-06 */
 func repositoryDemo(fs *flag.FlagSet) int {
 	_ = fs.Parse(os.Args[2:])
 
@@ -97,8 +97,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	fmt.Printf("Add → id=%s name=%s\n", m2.Id, m2.Name)
 
 	/* GetSingle */
-	dto := RepoDemoDto{
-		Id: m1.Id}
+	dto := RepoDemoDto{Id: m1.Id}
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
 		fmt.Println("GetSingle err:", err)
@@ -115,11 +114,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	fmt.Printf("GetList → count=%d\n", len(list))
 
 	/* GetPage */
-	pageDto := RepoDemoDto{
-		Page_Index: 1,
-		Page_Size:  10,
-		SortField:  "ctime",
-		SortType:   "asc"}
+	pageDto := RepoDemoDto{Page_Index: 1, Page_Size: 10, SortField: "ctime", SortType: "asc"}
 	page, err := repo.GetPage(ctx, pageDto)
 	if err != nil {
 		fmt.Println("GetPage err:", err)
@@ -156,7 +151,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	return 0
 }
 
-/* runRepository 只负责把 demo 退出码交给进程，让 defer 清理（临时库、连接）先跑完 */
+/* runRepository 只负责把 demo 退出码交给进程，让 defer 清理（临时库、连接）先跑完 by:Leftyer dt:2024-08-06 */
 func runRepository(fs *flag.FlagSet) {
 	os.Exit(repositoryDemo(fs))
 }

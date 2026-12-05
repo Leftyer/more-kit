@@ -1,4 +1,4 @@
-/* morekit_ExportNetwork_test.go Excel 导出与端口探测用例 by:Leftyer dt:2026-12-03 */
+/* morekit_ExportNetwork_test.go Excel 导出与端口探测用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	excelize "github.com/xuri/excelize/v2"
 )
 
-/* TestExcelBuildSingleSheet 指定表名导出时不得残留默认空表 Sheet1，列宽按 1 基生效 by:Leftyer dt:2026-12-03 */
+/* TestExcelBuildSingleSheet 指定表名导出时不得残留默认空表 Sheet1，列宽按 1 基生效 by:Leftyer dt:2024-08-06 */
 func TestExcelBuildSingleSheet(t *testing.T) {
 	data, err := morekit.ExcelBuild("明细", []any{"名称", "数量"}, [][]any{{"a", 2}}, []int{20, 10})
 	if err != nil {
@@ -39,14 +39,12 @@ func TestExcelBuildSingleSheet(t *testing.T) {
 	}
 }
 
-/* TestExportAndSaveAtomic 另存为走原子写：目标目录里不能残留临时文件，内容与内存导出一致 by:Leftyer dt:2026-12-04 */
+/* TestExportAndSaveAtomic 另存为走原子写：目标目录里不能残留临时文件，内容与内存导出一致 by:Leftyer dt:2024-08-06 */
 func TestExportAndSaveAtomic(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "报表.csv")
-	req := morekit.ExportRequest{
-		Title: "报表", Format: "csv",
-		Columns: []morekit.ExportColumn{{Key: "name", Title: "名称"}},
-		Rows:    []map[string]any{{"name": "甲"}},
+	req := morekit.ExportRequest{Title: "报表", Format: "csv", Columns: []morekit.ExportColumn{{Key: "name", Title: "名称"}},
+		Rows: []map[string]any{{"name": "甲"}},
 	}
 	res := morekit.ExportAndSave(req, dest)
 	if res.Code != 1 {
@@ -68,7 +66,7 @@ func TestExportAndSaveAtomic(t *testing.T) {
 	}
 }
 
-/* TestNetworkPortGuards 非法端口按占用处理，可用端口必须落在预设段内 by:Leftyer dt:2026-12-03 */
+/* TestNetworkPortGuards 非法端口按占用处理，可用端口必须落在预设段内 by:Leftyer dt:2024-08-06 */
 func TestNetworkPortGuards(t *testing.T) {
 	for _, port := range []int{0, -1, 65536} {
 		if !morekit.NetworkIsPortActivate(port) {

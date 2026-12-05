@@ -1,4 +1,4 @@
-/* morekit_api_reply.go 门面对外统一的 API 回复文案与排序默认值 by:Leftyer dt:2026-11-16 */
+/* morekit_api_reply.go 门面对外统一的 API 回复文案与排序默认值 by:Leftyer dt:2024-08-06 */
 
 package morekit
 

@@ -1,4 +1,4 @@
-/* kittemplate_test.go 模板渲染落盘：自动建目录、原子替换、非法入参 by:Leftyer dt:2026-12-04 */
+/* kittemplate_test.go 模板渲染落盘：自动建目录、原子替换、非法入参 by:Leftyer dt:2024-08-06 */
 
 package kittemplate
 
@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-/* TestLoadTplCreateDir 输出目录不存在时自动创建并写入渲染结果 */
+/* TestLoadTplCreateDir 输出目录不存在时自动创建并写入渲染结果 by:Leftyer dt:2024-08-06 */
 func TestLoadTplCreateDir(t *testing.T) {
 	root := t.TempDir()
 	tplPath := filepath.Join(root, "tpl.tmpl")
@@ -29,7 +29,7 @@ func TestLoadTplCreateDir(t *testing.T) {
 	}
 }
 
-/* TestLoadTplKeepOldFile 渲染失败时旧文件保持原样，不能被截断 */
+/* TestLoadTplKeepOldFile 渲染失败时旧文件保持原样，不能被截断 by:Leftyer dt:2024-08-06 */
 func TestLoadTplKeepOldFile(t *testing.T) {
 	root := t.TempDir()
 	tplPath := filepath.Join(root, "bad.tmpl")
@@ -49,7 +49,7 @@ func TestLoadTplKeepOldFile(t *testing.T) {
 	}
 }
 
-/* TestLoadTplEmptyPath 空路径直接报错，不落到 ParseFiles 的怪异提示上 */
+/* TestLoadTplEmptyPath 空路径直接报错，不落到 ParseFiles 的怪异提示上 by:Leftyer dt:2024-08-06 */
 func TestLoadTplEmptyPath(t *testing.T) {
 	if err := LoadTpl(TmplConfig{GenPath: "x.txt"}); err == nil || !strings.Contains(err.Error(), "不能为空") {
 		t.Fatalf("空模板路径应报“不能为空”，实际 %v", err)

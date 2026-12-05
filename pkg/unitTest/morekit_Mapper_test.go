@@ -1,4 +1,4 @@
-/* morekit_Mapper_test.go 文件头注释 by:Leftyer dt:2026-08-07 */
+/* morekit_Mapper_test.go 反射结构体映射用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -20,7 +20,7 @@ type TestTarget struct {
 	Age  int
 }
 
-/* TestUnit-MapperSingle by:Leftyer dt:2026-08-07 */
+/* TestUnit-MapperSingle by:Leftyer dt:2024-08-06 */
 func TestMapperSingle(t *testing.T) {
 	fmt.Println(`========== MapperSingle Begin ==========`)
 	src := TestSource{Id: "t_001", Name: "test", Age: 22}
@@ -32,7 +32,7 @@ func TestMapperSingle(t *testing.T) {
 	fmt.Println(`========== MapperSingle End ==========`)
 }
 
-/* TestBenchmark-MapperSingle by:Leftyer dt:2026-08-07 */
+/* TestBenchmark-MapperSingle by:Leftyer dt:2024-08-06 */
 func BenchmarkMapperSingle(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperSingle Begin ==========`)
 	src := TestSource{Id: "t_001", Name: repoBenchTable, Age: 99}
@@ -42,7 +42,7 @@ func BenchmarkMapperSingle(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperSingle End ==========`)
 }
 
-/* TestUnit-MapperBatch by:Leftyer dt:2026-08-07 */
+/* TestUnit-MapperBatch by:Leftyer dt:2024-08-06 */
 func TestMapperBatch(t *testing.T) {
 	fmt.Println(`========== MapperBatch Begin ==========`)
 	srcList := []TestSource{
@@ -57,7 +57,7 @@ func TestMapperBatch(t *testing.T) {
 	fmt.Println(`========== MapperBatch End ==========`)
 }
 
-/* TestBenchmark-MapperBatch by:Leftyer dt:2026-08-07 */
+/* TestBenchmark-MapperBatch by:Leftyer dt:2024-08-06 */
 func BenchmarkMapperBatch(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperBatch Begin ==========`)
 	srcList := []TestSource{

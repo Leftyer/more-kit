@@ -1,4 +1,4 @@
-/* kitllm_loaded.go Ollama 已加载模型查询与内存卸载 by:Leftyer dt:2026-11-09 */
+/* kitllm_loaded.go Ollama 已加载模型查询与内存卸载 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-/* ListLoadedOllamaModels 查询 Ollama 当前已加载模型及实际内存占用 */
+/* ListLoadedOllamaModels 查询 Ollama 当前已加载模型及实际内存占用 by:Leftyer dt:2024-08-06 */
 func ListLoadedOllamaModels(ctx context.Context, baseURL string) ([]OllamaLoadedModel, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/ps", nil)
 	if err != nil {
@@ -40,15 +40,12 @@ func ListLoadedOllamaModels(ctx context.Context, baseURL string) ([]OllamaLoaded
 	}
 	models := make([]OllamaLoadedModel, 0, len(result.Models))
 	for _, model := range result.Models {
-		models = append(models, OllamaLoadedModel{
-			Name: model.Name, Model: model.Model, SizeMB: bytesToMB(model.Size),
-			VRAMMB: bytesToMB(model.SizeVRAM), ExpiresAt: model.ExpiresAt,
-		})
+		models = append(models, OllamaLoadedModel{Name: model.Name, Model: model.Model, SizeMB: bytesToMB(model.Size), VRAMMB: bytesToMB(model.SizeVRAM), ExpiresAt: model.ExpiresAt})
 	}
 	return models, nil
 }
 
-/* UnloadOllamaModel 仅从内存卸载指定模型，不删除本地模型文件 */
+/* UnloadOllamaModel 仅从内存卸载指定模型，不删除本地模型文件 by:Leftyer dt:2024-08-06 */
 func UnloadOllamaModel(ctx context.Context, baseURL, model string) error {
 	model = strings.TrimSpace(model)
 	if model == "" {
@@ -58,9 +55,7 @@ func UnloadOllamaModel(ctx context.Context, baseURL, model string) error {
 	if err != nil {
 		return fmt.Errorf("序列化卸载 Ollama 模型 %s 的请求: %w", model, err)
 	}
-	req, err := http.NewRequestWithContext(
-		ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/generate", strings.NewReader(string(body)),
-	)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/generate", strings.NewReader(string(body)))
 	if err != nil {
 		return fmt.Errorf("构建卸载 Ollama 模型 %s 的请求: %w", model, err)
 	}
@@ -84,7 +79,7 @@ func UnloadOllamaModel(ctx context.Context, baseURL, model string) error {
 	return nil
 }
 
-/* bytesToMB 字节转换为向上取整的 MB，避免小占用被忽略 */
+/* bytesToMB 字节转换为向上取整的 MB，避免小占用被忽略 by:Leftyer dt:2024-08-06 */
 func bytesToMB(value int64) int {
 	if value <= 0 {
 		return 0

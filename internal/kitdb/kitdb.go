@@ -1,4 +1,4 @@
-/* kitdb.go 数据库统一抽象（PostgreSQL/SQLite） by:Leftyer dt:2025-11-19 */
+/* kitdb.go 数据库统一抽象（PostgreSQL/SQLite） by:Leftyer dt:2024-08-06 */
 
 package kitdb
 
@@ -12,13 +12,13 @@ import (
 	"strings"
 )
 
-/* 数据库类型常量 by:Leftyer dt:2025-11-01 */
+/* 数据库类型常量 by:Leftyer dt:2024-08-06 */
 const (
 	DBTypePostgreSQL = "postgresql"
 	DBTypeSQLite     = "sqlite"
 )
 
-/* DBConfig 数据库连接配置 by:Leftyer dt:2025-11-01 */
+/* DBConfig 数据库连接配置 by:Leftyer dt:2024-08-06 */
 type DBConfig struct {
 	DBType      string /* 数据库类型：postgresql 或 sqlite */
 	ConnStr     string /* 连接串 */
@@ -28,7 +28,7 @@ type DBConfig struct {
 	MaxIdleConn int    /* Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
 }
 
-/* DBer 数据库操作统一接口 by:Leftyer dt:2025-11-19 */
+/* DBer 数据库操作统一接口 by:Leftyer dt:2024-08-06 */
 type DBer interface { /* 统一数据库接口 */
 	Raw() any
 
@@ -42,7 +42,7 @@ type DBer interface { /* 统一数据库接口 */
 	Close() error
 }
 
-/* ColumnInfo 列元信息 by:Leftyer dt:2025-11-19 */
+/* ColumnInfo 列元信息 by:Leftyer dt:2024-08-06 */
 type ColumnInfo struct {
 	Name         string
 	DataType     string
@@ -52,12 +52,12 @@ type ColumnInfo struct {
 	Position     int
 }
 
-/* DBResult 写操作结果 by:Leftyer dt:2025-11-19 */
+/* DBResult 写操作结果 by:Leftyer dt:2024-08-06 */
 type DBResult interface {
 	RowsAffected() (int64, error)
 }
 
-/* Rows 多行结果集 by:Leftyer dt:2025-11-19 */
+/* Rows 多行结果集 by:Leftyer dt:2024-08-06 */
 type Rows interface {
 	Next() bool
 	Scan(dest ...any) error
@@ -65,12 +65,12 @@ type Rows interface {
 	Err() error
 }
 
-/* Row 单行结果 by:Leftyer dt:2025-11-19 */
+/* Row 单行结果 by:Leftyer dt:2024-08-06 */
 type Row interface {
 	Scan(dest ...any) error
 }
 
-/* DBCore 按配置开库并返回统一接口 by:Leftyer dt:2025-11-19 */
+/* DBCore 按配置开库并返回统一接口 by:Leftyer dt:2024-08-06 */
 func DBCore(cfg DBConfig) (DBer, error) {
 	switch cfg.DBType {
 	case DBTypePostgreSQL:
@@ -82,10 +82,10 @@ func DBCore(cfg DBConfig) (DBer, error) {
 	}
 }
 
-/* sqlArgRegex 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2026-09-21 */
+/* sqlArgRegex 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
 var sqlArgRegex = regexp.MustCompile(`\$(\d+)`)
 
-/* DataBase-LogSql by:Leftyer dt:2026-09-21
+/* DataBase-LogSql by:Leftyer dt:2024-08-06
  * 将 SQL 中的 $n 占位符替换为实参，生成可执行 SQL 用于日志打印 */
 func LogSql(sql string, args ...any) string {
 	return sqlArgRegex.ReplaceAllStringFunc(sql, func(m string) string {
@@ -107,7 +107,7 @@ func LogSql(sql string, args ...any) string {
 /* Placeholders 生成 $1,$2,... 的占位符串，个数为 n
  * 注意：SQLite 驱动按参数在语句里出现的先后顺序绑定，拼 SQL 时 $N 必须由小到大顺着出现；
  * 若 SET 子句里用到末尾编号、WHERE 里才出现低位编号，参数会整体错位（category.RemoveCategoryData 曾因此恒不命中）
- * by:Leftyer dt:2026-12-04 */
+ * by:Leftyer dt:2024-08-06 */
 func Placeholders(n int) string {
 	if n <= 0 {
 		return ""
@@ -119,7 +119,7 @@ func Placeholders(n int) string {
 	return strings.Join(items, ",")
 }
 
-/* DataBase-SortedValues 按键排序返回字段名与对应值（稳定构造 INSERT/UPDATE） by:Leftyer dt:2026-10-13 */
+/* DataBase-SortedValues 按键排序返回字段名与对应值（稳定构造 INSERT/UPDATE） by:Leftyer dt:2024-08-06 */
 func SortedValues(data map[string]any) ([]string, []any) {
 	fields := slices.Sorted(maps.Keys(data))
 	values := make([]any, len(fields))
@@ -129,7 +129,7 @@ func SortedValues(data map[string]any) ([]string, []any) {
 	return fields, values
 }
 
-/* DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型，供动态建表使用 by:Leftyer dt:2026-12-03 */
+/* DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型，供动态建表使用 by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfMeta(metaType string) string {
 	switch metaType {
 	case "number":
@@ -140,7 +140,7 @@ func ColumnTypeOfMeta(metaType string) string {
 	return "TEXT"
 }
 
-/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型（整数 INTEGER/浮点 REAL/布尔 INTEGER/其他 TEXT） by:Leftyer dt:2026-12-03 */
+/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型（整数 INTEGER/浮点 REAL/布尔 INTEGER/其他 TEXT） by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfValue(value any) string {
 	switch value.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:

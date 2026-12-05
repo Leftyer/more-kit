@@ -1,4 +1,4 @@
-/* kittextedit_project_test.go 多文件动态修改单的解析、试运行与两阶段应用验证 by:Leftyer dt:2026-11-20 */
+/* kittextedit_project_test.go 多文件动态修改单的解析、试运行与两阶段应用验证 by:Leftyer dt:2024-08-06 */
 
 package kittextedit
 
@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-/* TestParseProjectForms 验证单文件与多文件两种形态的解析与互斥约束 */
+/* TestParseProjectForms 验证单文件与多文件两种形态的解析与互斥约束 by:Leftyer dt:2024-08-06 */
 func TestParseProjectForms(t *testing.T) {
 	single, err := ParseProject(`{"edits":[{"mode":"replace","old":"8090","new":"8080"}]}`)
 	if err != nil {
@@ -35,7 +35,7 @@ func TestParseProjectForms(t *testing.T) {
 	}
 }
 
-/* TestApplyProjectTwoPhase 验证全部锚点核对通过才写盘，任一失败不产生任何变更 */
+/* TestApplyProjectTwoPhase 验证全部锚点核对通过才写盘，任一失败不产生任何变更 by:Leftyer dt:2024-08-06 */
 func TestApplyProjectTwoPhase(t *testing.T) {
 	root := t.TempDir()
 	write := func(name, content string) {
@@ -81,7 +81,7 @@ func TestApplyProjectTwoPhase(t *testing.T) {
 	}
 }
 
-/* TestParseProjectRejectsDuplicate 同一文件在 files 里出现两次必须拒绝，否则后一份编辑会覆盖前一份 */
+/* TestParseProjectRejectsDuplicate 同一文件在 files 里出现两次必须拒绝，否则后一份编辑会覆盖前一份 by:Leftyer dt:2024-08-06 */
 func TestParseProjectRejectsDuplicate(t *testing.T) {
 	raw := `{"files":[` +
 		`{"path":"a.go","edits":[{"mode":"replace","old":"x","new":"y"}]},` +
@@ -91,7 +91,7 @@ func TestParseProjectRejectsDuplicate(t *testing.T) {
 	}
 }
 
-/* TestApplyAppendNotFooledByInnerMatch 追加块在文件中间出现时仍要追加到末尾，不能当成已应用 */
+/* TestApplyAppendNotFooledByInnerMatch 追加块在文件中间出现时仍要追加到末尾，不能当成已应用 by:Leftyer dt:2024-08-06 */
 func TestApplyAppendNotFooledByInnerMatch(t *testing.T) {
 	edits, err := Parse(`{"edits":[{"mode":"append","new":"return nil"}]}`)
 	if err != nil {
@@ -109,7 +109,7 @@ func TestApplyAppendNotFooledByInnerMatch(t *testing.T) {
 	}
 }
 
-/* TestApplyAppendEmptyFile 空文件追加不得先顶出空行，非空文件保持前后各一空行分段 */
+/* TestApplyAppendEmptyFile 空文件追加不得先顶出空行，非空文件保持前后各一空行分段 by:Leftyer dt:2024-08-06 */
 func TestApplyAppendEmptyFile(t *testing.T) {
 	edits, err := Parse(`{"edits":[{"mode":"append","new":"func Extra() {}"}]}`)
 	if err != nil {

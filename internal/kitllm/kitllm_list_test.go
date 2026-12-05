@@ -1,4 +1,4 @@
-/* kitllm_list_test.go 模型列表与卸载的错误帧处理用例 by:Leftyer dt:2026-12-04 */
+/* kitllm_list_test.go 模型列表与卸载的错误帧处理用例 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-/* TestListModelsOllamaErrorFrame Ollama 出错也回 200，错误在 body 的 error 字段，必须报错而不是空列表 by:Leftyer dt:2026-12-04 */
+/* TestListModelsOllamaErrorFrame Ollama 出错也回 200，错误在 body 的 error 字段，必须报错而不是空列表 by:Leftyer dt:2024-08-06 */
 func TestListModelsOllamaErrorFrame(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -24,7 +24,7 @@ func TestListModelsOllamaErrorFrame(t *testing.T) {
 	}
 }
 
-/* TestListModelsRejectsEmptyBase 空地址直接拒绝，不去拼一个残缺 URL by:Leftyer dt:2026-12-04 */
+/* TestListModelsRejectsEmptyBase 空地址直接拒绝，不去拼一个残缺 URL by:Leftyer dt:2024-08-06 */
 func TestListModelsRejectsEmptyBase(t *testing.T) {
 	if _, err := ListModels(context.Background(), "deepseek", "   ", "k"); err == nil ||
 		!strings.Contains(err.Error(), "模型服务地址不能为空") {
@@ -32,7 +32,7 @@ func TestListModelsRejectsEmptyBase(t *testing.T) {
 	}
 }
 
-/* TestListModelsCloudV1Base baseURL 已带 /v1 时只能拼 /models，不能拼成 /v1/v1/models by:Leftyer dt:2026-12-04 */
+/* TestListModelsCloudV1Base baseURL 已带 /v1 时只能拼 /models，不能拼成 /v1/v1/models by:Leftyer dt:2024-08-06 */
 func TestListModelsCloudV1Base(t *testing.T) {
 	var path, auth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -56,7 +56,7 @@ func TestListModelsCloudV1Base(t *testing.T) {
 	}
 }
 
-/* TestUnloadOllamaModelErrorFrame 卸载接口 200 + error 帧同样要报错 by:Leftyer dt:2026-12-04 */
+/* TestUnloadOllamaModelErrorFrame 卸载接口 200 + error 帧同样要报错 by:Leftyer dt:2024-08-06 */
 func TestUnloadOllamaModelErrorFrame(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"error":"model 'gone' not found"}`))

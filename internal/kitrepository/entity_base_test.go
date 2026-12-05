@@ -1,4 +1,4 @@
-/* entity_base_test.go 实体形状校验：缺基础字段必须报错而不是 panic by:Leftyer dt:2026-12-03 */
+/* entity_base_test.go 实体形状校验：缺基础字段必须报错而不是 panic by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -22,11 +22,9 @@ type badEntity struct {
 	Name       string `db:"name"`
 }
 
-/* TestAddRejectsIncompleteBaseEntity 缺 Id 的实体在新增时必须返回 ErrEntityBase，不能走到反射 panic */
+/* TestAddRejectsIncompleteBaseEntity 缺 Id 的实体在新增时必须返回 ErrEntityBase，不能走到反射 panic by:Leftyer dt:2024-08-06 */
 func TestAddRejectsIncompleteBaseEntity(t *testing.T) {
-	repo := BaseRepo[badEntity, struct{}](
-		nil, "t_bad", func(struct{}, *strings.Builder) ([]any, error) { return nil, nil },
-	)
+	repo := BaseRepo[badEntity](nil, "t_bad", func(struct{}, *strings.Builder) ([]any, error) { return nil, nil })
 	defer func() {
 		if r := recover(); r != nil {
 			t.Fatalf("缺 Id 的实体应返回错误而非 panic: %v", r)

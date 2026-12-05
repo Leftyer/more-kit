@@ -1,4 +1,4 @@
-/* morekit_KitRepository_Biz_test.go 文件头注释 by:Leftyer dt:2026-10-14 */
+/* morekit_KitRepository_Biz_test.go 业务审批仓储与审批人解析用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS biz_approval_task (
 );
 `
 
-/* newKitRepoBizDB 创建临时 SQLite 并建 5 张审批仓储表 */
+/* newKitRepoBizDB 创建临时 SQLite 并建 5 张审批仓储表 by:Leftyer dt:2024-08-06 */
 func newKitRepoBizDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "kitrepo_biz", ConnStr: t.TempDir()}
@@ -59,7 +59,7 @@ func newKitRepoBizDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/* TestKitRepositoryBizApproval by:Leftyer dt:2026-10-14 */
+/* TestKitRepositoryBizApproval by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApproval(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApproval Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -69,30 +69,22 @@ func TestKitRepositoryBizApproval(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApproval {
 		seq++
-		return &kitrepository.BizApproval{
-			BizId: fmt.Sprintf("biz%d", seq), OrgId: "o1", RoleId: "r1", FlowId: "f1", CurrentNodeId: "n1",
-			ApprovalType: 1, ApprovalStatus: 1, BizStatus: 1, BizResultStatus: 1, Operator: repoOperator,
-		}
+		return &kitrepository.BizApproval{BizId: fmt.Sprintf("biz%d", seq), OrgId: "o1", RoleId: "r1", FlowId: "f1", CurrentNodeId: "n1", ApprovalType: 1, ApprovalStatus: 1, BizStatus: 1, BizResultStatus: 1, Operator: repoOperator}
 	})
 
-	dto := kitrepository.BizApprovalDto{
-		BizId: bizFixtureID}
+	dto := kitrepository.BizApprovalDto{BizId: bizFixtureID}
 	kitRepoCount(t, repo, dto, 1)
 
-	dtoIn := kitrepository.BizApprovalDto{
-		BizIdIn: []string{bizFixtureID, "biz2"}}
+	dtoIn := kitrepository.BizApprovalDto{BizIdIn: []string{bizFixtureID, "biz2"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
-	dtoOrg := kitrepository.BizApprovalDto{
-		OrgId: "o1"}
+	dtoOrg := kitrepository.BizApprovalDto{OrgId: "o1"}
 	kitRepoCount(t, repo, dtoOrg, 2)
 
-	dtoType := kitrepository.BizApprovalDto{
-		ApprovalType: 1}
+	dtoType := kitrepository.BizApprovalDto{ApprovalType: 1}
 	kitRepoCount(t, repo, dtoType, 2)
 
-	dtoStatus := kitrepository.BizApprovalDto{
-		ApprovalStatus: 1}
+	dtoStatus := kitrepository.BizApprovalDto{ApprovalStatus: 1}
 	kitRepoCount(t, repo, dtoStatus, 2)
 
 	_ = repo.Remove(ctx, two.Id)
@@ -102,7 +94,7 @@ func TestKitRepositoryBizApproval(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApproval End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalFlow by:Leftyer dt:2026-10-14 */
+/* TestKitRepositoryBizApprovalFlow by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalFlow(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlow Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -112,25 +104,19 @@ func TestKitRepositoryBizApprovalFlow(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalFlow {
 		seq++
-		return &kitrepository.BizApprovalFlow{
-			FlowName: fmt.Sprintf("流程%d", seq), OrgId: "o1", BizType: 1, FlowType: 1, Operator: repoOperator,
-		}
+		return &kitrepository.BizApprovalFlow{FlowName: fmt.Sprintf("流程%d", seq), OrgId: "o1", BizType: 1, FlowType: 1, Operator: repoOperator}
 	})
 
-	dtoLike := kitrepository.BizApprovalFlowDto{
-		FlowNameLike: "流程"}
+	dtoLike := kitrepository.BizApprovalFlowDto{FlowNameLike: "流程"}
 	kitRepoCount(t, repo, dtoLike, 2)
 
-	dtoOrg := kitrepository.BizApprovalFlowDto{
-		OrgId: "o1"}
+	dtoOrg := kitrepository.BizApprovalFlowDto{OrgId: "o1"}
 	kitRepoCount(t, repo, dtoOrg, 2)
 
-	dtoBizType := kitrepository.BizApprovalFlowDto{
-		BizType: 1}
+	dtoBizType := kitrepository.BizApprovalFlowDto{BizType: 1}
 	kitRepoCount(t, repo, dtoBizType, 2)
 
-	dtoFlowType := kitrepository.BizApprovalFlowDto{
-		FlowType: 1}
+	dtoFlowType := kitrepository.BizApprovalFlowDto{FlowType: 1}
 	kitRepoCount(t, repo, dtoFlowType, 2)
 
 	_ = repo.Remove(ctx, two.Id)
@@ -140,7 +126,7 @@ func TestKitRepositoryBizApprovalFlow(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlow End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalFlowNode by:Leftyer dt:2026-10-14 */
+/* TestKitRepositoryBizApprovalFlowNode by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalFlowNode(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlowNode Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -150,30 +136,22 @@ func TestKitRepositoryBizApprovalFlowNode(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalFlowNode {
 		seq++
-		return &kitrepository.BizApprovalFlowNode{
-			FlowId: "f1", NodeName: fmt.Sprintf("节点%d", seq), NodeId: fmt.Sprintf("n%d", seq), NodeType: 1,
-			SortOrder: seq, ApproverType: 1, Operator: repoOperator,
-		}
+		return &kitrepository.BizApprovalFlowNode{FlowId: "f1", NodeName: fmt.Sprintf("节点%d", seq), NodeId: fmt.Sprintf("n%d", seq), NodeType: 1, SortOrder: seq, ApproverType: 1, Operator: repoOperator}
 	})
 
-	dtoFlow := kitrepository.BizApprovalFlowNodeDto{
-		FlowId: "f1"}
+	dtoFlow := kitrepository.BizApprovalFlowNodeDto{FlowId: "f1"}
 	kitRepoCount(t, repo, dtoFlow, 2)
 
-	dtoNode := kitrepository.BizApprovalFlowNodeDto{
-		NodeId: "n1"}
+	dtoNode := kitrepository.BizApprovalFlowNodeDto{NodeId: "n1"}
 	kitRepoCount(t, repo, dtoNode, 1)
 
-	dtoIn := kitrepository.BizApprovalFlowNodeDto{
-		NodeIdIn: []string{"n1", "n2"}}
+	dtoIn := kitrepository.BizApprovalFlowNodeDto{NodeIdIn: []string{"n1", "n2"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
-	dtoLike := kitrepository.BizApprovalFlowNodeDto{
-		NodeNameLike: "节点"}
+	dtoLike := kitrepository.BizApprovalFlowNodeDto{NodeNameLike: "节点"}
 	kitRepoCount(t, repo, dtoLike, 2)
 
-	dtoType := kitrepository.BizApprovalFlowNodeDto{
-		NodeType: 1}
+	dtoType := kitrepository.BizApprovalFlowNodeDto{NodeType: 1}
 	kitRepoCount(t, repo, dtoType, 2)
 
 	_ = repo.Remove(ctx, two.Id)
@@ -183,7 +161,7 @@ func TestKitRepositoryBizApprovalFlowNode(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlowNode End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalRecord by:Leftyer dt:2026-10-14 */
+/* TestKitRepositoryBizApprovalRecord by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalRecord(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalRecord Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -193,30 +171,22 @@ func TestKitRepositoryBizApprovalRecord(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalRecord {
 		seq++
-		return &kitrepository.BizApprovalRecord{
-			BizId: bizFixtureID, OrgId: "o1", RoleId: "r1", NodeId: "n1", Approvaler: fmt.Sprintf("u%03d", seq),
-			ApprovalStatus: 1, ApprovalAction: 1, ApprovalComment: "同意", Operator: repoOperator,
-		}
+		return &kitrepository.BizApprovalRecord{BizId: bizFixtureID, OrgId: "o1", RoleId: "r1", NodeId: "n1", Approvaler: fmt.Sprintf("u%03d", seq), ApprovalStatus: 1, ApprovalAction: 1, ApprovalComment: "同意", Operator: repoOperator}
 	})
 
-	dto := kitrepository.BizApprovalRecordDto{
-		BizId: bizFixtureID}
+	dto := kitrepository.BizApprovalRecordDto{BizId: bizFixtureID}
 	kitRepoCount(t, repo, dto, 2)
 
-	dtoApprover := kitrepository.BizApprovalRecordDto{
-		Approvaler: repoOperator}
+	dtoApprover := kitrepository.BizApprovalRecordDto{Approvaler: repoOperator}
 	kitRepoCount(t, repo, dtoApprover, 1)
 
-	dtoIn := kitrepository.BizApprovalRecordDto{
-		ApprovalerIn: []string{repoOperator, "u002"}}
+	dtoIn := kitrepository.BizApprovalRecordDto{ApprovalerIn: []string{repoOperator, "u002"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
-	dtoStatus := kitrepository.BizApprovalRecordDto{
-		ApprovalStatus: 1}
+	dtoStatus := kitrepository.BizApprovalRecordDto{ApprovalStatus: 1}
 	kitRepoCount(t, repo, dtoStatus, 2)
 
-	dtoAction := kitrepository.BizApprovalRecordDto{
-		ApprovalAction: 1}
+	dtoAction := kitrepository.BizApprovalRecordDto{ApprovalAction: 1}
 	kitRepoCount(t, repo, dtoAction, 2)
 
 	_ = repo.Remove(ctx, two.Id)
@@ -226,7 +196,7 @@ func TestKitRepositoryBizApprovalRecord(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalRecord End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalTask by:Leftyer dt:2026-10-14 */
+/* TestKitRepositoryBizApprovalTask by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalTask Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -236,30 +206,22 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalTask {
 		seq++
-		return &kitrepository.BizApprovalTask{
-			ApprovalId: fmt.Sprintf("ap%d", seq), BizId: bizFixtureID, OrgId: "o1", RoleId: "r1", NodeId: "n1",
-			Approvaler: fmt.Sprintf("u%03d", seq), ApprovalStatus: 1, TaskStatus: 1, Operator: repoOperator,
-		}
+		return &kitrepository.BizApprovalTask{ApprovalId: fmt.Sprintf("ap%d", seq), BizId: bizFixtureID, OrgId: "o1", RoleId: "r1", NodeId: "n1", Approvaler: fmt.Sprintf("u%03d", seq), ApprovalStatus: 1, TaskStatus: 1, Operator: repoOperator}
 	})
 
-	dto := kitrepository.BizApprovalTaskDto{
-		ApprovalId: "ap1"}
+	dto := kitrepository.BizApprovalTaskDto{ApprovalId: "ap1"}
 	kitRepoCount(t, repo, dto, 1)
 
-	dtoIn := kitrepository.BizApprovalTaskDto{
-		ApprovalIdIn: []string{"ap1", "ap2"}}
+	dtoIn := kitrepository.BizApprovalTaskDto{ApprovalIdIn: []string{"ap1", "ap2"}}
 	kitRepoCount(t, repo, dtoIn, 2)
 
-	dtoBiz := kitrepository.BizApprovalTaskDto{
-		BizId: bizFixtureID}
+	dtoBiz := kitrepository.BizApprovalTaskDto{BizId: bizFixtureID}
 	kitRepoCount(t, repo, dtoBiz, 2)
 
-	dtoApprover := kitrepository.BizApprovalTaskDto{
-		Approvaler: repoOperator}
+	dtoApprover := kitrepository.BizApprovalTaskDto{Approvaler: repoOperator}
 	kitRepoCount(t, repo, dtoApprover, 1)
 
-	dtoTask := kitrepository.BizApprovalTaskDto{
-		TaskStatus: 1}
+	dtoTask := kitrepository.BizApprovalTaskDto{TaskStatus: 1}
 	kitRepoCount(t, repo, dtoTask, 2)
 
 	_ = repo.Remove(ctx, two.Id)
@@ -269,7 +231,7 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalTask End ==========`)
 }
 
-/* withBizServiceDB 建审批 5 表 + 系统表的临时库并注入全局句柄，用例结束还原 by:Leftyer dt:2026-12-03 */
+/* withBizServiceDB 建审批 5 表 + 系统表的临时库并注入全局句柄，用例结束还原 by:Leftyer dt:2024-08-06 */
 func withBizServiceDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db := newKitRepoBizDB(t)
@@ -282,7 +244,7 @@ func withBizServiceDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/* seedApproverFixture 建两个用户、一条组织关系与一个审批节点，返回用户 id by:Leftyer dt:2026-12-03 */
+/* seedApproverFixture 建两个用户、一条组织关系与一个审批节点，返回用户 id by:Leftyer dt:2024-08-06 */
 func seedApproverFixture(
 	t *testing.T, db morekit.DBer, approverType int, orgIds, userIds string,
 ) (string, string) {
@@ -301,10 +263,7 @@ func seedApproverFixture(
 	); err != nil {
 		t.Fatalf("写入组织关系失败: %v", err)
 	}
-	node := &kitrepository.BizApprovalFlowNode{
-		FlowId: "flow1", NodeName: "部门审批", NodeId: "node_1", NodeType: 2, SortOrder: 1,
-		ApproverType: approverType, OrgIds: orgIds, UserIds: userIds, Operator: inOrg.Id,
-	}
+	node := &kitrepository.BizApprovalFlowNode{FlowId: "flow1", NodeName: "部门审批", NodeId: "node_1", NodeType: 2, SortOrder: 1, ApproverType: approverType, OrgIds: orgIds, UserIds: userIds, Operator: inOrg.Id}
 	if userIds == "$EXPLICIT" {
 		node.UserIds = explicit.Id
 	}
@@ -317,7 +276,7 @@ func seedApproverFixture(
 	return inOrg.Id, explicit.Id
 }
 
-/* resolveApproverIds 调 ResolveApprovers 并取出补齐后的审批人 id 集合 by:Leftyer dt:2026-12-03 */
+/* resolveApproverIds 调 ResolveApprovers 并取出补齐后的审批人 id 集合 by:Leftyer dt:2024-08-06 */
 func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutility.APIResult) {
 	t.Helper()
 	res := morekit.ManBizApprovalFlowService().ResolveApprovers(context.Background(), flowId)
@@ -335,7 +294,7 @@ func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutilit
 /*
  * TestResolveApproversHonorsApproverType 审批方式为 2（人员）时，组织里残留的 id 不得算进审批人
  * 旧实现不区分 approver_type，会把整个组织的人一起放进来，等于扩大审批权限
- * by:Leftyer dt:2026-12-03
+ * by:Leftyer dt:2024-08-06
  */
 func TestResolveApproversHonorsApproverType(t *testing.T) {
 	db := withBizServiceDB(t)
@@ -353,7 +312,7 @@ func TestResolveApproversHonorsApproverType(t *testing.T) {
 	}
 }
 
-/* TestResolveApproversMixedType 审批方式为 3（混合）时两侧都取 by:Leftyer dt:2026-12-03 */
+/* TestResolveApproversMixedType 审批方式为 3（混合）时两侧都取 by:Leftyer dt:2024-08-06 */
 func TestResolveApproversMixedType(t *testing.T) {
 	db := withBizServiceDB(t)
 	inOrg, explicit := seedApproverFixture(t, db, 3, "$ORG", "$EXPLICIT")
@@ -370,7 +329,7 @@ func TestResolveApproversMixedType(t *testing.T) {
 /*
  * TestResolveApproversOrgQueryErrorSurfaces 组织表查询失败必须报真实原因
  * 旧实现 `if err == nil` 吞掉错误，最终误报“审批节点未配置有效的审批人”
- * by:Leftyer dt:2026-12-03
+ * by:Leftyer dt:2024-08-06
  */
 func TestResolveApproversOrgQueryErrorSurfaces(t *testing.T) {
 	db := withBizServiceDB(t)

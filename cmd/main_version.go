@@ -1,4 +1,4 @@
-/* main_version.go main-define by:Leftyer dt:2025-11-01 */
+/* main_version.go 版本子命令：版本号解析与比较 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -9,7 +9,7 @@ import (
 
 const version = "0.5.0"
 
-/* Version by:Leftyer dt:2025-11-01 */
+/* Version by:Leftyer dt:2024-08-06 */
 func runVersion(fs *flag.FlagSet) {
 	if fs != nil {
 		_ = fs.Parse([]string{})
@@ -17,7 +17,7 @@ func runVersion(fs *flag.FlagSet) {
 	fmt.Println("more-kit version", version)
 }
 
-/* Help by:Leftyer dt:2025-11-01 */
+/* Help by:Leftyer dt:2024-08-06 */
 func runHelp(fs *flag.FlagSet) {
 	if fs != nil {
 		_ = fs.Parse([]string{})

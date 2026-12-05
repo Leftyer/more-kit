@@ -1,4 +1,4 @@
-/* tx_meta_test.go 事务内元数据查询与单连接池死锁回归 by:Leftyer dt:2026-12-03 */
+/* tx_meta_test.go 事务内元数据查询与单连接池死锁回归 by:Leftyer dt:2024-08-06 */
 
 package kitdb
 
@@ -9,11 +9,9 @@ import (
 	"time"
 )
 
-/* TestSQLiteTransactMetaSingleConn 单连接池下事务内查表结构必须在本事务内完成，否则阻塞到超时 */
+/* TestSQLiteTransactMetaSingleConn 单连接池下事务内查表结构必须在本事务内完成，否则阻塞到超时 by:Leftyer dt:2024-08-06 */
 func TestSQLiteTransactMetaSingleConn(t *testing.T) {
-	db, err := DBCore(DBConfig{
-		DBType: DBTypeSQLite, ConnStr: t.TempDir(), DBName: "txmeta", MaxOpenConn: 1,
-	})
+	db, err := DBCore(DBConfig{DBType: DBTypeSQLite, ConnStr: t.TempDir(), DBName: "txmeta", MaxOpenConn: 1})
 	if err != nil {
 		t.Fatalf("打开 SQLite 失败: %v", err)
 	}
@@ -71,7 +69,7 @@ func TestSQLiteTransactMetaSingleConn(t *testing.T) {
 	}
 }
 
-/* TestSQLiteTransactRollback 回调返回错误必须整体回滚 */
+/* TestSQLiteTransactRollback 回调返回错误必须整体回滚 by:Leftyer dt:2024-08-06 */
 func TestSQLiteTransactRollback(t *testing.T) {
 	dir := t.TempDir()
 	db, err := DBCore(DBConfig{DBType: DBTypeSQLite, ConnStr: dir, DBName: "txrollback"})

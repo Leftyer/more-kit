@@ -1,6 +1,6 @@
 /*##################################### 系统表 Begin ##################################################*/
 
-/* sys_dict 数据字典表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_dict 数据字典表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_dict (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS sys_dict (
 );
 CREATE INDEX IF NOT EXISTS idx_sys_dict_list ON sys_dict(isdeleted, ctime DESC);
 
-/* sys_user 用户表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-04 */
+/* sys_user 用户表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_user (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
 );
 CREATE INDEX IF NOT EXISTS idx_sys_user_list ON sys_user(isdeleted, ctime DESC);
 
-/* sys_log 日志表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_log 日志表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_log (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间
@@ -50,7 +50,7 @@ CREATE INDEX IF NOT EXISTS idx_sys_log_loglevel ON sys_log(loglevel);
 CREATE INDEX IF NOT EXISTS idx_sys_log_type_level ON sys_log(logtype, loglevel);
 CREATE INDEX IF NOT EXISTS idx_sys_log_undeleted ON sys_log(id);
 
-/* sys_role 角色表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_role 角色表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_role (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,
@@ -65,7 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_sys_role_sortorder ON sys_role(sortorder ASC);
 CREATE INDEX IF NOT EXISTS idx_sys_role_rolename ON sys_role(rolename);
 CREATE INDEX IF NOT EXISTS idx_sys_role_undeleted ON sys_role(id);
 
-/* sys_org 组织表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_org 组织表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_org (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,
@@ -84,7 +84,7 @@ CREATE INDEX IF NOT EXISTS idx_sys_org_sortorder ON sys_org(sortorder ASC);
 CREATE INDEX IF NOT EXISTS idx_sys_org_orgname ON sys_org(orgname);
 CREATE INDEX IF NOT EXISTS idx_sys_org_undeleted ON sys_org(id);
 
-/* sys_action 动作表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_action 动作表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_action (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,
@@ -102,7 +102,7 @@ CREATE INDEX IF NOT EXISTS idx_sys_action_actcode ON sys_action(actcode);
 CREATE INDEX IF NOT EXISTS idx_sys_action_actname ON sys_action(actname);
 CREATE INDEX IF NOT EXISTS idx_sys_action_undeleted ON sys_action(id);
 
-/* sys_role_permis 角色权限表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_role_permis 角色权限表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_role_permis (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,
@@ -120,7 +120,7 @@ CREATE INDEX IF NOT EXISTS idx_sys_role_permis_roleid ON sys_role_permis(roleid)
 CREATE INDEX IF NOT EXISTS idx_sys_role_permis_menuid ON sys_role_permis(menuid);
 CREATE INDEX IF NOT EXISTS idx_sys_role_permis_undeleted ON sys_role_permis(id);
 
-/* sys_user_org_role 用户组织角色关联表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_user_org_role 用户组织角色关联表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_user_org_role (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,
@@ -136,7 +136,7 @@ CREATE INDEX IF NOT EXISTS idx_sys_user_org_role_orgid ON sys_user_org_role(orgi
 CREATE INDEX IF NOT EXISTS idx_sys_user_org_role_roleid ON sys_user_org_role(roleid);
 CREATE INDEX IF NOT EXISTS idx_sys_user_org_role_undeleted ON sys_user_org_role(id);
 
-/* sys_category 分类表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* sys_category 分类表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS sys_category (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,
@@ -160,7 +160,7 @@ CREATE INDEX IF NOT EXISTS idx_sys_category_undeleted ON sys_category(id);
 
 /*##################################### 审批 Begin ##################################################*/
 
-/* biz_approval_flow 审批_审批链表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* biz_approval_flow 审批_审批链表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS biz_approval_flow (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间
@@ -179,7 +179,7 @@ CREATE INDEX IF NOT EXISTS idx_biz_approval_flow_flow_type ON biz_approval_flow(
 CREATE INDEX IF NOT EXISTS idx_biz_approval_flow_operator ON biz_approval_flow(operator);
 CREATE INDEX IF NOT EXISTS idx_biz_approval_flow_undeleted ON biz_approval_flow(id);
 
-/* biz_approval_flow_node 审批_审批链节点表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* biz_approval_flow_node 审批_审批链节点表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS biz_approval_flow_node (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间
@@ -202,7 +202,7 @@ CREATE INDEX IF NOT EXISTS idx_biz_approval_flow_node_node_type ON biz_approval_
 CREATE INDEX IF NOT EXISTS idx_biz_approval_flow_node_sort_order ON biz_approval_flow_node(sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_biz_approval_flow_node_undeleted ON biz_approval_flow_node(id);
 
-/* biz_approval_record 审批_审批记录表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* biz_approval_record 审批_审批记录表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS biz_approval_record (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间
@@ -227,7 +227,7 @@ CREATE INDEX IF NOT EXISTS idx_biz_approval_record_node_id ON biz_approval_recor
 CREATE INDEX IF NOT EXISTS idx_biz_approval_record_approval_status ON biz_approval_record(approval_status);
 CREATE INDEX IF NOT EXISTS idx_biz_approval_record_undeleted ON biz_approval_record(id);
 
-/* biz_approval 审批_审批信息表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* biz_approval 审批_审批信息表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS biz_approval (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间
@@ -253,7 +253,7 @@ CREATE INDEX IF NOT EXISTS idx_biz_approval_approval_status ON biz_approval(appr
 CREATE INDEX IF NOT EXISTS idx_biz_approval_biz_status ON biz_approval(biz_status);
 CREATE INDEX IF NOT EXISTS idx_biz_approval_undeleted ON biz_approval(id);
 
-/* biz_approval_task 审批_审批任务表 兼容PostgreSQL & SQLite by:Leftyer dt: 2026-08-19 */
+/* biz_approval_task 审批_审批任务表 兼容PostgreSQL & SQLite by:Leftyer dt: 2024-08-06 */
 CREATE TABLE IF NOT EXISTS biz_approval_task (
     id              TEXT           PRIMARY KEY,
     ctime           TEXT           NOT NULL,                      -- 创建时间

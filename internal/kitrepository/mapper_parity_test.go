@@ -1,4 +1,4 @@
-/* mapper_parity_test.go 包内验证：真实实体→DTO 经字段直搬后与 copier 结果逐字段相同 by:Leftyer dt:2026-12-03 */
+/* mapper_parity_test.go 包内验证：真实实体→DTO 经字段直搬后与 copier 结果逐字段相同 by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 )
 
-/* fillProbe 用反射把标量字段填成非零值，逐字段比对才不是空对空 */
+/* fillProbe 用反射把标量字段填成非零值，逐字段比对才不是空对空 by:Leftyer dt:2024-08-06 */
 func fillProbe(v reflect.Value, seed int) {
 	switch v.Kind() {
 	case reflect.Struct:
@@ -41,7 +41,7 @@ func fillProbe(v reflect.Value, seed int) {
 	}
 }
 
-/* assertParity 直搬结果必须与 copier 基线完全一致 */
+/* assertParity 直搬结果必须与 copier 基线完全一致 by:Leftyer dt:2024-08-06 */
 func assertParity[T any, D any](t *testing.T, src T) {
 	got := kitmapper.MapperSingle[T, D](src)
 	var want D
@@ -53,7 +53,7 @@ func assertParity[T any, D any](t *testing.T, src T) {
 	}
 }
 
-/* TestMapperParityAllDtoPairs 覆盖仓储层全部实体→DTO 类型对 */
+/* TestMapperParityAllDtoPairs 覆盖仓储层全部实体→DTO 类型对 by:Leftyer dt:2024-08-06 */
 func TestMapperParityAllDtoPairs(t *testing.T) {
 	t.Run("SysUser", func(t *testing.T) {
 		v := SysUser{}
@@ -127,13 +127,13 @@ func TestMapperParityAllDtoPairs(t *testing.T) {
 	})
 }
 
-/* BenchmarkMapperBatchSysLog 列表页最常见的一对：200 行审计日志转 DTO */
+/* BenchmarkMapperBatchSysLog 列表页最常见的一对：200 行审计日志转 DTO by:Leftyer dt:2024-08-06 */
 func BenchmarkMapperBatchSysLog(b *testing.B) {
 	src := make([]SysLog, 200)
 	for i := range src {
 		src[i].Id = "3f1b2c4d-0000-4000-8000-000000000001"
 		src[i].LogTitle, src[i].LogDescription = "登录成功", "管理员在 10.0.0.8 完成登录"
-		src[i].Operator, src[i].CTime, src[i].LogLevel = "管理员", "2026-12-03 10:00:00", 2
+		src[i].Operator, src[i].CTime, src[i].LogLevel = "管理员", "2024-08-06 10:00:00", 2
 	}
 	b.ResetTimer()
 	for b.Loop() {

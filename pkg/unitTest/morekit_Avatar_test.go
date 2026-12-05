@@ -1,4 +1,4 @@
-/* morekit_Avatar_test.go 头像读取路径、穿越防护与扩展名白名单验证 by:Leftyer dt:2026-12-02 */
+/* morekit_Avatar_test.go 头像读取路径、穿越防护与扩展名白名单验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* prepareAvatarDir 准备独立缓存目录并写入一张测试头像 */
+/* prepareAvatarDir 准备独立缓存目录并写入一张测试头像 by:Leftyer dt:2024-08-06 */
 func prepareAvatarDir(t *testing.T) {
 	t.Helper()
 	dir := filepath.Join(tmp, "avatar", strings.NewReplacer("/", "_").Replace(t.Name()))
@@ -26,6 +26,7 @@ func prepareAvatarDir(t *testing.T) {
 	morekit.CachePath = dir
 }
 
+/* TestGetAvatar 库内路径与纯文件名可用，越界与空名被拒 by:Leftyer dt:2024-08-06 */
 func TestGetAvatar(t *testing.T) {
 	prepareAvatarDir(t)
 	service := morekit.ManSysService()
@@ -55,6 +56,7 @@ func TestGetAvatar(t *testing.T) {
 	}
 }
 
+/* TestUpAvatarRejectExt 非白名单扩展名与路径穿越一律拒绝 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarRejectExt(t *testing.T) {
 	prepareAvatarDir(t)
 	service := morekit.ManSysService()
@@ -65,7 +67,7 @@ func TestUpAvatarRejectExt(t *testing.T) {
 	}
 }
 
-/* withAvatarCache 把缓存根指向临时目录，测试结束复原 by:Leftyer dt:2026-12-04 */
+/* withAvatarCache 把缓存根指向临时目录，测试结束复原 by:Leftyer dt:2024-08-06 */
 func withAvatarCache(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -75,7 +77,7 @@ func withAvatarCache(t *testing.T) string {
 	return dir
 }
 
-/* TestUpAvatarRejectsTraversal userId 带路径分隔符时必须在落盘前被拒，文件不能写到缓存目录外 by:Leftyer dt:2026-12-04 */
+/* TestUpAvatarRejectsTraversal userId 带路径分隔符时必须在落盘前被拒，文件不能写到缓存目录外 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarRejectsTraversal(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -90,7 +92,7 @@ func TestUpAvatarRejectsTraversal(t *testing.T) {
 	}
 }
 
-/* TestUpAvatarUnknownUserNoFile 用户不存在时不能先落盘，避免留下孤儿头像文件 by:Leftyer dt:2026-12-04 */
+/* TestUpAvatarUnknownUserNoFile 用户不存在时不能先落盘，避免留下孤儿头像文件 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarUnknownUserNoFile(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -103,7 +105,7 @@ func TestUpAvatarUnknownUserNoFile(t *testing.T) {
 	}
 }
 
-/* TestUpAvatarWritesForRealUser 正常用户写头像：扩展名补点、文件落盘、user.Avatar 回填 by:Leftyer dt:2026-12-04 */
+/* TestUpAvatarWritesForRealUser 正常用户写头像：扩展名补点、文件落盘、user.Avatar 回填 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarWritesForRealUser(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

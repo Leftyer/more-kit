@@ -1,4 +1,4 @@
-/* mapper_plan_test.go 包内验证：字段直搬只在标量同型时启用，结果与 copier 逐字段一致 by:Leftyer dt:2026-12-03 */
+/* mapper_plan_test.go 包内验证：字段直搬只在标量同型时启用，结果与 copier 逐字段一致 by:Leftyer dt:2024-08-06 */
 
 package kitmapper
 
@@ -84,7 +84,7 @@ type planPtrDto struct {
 	Title string
 }
 
-/* TestPlanEnabledOnlyForPlain 标量与切片/映射命中；同名不同型、含指针一律回落 */
+/* TestPlanEnabledOnlyForPlain 标量与切片/映射命中；同名不同型、含指针一律回落 by:Leftyer dt:2024-08-06 */
 func TestPlanEnabledOnlyForPlain(t *testing.T) {
 	if _, ok := mapperPlanFor(reflect.TypeFor[planScalar](), reflect.TypeFor[planScalarDto]()); !ok {
 		t.Fatalf("全标量类型对应当命中直搬")
@@ -107,16 +107,15 @@ func TestPlanEnabledOnlyForPlain(t *testing.T) {
 	}
 }
 
-/* TestPlanMatchesCopier 直搬结果必须与 copier 逐字段相同，内嵌字段一并覆盖 */
+/* TestPlanMatchesCopier 直搬结果必须与 copier 逐字段相同，内嵌字段一并覆盖 by:Leftyer dt:2024-08-06 */
 func TestPlanMatchesCopier(t *testing.T) {
-	src := planScalar{
-		PlanInner: PlanInner{Id: "3f1b2c4d-0000-4000-8000-000000000001", CTime: "2026-12-03 10:00:00"},
-		Title:     "登录成功",
-		Amount:    1200,
-		Ratio:     0.75,
-		Enabled:   true,
-		Hidden:    9,
-		Repeated:  3,
+	src := planScalar{PlanInner: PlanInner{Id: "3f1b2c4d-0000-4000-8000-000000000001", CTime: "2024-08-06 10:00:00"},
+		Title:    "登录成功",
+		Amount:   1200,
+		Ratio:    0.75,
+		Enabled:  true,
+		Hidden:   9,
+		Repeated: 3,
 	}
 
 	got := MapperSingle[planScalar, planScalarDto](src)
@@ -129,7 +128,7 @@ func TestPlanMatchesCopier(t *testing.T) {
 	}
 }
 
-/* TestBatchMatchesSingle 批量结果必须与逐条转换一致，且保持输入顺序 */
+/* TestBatchMatchesSingle 批量结果必须与逐条转换一致，且保持输入顺序 by:Leftyer dt:2024-08-06 */
 func TestBatchMatchesSingle(t *testing.T) {
 	src := make([]planScalar, 5)
 	for i := range src {
@@ -149,7 +148,7 @@ func TestBatchMatchesSingle(t *testing.T) {
 	}
 }
 
-/* TestBatchPtrFallsBack 含指针类型走 copier，每个元素的目标指针必须是新内存 */
+/* TestBatchPtrFallsBack 含指针类型走 copier，每个元素的目标指针必须是新内存 by:Leftyer dt:2024-08-06 */
 func TestBatchPtrFallsBack(t *testing.T) {
 	limit := 10
 	src := []planPtr{{Title: "甲", Limit: &limit}}
@@ -163,7 +162,7 @@ func TestBatchPtrFallsBack(t *testing.T) {
 	}
 }
 
-/* BenchmarkMapperBatchScalar 全标量类型对的批量开销 */
+/* BenchmarkMapperBatchScalar 全标量类型对的批量开销 by:Leftyer dt:2024-08-06 */
 func BenchmarkMapperBatchScalar(b *testing.B) {
 	src := make([]planScalar, 200)
 	for i := range src {

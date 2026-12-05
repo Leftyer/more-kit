@@ -1,4 +1,4 @@
-/* morekit_service_sys_user_org_role.go 用户-组织-角色绑定服务门面 by:Leftyer dt:2026-11-16 */
+/* morekit_service_sys_user_org_role.go 用户-组织-角色绑定服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -16,51 +16,45 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 用户-组织-角色绑定引擎 ========================== by:Leftyer dt:2026-10-14 */
+/* ========================== 用户-组织-角色绑定引擎 ========================== by:Leftyer dt:2024-08-06 */
 
-/* SysUserOrgRoleService 用户-组织-角色绑定服务 by:Leftyer dt:2026-10-14 */
+/* SysUserOrgRoleService 用户-组织-角色绑定服务 by:Leftyer dt:2024-08-06 */
 type SysUserOrgRoleService struct{}
 
-/* ManSysUserOrgRoleService 构造函数 by:Leftyer dt:2026-10-14 */
+/* ManSysUserOrgRoleService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysUserOrgRoleService() *SysUserOrgRoleService {
 	return &SysUserOrgRoleService{}
 }
 
-/* GetSysUserOrgRoleSingle 单条查询 by:Leftyer dt:2026-10-14 */
+/* GetSysUserOrgRoleSingle 单条查询 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleSingle(
 	ctx context.Context, query kitrepository.SysUserOrgRoleQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetSingle(
-		ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, "关联记录",
-	)
+	return kitrepository.CrudGetSingle(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, "关联记录")
 }
 
-/* GetSysUserOrgRoleList 列表查询 by:Leftyer dt:2026-10-14 */
+/* GetSysUserOrgRoleList 列表查询 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleList(
 	ctx context.Context, query kitrepository.SysUserOrgRoleQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetList(
-		ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, "关联记录", "", "",
-	)
+	return kitrepository.CrudGetList(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, "关联记录", "", "")
 }
 
-/* GetSysUserOrgRoleCount 只查总数 by:Leftyer dt:2026-10-14 */
+/* GetSysUserOrgRoleCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleCount(
 	ctx context.Context, query kitrepository.SysUserOrgRoleQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetCount(
-		ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, "关联记录",
-	)
+	return kitrepository.CrudGetCount(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, "关联记录")
 }
 
-/* GetSysUserOrgRolePage 分页查询 by:Leftyer dt:2026-10-14 */
+/* GetSysUserOrgRolePage 分页查询 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRolePage(
 	ctx context.Context, query kitrepository.SysUserOrgRoleQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, "关联记录")
 }
 
-/* GetSysUserOrgRoleByUser 按用户查绑定 by:Leftyer dt:2026-10-14 */
+/* GetSysUserOrgRoleByUser 按用户查绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByUser(ctx context.Context, userId string) kitutility.APIResult {
 	if userId == "" {
 		return fail("用户ID不能为空")
@@ -71,13 +65,10 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByUser(ctx context.Context, use
 	if err != nil {
 		return fail("查询用户关联失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgQueryOK,
-		Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/* GetSysUserOrgRoleByOrg 按组织查绑定 by:Leftyer dt:2026-10-14 */
+/* GetSysUserOrgRoleByOrg 按组织查绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByOrg(ctx context.Context, orgId string) kitutility.APIResult {
 	if orgId == "" {
 		return fail("组织ID不能为空")
@@ -88,13 +79,10 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByOrg(ctx context.Context, orgI
 	if err != nil {
 		return fail("查询组织关联失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgQueryOK,
-		Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/* GetSysUserOrgRoleByRole 按角色查绑定 by:Leftyer dt:2026-10-14 */
+/* GetSysUserOrgRoleByRole 按角色查绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByRole(ctx context.Context, roleId string) kitutility.APIResult {
 	if roleId == "" {
 		return fail("角色ID不能为空")
@@ -105,13 +93,10 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByRole(ctx context.Context, rol
 	if err != nil {
 		return fail("查询角色关联失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgQueryOK,
-		Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/* AddSysUserOrgRole 新增绑定 by:Leftyer dt:2026-10-14 */
+/* AddSysUserOrgRole 新增绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) AddSysUserOrgRole(
 	ctx context.Context, dto kitrepository.SysUserOrgRoleDto,
 ) kitutility.APIResult {
@@ -122,13 +107,10 @@ func (s *SysUserOrgRoleService) AddSysUserOrgRole(
 	if err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).Add(ctx, uor); err != nil {
 		return fail("新增关联失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgCreateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor)}
 }
 
-/* BatchAddSysUserOrgRole 批量新增绑定：批内去重 + 跳过已存在 + 整批进一个事务 by:Leftyer dt:2026-12-03 */
+/* BatchAddSysUserOrgRole 批量新增绑定：批内去重 + 跳过已存在 + 整批进一个事务 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(
 	ctx context.Context, dtos []kitrepository.SysUserOrgRoleDto,
 ) kitutility.APIResult {
@@ -187,7 +169,7 @@ func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(
 	return kitutility.APIResult{Code: 1, Message: "批量新增成功"}
 }
 
-/* EditSysUserOrgRole 编辑绑定：按字段合并，提交半截 payload 不会把 userId/orgId/roleId 清空 by:Leftyer dt:2026-12-03 */
+/* EditSysUserOrgRole 编辑绑定：按字段合并，提交半截 payload 不会把 userId/orgId/roleId 清空 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) EditSysUserOrgRole(
 	ctx context.Context, dto kitrepository.SysUserOrgRoleDto,
 ) kitutility.APIResult {
@@ -217,18 +199,15 @@ func (s *SysUserOrgRoleService) EditSysUserOrgRole(
 	if err := repo.Edit(ctx, uor); err != nil {
 		return fail("编辑失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgUpdateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor)}
 }
 
-/* RemoveSysUserOrgRole 删除绑定 by:Leftyer dt:2026-10-14 */
+/* RemoveSysUserOrgRole 删除绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) RemoveSysUserOrgRole(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), id, "关联记录")
 }
 
-/* ClearByUser 清空该用户的全部绑定（软删），一次 BatchRemove 不掉半截 by:Leftyer dt:2026-12-03 */
+/* ClearByUser 清空该用户的全部绑定（软删），一次 BatchRemove 不掉半截 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) ClearByUser(ctx context.Context, userId string) kitutility.APIResult {
 	if userId == "" {
 		return fail("用户ID不能为空")
@@ -251,14 +230,12 @@ func (s *SysUserOrgRoleService) ClearByUser(ctx context.Context, userId string) 
 	return kitutility.APIResult{Code: 1, Message: "清除成功"}
 }
 
-/* BatchRemoveSysUserOrgRole 批量删除绑定 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveSysUserOrgRole 批量删除绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) BatchRemoveSysUserOrgRole(ctx context.Context, ids []string) kitutility.APIResult {
-	return kitrepository.CrudBatchRemove(
-		ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), ids, "关联记录",
-	)
+	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), ids, "关联记录")
 }
 
-/* BindUserOrgRoles 重新绑定：先清旧绑定再按笛卡尔积插入，两库共用一套 $N 占位符与一个事务 by:Leftyer dt:2026-12-03 */
+/* BindUserOrgRoles 重新绑定：先清旧绑定再按笛卡尔积插入，两库共用一套 $N 占位符与一个事务 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) BindUserOrgRoles(
 	ctx context.Context, userId string, orgIds []string, roleIds []string,
 ) kitutility.APIResult {

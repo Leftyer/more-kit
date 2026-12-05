@@ -1,4 +1,4 @@
-/* kityaml_test.go 时长解析：字符串、纳秒整数、空值与非标量节点 by:Leftyer dt:2026-12-04 */
+/* kityaml_test.go 时长解析：字符串、纳秒整数、空值与非标量节点 by:Leftyer dt:2024-08-06 */
 
 package kityaml
 
@@ -14,7 +14,7 @@ type kitDurationYaml struct {
 	Timeout Duration `yaml:"timeout"`
 }
 
-/* TestDurationParse 字符串时长与纳秒整数都要能解出来 */
+/* TestDurationParse 字符串时长与纳秒整数都要能解出来 by:Leftyer dt:2024-08-06 */
 func TestDurationParse(t *testing.T) {
 	cases := map[string]time.Duration{
 		"timeout: 5m":      5 * time.Minute,
@@ -32,7 +32,7 @@ func TestDurationParse(t *testing.T) {
 	}
 }
 
-/* TestDurationNull 空值按 0 处理，不报错 */
+/* TestDurationNull 空值按 0 处理，不报错 by:Leftyer dt:2024-08-06 */
 func TestDurationNull(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte("timeout: null"), &cfg); err != nil {
@@ -43,7 +43,7 @@ func TestDurationNull(t *testing.T) {
 	}
 }
 
-/* TestDurationBadNode 映射节点报错信息要指出实际类型，不能悄悄给 0 */
+/* TestDurationBadNode 映射节点报错信息要指出实际类型，不能悄悄给 0 by:Leftyer dt:2024-08-06 */
 func TestDurationBadNode(t *testing.T) {
 	var cfg kitDurationYaml
 	err := yaml.Unmarshal([]byte("timeout:\n  value: 5m"), &cfg)
@@ -55,7 +55,7 @@ func TestDurationBadNode(t *testing.T) {
 	}
 }
 
-/* TestDurationBadString 非法时长字符串报错 */
+/* TestDurationBadString 非法时长字符串报错 by:Leftyer dt:2024-08-06 */
 func TestDurationBadString(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte("timeout: 5分钟"), &cfg); err == nil {

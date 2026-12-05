@@ -1,4 +1,4 @@
-/* kitencryption_test.go 非对称签名密钥格式兼容与 Argon2 变体校验用例 by:Leftyer dt:2026-12-04 */
+/* kitencryption_test.go 非对称签名密钥格式兼容与 Argon2 变体校验用例 by:Leftyer dt:2024-08-06 */
 
 package kitencryption
 
@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-/* pkcs8PrivatePem 把私钥转成 openssl genpkey 风格的 PKCS8 PEM */
+/* pkcs8PrivatePem 把私钥转成 openssl genpkey 风格的 PKCS8 PEM by:Leftyer dt:2024-08-06 */
 func pkcs8PrivatePem(t *testing.T, priPem string) string {
 	t.Helper()
 	block, _ := pem.Decode([]byte(priPem))
@@ -27,7 +27,7 @@ func pkcs8PrivatePem(t *testing.T, priPem string) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
 }
 
-/* pkcs1PublicPem 生成 "RSA PUBLIC KEY" 块，老工具链出的就是这种 */
+/* pkcs1PublicPem 生成 "RSA PUBLIC KEY" 块，老工具链出的就是这种 by:Leftyer dt:2024-08-06 */
 func pkcs1PublicPem(t *testing.T, priPem string) string {
 	t.Helper()
 	block, _ := pem.Decode([]byte(priPem))
@@ -39,7 +39,7 @@ func pkcs1PublicPem(t *testing.T, priPem string) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "RSA PUBLIC KEY", Bytes: der}))
 }
 
-/* TestRsaSignAcceptsPKCS8 签名与解密必须用同一套私钥解析，PKCS8 私钥不能只验签能过、签名却报错 by:Leftyer dt:2026-12-04 */
+/* TestRsaSignAcceptsPKCS8 签名与解密必须用同一套私钥解析，PKCS8 私钥不能只验签能过、签名却报错 by:Leftyer dt:2024-08-06 */
 func TestRsaSignAcceptsPKCS8(t *testing.T) {
 	pri, pub, err := RsaGenerateKey(2048)
 	if err != nil {
@@ -62,7 +62,7 @@ func TestRsaSignAcceptsPKCS8(t *testing.T) {
 	}
 }
 
-/* TestRsaAcceptPKCS1PublicKey PKCS1 公钥块也要能加密与验签，不能只认 PKIX by:Leftyer dt:2026-12-04 */
+/* TestRsaAcceptPKCS1PublicKey PKCS1 公钥块也要能加密与验签，不能只认 PKIX by:Leftyer dt:2024-08-06 */
 func TestRsaAcceptPKCS1PublicKey(t *testing.T) {
 	pri, pub, err := RsaGenerateKey(2048)
 	if err != nil {
@@ -88,7 +88,7 @@ func TestRsaAcceptPKCS1PublicKey(t *testing.T) {
 	}
 }
 
-/* TestArgon2VerifyRejectsOtherVariant 非 argon2id 变体要明确报错，不能笼统当成密码错 by:Leftyer dt:2026-12-04 */
+/* TestArgon2VerifyRejectsOtherVariant 非 argon2id 变体要明确报错，不能笼统当成密码错 by:Leftyer dt:2024-08-06 */
 func TestArgon2VerifyRejectsOtherVariant(t *testing.T) {
 	hash, err := Argon2idHash("pwd")
 	if err != nil {

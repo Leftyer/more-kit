@@ -1,4 +1,4 @@
-/* morekit_LogAction_test.go 审计标题截断与权限位上限：两条都把坏数据挡在写库之前 by:Leftyer dt:2026-12-04 */
+/* morekit_LogAction_test.go 审计标题截断与权限位上限：两条都把坏数据挡在写库之前 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestAddSysLogClipsTitle 直调 AddSysLog 传 50 字标题，落库必须只留 32 字 */
+/* TestAddSysLogClipsTitle 直调 AddSysLog 传 50 字标题，落库必须只留 32 字 by:Leftyer dt:2024-08-06 */
 func TestAddSysLogClipsTitle(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -31,7 +31,7 @@ func TestAddSysLogClipsTitle(t *testing.T) {
 	}
 }
 
-/* TestEditSysLogClipsTitle 补录长标题同样截断，不能把整条编辑写失败 */
+/* TestEditSysLogClipsTitle 补录长标题同样截断，不能把整条编辑写失败 by:Leftyer dt:2024-08-06 */
 func TestEditSysLogClipsTitle(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -57,7 +57,7 @@ func TestEditSysLogClipsTitle(t *testing.T) {
 	}
 }
 
-/* TestAddSysActionRejectsBitOverflow 同组已有 1<<30 的位时，新操作不能再乘 2 递推 */
+/* TestAddSysActionRejectsBitOverflow 同组已有 1<<30 的位时，新操作不能再乘 2 递推 by:Leftyer dt:2024-08-06 */
 func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -66,9 +66,7 @@ func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("造顶位操作失败: %v", err)
 	}
-	res := morekit.ManSysActionService().AddSysAction(ctx, kitrepository.SysActionDto{
-		ActCode: "next", ActName: "越界", ResourceType: 1, GroupType: 1,
-	})
+	res := morekit.ManSysActionService().AddSysAction(ctx, kitrepository.SysActionDto{ActCode: "next", ActName: "越界", ResourceType: 1, GroupType: 1})
 	if res.Code == 1 {
 		t.Fatal("权限位已达上限时新增应被拒绝")
 	}
@@ -77,7 +75,7 @@ func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 	}
 }
 
-/* TestEditSysActionRejectsBadBit 宿主直传越界权限位必须被拒，不能让矩阵里出现负位 */
+/* TestEditSysActionRejectsBadBit 宿主直传越界权限位必须被拒，不能让矩阵里出现负位 by:Leftyer dt:2024-08-06 */
 func TestEditSysActionRejectsBadBit(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -86,9 +84,7 @@ func TestEditSysActionRejectsBadBit(t *testing.T) {
 	if err := repo.Add(ctx, act); err != nil {
 		t.Fatalf("造操作失败: %v", err)
 	}
-	res := morekit.ManSysActionService().EditSysAction(ctx, kitrepository.SysActionDto{
-		Id: act.Id, ActCode: "view", ActName: "查看", BitFlag: -4,
-	})
+	res := morekit.ManSysActionService().EditSysAction(ctx, kitrepository.SysActionDto{Id: act.Id, ActCode: "view", ActName: "查看", BitFlag: -4})
 	if res.Code == 1 {
 		t.Fatal("负权限位应被拒绝")
 	}

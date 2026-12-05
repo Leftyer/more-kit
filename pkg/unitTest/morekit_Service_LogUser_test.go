@@ -24,9 +24,7 @@ func TestEditSysLogKeepsUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	repo := kitrepository.SysLogRepo(kitrepository.DBManager)
-	log := &kitrepository.SysLog{
-		LogTitle: "原始标题", LogDescription: "原始描述", Operator: "u001", LogLevel: 2, LogType: 3,
-	}
+	log := &kitrepository.SysLog{LogTitle: "原始标题", LogDescription: "原始描述", Operator: "u001", LogLevel: 2, LogType: 3}
 	if err := repo.Add(ctx, log); err != nil {
 		t.Fatalf("写入日志失败: %v", err)
 	}

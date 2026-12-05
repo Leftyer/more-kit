@@ -1,4 +1,4 @@
-/* kitllm_list.go Ollama 与 OpenAI 兼容模型列表 by:Leftyer dt:2026-11-09 */
+/* kitllm_list.go Ollama 与 OpenAI 兼容模型列表 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -18,7 +18,7 @@ var (
 	tagsClient = &http.Client{Timeout: 5 * time.Second}
 )
 
-/* ListModels 获取模型列表（Ollama 走 tags，云端走 v1/models） */
+/* ListModels 获取模型列表（Ollama 走 tags，云端走 v1/models） by:Leftyer dt:2024-08-06 */
 func ListModels(ctx context.Context, provider, baseURL, apiKey string) ([]string, error) {
 	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	if baseURL == "" {

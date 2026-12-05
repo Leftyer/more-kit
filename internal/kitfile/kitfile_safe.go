@@ -1,4 +1,4 @@
-/* kitfile_safe.go 项目内普通文本文件的越界防护与二进制拒绝 by:Leftyer dt:2026-11-09 */
+/* kitfile_safe.go 项目内普通文本文件的越界防护与二进制拒绝 by:Leftyer dt:2024-08-06 */
 
 package kitfile
 
@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-/* ReadProjectTextFile 解析真实路径并读取项目内的普通文本文件，maxBytes 为允许的最大字节数 */
+/* ReadProjectTextFile 解析真实路径并读取项目内的普通文本文件，maxBytes 为允许的最大字节数 by:Leftyer dt:2024-08-06 */
 func ReadProjectTextFile(root, target string, maxBytes int64) ([]byte, os.FileMode, string, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {

@@ -1,4 +1,4 @@
-/* morekit_Template_test.go 文件头注释 by:Leftyer dt:2024-08-06 */
+/* morekit_Template_test.go 模板加载用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -22,11 +22,7 @@ func TestTplLoad(t *testing.T) {
 		t.Fatalf("write tpl: %v", err)
 	}
 
-	cfg := morekit.TmplConfig{
-		TplPath: tplFile,
-		GenPath: outFile,
-		Meta:    map[string]any{"Name": "World"},
-	}
+	cfg := morekit.TmplConfig{TplPath: tplFile, GenPath: outFile, Meta: map[string]any{"Name": "World"}}
 
 	if err := morekit.TplLoad(cfg); err != nil {
 		t.Fatalf("TplLoad: %v", err)
@@ -57,11 +53,7 @@ func BenchmarkTplLoad(b *testing.B) {
 		b.Fatalf("write tpl: %v", err)
 	}
 
-	cfg := morekit.TmplConfig{
-		TplPath: tplFile,
-		GenPath: outFile,
-		Meta:    map[string]any{"ID": 1},
-	}
+	cfg := morekit.TmplConfig{TplPath: tplFile, GenPath: outFile, Meta: map[string]any{"ID": 1}}
 
 	b.ResetTimer()
 	for b.Loop() {

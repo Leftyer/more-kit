@@ -1,4 +1,4 @@
-/* morekit_Utility_test.go 文件头注释 by:Leftyer dt:2024-08-06 */
+/* morekit_Utility_test.go 应用目录与版本比较用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 

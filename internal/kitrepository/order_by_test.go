@@ -1,4 +1,4 @@
-/* order_by_test.go ORDER BY 解析单测 by:Leftyer dt:2026-12-03 */
+/* order_by_test.go ORDER BY 解析单测 by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -10,7 +10,7 @@ type orderCase struct {
 	SortType  string
 }
 
-/* getOrderBySql 需支持逗号分隔多列、容忍空格，并拒绝任何非标识符片段 */
+/* getOrderBySql 需支持逗号分隔多列、容忍空格，并拒绝任何非标识符片段 by:Leftyer dt:2024-08-06 */
 func TestGetOrderBySql(t *testing.T) {
 	cases := []struct {
 		dto  orderCase

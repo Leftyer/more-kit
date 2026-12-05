@@ -1,4 +1,4 @@
-/* kitfile_probe.go 普通文件存在性与项目文本类型探测 by:Leftyer dt:2026-11-09 */
+/* kitfile_probe.go 普通文件存在性与项目文本类型探测 by:Leftyer dt:2024-08-06 */
 
 package kitfile
 
@@ -21,13 +21,13 @@ var TextExts = map[string]bool{
 	".bat": true, ".cmd": true, ".ps1": true, ".gradle": true, ".mod": true,
 }
 
-/* Exists 判断路径是否存在且不是目录 */
+/* Exists 判断路径是否存在且不是目录 by:Leftyer dt:2024-08-06 */
 func Exists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()
 }
 
-/* IsTextFile 判断文件名是否属于允许修改的项目文本类型 */
+/* IsTextFile 判断文件名是否属于允许修改的项目文本类型 by:Leftyer dt:2024-08-06 */
 func IsTextFile(name string) bool {
 	if name == "Dockerfile" || name == "Makefile" || strings.HasPrefix(name, ".env") {
 		return true

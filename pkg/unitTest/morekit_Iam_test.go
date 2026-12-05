@@ -1,4 +1,4 @@
-/* morekit_Iam_test.go 账号生命周期兜底：头像体积、改密同值、用户组织列表顺序 by:Leftyer dt:2026-12-04 */
+/* morekit_Iam_test.go 账号生命周期兜底：头像体积、改密同值、用户组织列表顺序 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestUpAvatarRejectsOversize 头像超过 4MB 必须拒绝，避免 base64 把接口与界面拖死 */
+/* TestUpAvatarRejectsOversize 头像超过 4MB 必须拒绝，避免 base64 把接口与界面拖死 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarRejectsOversize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
@@ -26,7 +26,7 @@ func TestUpAvatarRejectsOversize(t *testing.T) {
 	}
 }
 
-/* TestUpAvatarAcceptsNormalSize 正常体积头像仍能落盘并回填字段 */
+/* TestUpAvatarAcceptsNormalSize 正常体积头像仍能落盘并回填字段 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
@@ -45,7 +45,7 @@ func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 	}
 }
 
-/* TestUpPwdRejectsSamePassword 新旧密码相同直接拒绝，免得白算一次 bcrypt */
+/* TestUpPwdRejectsSamePassword 新旧密码相同直接拒绝，免得白算一次 bcrypt by:Leftyer dt:2024-08-06 */
 func TestUpPwdRejectsSamePassword(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -67,7 +67,7 @@ func TestUpPwdRejectsSamePassword(t *testing.T) {
 	}
 }
 
-/* TestGetUserOrgListStableOrder 同一份数据多次查询顺序必须一致（orgMap 遍历无序，曾每次刷新都在跳） */
+/* TestGetUserOrgListStableOrder 同一份数据多次查询顺序必须一致（orgMap 遍历无序，曾每次刷新都在跳） by:Leftyer dt:2024-08-06 */
 func TestGetUserOrgListStableOrder(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()

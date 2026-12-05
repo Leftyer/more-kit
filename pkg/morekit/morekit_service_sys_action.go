@@ -1,4 +1,4 @@
-/* morekit_service_sys_action.go 权限位（操作点）服务门面 by:Leftyer dt:2026-11-16 */
+/* morekit_service_sys_action.go 权限位（操作点）服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -13,38 +13,36 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* morekit_service_sys_action.go 权限位（操作点）域服务：位掩码与分组聚合 by:Leftyer dt:2026-10-14 */
+/* morekit_service_sys_action.go 权限位（操作点）域服务：位掩码与分组聚合 by:Leftyer dt:2024-08-06 */
 
-/* SysActionService 权限位服务封装 by:Leftyer dt:2026-10-14 */
+/* SysActionService 权限位服务封装 by:Leftyer dt:2024-08-06 */
 type SysActionService struct{}
 
-/* ManSysActionService 构造函数 by:Leftyer dt:2026-10-14 */
+/* ManSysActionService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysActionService() *SysActionService { return &SysActionService{} }
 
-/* GetSysActionSingle 转调通用单条查询 by:Leftyer dt:2026-10-14 */
+/* GetSysActionSingle 转调通用单条查询 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionSingle(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作")
 }
 
-/* GetSysActionList 默认按 sortorder 升序（历史列名，无下划线） by:Leftyer dt:2026-10-14 */
+/* GetSysActionList 默认按 sortorder 升序（历史列名，无下划线） by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionList(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetList(
-		ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作", "sortorder", orderAsc,
-	)
+	return kitrepository.CrudGetList(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作", "sortorder", orderAsc)
 }
 
-/* GetSysActionCount 只查总数 by:Leftyer dt:2026-10-14 */
+/* GetSysActionCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionCount(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, "操作")
 }
 
-/* GetSysActionPage 分页查询操作列表 by:Leftyer dt:2026-10-14 */
+/* GetSysActionPage 分页查询操作列表 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) GetSysActionPage(
 	ctx context.Context, query kitrepository.SysActionQuery,
 ) kitutility.APIResult {
@@ -55,7 +53,7 @@ func (s *SysActionService) GetSysActionPage(
  * GetSysActionGrouped 按（资源类型, 分组类型）复合键聚合
  * SortField 直接写 'grouptype,sortorder'（历史列名，不要改名）
  * 这是操作域里唯一不用通用查询形态的列表
- * by:Leftyer dt:2026-10-14
+ * by:Leftyer dt:2024-08-06
  */
 func (s *SysActionService) GetSysActionGrouped(
 	ctx context.Context, query kitrepository.SysActionQuery,
@@ -89,7 +87,7 @@ func (s *SysActionService) GetSysActionGrouped(
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: groups}
 }
 
-/* maxActionBit 权限位上限：位掩码按 2 倍递推，越过此值继续左移会与既有位重叠或回绕成负数 by:Leftyer dt:2026-12-04 */
+/* maxActionBit 权限位上限：位掩码按 2 倍递推，越过此值继续左移会与既有位重叠或回绕成负数 by:Leftyer dt:2024-08-06 */
 const maxActionBit = 1 << 30
 
 /*
@@ -97,7 +95,7 @@ const maxActionBit = 1 << 30
  * 唯一性范围是（操作编码, 资源类型, 分组类型）
  * 权限位按同组最大值乘 2 递推，排序号顺延；位运算留在服务层，不进仓储
  * 用内置 max 计算排序号
- * by:Leftyer dt:2026-10-14
+ * by:Leftyer dt:2024-08-06
  */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
 	dto.ActCode, dto.ActName = strings.TrimSpace(dto.ActCode), strings.TrimSpace(dto.ActName)
@@ -110,10 +108,7 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 
 	/* 同资源、同分组下查重 */
-	list, err := repo.GetList(
-		ctx,
-		kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType},
-	)
+	list, err := repo.GetList(ctx, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 	if err != nil {
 		return fail("校验list失败：" + err.Error())
 	}
@@ -122,9 +117,7 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	}
 
 	/* 位值取同组最大值的 2 倍，保证新操作的权限位不与既有位重叠，排序号顺延 */
-	group, err := repo.GetList(
-		ctx, kitrepository.SysActionDto{GroupType: dto.GroupType, ResourceType: dto.ResourceType},
-	)
+	group, err := repo.GetList(ctx, kitrepository.SysActionDto{GroupType: dto.GroupType, ResourceType: dto.ResourceType})
 	if err != nil {
 		return fail("计算操作权限位失败：" + err.Error())
 	}
@@ -142,13 +135,10 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	if err := repo.Add(ctx, act); err != nil {
 		return fail("新增操作失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgCreateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
 }
 
-/* EditSysAction 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 by:Leftyer dt:2026-10-14 */
+/* EditSysAction 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
 	if dto.Id == "" {
 		return fail("操作ID不能为空")
@@ -188,10 +178,7 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	}
 
 	if dto.ActCode != oldAct.ActCode || dto.ResourceType != oldAct.ResourceType || dto.GroupType != oldAct.GroupType {
-		list, err := repo.GetList(
-			ctx,
-			kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType},
-		)
+		list, err := repo.GetList(ctx, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 		if err != nil {
 			return fail("校验list失败：" + err.Error())
 		}
@@ -202,9 +189,7 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 
 	/* 权限位是授权矩阵的唯一键：同一资源分组里两个操作共用一个位，勾一个等于勾两个，必须拦住 */
 	if dto.BitFlag != oldAct.BitFlag {
-		sameGroup, err := repo.GetList(
-			ctx, kitrepository.SysActionDto{ResourceType: dto.ResourceType, GroupType: dto.GroupType},
-		)
+		sameGroup, err := repo.GetList(ctx, kitrepository.SysActionDto{ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 		if err != nil {
 			return fail("校验权限位失败：" + err.Error())
 		}
@@ -219,13 +204,10 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	if err := repo.Edit(ctx, act); err != nil {
 		return fail("编辑操作失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgUpdateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
 }
 
-/* RemoveSysAction 软删除，删完清掉引用该操作的授权位 by:Leftyer dt:2026-12-03 */
+/* RemoveSysAction 软删除，删完清掉引用该操作的授权位 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitutility.APIResult {
 	res := kitrepository.CrudRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), id, "操作")
 	if res.Code != 1 {
@@ -237,7 +219,7 @@ func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitut
 	return res
 }
 
-/* BatchRemoveSysAction 批量软删除，删完整批清掉引用这些操作的授权位 by:Leftyer dt:2026-12-03 */
+/* BatchRemoveSysAction 批量软删除，删完整批清掉引用这些操作的授权位 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []string) kitutility.APIResult {
 	res := kitrepository.CrudBatchRemove(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), ids, "操作")
 	if res.Code != 1 {
@@ -249,7 +231,7 @@ func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []strin
 	return res
 }
 
-/* clearRolePermisByActions 按 actionid IN 一次清掉授权行，避免删操作后矩阵里留着点不动的位 by:Leftyer dt:2026-12-03 */
+/* clearRolePermisByActions 按 actionid IN 一次清掉授权行，避免删操作后矩阵里留着点不动的位 by:Leftyer dt:2024-08-06 */
 func clearRolePermisByActions(ctx context.Context, actionIds []string) error {
 	if len(actionIds) == 0 {
 		return nil

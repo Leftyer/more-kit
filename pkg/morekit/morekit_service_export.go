@@ -1,4 +1,4 @@
-/* morekit_service_export.go 导出服务门面 by:Leftyer dt:2026-12-02 */
+/* morekit_service_export.go 导出服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -7,15 +7,15 @@ import "context"
 /* ExportService 无状态导出服务 */
 type ExportService struct{}
 
-/* ManExportService 创建导出服务 */
+/* ManExportService 创建导出服务 by:Leftyer dt:2024-08-06 */
 func ManExportService() *ExportService { return &ExportService{} }
 
-/* Export 按请求格式生成内存文件 */
+/* Export 按请求格式生成内存文件 by:Leftyer dt:2024-08-06 */
 func (s *ExportService) Export(ctx context.Context, req ExportRequest) APIResult {
 	return Export(req)
 }
 
-/* ExportAndSave destPath 非空时写入磁盘，否则返回内存文件 */
+/* ExportAndSave destPath 非空时写入磁盘，否则返回内存文件 by:Leftyer dt:2024-08-06 */
 func (s *ExportService) ExportAndSave(ctx context.Context, req ExportRequest, destPath string) APIResult {
 	return ExportAndSave(req, destPath)
 }

@@ -1,4 +1,4 @@
-/* main_encryption.go main-define by:Leftyer dt:2025-11-01 */
+/* main_encryption.go 加密子命令：摘要、对称与非对称加密 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Validate required args; print usage and exit if any value is empty by:Leftyer dt:2026-09-21 */
+/* Validate required args; print usage and exit if any value is empty by:Leftyer dt:2024-08-06 */
 func need(usage string, vals ...string) {
 	for _, v := range vals {
 		if v == "" {
@@ -20,7 +20,7 @@ func need(usage string, vals ...string) {
 	}
 }
 
-/* Exit on error: print label and err, then terminate by:Leftyer dt:2026-09-21 */
+/* Exit on error: print label and err, then terminate by:Leftyer dt:2024-08-06 */
 func must(label string, err error) {
 	if err != nil {
 		fmt.Println(label, "err:", err)
@@ -34,7 +34,7 @@ const encryptionSubCommands = "sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha5
 	"enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|" +
 	"dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt"
 
-/* Sub-command dispatcher for all encryption/hash/encoding operations by:Leftyer dt:2025-11-01 */
+/* Sub-command dispatcher for all encryption/hash/encoding operations by:Leftyer dt:2024-08-06 */
 func runEncryption(fs *flag.FlagSet) {
 	var (
 		cmd    = fs.String("c", "", encryptionSubCommands)

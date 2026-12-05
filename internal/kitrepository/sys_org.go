@@ -1,4 +1,4 @@
-/* sys_org.go 组织层级仓储（邻接表树，根节点 parentid 空或 "0"） by:Leftyer dt:2026-10-14 */
+/* sys_org.go 组织层级仓储（邻接表树，根节点 parentid 空或 "0"） by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -9,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* SysOrg 表实体：层级组织节点，orgcode 为稳定业务键 by:Leftyer dt:2026-10-14 */
+/* SysOrg 表实体：层级组织节点，orgcode 为稳定业务键 by:Leftyer dt:2024-08-06 */
 type SysOrg struct {
 	kitutility.BaseEntity
 	OrgCode   string `db:"orgcode" json:"orgCode"`
@@ -19,7 +19,7 @@ type SysOrg struct {
 	SortOrder int    `db:"sortorder" json:"sortOrder"`
 }
 
-/* SysOrgDto 查询模型：按 orgcode/parentid 批量取的 IN 集合与模糊匹配字段 by:Leftyer dt:2026-10-14 */
+/* SysOrgDto 查询模型：按 orgcode/parentid 批量取的 IN 集合与模糊匹配字段 by:Leftyer dt:2024-08-06 */
 type SysOrgDto struct {
 	SysOrg
 	OrgCodeIn   []string `db:"-" json:"orgCodeIn,omitempty"`
@@ -30,7 +30,7 @@ type SysOrgDto struct {
 
 /*
  * SysOrgQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数
- * 零值仍表示不过滤 by:Leftyer dt:2026-11-19
+ * 零值仍表示不过滤 by:Leftyer dt:2024-08-06
  */
 type SysOrgQuery struct {
 	SysOrgDto
@@ -42,27 +42,27 @@ type SysOrgQuery struct {
 	SortOrder int    `db:"-" json:"sortOrder,omitempty"`
 }
 
-/* ISysOrgRepo 组织层级仓储接口 by:Leftyer dt:2026-10-14 */
+/* ISysOrgRepo 组织层级仓储接口 by:Leftyer dt:2024-08-06 */
 type ISysOrgRepo interface {
 	IBaseRepository[SysOrg, SysOrgDto]
 }
 
-/* sysOrgRepo 组织层级仓储实现 by:Leftyer dt:2026-10-14 */
+/* sysOrgRepo 组织层级仓储实现 by:Leftyer dt:2024-08-06 */
 type sysOrgRepo struct {
 	*BaseRepository[SysOrg, SysOrgDto]
 }
 
-/* SysOrgRepo 构造组织层级仓储 by:Leftyer dt:2026-10-14 */
+/* SysOrgRepo 构造组织层级仓储 by:Leftyer dt:2024-08-06 */
 func SysOrgRepo(db kitdb.DBer) ISysOrgRepo {
 	base := BaseRepo[SysOrg](db, "sys_org", buildSysOrgWhere)
 	return &sysOrgRepo{BaseRepository: base}
 }
 
-/* buildSysOrgWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2026-10-14 */
+/* buildSysOrgWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str("orgcode", dto.OrgCode).In("orgcode", dto.OrgCodeIn)
-	/* 历史哨兵 "0" 表示顶层节点，绑定空串 by:Leftyer dt:2026-10-14 */
+	/* 历史哨兵 "0" 表示顶层节点，绑定空串 by:Leftyer dt:2024-08-06 */
 	if dto.ParentId != "" {
 		par := dto.ParentId
 		if par == "0" {

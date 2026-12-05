@@ -1,4 +1,4 @@
-/* chat_stream_test.go 双协议流式解析回归测试 by:Leftyer dt:2026-12-03 */
+/* chat_stream_test.go 双协议流式解析回归测试 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-/* sseServer 起一个固定返回给定 SSE 正文的假服务，并回传最后一次请求体 */
+/* sseServer 起一个固定返回给定 SSE 正文的假服务，并回传最后一次请求体 by:Leftyer dt:2024-08-06 */
 func sseServer(t *testing.T, payload string) (*httptest.Server, *map[string]any) {
 	t.Helper()
 	got := map[string]any{}
@@ -27,7 +27,7 @@ func sseServer(t *testing.T, payload string) (*httptest.Server, *map[string]any)
 	return srv, &got
 }
 
-/* TestChatOpenAIFinishWithoutDone 兼容只发 finish_reason 就关流的服务：正文完整必须按成功返回 */
+/* TestChatOpenAIFinishWithoutDone 兼容只发 finish_reason 就关流的服务：正文完整必须按成功返回 by:Leftyer dt:2024-08-06 */
 func TestChatOpenAIFinishWithoutDone(t *testing.T) {
 	payload := "data: {\"choices\":[{\"delta\":{\"content\":\"你\"}}]}\n\n" +
 		"data: {\"choices\":[{\"delta\":{\"content\":\"好\"},\"finish_reason\":\"stop\"}]}\n\n"
@@ -41,7 +41,7 @@ func TestChatOpenAIFinishWithoutDone(t *testing.T) {
 	}
 }
 
-/* TestChatOpenAIEmptyStream 既无内容也无 finish 时必须仍报流中断 */
+/* TestChatOpenAIEmptyStream 既无内容也无 finish 时必须仍报流中断 by:Leftyer dt:2024-08-06 */
 func TestChatOpenAIEmptyStream(t *testing.T) {
 	srv, _ := sseServer(t, "")
 	_, err := Chat(context.Background(), "deepseek", srv.URL, "k", "m", []Message{{Role: "user", Content: "hi"}}, nil, nil, "")
@@ -50,7 +50,7 @@ func TestChatOpenAIEmptyStream(t *testing.T) {
 	}
 }
 
-/* TestChatOptionNumericCompat 宿主经 YAML/JSON 传 float64 时 max_tokens 与 temperature 不能丢 */
+/* TestChatOptionNumericCompat 宿主经 YAML/JSON 传 float64 时 max_tokens 与 temperature 不能丢 by:Leftyer dt:2024-08-06 */
 func TestChatOptionNumericCompat(t *testing.T) {
 	payload := "data: {\"choices\":[{\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
 	srv, got := sseServer(t, payload)
@@ -66,7 +66,7 @@ func TestChatOptionNumericCompat(t *testing.T) {
 	}
 }
 
-/* TestPullModelErrorChunk 下载中断时 Ollama 只回一帧 error，不能被当成下载完成 */
+/* TestPullModelErrorChunk 下载中断时 Ollama 只回一帧 error，不能被当成下载完成 by:Leftyer dt:2024-08-06 */
 func TestPullModelErrorChunk(t *testing.T) {
 	payload := "{\"status\":\"pulling manifest\"}\n" +
 		"{\"error\":\"pull model manifest: file does not exist\"}\n"
@@ -81,7 +81,7 @@ func TestPullModelErrorChunk(t *testing.T) {
 	}
 }
 
-/* TestChatOllamaThink 默认关闭思考，opts 显式 think=true 时必须放行 */
+/* TestChatOllamaThink 默认关闭思考，opts 显式 think=true 时必须放行 by:Leftyer dt:2024-08-06 */
 func TestChatOllamaThink(t *testing.T) {
 	payload := "{\"message\":{\"content\":\"ok\"},\"done\":false}\n" +
 		"{\"message\":{\"content\":\"\"},\"done\":true,\"done_reason\":\"stop\",\"prompt_eval_count\":3,\"eval_count\":2}\n"

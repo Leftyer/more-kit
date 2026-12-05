@@ -1,4 +1,4 @@
-/* morekit_bootstrap.go 宿主启动装配：建库、首次种子、版本同步、RBAC 回填、运行时配置 by:Leftyer dt:2026-12-03 */
+/* morekit_bootstrap.go 宿主启动装配：建库、首次种子、版本同步、RBAC 回填、运行时配置 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -48,7 +48,7 @@ const (
 	snapshotTableName   = `app_state`
 )
 
-/* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。
+/* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。 by:Leftyer dt:2024-08-06
  * 顺序不可调换：种子阶段不依赖全局 DBManager，回填阶段必须已 SetDBManager。 */
 func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if cfg.DBName == "" {
@@ -121,7 +121,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	return &BootstrapResult{DB: db, CachePath: cachePath}, nil
 }
 
-/* logBootstrap 宿主没注入 Logger 时静默，避免默认 log 把可忽略失败打到 stderr */
+/* logBootstrap 宿主没注入 Logger 时静默，避免默认 log 把可忽略失败打到 stderr by:Leftyer dt:2024-08-06 */
 func logBootstrap(fn func(format string, args ...any), format string, args ...any) {
 	if fn != nil {
 		fn(format, args...)

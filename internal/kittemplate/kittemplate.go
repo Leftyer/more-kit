@@ -1,4 +1,4 @@
-/* kittemplate.go 模板加载 by:Leftyer dt:2025-11-01 */
+/* kittemplate.go 模板加载 by:Leftyer dt:2024-08-06 */
 
 package kittemplate
 
@@ -13,14 +13,14 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitfile"
 )
 
-/* TmplConfig 模板配置（模板文件路径） by:Leftyer dt:2025-03-10 */
+/* TmplConfig 模板配置（模板文件路径） by:Leftyer dt:2024-08-06 */
 type TmplConfig struct {
 	TplPath string
 	GenPath string
 	Meta    any
 }
 
-/* LoadTpl 按模板文件渲染一次并写入 GenPath（不做缓存，同名模板每次都会重新读盘） by:Leftyer dt:2026-12-04 */
+/* LoadTpl 按模板文件渲染一次并写入 GenPath（不做缓存，同名模板每次都会重新读盘） by:Leftyer dt:2024-08-06 */
 func LoadTpl(model TmplConfig) error {
 	if strings.TrimSpace(model.TplPath) == "" || strings.TrimSpace(model.GenPath) == "" {
 		return fmt.Errorf("模板路径与输出路径不能为空")

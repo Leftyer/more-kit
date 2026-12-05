@@ -1,4 +1,4 @@
-/* kitencoding.go 文本编码转换（UTF-8/UTF-16/GBK） by:Leftyer dt:2026-09-21 */
+/* kitencoding.go 文本编码转换（UTF-8/UTF-16/GBK） by:Leftyer dt:2024-08-06 */
 
 package kitencoding
 
@@ -12,7 +12,7 @@ import (
 	"golang.org/x/text/transform"
 )
 
-/* DecodeText 自动识别编码：UTF-16 BOM 按字节序解码，其余去 UTF-8 BOM，合法 UTF-8 直返，否则按 GBK 解码 by:Leftyer dt:2026-12-04 */
+/* DecodeText 自动识别编码：UTF-16 BOM 按字节序解码，其余去 UTF-8 BOM，合法 UTF-8 直返，否则按 GBK 解码 by:Leftyer dt:2024-08-06 */
 func DecodeText(raw []byte) (string, error) {
 	if len(raw) == 0 {
 		return "", nil
@@ -37,7 +37,7 @@ func DecodeText(raw []byte) (string, error) {
 	return string(b), nil
 }
 
-/* decodeUTF16 按给定字节序解码 UTF-16 码元序列 by:Leftyer dt:2026-12-04 */
+/* decodeUTF16 按给定字节序解码 UTF-16 码元序列 by:Leftyer dt:2024-08-06 */
 func decodeUTF16(raw []byte, order binary.ByteOrder) (string, error) {
 	if len(raw)%2 != 0 {
 		return "", errors.New("UTF-16 内容字节数为奇数，无法解码")
@@ -49,7 +49,7 @@ func decodeUTF16(raw []byte, order binary.ByteOrder) (string, error) {
 	return string(utf16.Decode(units)), nil
 }
 
-/* EncodeGBK 把 UTF-8 字符串编码成 GBK 字节 by:Leftyer dt:2026-09-21 */
+/* EncodeGBK 把 UTF-8 字符串编码成 GBK 字节 by:Leftyer dt:2024-08-06 */
 func EncodeGBK(s string) ([]byte, error) {
 	return simplifiedchinese.GBK.NewEncoder().Bytes([]byte(s))
 }

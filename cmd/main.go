@@ -1,4 +1,4 @@
-/* main.go main-define by:Leftyer dt:2025-11-01 */
+/* main.go 命令行入口：子命令注册、分发与退出码 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -35,16 +35,18 @@ var cmds = map[string]cmdSpec{
 	"kitrepo":    {flag.NewFlagSet("kitrepo", flag.ExitOnError), runKitRepo},
 }
 
+/* init 为 device 与 mapper 子命令注册各自 flag by:Leftyer dt:2024-08-06 */
 func init() {
 	defineDeviceFlags(cmds["device"].fs)
 	defineMapperFlags(cmds["mapper"].fs)
 }
 
+/* main 执行 run 并以返回码退出 by:Leftyer dt:2024-08-06 */
 func main() {
 	os.Exit(run())
 }
 
-/* run 承载子命令分发与退出码，panic 在此转成带堆栈的 stderr 输出与退出码 2 dt:2026-11-16 */
+/* run 承载子命令分发与退出码，panic 在此转成带堆栈的 stderr 输出与退出码 2 by:Leftyer dt:2024-08-06 */
 func run() (code int) {
 	/* 子命令 handler 的 panic 必须落到带堆栈的 stderr
 	   并退出非零码，否则进程静默崩溃无日志可查 */
@@ -77,7 +79,7 @@ func run() (code int) {
 	return 0
 }
 
-/* boolFlag: parse a bool flag; with no explicit flags only name==def is true by:Leftyer dt:2026-09-21 */
+/* boolFlag: parse a bool flag; with no explicit flags only name==def is true by:Leftyer dt:2024-08-06 */
 func boolFlag(fs *flag.FlagSet, name, def string) bool {
 	f := fs.Lookup(name)
 	if f == nil {

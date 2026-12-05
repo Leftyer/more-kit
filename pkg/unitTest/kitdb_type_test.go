@@ -1,4 +1,4 @@
-/* kitdb_type_test.go 列类型推断与 SQLite 库名白名单用例 by:Leftyer dt:2026-12-03 */
+/* kitdb_type_test.go 列类型推断与 SQLite 库名白名单用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -8,7 +8,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestDBColumnTypeByValue 整数不得落成 REAL，浮点保留 REAL by:Leftyer dt:2026-12-03 */
+/* TestDBColumnTypeByValue 整数不得落成 REAL，浮点保留 REAL by:Leftyer dt:2024-08-06 */
 func TestDBColumnTypeByValue(t *testing.T) {
 	cases := []struct {
 		value any
@@ -30,21 +30,17 @@ func TestDBColumnTypeByValue(t *testing.T) {
 	}
 }
 
-/* TestSQLiteRejectsBadDBName 空库名与带路径分隔符的库名必须在建库前被拒 by:Leftyer dt:2026-12-03 */
+/* TestSQLiteRejectsBadDBName 空库名与带路径分隔符的库名必须在建库前被拒 by:Leftyer dt:2024-08-06 */
 func TestSQLiteRejectsBadDBName(t *testing.T) {
 	bad := []string{"", "../escape", `a\b`, "a/b", "x.db"}
 	for _, name := range bad {
-		db, err := morekit.DBCore(morekit.DBConfig{
-			DBType: morekit.DBTypeSQLite, DBName: name, ConnStr: t.TempDir(),
-		})
+		db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: name, ConnStr: t.TempDir()})
 		if err == nil {
 			_ = db.Close()
 			t.Fatalf("库名 %q 应被拒绝", name)
 		}
 	}
-	ok, err := morekit.DBCore(morekit.DBConfig{
-		DBType: morekit.DBTypeSQLite, DBName: "kit_type-01", ConnStr: t.TempDir(),
-	})
+	ok, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: "kit_type-01", ConnStr: t.TempDir()})
 	if err != nil {
 		t.Fatalf("合法库名不应失败: %v", err)
 	}

@@ -22,6 +22,7 @@ type CfgRe struct {
 	Init float64 `json:"init"`
 }
 
+/* init 注册 gob 用例的最小配置载体 by:Leftyer dt:2024-08-06 */
 func init() {
 	gob.Register(CfgRe{})
 }

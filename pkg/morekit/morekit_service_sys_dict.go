@@ -1,4 +1,4 @@
-/* morekit_service_sys_dict.go 系统字典 KV 服务门面 by:Leftyer dt:2026-11-16 */
+/* morekit_service_sys_dict.go 系统字典 KV 服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -12,32 +12,30 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 系统字典 KV（在用键：LASTESTVERSION、PRODUCTNAME） ========================== by:Leftyer dt:2026-10-14 */
+/* ========================== 系统字典 KV（在用键：LASTESTVERSION、PRODUCTNAME） ========================== by:Leftyer dt:2024-08-06 */
 
-/* SysDictService 系统字典 KV 服务 by:Leftyer dt:2026-10-14 */
+/* SysDictService 系统字典 KV 服务 by:Leftyer dt:2024-08-06 */
 type SysDictService struct{}
 
-/* ManSysDictService 构造函数 by:Leftyer dt:2026-10-14 */
+/* ManSysDictService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysDictService() *SysDictService { return &SysDictService{} }
 
-/* GetSysDictSingle 单条查询 by:Leftyer dt:2026-10-14 */
+/* GetSysDictSingle 单条查询 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) GetSysDictSingle(ctx context.Context, query kitrepository.SysDictQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), query, "字典")
 }
 
-/* GetSysDictList 按 sortorder 升序查询 by:Leftyer dt:2026-10-14 */
+/* GetSysDictList 按 sortorder 升序查询 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) GetSysDictList(ctx context.Context, query kitrepository.SysDictQuery) kitutility.APIResult {
-	return kitrepository.CrudGetList(
-		ctx, kitrepository.SysDictRepo(kitrepository.DBManager), query, "字典", "sortorder", orderAsc,
-	)
+	return kitrepository.CrudGetList(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), query, "字典", "sortorder", orderAsc)
 }
 
-/* GetSysDictCount 只查总数 by:Leftyer dt:2026-10-14 */
+/* GetSysDictCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) GetSysDictCount(ctx context.Context, query kitrepository.SysDictQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), query, "字典")
 }
 
-/* GetSysDictPage 分页查询 by:Leftyer dt:2026-10-14 */
+/* GetSysDictPage 分页查询 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) GetSysDictPage(ctx context.Context, query kitrepository.SysDictQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), query, "字典")
 }
@@ -45,18 +43,18 @@ func (s *SysDictService) GetSysDictPage(ctx context.Context, query kitrepository
 /*
 dictReservedKeys 启动流程依赖的字典键：版本检查读 LASTESTVERSION，系统信息读 PRODUCTNAME
 
-	（LASTESTVERSION 少一个 T，线上库就是这条，改拼写等于让启动期读不到配置） by:Leftyer dt:2026-12-04
+	（LASTESTVERSION 少一个 T，线上库就是这条，改拼写等于让启动期读不到配置） by:Leftyer dt:2024-08-06
 */
 var dictReservedKeys = map[string]bool{"LASTESTVERSION": true, "PRODUCTNAME": true}
 
-/* isReservedDictKey 判定是否启动期保留键 */
+/* isReservedDictKey 判定是否启动期保留键 by:Leftyer dt:2024-08-06 */
 func isReservedDictKey(dickey string) bool { return dictReservedKeys[dickey] }
 
 /*
  * AddSysDict 新增字典项：
  * 唯一性范围是（字典键, 字典类型），排序号自动取同类型最大值加 1
  * 注意：代码里任何地方都不要改 LASTESTVERSION 的拼写，启动流程依赖它
- * by:Leftyer dt:2026-10-14
+ * by:Leftyer dt:2024-08-06
  */
 func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDictDto) kitutility.APIResult {
 	/* 键带首尾空格会和启动期读取的字面量对不上，值全空格则等于把配置清空 */
@@ -69,9 +67,7 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 	}
 	repo := kitrepository.SysDictRepo(kitrepository.DBManager)
 
-	list, err := repo.GetList(
-		ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType},
-	)
+	list, err := repo.GetList(ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType})
 	if err != nil {
 		return fail("校验list失败：" + err.Error())
 	}
@@ -93,13 +89,10 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 	if err := repo.Add(ctx, dict); err != nil {
 		return fail("新增字典失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgCreateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}
 }
 
-/* EditSysDict 编辑字典：类型与排序号零值回填旧值，键或类型变了才重查重 by:Leftyer dt:2026-10-14 */
+/* EditSysDict 编辑字典：类型与排序号零值回填旧值，键或类型变了才重查重 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysDictDto) kitutility.APIResult {
 	if dto.Id == "" {
 		return fail("字典ID不能为空")
@@ -134,9 +127,7 @@ func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysD
 	}
 
 	if dto.Dickey != oldDict.Dickey || dto.DicType != oldDict.DicType {
-		list, err := repo.GetList(
-			ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType},
-		)
+		list, err := repo.GetList(ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType})
 		if err != nil {
 			return fail("校验list失败：" + err.Error())
 		}
@@ -149,20 +140,15 @@ func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysD
 	if err := repo.Edit(ctx, dict); err != nil {
 		return fail("编辑字典失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgUpdateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}
 }
 
-/* RemoveSysDict 软删除；启动期保留键禁止删除，否则版本检查与系统信息直接失效 by:Leftyer dt:2026-12-04 */
+/* RemoveSysDict 软删除；启动期保留键禁止删除，否则版本检查与系统信息直接失效 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) RemoveSysDict(ctx context.Context, id string) kitutility.APIResult {
 	if id == "" {
 		return fail("字典ID不能为空")
 	}
-	dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(
-		ctx, kitrepository.SysDictDto{Id: id},
-	)
+	dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysDictDto{Id: id})
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
 			return fail("未查询到该字典")
@@ -175,7 +161,7 @@ func (s *SysDictService) RemoveSysDict(ctx context.Context, id string) kitutilit
 	return kitrepository.CrudRemove(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), id, "字典")
 }
 
-/* BatchRemoveSysDict 批量软删除：先剔掉启动期保留键，剩空列表直接拒 by:Leftyer dt:2026-12-04 */
+/* BatchRemoveSysDict 批量软删除：先剔掉启动期保留键，剩空列表直接拒 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) BatchRemoveSysDict(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail("字典ID列表不能为空")

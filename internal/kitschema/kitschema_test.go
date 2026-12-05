@@ -1,4 +1,4 @@
-/* kitschema_test.go 内置 DDL 拆分、作用域过滤与注释剥离验证 by:Leftyer dt:2026-12-03 */
+/* kitschema_test.go 内置 DDL 拆分、作用域过滤与注释剥离验证 by:Leftyer dt:2024-08-06 */
 
 package kitschema
 
@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-/* TestStatementsWellFormed 每条 DDL 都必须解析出表名，且不含任何注释残留 */
+/* TestStatementsWellFormed 每条 DDL 都必须解析出表名，且不含任何注释残留 by:Leftyer dt:2024-08-06 */
 func TestStatementsWellFormed(t *testing.T) {
 	if len(statements) < 10 {
 		t.Fatalf("DDL 拆分结果异常，仅 %d 条", len(statements))
@@ -25,7 +25,7 @@ func TestStatementsWellFormed(t *testing.T) {
 	}
 }
 
-/* TestSQLScopeFilter 分作用域取的 DDL 之和必须等于全量，未知作用域必须报错 */
+/* TestSQLScopeFilter 分作用域取的 DDL 之和必须等于全量，未知作用域必须报错 by:Leftyer dt:2024-08-06 */
 func TestSQLScopeFilter(t *testing.T) {
 	all, err := SQL()
 	if err != nil {
@@ -52,7 +52,7 @@ func TestSQLScopeFilter(t *testing.T) {
 	}
 }
 
-/* TestTablesAndSQLForTable 表名去重且顺序稳定，单表 DDL 能取全 */
+/* TestTablesAndSQLForTable 表名去重且顺序稳定，单表 DDL 能取全 by:Leftyer dt:2024-08-06 */
 func TestTablesAndSQLForTable(t *testing.T) {
 	tables := Tables(ScopeSys)
 	if len(tables) == 0 {

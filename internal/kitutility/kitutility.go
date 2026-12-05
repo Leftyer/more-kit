@@ -1,4 +1,4 @@
-/* kitutility.go 通用工具、基础实体与分页契约 by:Leftyer dt:2025-11-01 */
+/* kitutility.go 通用工具、基础实体与分页契约 by:Leftyer dt:2024-08-06 */
 
 package kitutility
 
@@ -13,7 +13,7 @@ import (
 
 /* AppDataPath 按操作系统解析配置目录（Win 用 AppData，Darwin 用 Library/AS，Linux 用 XDG 或 ~/.config）
  * 环境变量缺失时回退 os.UserConfigDir，绝不能返回相对路径把文件写进工作目录
- * by:Leftyer dt:2026-12-03 */
+ * by:Leftyer dt:2024-08-06 */
 func AppDataPath(appName string) (string, error) {
 	if appName == "" {
 		return "", fmt.Errorf("应用名不能为空")
@@ -47,24 +47,24 @@ func AppDataPath(appName string) (string, error) {
 	return full, os.MkdirAll(full, 0o755)
 }
 
-/* APIResult 统一返回信封；Code 因历史原因用 float64 表示，不要放宽为其他类型 by:Leftyer dt:2025-11-01 */
+/* APIResult 统一返回信封；Code 因历史原因用 float64 表示，不要放宽为其他类型 by:Leftyer dt:2024-08-06 */
 type APIResult struct {
 	Code    float64 `json:"code"`
 	Message string  `json:"message"`
 	Data    any     `json:"data"`
 }
 
-/* Fail 构造失败返回（约定 Code 为 0） by:Leftyer dt:2026-10-15 */
+/* Fail 构造失败返回（约定 Code 为 0） by:Leftyer dt:2024-08-06 */
 func Fail(message string) APIResult {
 	return APIResult{Code: 0, Message: message}
 }
 
-/* BaseIdEntity 全部持久化实体的标识根基（22 个仓储文件引用） by:Leftyer dt:2026-06-29 */
+/* BaseIdEntity 全部持久化实体的标识根基（22 个仓储文件引用） by:Leftyer dt:2024-08-06 */
 type BaseIdEntity struct {
 	Id string `db:"id" json:"id"`
 }
 
-/* BasePageEntity 分页载体，不落库（db:"-"） by:Leftyer dt:2026-06-29 */
+/* BasePageEntity 分页载体，不落库（db:"-"） by:Leftyer dt:2024-08-06 */
 type BasePageEntity struct {
 	BaseIdEntity
 	Page_Index int `db:"-" json:"pageIndex,omitempty"`
@@ -74,7 +74,7 @@ type BasePageEntity struct {
 /* BaseEntity 审计字段与查询补齐基类，所有 Sys* 结构体内嵌
  * IsDeleted 不进 JSON，软删标记不外泄到接口
  * IdIn/BeginCTime/EndCTime/SortField/SortType 是 BuildWhere() 取参来源
- * by:Leftyer dt:2026-06-29 */
+ * by:Leftyer dt:2024-08-06 */
 type BaseEntity struct {
 	BasePageEntity
 	CTime     string `db:"ctime" json:"ctime"`
@@ -96,7 +96,7 @@ type BaseEntity struct {
  * 调用方只传自己要过滤的字段即可（如 { title: kw }），不必拼完整零值 DTO
  * json 反序列化与 copier 都先命中外层影子字段，映射器 Query->Dto 按字段名拷
  * 仓储层 WHERE 语义不变：零值即不过滤
- * by:Leftyer dt:2026-11-19
+ * by:Leftyer dt:2024-08-06
  */
 type QueryAuditShadow struct {
 	Id     string `db:"-" json:"id,omitempty"`
@@ -107,14 +107,14 @@ type QueryAuditShadow struct {
 
 /*
  * PageResult[T] 泛型分页返回：List 是指针切片，Total 来自 COUNT(*)
- * by:Leftyer dt:2026-06-29
+ * by:Leftyer dt:2024-08-06
  */
 type PageResult[T any] struct {
 	List  []*T  `json:"list"`
 	Total int64 `json:"total"`
 }
 
-/* CompareVersion 轻量版本比较：-1 更旧、0 相同、1 更新，容忍前缀 v 与 -beta 之类后缀 by:Leftyer dt:2026-12-03 */
+/* CompareVersion 轻量版本比较：-1 更旧、0 相同、1 更新，容忍前缀 v 与 -beta 之类后缀 by:Leftyer dt:2024-08-06 */
 func CompareVersion(cur, latest string) int {
 	cp, lp := versionParts(cur), versionParts(latest)
 	for i := range max(len(cp), len(lp)) {
@@ -135,7 +135,7 @@ func CompareVersion(cur, latest string) int {
 	return 0
 }
 
-/* versionParts 逐段取前导数字：v0.4.29 / 0.4.29 / 0.4.29-beta 都解析成 [0 4 29] by:Leftyer dt:2026-12-03 */
+/* versionParts 逐段取前导数字：v0.4.29 / 0.4.29 / 0.4.29-beta 都解析成 [0 4 29] by:Leftyer dt:2024-08-06 */
 func versionParts(v string) []int {
 	v = strings.TrimPrefix(strings.TrimPrefix(v, "v"), "V")
 	raw := strings.Split(v, ".")
@@ -156,7 +156,7 @@ func versionParts(v string) []int {
 	return out
 }
 
-/* ToString 任意值转字符串，nil 安全；实现 Stringer 的走其方法，否则回退 %v by:Leftyer dt:2026-10-13 */
+/* ToString 任意值转字符串，nil 安全；实现 Stringer 的走其方法，否则回退 %v by:Leftyer dt:2024-08-06 */
 func ToString(v any) string {
 	if v == nil {
 		return ""
@@ -176,7 +176,7 @@ func ToString(v any) string {
 
 /* SqlQuote 历史字符串转义工具，已被仓储层的 $N 参数化查询取代
  * 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用；nil 转义为 NULL 而不是空串
- * by:Leftyer dt:2026-12-04 */
+ * by:Leftyer dt:2024-08-06 */
 func SqlQuote(v any) string {
 	if v == nil {
 		return "NULL"

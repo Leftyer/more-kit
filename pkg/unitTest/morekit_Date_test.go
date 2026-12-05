@@ -1,4 +1,4 @@
-/* morekit_Date_test.go 文件头注释 by:Leftyer dt:2025-11-01 */
+/* morekit_Date_test.go 日期格式化用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,18 +10,18 @@ import (
 )
 
 /* 测试固定日期，避免用 time.Now 造成跨天断言漂移 */
-const dateTestDay = "2025-11-18"
+const dateTestDay = "2024-08-06"
 
-/* TestUnit-DateFormatDay by:Leftyer dt:2025-11-01 */
+/* TestUnit-DateFormatDay by:Leftyer dt:2024-08-06 */
 func TestDateFormatDay(t *testing.T) {
 	fmt.Println(`========== TestDateFormatDay Begin ==========`)
 	cases := []struct {
 		in, want string
 	}{
 		{"", ""},
-		{"2025-11-18T14:23:45Z", dateTestDay},
+		{"2024-08-06T14:23:45Z", dateTestDay},
 		{dateTestDay, dateTestDay},
-		{"2025-11", "2025-11"},
+		{"2024-08", "2024-08"},
 	}
 	for _, c := range cases {
 		got := morekit.DateFormatDay(c.in)
@@ -33,10 +33,10 @@ func TestDateFormatDay(t *testing.T) {
 	fmt.Println(`========== TestDateFormatDay End ==========`)
 }
 
-/* TestBenchmark-DateFormatDay by:Leftyer dt:2025-11-01 */
+/* TestBenchmark-DateFormatDay by:Leftyer dt:2024-08-06 */
 func BenchmarkDateFormatDay(b *testing.B) {
 	fmt.Println(`========== BenchmarkDateFormatDay Begin ==========`)
-	in := "2025-11-18T15:04:05.999999999Z"
+	in := "2024-08-06T15:04:05.999999999Z"
 	for b.Loop() {
 		_ = morekit.DateFormatDay(in)
 	}

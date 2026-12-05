@@ -1,4 +1,4 @@
-/* morekit_service_biz_approval_task.go 审批待办任务服务门面 by:Leftyer dt:2026-11-16 */
+/* morekit_service_biz_approval_task.go 审批待办任务服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -11,17 +11,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 运行时待办任务队列 ========================== by:Leftyer dt:2026-10-14 */
+/* ========================== 运行时待办任务队列 ========================== by:Leftyer dt:2024-08-06 */
 
-/* BizApprovalTaskService 审批待办任务服务 by:Leftyer dt:2026-10-14 */
+/* BizApprovalTaskService 审批待办任务服务 by:Leftyer dt:2024-08-06 */
 type BizApprovalTaskService struct{}
 
-/* ManBizApprovalTaskService 构造函数 by:Leftyer dt:2026-10-14 */
+/* ManBizApprovalTaskService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManBizApprovalTaskService() *BizApprovalTaskService {
 	return &BizApprovalTaskService{}
 }
 
-/* GetBizApprovalTaskSingle 单条查询 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalTaskSingle 单条查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) GetBizApprovalTaskSingle(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
@@ -30,7 +30,7 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskSingle(
 		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) })
 }
 
-/* GetBizApprovalTaskList 列表查询 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalTaskList 列表查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) GetBizApprovalTaskList(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
@@ -40,16 +40,14 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskList(
 	)
 }
 
-/* GetBizApprovalTaskCount 只查总数 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalTaskCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) GetBizApprovalTaskCount(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
-	return kitrepository.CrudGetCount(
-		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, entityApprovalTask,
-	)
+	return kitrepository.CrudGetCount(ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, entityApprovalTask)
 }
 
-/* GetBizApprovalTaskPage 分页查询 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalTaskPage 分页查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) GetBizApprovalTaskPage(
 	ctx context.Context, query kitrepository.BizApprovalTaskQuery,
 ) kitutility.APIResult {
@@ -58,7 +56,7 @@ func (s *BizApprovalTaskService) GetBizApprovalTaskPage(
 		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) })
 }
 
-/* AddBizApprovalTask 新增待办：按审批号、节点号、审批人查重 by:Leftyer dt:2026-10-14 */
+/* AddBizApprovalTask 新增待办：按审批号、节点号、审批人查重 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) AddBizApprovalTask(
 	ctx context.Context, dto kitrepository.BizApprovalTaskDto,
 ) kitutility.APIResult {
@@ -73,10 +71,7 @@ func (s *BizApprovalTaskService) AddBizApprovalTask(
 	}
 
 	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
-	list, err := repo.GetList(
-		ctx,
-		kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler},
-	)
+	list, err := repo.GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
 		return fail("校验list失败：" + err.Error())
 	}
@@ -89,13 +84,10 @@ func (s *BizApprovalTaskService) AddBizApprovalTask(
 	if err := repo.Add(ctx, task); err != nil {
 		return fail("新增审批任务失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgCreateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task)}
 }
 
-/* EditBizApprovalTask 编辑待办：7 个维度零值回填（含审批号、节点号、审批人），查重排除自身 by:Leftyer dt:2026-12-03 */
+/* EditBizApprovalTask 编辑待办：7 个维度零值回填（含审批号、节点号、审批人），查重排除自身 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) EditBizApprovalTask(
 	ctx context.Context, dto kitrepository.BizApprovalTaskDto,
 ) kitutility.APIResult {
@@ -135,10 +127,7 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(
 	}
 
 	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
-	list, err := repo.GetList(
-		ctx,
-		kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler},
-	)
+	list, err := repo.GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
 		return fail("校验list失败：" + err.Error())
 	}
@@ -152,21 +141,16 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(
 	if err := repo.Edit(ctx, task); err != nil {
 		return fail("编辑审批任务失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgUpdateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task)}
 }
 
-/* RemoveBizApprovalTask 软删除 by:Leftyer dt:2026-10-14 */
+/* RemoveBizApprovalTask 软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) RemoveBizApprovalTask(ctx context.Context, id string) kitutility.APIResult {
 	repo := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager)
 	return kitrepository.CrudRemove(ctx, repo, id, entityApprovalTask)
 }
 
-/* BatchRemoveBizApprovalTask 批量软删除 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveBizApprovalTask 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalTaskService) BatchRemoveBizApprovalTask(ctx context.Context, ids []string) kitutility.APIResult {
-	return kitrepository.CrudBatchRemove(
-		ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), ids, entityApprovalTask,
-	)
+	return kitrepository.CrudBatchRemove(ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), ids, entityApprovalTask)
 }

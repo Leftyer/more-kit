@@ -1,4 +1,4 @@
-/* kitdevice_test.go 设备信息去重与标识回退 by:Leftyer dt:2026-12-04 */
+/* kitdevice_test.go 设备信息去重与标识回退 by:Leftyer dt:2024-08-06 */
 
 package kitdevice
 
@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-/* TestUniqueNonEmpty 空串剔除、重复按首次出现去重、顺序保持不变 */
+/* TestUniqueNonEmpty 空串剔除、重复按首次出现去重、顺序保持不变 by:Leftyer dt:2024-08-06 */
 func TestUniqueNonEmpty(t *testing.T) {
 	got := uniqueNonEmpty([]string{"b", "", "a", "b", "a", ""})
 	want := []string{"b", "a"}
@@ -19,7 +19,7 @@ func TestUniqueNonEmpty(t *testing.T) {
 	}
 }
 
-/* TestGetIPListNoDup GetIPList / GetMACList 自身返回结果不得含重复项 */
+/* TestGetIPListNoDup GetIPList / GetMACList 自身返回结果不得含重复项 by:Leftyer dt:2024-08-06 */
 func TestGetIPListNoDup(t *testing.T) {
 	for _, list := range [][]string{GetIPList(), GetMACList()} {
 		seen := map[string]struct{}{}
@@ -32,7 +32,7 @@ func TestGetIPListNoDup(t *testing.T) {
 	}
 }
 
-/* TestGetDeviceIdStable 同一台机器多次取值必须一致，且主机名为空时不得空串除非连 MAC 都取不到 */
+/* TestGetDeviceIdStable 同一台机器多次取值必须一致，且主机名为空时不得空串除非连 MAC 都取不到 by:Leftyer dt:2024-08-06 */
 func TestGetDeviceIdStable(t *testing.T) {
 	first := GetDeviceId()
 	if first == "" {

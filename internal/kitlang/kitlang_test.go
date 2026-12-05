@@ -1,4 +1,4 @@
-/* kitlang_test.go 各平台安装目录候选与环境变量缺失时的兜底 by:Leftyer dt:2026-12-04 */
+/* kitlang_test.go 各平台安装目录候选与环境变量缺失时的兜底 by:Leftyer dt:2024-08-06 */
 
 package kitlang
 
@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-/* TestGoInstallCandidates 候选路径不得含空串或残缺根，且都以 bin/go(.exe) 结尾 */
+/* TestGoInstallCandidates 候选路径不得含空串或残缺根，且都以 bin/go(.exe) 结尾 by:Leftyer dt:2024-08-06 */
 func TestGoInstallCandidates(t *testing.T) {
 	list := GoInstallCandidates("go")
 	if runtime.GOOS == "windows" && len(list) == 0 {
@@ -30,7 +30,7 @@ func TestGoInstallCandidates(t *testing.T) {
 	}
 }
 
-/* TestGoInstallCandidatesWindowsX86 Windows 下必须包含 Program Files (x86) 分支，32 位安装器只落在这里 */
+/* TestGoInstallCandidatesWindowsX86 Windows 下必须包含 Program Files (x86) 分支，32 位安装器只落在这里 by:Leftyer dt:2024-08-06 */
 func TestGoInstallCandidatesWindowsX86(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("仅 Windows 校验")

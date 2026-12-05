@@ -1,4 +1,4 @@
-/* kittextedit.go 结构化文本修改单契约与解析 by:Leftyer dt:2026-11-09 */
+/* kittextedit.go 结构化文本修改单契约与解析 by:Leftyer dt:2024-08-06 */
 
 package kittextedit
 
@@ -21,7 +21,7 @@ type Edit struct {
 	New  string
 }
 
-/* ContainsPlaceholder 拒绝规划说明或上游引用被当成真实代码执行 */
+/* ContainsPlaceholder 拒绝规划说明或上游引用被当成真实代码执行 by:Leftyer dt:2024-08-06 */
 func ContainsPlaceholder(value string) bool {
 	lower := strings.ToLower(strings.TrimSpace(value))
 	for _, marker := range []string{
@@ -35,7 +35,7 @@ func ContainsPlaceholder(value string) bool {
 	return false
 }
 
-/* Parse 只接受完整 JSON 修改单，并区分空字符串删除与缺失 new 字段 */
+/* Parse 只接受完整 JSON 修改单，并区分空字符串删除与缺失 new 字段 by:Leftyer dt:2024-08-06 */
 func Parse(raw string) ([]Edit, error) {
 	raw = strings.TrimSpace(raw)
 	if strings.HasPrefix(raw, "```") {

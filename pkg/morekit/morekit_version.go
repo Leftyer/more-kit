@@ -1,4 +1,4 @@
-/* morekit_version.go 当前版本写入 sys_dict by:Leftyer dt:2026-12-02 */
+/* morekit_version.go 当前版本写入 sys_dict by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -15,7 +15,7 @@ const (
 	versionLayout  = "2006-01-02 15:04:05"
 )
 
-/* DBUpVersion 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2026-12-04 */
+/* DBUpVersion 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2024-08-06 */
 func DBUpVersion(ctx context.Context, db DBer, version string) error {
 	/* 空版本写进字典会把库里的 CurrtVersion 冲掉，宿主下次比对就拿不到当前版本 */
 	if version == "" {

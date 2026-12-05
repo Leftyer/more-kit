@@ -1,4 +1,4 @@
-/* repository_robust_test.go 动态表关键字过滤与三向补齐的失败容忍 by:Leftyer dt:2026-12-03 */
+/* repository_robust_test.go 动态表关键字过滤与三向补齐的失败容忍 by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitschema"
 )
 
-/* useTempDB 建一个临时 SQLite 库并注入为全局句柄，测试结束还原 */
+/* useTempDB 建一个临时 SQLite 库并注入为全局句柄，测试结束还原 by:Leftyer dt:2024-08-06 */
 func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 	t.Helper()
 	db, err := kitdb.DBCore(kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, ConnStr: t.TempDir(), DBName: name})
@@ -31,14 +31,14 @@ func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 	return db
 }
 
-/* TestGetCategoryDataListRejectsIllegalKeywordColumn 列定义里的非法列名不能拼进 SQL，更不能变成恒真条件 */
+/* TestGetCategoryDataListRejectsIllegalKeywordColumn 列定义里的非法列名不能拼进 SQL，更不能变成恒真条件 by:Leftyer dt:2024-08-06 */
 func TestGetCategoryDataListRejectsIllegalKeywordColumn(t *testing.T) {
 	db := useTempDB(t, "catrobust",
 		`CREATE TABLE cat_a (id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER DEFAULT 0,
 			remark TEXT, workspace TEXT, name TEXT);`)
 	ctx := context.Background()
 	if _, err := db.Exec(ctx, `INSERT INTO cat_a (id, ctime, utime, isdeleted, workspace, name)
-		VALUES ($1, $2, $3, 0, '', 'abc')`, "r1", "2026-12-03 10:00:00", "2026-12-03 10:00:00"); err != nil {
+		VALUES ($1, $2, $3, 0, '', 'abc')`, "r1", "2024-08-06 10:00:00", "2024-08-06 10:00:00"); err != nil {
 		t.Fatalf("插入测试数据失败: %v", err)
 	}
 
@@ -62,14 +62,14 @@ func TestGetCategoryDataListRejectsIllegalKeywordColumn(t *testing.T) {
 	}
 }
 
-/* TestSysUserOrgRoleEnrichKeepsPartial 组织/角色表缺失时，用户信息仍要补上，不能整体放弃 */
+/* TestSysUserOrgRoleEnrichKeepsPartial 组织/角色表缺失时，用户信息仍要补上，不能整体放弃 by:Leftyer dt:2024-08-06 */
 func TestSysUserOrgRoleEnrichKeepsPartial(t *testing.T) {
 	useTempDB(t, "enrichrobust", kitschema.SQLForTable("sys_user")...)
 	ctx := context.Background()
 	if _, err := DBManager.Exec(ctx, `INSERT INTO sys_user
 		(id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno)
 		VALUES ($1, $2, $3, 0, '', $4, $5, $6, '', 1, 3, '')`,
-		"u1", "2026-12-03 10:00:00", "2026-12-03 10:00:00", "leftyer", "13800000000", "hash"); err != nil {
+		"u1", "2024-08-06 10:00:00", "2024-08-06 10:00:00", "leftyer", "13800000000", "hash"); err != nil {
 		t.Fatalf("插入用户失败: %v", err)
 	}
 
@@ -80,14 +80,14 @@ func TestSysUserOrgRoleEnrichKeepsPartial(t *testing.T) {
 	}
 }
 
-/* TestScanNullStringColumn 可空 TEXT 列为 NULL 时不能打断整表扫描，按空串处理 */
+/* TestScanNullStringColumn 可空 TEXT 列为 NULL 时不能打断整表扫描，按空串处理 by:Leftyer dt:2024-08-06 */
 func TestScanNullStringColumn(t *testing.T) {
 	useTempDB(t, "nullscan", kitschema.SQLForTable("sys_user")...)
 	ctx := context.Background()
 	if _, err := DBManager.Exec(ctx, `INSERT INTO sys_user
 		(id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno)
 		VALUES ($1, $2, $3, 0, NULL, $4, $5, $6, NULL, 1, 3, NULL)`,
-		"u2", "2026-12-03 10:00:00", "2026-12-03 10:00:00", "nulluser", "13900000000", "hash"); err != nil {
+		"u2", "2024-08-06 10:00:00", "2024-08-06 10:00:00", "nulluser", "13900000000", "hash"); err != nil {
 		t.Fatalf("插入用户失败: %v", err)
 	}
 	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{})

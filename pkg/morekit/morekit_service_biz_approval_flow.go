@@ -1,4 +1,4 @@
-/* morekit_service_biz_approval_flow.go 审批流与节点替换服务门面 by:Leftyer dt:2026-11-16 */
+/* morekit_service_biz_approval_flow.go 审批流与节点替换服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -14,17 +14,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 审批流 + 节点整体替换 + 审批人解析 ========================== by:Leftyer dt:2026-10-14 */
+/* ========================== 审批流 + 节点整体替换 + 审批人解析 ========================== by:Leftyer dt:2024-08-06 */
 
-/* BizApprovalFlowService 审批流服务 by:Leftyer dt:2026-10-14 */
+/* BizApprovalFlowService 审批流服务 by:Leftyer dt:2024-08-06 */
 type BizApprovalFlowService struct{}
 
-/* ManBizApprovalFlowService 构造函数 by:Leftyer dt:2026-10-14 */
+/* ManBizApprovalFlowService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManBizApprovalFlowService() *BizApprovalFlowService {
 	return &BizApprovalFlowService{}
 }
 
-/* GetBizApprovalFlowSingle 单条查询 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowSingle 单条查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowSingle(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -33,7 +33,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowSingle(
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
-/* GetBizApprovalFlowList 列表查询 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowList 列表查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowList(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -42,7 +42,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowList(
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
-/* GetBizApprovalFlowCount 只查总数 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowCount(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -50,7 +50,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowCount(
 	return kitrepository.CrudGetCount(ctx, repo, query, entityApprovalFlow)
 }
 
-/* GetBizApprovalFlowPage 分页查询 by:Leftyer dt:2026-10-14 */
+/* GetBizApprovalFlowPage 分页查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowPage(
 	ctx context.Context, query kitrepository.BizApprovalFlowQuery,
 ) kitutility.APIResult {
@@ -59,7 +59,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowPage(
 		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
 }
 
-/* AddBizApprovalFlow 新增流程：流程名与组织组合唯一，自动写入操作人 by:Leftyer dt:2026-10-14 */
+/* AddBizApprovalFlow 新增流程：流程名与组织组合唯一，自动写入操作人 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) AddBizApprovalFlow(
 	ctx context.Context, dto kitrepository.BizApprovalFlowDto,
 ) kitutility.APIResult {
@@ -77,9 +77,7 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(
 	}
 
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
-	list, err := repo.GetList(
-		ctx, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId},
-	)
+	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId})
 	if err != nil {
 		return fail("校验list失败：" + err.Error())
 	}
@@ -92,13 +90,10 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(
 	if err := repo.Add(ctx, flow); err != nil {
 		return fail("新增审批链失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgCreateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow)}
 }
 
-/* EditBizApprovalFlow 编辑流程：组织/业务类型/流程类型/操作人零值回填，维度变了才重查重 by:Leftyer dt:2026-10-14 */
+/* EditBizApprovalFlow 编辑流程：组织/业务类型/流程类型/操作人零值回填，维度变了才重查重 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) EditBizApprovalFlow(
 	ctx context.Context, dto kitrepository.BizApprovalFlowDto,
 ) kitutility.APIResult {
@@ -132,9 +127,7 @@ func (s *BizApprovalFlowService) EditBizApprovalFlow(
 	}
 
 	if dto.FlowName != oldFlow.FlowName || dto.OrgId != oldFlow.OrgId {
-		list, err := repo.GetList(
-			ctx, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId},
-		)
+		list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId})
 		if err != nil {
 			return fail("校验list失败：" + err.Error())
 		}
@@ -147,19 +140,16 @@ func (s *BizApprovalFlowService) EditBizApprovalFlow(
 	if err := repo.Edit(ctx, flow); err != nil {
 		return fail("编辑审批链失败：" + err.Error())
 	}
-	return kitutility.APIResult{
-		Code: 1, Message: msgUpdateOK,
-		Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow),
-	}
+	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow)}
 }
 
-/* RemoveBizApprovalFlow 软删除 by:Leftyer dt:2026-10-14 */
+/* RemoveBizApprovalFlow 软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) RemoveBizApprovalFlow(ctx context.Context, id string) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudRemove(ctx, repo, id, entityApprovalFlow)
 }
 
-/* BatchRemoveBizApprovalFlow 批量软删除 by:Leftyer dt:2026-10-14 */
+/* BatchRemoveBizApprovalFlow 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context, ids []string) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudBatchRemove(ctx, repo, ids, entityApprovalFlow)
@@ -170,7 +160,7 @@ func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context,
  * 新增走 Add 并生成流程号；编辑走 Edit，先软删旧节点再重建
  * 节点类型默认 2（审批节点），nodeId 缺省用 'node_N'，排序号取 i+1
  * 整链在单事务内完成，审计操作人取自 kitrepository.CurrentOperatorID()。
- * by:Leftyer dt:2026-10-14
+ * by:Leftyer dt:2024-08-06
  */
 func (s *BizApprovalFlowService) SaveApprovalFlow(
 	ctx context.Context, flow kitrepository.BizApprovalFlowDto, nodes []kitrepository.BizApprovalFlowNodeDto,
@@ -194,9 +184,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 		nodeRepo := kitrepository.BizApprovalFlowNodeRepo(tx)
 
 		if flowId == "" {
-			list, listErr := flowRepo.GetList(
-				ctx, kitrepository.BizApprovalFlowDto{FlowName: flow.FlowName, OrgId: flow.OrgId},
-			)
+			list, listErr := flowRepo.GetList(ctx, kitrepository.BizApprovalFlowDto{FlowName: flow.FlowName, OrgId: flow.OrgId})
 			if listErr != nil {
 				return fmt.Errorf("校验审批链重名失败: %w", listErr)
 			}
@@ -224,9 +212,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 				flow.FlowType = oldFlow.FlowType
 			}
 			if flow.FlowName != oldFlow.FlowName || flow.OrgId != oldFlow.OrgId {
-				list, listErr := flowRepo.GetList(
-					ctx, kitrepository.BizApprovalFlowDto{FlowName: flow.FlowName, OrgId: flow.OrgId},
-				)
+				list, listErr := flowRepo.GetList(ctx, kitrepository.BizApprovalFlowDto{FlowName: flow.FlowName, OrgId: flow.OrgId})
 				if listErr != nil {
 					return fmt.Errorf("校验审批链重名失败: %w", listErr)
 				}
@@ -285,7 +271,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(
 	return kitutility.APIResult{Code: 1, Message: "保存成功", Data: flowId}
 }
 
-/* 审批方式取值，与 biz_approval_flow_node.approver_type 的库注释一致 by:Leftyer dt:2026-12-03 */
+/* 审批方式取值，与 biz_approval_flow_node.approver_type 的库注释一致 by:Leftyer dt:2024-08-06 */
 const (
 	nodeTypeApprove   = 2
 	approverTypeOrg   = 1
@@ -296,7 +282,7 @@ const (
 /*
  * checkApprovalNode 审批节点配置自洽校验：名称非空；类型 2 的节点必须按审批方式配上对应一侧的 id
  * 1=组织展开、2=显式人员、3=两侧混合、0=历史数据（两侧都取，至少一侧非空）
- * 与 ResolveApprovers 的取值口径严格同源，避免"保存成功却解析不出审批人" by:Leftyer dt:2026-12-04
+ * 与 ResolveApprovers 的取值口径严格同源，避免"保存成功却解析不出审批人" by:Leftyer dt:2024-08-06
  */
 func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds string) error {
 	if name == "" {
@@ -334,15 +320,13 @@ func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds 
  * 2) 按节点审批方式取值：1=组织展开绑定用户，2=只取显式人员，3=两侧合并，0（历史数据）两侧都取
  * 3) 去重后经用户仓储补齐信息，返回前清除口令字段
  * 注意：必须按 approver_type 过滤，否则节点里残留的另一侧 id 会把范围外的用户算成审批人
- * by:Leftyer dt:2026-12-03
+ * by:Leftyer dt:2024-08-06
  */
 func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId string) kitutility.APIResult {
 	if flowId == "" {
 		return fail("审批链ID不能为空")
 	}
-	nodes, err := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager).GetList(
-		ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId},
-	)
+	nodes, err := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId})
 	if err != nil {
 		return fail("查询审批链节点失败：" + err.Error())
 	}
@@ -384,9 +368,7 @@ func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId st
 	}
 
 	if target.OrgIds != "" && target.ApproverType != approverTypeUser {
-		rels, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(
-			ctx, kitrepository.SysUserOrgRoleDto{OrgIdIn: splitIds(target.OrgIds)},
-		)
+		rels, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{OrgIdIn: splitIds(target.OrgIds)})
 		if err != nil {
 			return fail("展开组织审批人失败：" + err.Error())
 		}
@@ -409,8 +391,5 @@ func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId st
 		return fail("查询审批人信息失败：" + err.Error())
 	}
 	kitrepository.CleanSysUserPwd(users...)
-	return kitutility.APIResult{
-		Code: 1, Message: "解析成功",
-		Data: kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](users),
-	}
+	return kitutility.APIResult{Code: 1, Message: "解析成功", Data: kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](users)}
 }

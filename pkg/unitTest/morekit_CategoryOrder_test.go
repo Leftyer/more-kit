@@ -1,4 +1,4 @@
-/* morekit_CategoryOrder_test.go 动态表分页稳定排序与保留列大小写兼容的用例 by:Leftyer dt:2026-12-04 */
+/* morekit_CategoryOrder_test.go 动态表分页稳定排序与保留列大小写兼容的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestCategoryPageOrderStable 同一秒写入的多行，翻页结果必须稳定且不重复 */
+/* TestCategoryPageOrderStable 同一秒写入的多行，翻页结果必须稳定且不重复 by:Leftyer dt:2024-08-06 */
 func TestCategoryPageOrderStable(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -41,7 +41,7 @@ func TestCategoryPageOrderStable(t *testing.T) {
 	}
 }
 
-/* TestCategoryAddCaseInsensitiveReserved 宿主回传 "ID"/"Workspace" 这类大小写变体不能建表失败，也不能覆盖仓储生成的值 */
+/* TestCategoryAddCaseInsensitiveReserved 宿主回传 "ID"/"Workspace" 这类大小写变体不能建表失败，也不能覆盖仓储生成的值 by:Leftyer dt:2024-08-06 */
 func TestCategoryAddCaseInsensitiveReserved(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -70,14 +70,14 @@ func TestCategoryAddCaseInsensitiveReserved(t *testing.T) {
 	}
 }
 
-/* TestCategoryImportRoundTripExport 导出的 JSON 带着 workspace/id 再导入不能报“字段不匹配” */
+/* TestCategoryImportRoundTripExport 导出的 JSON 带着 workspace/id 再导入不能报“字段不匹配” by:Leftyer dt:2024-08-06 */
 func TestCategoryImportRoundTripExport(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
 	morekit.SetCategoryColumnMap(map[string][]morekit.ColumnMeta{
 		"t_round": {{Key: "name", Title: "名称", Type: "string"}},
 	})
-	raw := `[{"id":"a1","ctime":"2026-12-04 10:00:00","utime":"2026-12-04 10:00:00","isdeleted":0,"workspace":"w1","name":"甲"}]`
+	raw := `[{"id":"a1","ctime":"2024-08-06 10:00:00","utime":"2024-08-06 10:00:00","isdeleted":0,"workspace":"w1","name":"甲"}]`
 	path := filepath.Join(t.TempDir(), "round.json")
 	if err := os.WriteFile(path, []byte(raw), 0o644); err != nil {
 		t.Fatalf("写导入文件失败: %v", err)

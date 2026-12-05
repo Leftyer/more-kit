@@ -1,4 +1,4 @@
-/* field_cache_test.go 包内验证：db 标签字段索引缓存与逐行解析的行为一致 by:Leftyer dt:2026-12-03 */
+/* field_cache_test.go 包内验证：db 标签字段索引缓存与逐行解析的行为一致 by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -19,7 +19,7 @@ type cacheProbe struct {
 	Legacy string `json:"legacy" db:"-"`
 }
 
-/* walkUncached 改造前的逐行解析实现，仅用于对照基准与结果 */
+/* walkUncached 改造前的逐行解析实现，仅用于对照基准与结果 by:Leftyer dt:2024-08-06 */
 func walkUncached(value reflect.Value, fn func(string, reflect.Value)) {
 	typ := value.Type()
 	for i := range typ.NumField() {
@@ -38,14 +38,14 @@ func walkUncached(value reflect.Value, fn func(string, reflect.Value)) {
 	}
 }
 
-/* collectTags 收集一次遍历产生的列名，用于比对两套实现 */
+/* collectTags 收集一次遍历产生的列名，用于比对两套实现 by:Leftyer dt:2024-08-06 */
 func collectTags(value reflect.Value, walk func(reflect.Value, func(string, reflect.Value))) []string {
 	var tags []string
 	walk(value, func(tag string, _ reflect.Value) { tags = append(tags, tag) })
 	return tags
 }
 
-/* TestDBFieldsMatchesUncached 缓存实现与逐行解析必须产出完全相同的列序 */
+/* TestDBFieldsMatchesUncached 缓存实现与逐行解析必须产出完全相同的列序 by:Leftyer dt:2024-08-06 */
 func TestDBFieldsMatchesUncached(t *testing.T) {
 	value := reflect.ValueOf(&cacheProbe{}).Elem()
 	cached := collectTags(value, walkDBFields)
@@ -67,7 +67,7 @@ func TestDBFieldsMatchesUncached(t *testing.T) {
 	}
 }
 
-/* TestScanDestinationsReusableAcrossRows 缓存只存索引路径，箭头目标必须仍按行取地址 */
+/* TestScanDestinationsReusableAcrossRows 缓存只存索引路径，箭头目标必须仍按行取地址 by:Leftyer dt:2024-08-06 */
 func TestScanDestinationsReusableAcrossRows(t *testing.T) {
 	first, second := &cacheProbe{}, &cacheProbe{}
 	d1, d2 := expandStructAllFields(first), expandStructAllFields(second)
@@ -79,14 +79,14 @@ func TestScanDestinationsReusableAcrossRows(t *testing.T) {
 	}
 }
 
-/* BenchmarkScanDestinationsCached 命中缓存后的扫描目标组装开销 */
+/* BenchmarkScanDestinationsCached 命中缓存后的扫描目标组装开销 by:Leftyer dt:2024-08-06 */
 func BenchmarkScanDestinationsCached(b *testing.B) {
 	for b.Loop() {
 		_ = expandStructAllFields(&cacheProbe{})
 	}
 }
 
-/* BenchmarkScanDestinationsUncached 逐行重新解析标签的开销，作为缓存收益对照 */
+/* BenchmarkScanDestinationsUncached 逐行重新解析标签的开销，作为缓存收益对照 by:Leftyer dt:2024-08-06 */
 func BenchmarkScanDestinationsUncached(b *testing.B) {
 	for b.Loop() {
 		rv := reflect.ValueOf(&cacheProbe{}).Elem()

@@ -1,4 +1,4 @@
-/* kitllm_install.go Ollama 安装检测、服务启动与模型验证 by:Leftyer dt:2026-11-09 */
+/* kitllm_install.go Ollama 安装检测、服务启动与模型验证 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -35,7 +35,7 @@ var (
 
 var logf = log.Printf
 
-/* SetLogger 注入宿主日志；仅在初始化阶段调用，nil 恢复标准日志 */
+/* SetLogger 注入宿主日志；仅在初始化阶段调用，nil 恢复标准日志 by:Leftyer dt:2024-08-06 */
 func SetLogger(logger func(format string, args ...any)) {
 	if logger == nil {
 		logf = log.Printf
@@ -44,7 +44,7 @@ func SetLogger(logger func(format string, args ...any)) {
 	logf = logger
 }
 
-/* CheckOllama 检测 Ollama 命令行安装状态与 API 服务状态 */
+/* CheckOllama 检测 Ollama 命令行安装状态与 API 服务状态 by:Leftyer dt:2024-08-06 */
 func CheckOllama(ctx context.Context, baseURL string) OllamaStatus {
 	binary := findOllamaBinary()
 	status := OllamaStatus{Installed: binary != "", InstallURL: ollamaInstallURL}
@@ -84,7 +84,7 @@ func CheckOllama(ctx context.Context, baseURL string) OllamaStatus {
 	return status
 }
 
-/* InstallOllama Windows 一键安装 Ollama，安装后启动服务并重新检测 */
+/* InstallOllama Windows 一键安装 Ollama，安装后启动服务并重新检测 by:Leftyer dt:2024-08-06 */
 func InstallOllama(ctx context.Context, baseURL string) OllamaStatus {
 	if runtime.GOOS != "windows" {
 		status := CheckOllama(ctx, baseURL)
@@ -133,7 +133,7 @@ func InstallOllama(ctx context.Context, baseURL string) OllamaStatus {
 	return status
 }
 
-/* ValidateOllamaModel 验证模型可非交互运行，验证结束后立即释放内存 */
+/* ValidateOllamaModel 验证模型可非交互运行，验证结束后立即释放内存 by:Leftyer dt:2024-08-06 */
 func ValidateOllamaModel(ctx context.Context, baseURL, model string) error {
 	binary := findOllamaBinary()
 	model = strings.TrimSpace(model)
@@ -166,7 +166,7 @@ func ValidateOllamaModel(ctx context.Context, baseURL, model string) error {
 	return nil
 }
 
-/* findOllamaBinary 查找 PATH 与 Windows 默认安装目录中的 Ollama */
+/* findOllamaBinary 查找 PATH 与 Windows 默认安装目录中的 Ollama by:Leftyer dt:2024-08-06 */
 func findOllamaBinary() string {
 	if path, err := exec.LookPath("ollama"); err == nil {
 		return path
@@ -192,7 +192,7 @@ func findOllamaBinary() string {
 	return ""
 }
 
-/* truncateRunes 限制命令错误摘要长度，避免日志与提示膨胀 */
+/* truncateRunes 限制命令错误摘要长度，避免日志与提示膨胀 by:Leftyer dt:2024-08-06 */
 func truncateRunes(value string, limit int) string {
 	runes := []rune(strings.TrimSpace(value))
 	if len(runes) <= limit {

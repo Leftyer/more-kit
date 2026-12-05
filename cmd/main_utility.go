@@ -1,4 +1,4 @@
-/* main_utility.go main-define by:Leftyer dt:2025-11-01 */
+/* main_utility.go 工具子命令：应用目录与版本比较 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* Utility by:Leftyer dt:2025-11-01 */
+/* Utility by:Leftyer dt:2024-08-06 */
 func runUtility(fs *flag.FlagSet) {
 	var (
 		cmd     = fs.String("c", "", "sub-command: appdata-path")

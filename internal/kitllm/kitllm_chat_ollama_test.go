@@ -1,4 +1,4 @@
-/* kitllm_chat_ollama_test.go Ollama 思考帧与流提前结束用例 by:Leftyer dt:2026-12-04 */
+/* kitllm_chat_ollama_test.go Ollama 思考帧与流提前结束用例 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-/* TestChatOllamaReasoningFrames 思考内容走 message.thinking，必须作为 reasoning 帧单独推出 by:Leftyer dt:2026-12-04 */
+/* TestChatOllamaReasoningFrames 思考内容走 message.thinking，必须作为 reasoning 帧单独推出 by:Leftyer dt:2024-08-06 */
 func TestChatOllamaReasoningFrames(t *testing.T) {
 	payload := "{\"message\":{\"thinking\":\"先想\"},\"done\":false}\n" +
 		"{\"message\":{\"content\":\"答案\"},\"done\":false}\n" +
@@ -38,7 +38,7 @@ func TestChatOllamaReasoningFrames(t *testing.T) {
 	}
 }
 
-/* TestChatStreamOllamaMissingDone 无 done 帧就断流时必须报错并带模型名，不能当完整回答 by:Leftyer dt:2026-12-04 */
+/* TestChatStreamOllamaMissingDone 无 done 帧就断流时必须报错并带模型名，不能当完整回答 by:Leftyer dt:2024-08-06 */
 func TestChatStreamOllamaMissingDone(t *testing.T) {
 	srv, _ := sseServer(t, "{\"message\":{\"content\":\"半\"},\"done\":false}\n")
 	err := ChatStream(context.Background(), "ollama", srv.URL, "", "qwen3",
