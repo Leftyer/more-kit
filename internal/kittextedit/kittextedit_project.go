@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitfile"
 )
 
-/* FileEdits 多文件修改单中的一个目标文件及其编辑序列；Path 为空表示沿用调用方的单文件目标 */
+/* FileEdits 多文件修改单中的一个目标文件及其编辑序列；Path 为空表示沿用调用方的单文件目标 by:Leftyer dt:2024-08-06 */
 type FileEdits struct {
 	Path  string
 	Edits []Edit
@@ -58,7 +58,6 @@ func ParseProject(raw string) ([]FileEdits, error) {
 		return nil, fmt.Errorf(`修改单 edits 与 files 只能二选一`)
 	}
 	entries := make([]FileEdits, 0, len(document.Files))
-	/* 同一文件出现两次时两个条目都按原内容试运行，写盘阶段后者覆盖前者，前一份编辑会静默丢失 */
 	seen := make(map[string]bool, len(document.Files))
 	for i, file := range document.Files {
 		if strings.TrimSpace(file.Path) == `` {

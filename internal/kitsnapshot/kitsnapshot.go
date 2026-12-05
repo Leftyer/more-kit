@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-/* Store 通用 key → bytes 状态快照存储；Load 返回 nil 表示键不存在 */
+/* Store 通用 key → bytes 状态快照存储；Load 返回 nil 表示键不存在 by:Leftyer dt:2024-08-06 */
 type Store interface {
 	Load(key string) ([]byte, error)
 	Save(key string, value []byte) error

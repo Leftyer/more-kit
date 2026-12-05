@@ -17,10 +17,8 @@ const (
 )
 
 type (
-	/* Database-DBConfig by:Leftyer dt:2024-08-06 */
 	DBConfig = kitdb.DBConfig
-	/* Database-DBer by:Leftyer dt:2024-08-06 */
-	DBer = kitdb.DBer
+	DBer     = kitdb.DBer
 )
 
 /* Database-Core by:Leftyer dt:2024-08-06 */

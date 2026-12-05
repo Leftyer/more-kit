@@ -13,10 +13,10 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 审批仓储用例使用的固定业务单号 */
+/* 审批仓储用例使用的固定业务单号 by:Leftyer dt:2024-08-06 */
 const bizFixtureID = `biz1`
 
-/* kitRepoBizSchema 5 张审批仓储表 DDL（列与模型 db 标签保持一致） */
+/* kitRepoBizSchema 5 张审批仓储表 DDL（列与模型 db 标签保持一致）by:Leftyer dt:2024-08-06 */
 const kitRepoBizSchema = `CREATE TABLE IF NOT EXISTS biz_approval (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
   biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT,

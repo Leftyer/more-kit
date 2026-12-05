@@ -13,8 +13,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* morekit_service_sys_action.go 权限位（操作点）域服务：位掩码与分组聚合 by:Leftyer dt:2024-08-06 */
-
 /* SysActionService 权限位服务封装 by:Leftyer dt:2024-08-06 */
 type SysActionService struct{}
 
@@ -57,7 +55,6 @@ func (s *SysActionService) GetSysActionGrouped(ctx context.Context, query kitrep
 		Items        []kitrepository.SysActionDto `json:"items"`
 	}
 	groupMap := make(map[string]*groupItem)
-	/* 空结果必须是 [] 而不是 nil：宿主 TS 侧直接对返回值做 map，null 会抛异常 */
 	groups := make([]*groupItem, 0)
 	for _, a := range all {
 		key := fmt.Sprintf(`%d_%d`, a.ResourceType, a.GroupType)
@@ -86,7 +83,6 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	}
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 
-	/* 同资源、同分组下查重 */
 	list, err := repo.GetList(ctx, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 	if err != nil {
 		return fail(`校验list失败：` + err.Error())
@@ -95,14 +91,12 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 		return fail(`同资源类型及同分组下，操作编码已存在，不能重复添加`)
 	}
 
-	/* 位值取同组最大值的 2 倍，保证新操作的权限位不与既有位重叠，排序号顺延 */
 	group, err := repo.GetList(ctx, kitrepository.SysActionDto{GroupType: dto.GroupType, ResourceType: dto.ResourceType})
 	if err != nil {
 		return fail(`计算操作权限位失败：` + err.Error())
 	}
 	dto.BitFlag, dto.SortOrder = 1, 1
 	for _, item := range group {
-		/* 到顶再乘 2 会溢出成负数或撞回已有位，宁可拒绝新增也不写坏授权矩阵 */
 		if item.BitFlag >= maxActionBit {
 			return fail(fmt.Sprintf(`同资源同分组下的操作已达权限位上限（%d），请换分组后再新增`, maxActionBit))
 		}
@@ -129,7 +123,6 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	if dto.ActName == `` {
 		return fail(`操作名称不能为空`)
 	}
-	/* 权限位由宿主直传时也要落在上限内，否则位运算与前端取反都会错 */
 	if dto.BitFlag < 0 || dto.BitFlag > maxActionBit {
 		return fail(fmt.Sprintf(`权限位必须在 1 ~ %d 之间`, maxActionBit))
 	}
@@ -166,7 +159,6 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 		}
 	}
 
-	/* 权限位是授权矩阵的唯一键：同一资源分组里两个操作共用一个位，勾一个等于勾两个，必须拦住 */
 	if dto.BitFlag != oldAct.BitFlag {
 		sameGroup, err := repo.GetList(ctx, kitrepository.SysActionDto{ResourceType: dto.ResourceType, GroupType: dto.GroupType})
 		if err != nil {

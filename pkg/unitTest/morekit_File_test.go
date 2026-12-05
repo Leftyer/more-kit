@@ -198,10 +198,10 @@ func TestFileReadLarge(t *testing.T) {
 	f := filepath.Join(tmp, `large_test.txt`)
 	/* 写入测试长文本 */
 	_ = os.WriteFile(f, []byte(`测试大文件分块读取内容
-第一行文本内容
-第二行测试数据
-第三行示例文字
-第四行末尾内容`), 0o644)
+	第一行文本内容
+	第二行测试数据
+	第三行示例文字
+	第四行末尾内容`), 0o644)
 	fmt.Println(`ReadLarge Path:=>`, f)
 	s, err := morekit.FileReadLarge(f)
 	if err != nil {
@@ -215,7 +215,6 @@ func TestFileReadLarge(t *testing.T) {
 func BenchmarkFileReadLarge(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileReadLarge Begin ==========`)
 	f := filepath.Join(tmp, `bench_large.txt`)
-	/* 构造测试文本 */
 	buf := make([]byte, 1024*1024)
 	_ = os.WriteFile(f, buf, 0o644)
 	defer func() { _ = os.Remove(f) }()
@@ -456,17 +455,7 @@ func BenchmarkFileUpload(b *testing.B) {
 /* TestUnit-SafeFileName by:Leftyer dt:2024-08-06 */
 func TestSafeFileName(t *testing.T) {
 	fmt.Println(`========== TestSafeFileName Begin ==========`)
-	cases := map[string]string{
-		`a/b:c*d?e"f<g>h|i`: `a_b_c_d_e_f_g_h_i`,
-		``:                  `export`,
-		`正常名字.dfd`:          `正常名字.dfd`,
-		/* 纯点与折叠后为空的名字必须回退，否则拼进路径会跑到父目录 */
-		`..`:     `export`,
-		`...`:    `export`,
-		` .. `:   `export`,
-		`a.`:     `a`,
-		`report`: `report`,
-	}
+	cases := map[string]string{`a/b:c*d?e"f<g>h|i`: `a_b_c_d_e_f_g_h_i`, ``: `export`, `正常名字.dfd`: `正常名字.dfd`, `..`: `export`, `...`: `export`, ` .. `: `export`, `a.`: `a`, `report`: `report`}
 	for in, want := range cases {
 		if got := morekit.FileSafeName(in); got != want {
 			t.Fatalf(`FileSafeName(%q)=%q want %q`, in, got, want)

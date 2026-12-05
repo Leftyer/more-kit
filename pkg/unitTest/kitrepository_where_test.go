@@ -26,8 +26,7 @@ func TestKitRepositoryWhereCore(t *testing.T) {
 		{`仅 idIn`, ``, ``, ``, []string{`a`, `b`}, []any{`a`, `b`}, `id IN ($1, $2)`},
 		{`仅起始时间`, ``, `2024-08-06`, ``, nil, []any{`2024-08-06`}, `ctime >= $1`},
 		{`仅结束时间`, ``, ``, `2024-08-06`, nil, []any{`2024-08-06`}, `ctime <= $1`},
-		{`三段齐上`, `id9`, `2024-08-06`, `2024-08-07`, []string{`a`}, []any{`id9`, `a`, `2024-08-06`, `2024-08-07`},
-			`id = $1 AND t.id IN ($2) AND t.ctime BETWEEN $3 AND $4`},
+		{`三段齐上`, `id9`, `2024-08-06`, `2024-08-07`, []string{`a`}, []any{`id9`, `a`, `2024-08-06`, `2024-08-07`}, `id = $1 AND t.id IN ($2) AND t.ctime BETWEEN $3 AND $4`},
 	} {
 		var sb strings.Builder
 		args := kitrepository.BuildWhere(c.id, c.idIn, c.begin, c.end, &sb)
@@ -45,10 +44,7 @@ func TestKitRepositoryWhereUser(t *testing.T) {
 		account, phone string
 		accountType    int
 	}{{`admin`, `13800000001`, 1}, {`leftyer`, `13800000002`, 3}, {`other`, `13800000003`, 3}} {
-		if _, err := db.Exec(ctx, `INSERT INTO sys_user
-			(id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno)
-			VALUES ($1, $2, $3, 0, '', $4, $5, 'hash', '', 1, $6, '')`,
-			i, `2024-08-06 10:00:0`+strconv.Itoa(i), `2024-08-06 10:00:00`, u.account, u.phone, u.accountType); err != nil {
+		if _, err := db.Exec(ctx, `INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ($1, $2, $3, 0, '', $4, $5, 'hash', '', 1, $6, '')`, i, `2024-08-06 10:00:0`+strconv.Itoa(i), `2024-08-06 10:00:00`, u.account, u.phone, u.accountType); err != nil {
 			t.Fatalf(`插入 %s 失败: %v`, u.account, err)
 		}
 	}
@@ -69,15 +65,11 @@ func TestKitRepositoryWhereUser(t *testing.T) {
 func TestKitRepositoryWhereLogKeyword(t *testing.T) {
 	db := useTempDB(t, `wherelog`, slices.Concat(kitschema.SQLForTable(`sys_user`), kitschema.SQLForTable(`sys_log`))...)
 	ctx := context.Background()
-	if _, err := db.Exec(ctx, `INSERT INTO sys_user
-		(id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno)
-		VALUES ('u-op', $1, $1, 0, '', 'opuser', '13800000009', 'hash', '', 1, 3, '')`, `2024-08-06 10:00:00`); err != nil {
+	if _, err := db.Exec(ctx, `INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('u-op', $1, $1, 0, '', 'opuser', '13800000009', 'hash', '', 1, 3, '')`, `2024-08-06 10:00:00`); err != nil {
 		t.Fatalf(`插入操作人失败: %v`, err)
 	}
 	for i, title := range []string{`登录成功`, `导出报表`} {
-		if _, err := db.Exec(ctx, `INSERT INTO sys_log
-			(id, ctime, utime, isdeleted, remark, logtitle, logdescription, operator, loglevel, logtype)
-			VALUES ($1, $2, $2, 0, '', $3, '', 'u-op', 2, 0)`, i, `2024-08-06 10:00:0`+strconv.Itoa(i), title); err != nil {
+		if _, err := db.Exec(ctx, `INSERT INTO sys_log (id, ctime, utime, isdeleted, remark, logtitle, logdescription, operator, loglevel, logtype) VALUES ($1, $2, $2, 0, '', $3, '', 'u-op', 2, 0`, i, `2024-08-06 10:00:0`+strconv.Itoa(i), title); err != nil {
 			t.Fatalf(`插入日志失败: %v`, err)
 		}
 	}

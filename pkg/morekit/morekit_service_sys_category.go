@@ -12,8 +12,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 分类邻接树 + RBAC 权限闸门 ========================== by:Leftyer dt:2024-08-06 */
-
 /* SysCategoryService 分类邻接树服务 by:Leftyer dt:2024-08-06 */
 type SysCategoryService struct{}
 
@@ -148,7 +146,6 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 		return fail(`查询分类失败：` + err.Error())
 	}
 
-	/* 库层防御：调用方可能只传部分字段，而类型/状态没有 0 语义，回填旧值避免被静默清空； SortOrder=0（排首位）与 ParentId=""（移到顶级）都是合法语义，不能回填 */
 	if dto.CategoryType <= 0 {
 		dto.CategoryType = oldCate.CategoryType
 	}
@@ -156,7 +153,6 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 		dto.CategoryStatus = oldCate.CategoryStatus
 	}
 
-	/* 顺父链上溯，禁止把父级设成自己的子孙；脏数据已含环时按步数上限退出，不能死循环挂住请求 */
 	if dto.ParentId != `` {
 		if dto.ParentId == dto.Id {
 			return fail(`父级分类不能选择自己`)
@@ -180,7 +176,6 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 		}
 	}
 
-	/* 仅当标识或类型真的变了才查重 */
 	if dto.Tag != oldCate.Tag || dto.CategoryType != oldCate.CategoryType {
 		tagQuery := kitrepository.SysCategoryDto{Tag: dto.Tag}
 		if dto.CategoryType > 0 {

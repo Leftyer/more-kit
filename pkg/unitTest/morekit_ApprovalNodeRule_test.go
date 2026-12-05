@@ -31,9 +31,7 @@ func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 	ctx := context.Background()
 	flowId := kitSeedApprovalFlow(t, ctx, `节点改类型链`)
 	svc := morekit.ManBizApprovalFlowNodeService()
-	if res := svc.AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{
-		FlowId: flowId, NodeName: `发起`, NodeId: `node_1`, NodeType: 1,
-	}); res.Code != 1 {
+	if res := svc.AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId, NodeName: `发起`, NodeId: `node_1`, NodeType: 1}); res.Code != 1 {
 		t.Fatalf(`新增发起节点失败: %s`, res.Message)
 	}
 	list, err := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId})
@@ -49,8 +47,7 @@ func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 /* TestAddNodeRejectsUnknownFlow 挂在不存在的审批链上写节点必须被拒，避免产生永远解析不到的孤儿节点 by:Leftyer dt:2024-08-06 */
 func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 	withBizServiceDB(t)
-	res := morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(context.Background(),
-		kitrepository.BizApprovalFlowNodeDto{FlowId: `no-such-flow`, NodeName: `部门审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 2, UserIds: `u1`})
+	res := morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(context.Background(), kitrepository.BizApprovalFlowNodeDto{FlowId: `no-such-flow`, NodeName: `部门审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 2, UserIds: `u1`})
 	if res.Code == 1 {
 		t.Fatal(`审批链不存在时应拒绝新增节点`)
 	}
@@ -63,21 +60,14 @@ func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 func TestSaveFlowRejectsMixedNodeWithoutBothSides(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
-	res := morekit.ManBizApprovalFlowService().SaveApprovalFlow(ctx,
-		kitrepository.BizApprovalFlowDto{FlowName: `混合缺侧链`, OrgId: `org1`, BizType: 1, FlowType: 1},
-		[]kitrepository.BizApprovalFlowNodeDto{
-			{NodeName: `部门审批`, NodeType: 2, ApproverType: 3, OrgIds: `org1`},
-		})
+	res := morekit.ManBizApprovalFlowService().SaveApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{FlowName: `混合缺侧链`, OrgId: `org1`, BizType: 1, FlowType: 1}, []kitrepository.BizApprovalFlowNodeDto{{NodeName: `部门审批`, NodeType: 2, ApproverType: 3, OrgIds: `org1`}})
 	if res.Code == 1 {
 		t.Fatal(`混合审批方式只配组织，应被拒绝`)
 	}
 	if !strings.Contains(res.Message, `混合`) {
 		t.Fatalf(`错误文案应点明混合方式，实际 %s`, res.Message)
 	}
-	/* 事务已回滚，流程与节点都不该留下 */
-	if list, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetList(
-		ctx, kitrepository.BizApprovalFlowDto{FlowName: `混合缺侧链`},
-	); err != nil || len(list) != 0 {
+	if list, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalFlowDto{FlowName: `混合缺侧链`}); err != nil || len(list) != 0 {
 		t.Fatalf(`校验失败应整链回滚，实际 err=%v len=%d`, err, len(list))
 	}
 }

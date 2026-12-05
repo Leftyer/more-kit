@@ -15,7 +15,7 @@ import (
 func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 	t.Helper()
 	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{tag: {{Key: `name`, Title: `名称`, Type: `string`}}})
-	for i := 0; i < n; i++ {
+	for range n {
 		if res := kitrepository.AddCategoryData(ctx, tag, map[string]any{`name`: `行`}, ``); res.Code != 1 {
 			t.Fatalf(`造动态表数据失败: %s`, res.Message)
 		}

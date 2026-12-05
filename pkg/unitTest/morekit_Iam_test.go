@@ -91,7 +91,7 @@ func TestGetUserOrgListStableOrder(t *testing.T) {
 	if !ok || len(want) != 3 {
 		t.Fatalf(`组织数量异常: %T len=%d`, first.Data, len(want))
 	}
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		res := svc.GetUserOrgList(ctx, user.Id)
 		got, ok := res.Data.([]kitrepository.SysOrgDto)
 		if !ok || len(got) != len(want) {

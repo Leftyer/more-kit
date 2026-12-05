@@ -20,8 +20,8 @@ func fillProbe(v reflect.Value, seed int) {
 	}
 	switch v.Kind() {
 	case reflect.Struct:
-		for i := range v.NumField() {
-			fillProbe(v.Field(i), seed)
+		for _, field := range v.Fields() {
+			fillProbe(field, seed)
 		}
 	case reflect.String:
 		v.SetString(fmt.Sprintf(`v%d`, seed))

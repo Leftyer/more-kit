@@ -11,8 +11,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 运行时待办任务队列 ========================== by:Leftyer dt:2024-08-06 */
-
 /* BizApprovalTaskService 审批待办任务服务 by:Leftyer dt:2024-08-06 */
 type BizApprovalTaskService struct{}
 
@@ -114,7 +112,6 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(ctx context.Context, dto ki
 		dto.Operator = oldTask.Operator
 	}
 
-	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: dto.ApprovalId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
 		return fail(`校验list失败：` + err.Error())

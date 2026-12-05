@@ -47,7 +47,6 @@ func TestLogPersistFailureIsLogged(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
 
-	/* 写日志前删掉日志表，制造落库失败，验证调用方不 panic */
 	if _, err := kitrepository.DBManager.Exec(ctx, `DROP TABLE sys_log`); err != nil {
 		t.Fatalf(`删表失败: %v`, err)
 	}

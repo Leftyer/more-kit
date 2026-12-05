@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-/* BootstrapConfig 宿主启动入参；空字段走包内默认值 */
+/* BootstrapConfig 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
 type BootstrapConfig struct {
 	/* DBName sqlite 库名，必填 */
 	DBName string
@@ -33,7 +33,7 @@ type BootstrapConfig struct {
 	InitData func(ctx context.Context, db DBer) error
 }
 
-/* BootstrapResult 启动产物 */
+/* BootstrapResult 启动产物 by:Leftyer dt:2024-08-06 */
 type BootstrapResult struct {
 	/* DB 已打开的 sqlite 连接 */
 	DB DBer
@@ -41,14 +41,14 @@ type BootstrapResult struct {
 	CachePath string
 }
 
-/* 启动流程里的固定键名与快照表名 */
+/* 启动流程里的固定键名与快照表名 by:Leftyer dt:2024-08-06 */
 const (
 	bootStateKeyDefault = `application_bootstrap`
 	rbacStateKeyDefault = `rbac_menu_grant_v1`
 	snapshotTableName   = `app_state`
 )
 
-/* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。 by:Leftyer dt:2024-08-06 顺序不可调换：种子阶段不依赖全局 DBManager，回填阶段必须已 SetDBManager。 */
+/* Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。 by:Leftyer dt:2024-08-06 */
 func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if cfg.DBName == `` {
 		return nil, fmt.Errorf(`数据库名不能为空`)
@@ -76,7 +76,6 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf(`打开数据库失败: %w`, err)
 	}
-	/* 后续任一步失败都要关掉刚打开的连接：否则宿主重试会累积句柄并占住 sqlite 文件 */
 	ok := false
 	defer func() {
 		if !ok {
@@ -88,7 +87,6 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		return nil, fmt.Errorf(`打开快照表失败: %w`, err)
 	}
 
-	/* 首次启动初始化：种子失败直接阻断，避免空库被记成「已完成」而后永远补不上 */
 	if cfg.InitData != nil {
 		if _, err := SnapshotInitOnce(store, cfg.BootStateKey, func() error {
 			return cfg.InitData(context.Background(), db)
@@ -96,7 +94,6 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 			return nil, fmt.Errorf(`初始化数据失败: %w`, err)
 		}
 	}
-	/* 版本号每次启动同步，失败只记日志不阻断；空版本会把库里已有版本冲成空串，直接跳过 */
 	if cfg.Version == `` {
 		logBootstrap(cfg.Logger, `[DB][UpVersion] 未提供版本号，跳过版本同步`)
 	} else if err := DBUpVersion(context.Background(), db, cfg.Version); err != nil {
@@ -104,7 +101,6 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	}
 
 	SetDBManager(db)
-	/* 一次性回填：RBAC 只认 sys_role_permis 后，既有角色补齐全量菜单，升级不变样 */
 	if _, err := SnapshotInitOnce(store, cfg.RbacStateKey, func() error {
 		_, err := EnsureRoleMenuGrants(context.Background())
 		return err

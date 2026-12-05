@@ -13,8 +13,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 角色权限矩阵 ========================== by:Leftyer dt:2024-08-06 */
-
 /* SysRolePermisService 角色权限矩阵服务 by:Leftyer dt:2024-08-06 */
 type SysRolePermisService struct{}
 
@@ -66,7 +64,6 @@ func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepo
 		return fail(`操作ID与菜单ID至少填一项`)
 	}
 	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
-	/* menuid/actionid 全表按角色取回再比对：actionid 可为空串（模块占位行），空串过滤条件会被跳过，不能下推到 WHERE */
 	held, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: dto.RoleId})
 	if err != nil {
 		return fail(`校验授权失败：` + err.Error())
@@ -99,7 +96,6 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos [
 		roleIds = append(roleIds, d.RoleId)
 	}
 	held := make(map[string]bool, len(dtos))
-	/* 一次性取回涉及角色的既有授权，批内重复与库内重复用同一张表判掉，避免插出双份权限 */
 	exist, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleIdIn: roleIds})
 	if err != nil {
 		return fail(`校验授权失败：` + err.Error())
@@ -119,7 +115,6 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos [
 	if len(entities) == 0 {
 		return kitutility.APIResult{Code: 1, Message: `批量新增成功，无新增授权`}
 	}
-	/* 逐条 Add 会留下半套授权，整批放进一个事务 */
 	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
 		txRepo := kitrepository.SysRolePermisRepo(tx)
 		for _, e := range entities {
@@ -208,13 +203,13 @@ func (s *SysRolePermisService) BatchRemoveSysRolePermis(ctx context.Context, ids
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), ids, `角色权限记录`)
 }
 
-/* resTypeMenu: 资源类型-菜单，与前端 RESOURCE_TYPE.MENU 同值；按钮=2、数据=6 由前端写入，此处只用菜单 */
+/* resTypeMenu: 资源类型-菜单，与前端 RESOURCE_TYPE.MENU 同值；按钮=2、数据=6 由前端写入，此处只用菜单 by:Leftyer dt:2024-08-06 */
 const resTypeMenu = 1
 
-/* actCodeView: 查看权限位码，与前端 isViewAction 同口径；回填只授查看，等于“菜单可见且能回显” */
+/* actCodeView: 查看权限位码，与前端 isViewAction 同口径；回填只授查看，等于“菜单可见且能回显” by:Leftyer dt:2024-08-06 */
 const actCodeView = `VIEW`
 
-/* grantRoleMenus: 给角色补齐默认菜单授权（幂等，按 menuid|actionid 判重）。 建角色即授全量、管理员再按需收回；升级回填与 AddSysRole 共用。 授“查看”而非纯菜单行，设置页勾选可回显，保存不会静默抹掉已授权菜单。 by:Leftyer dt:2024-08-06 */
+/* grantRoleMenus: 给角色补齐默认菜单授权 by:Leftyer dt:2024-08-06 */
 func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	if roleId == `` {
 		return 0, errors.New(`角色ID不能为空`)
@@ -236,15 +231,12 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	if len(views) > 0 {
 		viewId = views[0].Id
 	}
-	cats, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(
-		ctx, kitrepository.SysCategoryDto{CategoryTypeIn: []int{1, 3, 4}}, /* 模块、功能页(含命令分组)、设置子项 */
-	)
+	cats, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysCategoryDto{CategoryTypeIn: []int{1, 3, 4}})
 	if err != nil {
 		return 0, err
 	}
 	pending := make([]*kitrepository.SysRolePermis, 0, len(cats))
 	for _, c := range cats {
-		/* 模块只做结构占位，挂空 actionId；功能页/设置子项挂查看位，才能在权限树里回显 */
 		actionId := viewId
 		if c.CategoryType == 1 {
 			actionId = ``
@@ -252,14 +244,12 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 		if c.Id == `` || held[c.Id+`|`+actionId] {
 			continue
 		}
-		/* 同批里同 menuId 可能多次出现，先写进 held 判重，避免事务里插重 */
 		held[c.Id+`|`+actionId] = true
 		pending = append(pending, &kitrepository.SysRolePermis{RoleId: roleId, MenuId: c.Id, ActionId: actionId, ResourceType: resTypeMenu})
 	}
 	if len(pending) == 0 {
 		return 0, nil
 	}
-	/* 建角色一次要补几十条，逐条 Add 既慢又会留下半套授权，整批进一个事务 */
 	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
 		txRepo := kitrepository.SysRolePermisRepo(tx)
 		for _, p := range pending {
@@ -275,7 +265,7 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	return len(pending), nil
 }
 
-/* EnsureRoleMenuGrants: 升级回填，给全部角色补齐默认菜单授权。 调用方用 SnapshotInitOnce 保证只跑一次；函数本身幂等。 by:Leftyer dt:2024-08-06 */
+/* EnsureRoleMenuGrants: 升级回填，给全部角色补齐默认菜单授权 by:Leftyer dt:2024-08-06 */
 func EnsureRoleMenuGrants(ctx context.Context) (int, error) {
 	roles, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{})
 	if err != nil {

@@ -12,9 +12,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/*---------------  管理器与模型 ---------------*/
-/* 宿主侧门面：把应用启动流程接到 kitRepository 内部实现。 main/cmd 只允许导入这一层；仓储内部实现保持不导出。 by:Leftyer dt:2024-08-06 */
-
 /* SetDBManager 注入 sqlite 版 DBManager（单例接线） by:Leftyer dt:2024-08-06 */
 func SetDBManager(db DBer) { kitrepository.SetDBManager(db) }
 
@@ -65,7 +62,6 @@ type (
 	SysUserOrgRoleQuery = kitrepository.SysUserOrgRoleQuery
 )
 
-/*---------------  审批域类型导出 ---------------*/
 /* 审批流类型的再导出面。 由启动期 EnableApproval 开关控制；精简部署下相关表可能不存在。 by:Leftyer dt:2024-08-06 */
 type (
 	BizApproval              = kitrepository.BizApproval
@@ -85,7 +81,6 @@ type (
 	BizApprovalTaskQuery     = kitrepository.BizApprovalTaskQuery
 )
 
-/*---------------  运行时配置（由宿主启动时注入） ---------------*/
 /* 只在启动期赋值，运行期不是并发安全的。 by:Leftyer dt:2024-08-06 */
 var (
 	CachePath      string
@@ -119,8 +114,6 @@ func SetManagerLogger(fn func(format string, args ...any)) {
 	Logger = fn
 }
 
-/*---------------  版本升级检查 ---------------*/
-
 /* CheckLatestVersion 走 PG 查 sys_dict（不是 sqlite）。 IsOnline=false 时直接短路，不触网。 'LASTESTVERSION' 少一个 T，但线上库就是这条记录，代码里不要改拼写。 by:Leftyer dt:2024-08-06 */
 func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersion string, hasUpdate bool, err error) {
 	if !IsOnline {
@@ -129,7 +122,6 @@ func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersi
 	if kitrepository.PGDBManager == nil {
 		return ``, false, fmt.Errorf(`未配置在线数据库，无法检查更新`)
 	}
-	/* 当前版本为空时 CompareVersion 恒为 -1，会误报“有更新”，必须先拦 */
 	if strings.TrimSpace(currentVersion) == `` {
 		Logger(`[CheckLatestVersion] 当前版本号为空，无法比对`)
 		return ``, false, fmt.Errorf(`当前版本号为空`)

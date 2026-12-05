@@ -22,8 +22,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* morekit_service_sys.go IAM 操作员生命周期（登录/改密/头像/信息回填），运行期鉴权根 by:Leftyer dt:2024-08-06 */
-
 /* SysService IAM 域服务封装 by:Leftyer dt:2024-08-06 */
 type SysService struct{}
 
@@ -32,7 +30,6 @@ func ManSysService() *SysService { return &SysService{} }
 
 /* LoginAsync 登录： 1) 走 sqlite 按账号/手机号/工号三选一解析用户 2) 校验 Bcrypt 口令与 IsActive 状态，成功后清除口令字段 3) 经 getUserRelevantInfo 与 getOrgListByUserId 回填角色/组织 4) 覆写 kitrepository.CurrentUserInfo（登录上下文的唯一写入点） 5) 经 LogInfo 记审计日志 注意：LastLoginTime 只存在内存里，库里那一列已废弃（见 v1.1 待办） by:Leftyer dt:2024-08-06 */
 func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
-	/* 输入框粘进来的首尾空格会让按账号/手机号/工号的等值查询查不到人，登录表现成"账号或密码错误" */
 	query.AccountNo = strings.TrimSpace(query.AccountNo)
 	query.Phone = strings.TrimSpace(query.Phone)
 	query.WkNo = strings.TrimSpace(query.WkNo)
@@ -74,10 +71,9 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	return kitutility.APIResult{Code: 1, Message: `登录成功`, Data: result}
 }
 
-/* avatarIdPattern 头像落盘文件名用的 userId 白名单：uuid 只含字母、数字、下划线与短横线 */
 var avatarIdPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
-/* avatarMaxBytes 头像体积上限：头像最终以 base64 塞进接口返回，几十 MB 的原图会把宿主界面卡死 by:Leftyer dt:2024-08-06 */
+/* avatarMaxBytes 头像体积上限 by:Leftyer dt:2024-08-06 */
 const avatarMaxBytes = 4 << 20
 
 /* UpPwd 改密：校验原密码 → Bcrypt 哈希 → 落库，并记审计日志 by:Leftyer dt:2024-08-06 */
@@ -91,7 +87,6 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	if newPwd == `` {
 		return fail(`新密码不能为空`)
 	}
-	/* 全空格口令能过 =="" 判断，用户此后无法输入同样的内容登录 */
 	if strings.TrimSpace(newPwd) == `` {
 		return fail(`新密码不能全为空白字符`)
 	}
@@ -133,7 +128,6 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	if len(fileData) > avatarMaxBytes {
 		return fail(fmt.Sprintf(`头像文件不能超过 %d MB`, avatarMaxBytes>>20))
 	}
-	/* userId 会直接拼成落盘文件名，带分隔符或 .. 就能把文件写到缓存目录之外 */
 	if !avatarIdPattern.MatchString(userId) {
 		return fail(`用户ID格式非法`)
 	}
@@ -148,7 +142,6 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 		return fail(`不支持的头像格式`)
 	}
 
-	/* 先确认用户存在再落盘，否则会给不存在的用户留下孤儿头像文件 */
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: userId})
 	if err != nil {
 		return fail(`查询用户失败：` + err.Error())
@@ -161,7 +154,6 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	filename := userId + ext
 	path := filepath.Join(dir, filename)
 
-	/* 原子替换：GetAvatar 随时可能读这个文件，直接覆盖会读到半截图片（base64 出去就是破图） */
 	if err := kitfile.WriteAtomic(path, fileData, 0o644); err != nil {
 		return fail(`保存头像失败：` + err.Error())
 	}
@@ -211,11 +203,10 @@ func (s *SysService) GetUserOrgList(ctx context.Context, userId string) kitutili
 	return kitutility.APIResult{Code: 1, Message: `用户组织获取成功`, Data: result}
 }
 
-/* getOrgListByUserId 查用户所属组织： UOR 仓储 → 批量映射 → SysUserOrgRoleEnrichInfo 补组织信息 用 orgMap 按组织 id 去重，供 SyncCurrentUserInfo.OrgList 使用 by:Leftyer dt:2024-08-06 */
+/* getOrgListByUserId 查用户所属组织 by:Leftyer dt:2024-08-06 */
 func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysOrgDto {
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil {
-		/* 查库失败不能伪装成"该用户没有组织" */
 		Logger(`[getOrgListByUserId] 查用户组织失败: %v`, err)
 		return nil
 	}
@@ -235,12 +226,11 @@ func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysO
 	for _, org := range orgMap {
 		orgList = append(orgList, org)
 	}
-	/* orgMap 遍历无序，不排序每次刷新顺序都在跳，前端下拉会晃 */
 	slices.SortFunc(orgList, func(a, b kitrepository.SysOrgDto) int { return strings.Compare(a.Id, b.Id) })
 	return orgList
 }
 
-/* getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串 供 LoginAsync 与 SyncCurrentUserInfo 回填使用；查询失败回传错误，由调用方决定是否阻断 by:Leftyer dt:2024-08-06 */
+/* getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串 by:Leftyer dt:2024-08-06 */
 func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleNames, orgNames []string, err error) {
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil || len(list) == 0 {
@@ -285,7 +275,7 @@ func currentRoleIDs(ctx context.Context) []string {
 	return roles
 }
 
-/* getMenuIdsByRoleIds 按角色 id 读菜单 id： 只认 sys_role_permis 里的授权，不做分类兜底 （曾因"类型 2/3 全给"导致任何角色都有授权，权限闸门形同虚设） 用 seen 集合去重，全部走 sqlite by:Leftyer dt:2024-08-06 */
+/* getMenuIdsByRoleIds 按角色 id 读菜单 id sqlite by:Leftyer dt:2024-08-06 */
 func getMenuIdsByRoleIds(ctx context.Context, roleIds []string) []string {
 	if len(roleIds) == 0 {
 		return []string{}

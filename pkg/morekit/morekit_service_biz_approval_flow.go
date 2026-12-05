@@ -14,8 +14,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 审批流 + 节点整体替换 + 审批人解析 ========================== by:Leftyer dt:2024-08-06 */
-
 /* BizApprovalFlowService 审批流服务 by:Leftyer dt:2024-08-06 */
 type BizApprovalFlowService struct{}
 
@@ -143,7 +141,7 @@ func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context,
 	return kitrepository.CrudBatchRemove(ctx, repo, ids, entityApprovalFlow)
 }
 
-/* SaveApprovalFlow 保存流程：流程本身 upsert，节点整体替换 新增走 Add 并生成流程号；编辑走 Edit，先软删旧节点再重建 节点类型默认 2（审批节点），nodeId 缺省用 'node_N'，排序号取 i+1 整链在单事务内完成，审计操作人取自 kitrepository.CurrentOperatorID()。 by:Leftyer dt:2024-08-06 */
+/* SaveApprovalFlow 保存流程：流程本身 upsert，节点整体替换 新增走 Add 并生成流程号 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) SaveApprovalFlow(ctx context.Context, flow kitrepository.BizApprovalFlowDto, nodes []kitrepository.BizApprovalFlowNodeDto) kitutility.APIResult {
 	if flow.FlowName == `` {
 		return fail(`审批链名称不能为空`)
@@ -225,7 +223,6 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(ctx context.Context, flow kitr
 			if n.NodeType <= 0 {
 				n.NodeType = nodeTypeApprove
 			}
-			/* 新保存的审批节点必须显式选审批方式，approver_type=0 只留给历史数据 */
 			if n.NodeType == nodeTypeApprove && n.ApproverType <= 0 {
 				return fmt.Errorf(`第 %d 个节点「%s」必须选择审批方式（组织/人员/混合）`, i+1, n.NodeName)
 			}
@@ -259,7 +256,7 @@ const (
 	approverTypeMixed = 3
 )
 
-/* checkApprovalNode 审批节点配置自洽校验：名称非空；类型 2 的节点必须按审批方式配上对应一侧的 id 1=组织展开、2=显式人员、3=两侧混合、0=历史数据（两侧都取，至少一侧非空） 与 ResolveApprovers 的取值口径严格同源，避免"保存成功却解析不出审批人" by:Leftyer dt:2024-08-06 */
+/* checkApprovalNode 审批节点配置自洽校验 by:Leftyer dt:2024-08-06 */
 func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds string) error {
 	if name == `` {
 		return fmt.Errorf(`名称不能为空`)

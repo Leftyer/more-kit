@@ -59,7 +59,6 @@ func SysOrgRepo(db kitdb.DBer) ISysOrgRepo {
 func buildSysOrgWhere(dto SysOrgDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`orgcode`, dto.OrgCode).In(`orgcode`, dto.OrgCodeIn)
-	/* 历史哨兵 "0" 表示顶层节点，绑定空串 by:Leftyer dt:2024-08-06 */
 	if dto.ParentId != `` {
 		par := dto.ParentId
 		if par == `0` {

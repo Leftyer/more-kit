@@ -91,7 +91,6 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 		return fail(`角色编码已存在，不能重复添加`)
 	}
 
-	/* 排序号取全表现有最大值 +1；查库出错不能静默按 0 处理，否则新角色会插到列表最前 */
 	list, err = repo.GetList(ctx, kitrepository.SysRoleDto{})
 	if err != nil {
 		return fail(`获取角色排序失败：` + err.Error())
@@ -106,7 +105,6 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 	if err := repo.Add(ctx, role); err != nil {
 		return fail(`新增角色失败：` + err.Error())
 	}
-	/* 默认菜单授权：新角色开箱可用，管理员再按需收回；失败不回滚，如实告知 */
 	if _, err := grantRoleMenus(ctx, role.Id); err != nil {
 		return fail(`角色已创建但默认授权失败：` + err.Error())
 	}
@@ -136,7 +134,6 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 		return fail(`查询角色失败：` + err.Error())
 	}
 
-	/* 保留角色一旦被改掉 rolecode 就绕过了删除保护，随后能被直接删掉 */
 	if rootRoleCode(oldRole.RoleCode, oldRole.Id) && dto.RoleCode != oldRole.RoleCode {
 		return fail(`系统保留角色的角色编码不允许修改`)
 	}
@@ -162,12 +159,12 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](updateRole)}
 }
 
-/* rootRoleCode 保留角色判定：以表里的 rolecode 为准（super_admin/admin/root），UUID 白名单只作旧库兜底 换机器或重建库后角色 UUID 必然重生成，只认白名单会让管理员角色失去删除保护 by:Leftyer dt:2024-08-06 */
+/* rootRoleCode 保留角色判定 by:Leftyer dt:2024-08-06 */
 func rootRoleCode(roleCode, id string) bool {
 	return rootRoleCodes[roleCode] || kitrepository.IgnoreRootsRole(id)
 }
 
-/* RemoveSysRole 删除角色：保留角色禁止删除，删完清掉该角色的授权与用户绑定 by:Leftyer dt:2024-08-06 */
+/* RemoveSysRole 删除角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutility.APIResult {
 	if id == `` {
 		return fail(`角色ID不能为空`)
@@ -195,7 +192,7 @@ func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutilit
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysRole 批量删除：按 rolecode 剔除保留角色，不改写入参切片，删完清授权与绑定 by:Leftyer dt:2024-08-06 */
+/* BatchRemoveSysRole 批量删除 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return fail(`角色ID列表不能为空`)

@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 断言 GOOS 时用的平台名 */
+/* 断言 GOOS 时用的平台名 by:Leftyer dt:2024-08-06 */
 const deviceOSWindows = `windows`
 
 /* TestUnit-DeviceGetInfo by:Leftyer dt:2024-08-06 */

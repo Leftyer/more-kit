@@ -63,7 +63,6 @@ func buildSysActionWhere(dto SysActionDto, sb *strings.Builder) ([]any, error) {
 	w.Str(`actname`, dto.ActName).Str(`actcode`, dto.ActCode)
 	w.In(`actcode`, dto.ActCodeIn).In(`actname`, dto.ActNameIn)
 	w.Int(`resourcetype`, dto.ResourceType).Int(`grouptype`, dto.GroupType).Int64(`bitflag`, dto.BitFlag)
-	/* 模糊检索组 (1=0 OR ...) 避免空谓词 by:Leftyer dt:2024-08-06 */
 	w.Group(func(g *Where) { g.OrLike(`actcode`, dto.ActCodeLike).OrLike(`actname`, dto.ActNameLike) })
 	return w.args, nil
 }

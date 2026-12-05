@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 语言探测用例固定跑在 windows 分支上 */
+/* 语言探测用例固定跑在 windows 分支上 by:Leftyer dt:2024-08-06 */
 const langOSWindows = `windows`
 
 /* writeFakeGo 创建仅供定位测试使用的平台 Go 可执行文件占位 by:Leftyer dt:2024-08-06 */

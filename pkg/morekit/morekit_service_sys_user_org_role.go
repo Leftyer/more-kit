@@ -16,8 +16,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 用户-组织-角色绑定引擎 ========================== by:Leftyer dt:2024-08-06 */
-
 /* SysUserOrgRoleService 用户-组织-角色绑定服务 by:Leftyer dt:2024-08-06 */
 type SysUserOrgRoleService struct{}
 
@@ -100,7 +98,7 @@ func (s *SysUserOrgRoleService) AddSysUserOrgRole(ctx context.Context, dto kitre
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor)}
 }
 
-/* BatchAddSysUserOrgRole 批量新增绑定：批内去重 + 跳过已存在 + 整批进一个事务 by:Leftyer dt:2024-08-06 */
+/* BatchAddSysUserOrgRole 批量新增绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos []kitrepository.SysUserOrgRoleDto) kitutility.APIResult {
 	if len(dtos) == 0 {
 		return fail(`关联数据不能为空`)
@@ -114,7 +112,6 @@ func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos
 		userIds = append(userIds, d.UserId)
 	}
 
-	/* 已存在的绑定不再重复插：一次按 userid IN 取回，避免 N 次单查 */
 	exists := make(map[string]bool)
 	uniq := make([]string, 0, len(userIds))
 	for _, id := range userIds {
@@ -157,7 +154,7 @@ func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos
 	return kitutility.APIResult{Code: 1, Message: `批量新增成功`}
 }
 
-/* EditSysUserOrgRole 编辑绑定：按字段合并，提交半截 payload 不会把 userId/orgId/roleId 清空 by:Leftyer dt:2024-08-06 */
+/* EditSysUserOrgRole 编辑绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) EditSysUserOrgRole(ctx context.Context, dto kitrepository.SysUserOrgRoleDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`记录ID不能为空`)
@@ -255,7 +252,6 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 			if seen[key] {
 				continue
 			}
-			/* 先登记为"期望保留"，再判断是否已存在；顺序反了会把已绑定的行当陈旧行删掉 */
 			seen[key] = true
 			if existingSet[key] {
 				continue
@@ -274,7 +270,6 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 	}
 
 	now := time.Now().Format(`2006-01-02 15:04:05`)
-	/* 一套 $N 占位符两库通用，删掉按驱动分支的两份事务代码 */
 	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
 		txRepo := kitrepository.SysUserOrgRoleRepo(tx)
 		if len(toRemove) > 0 {
@@ -282,7 +277,6 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 				return fmt.Errorf(`清除旧关联失败：%w`, err)
 			}
 		}
-		/* 仅解绑时 toInsert 为空，空 VALUES 会让 INSERT 变成语法错误并回滚整个事务 */
 		if len(toInsert) == 0 {
 			return nil
 		}

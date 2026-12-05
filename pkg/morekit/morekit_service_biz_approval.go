@@ -11,8 +11,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* morekit_service_biz_approval.go 业务审批实例 + 操作人自动写入（kitrepository.CurrentOperatorID()） by:Leftyer dt:2024-08-06 */
-
 /* BizApprovalService 审批实例域服务 by:Leftyer dt:2024-08-06 */
 type BizApprovalService struct{}
 

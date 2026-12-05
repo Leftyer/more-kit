@@ -2,7 +2,7 @@
 
 package morekit
 
-/* 回复文案在 20 多个服务门面里重复出现，统一在此维护，避免同一动作在不同接口返回不同措辞 */
+/* 回复文案在 20 多个服务门面里重复出现，统一在此维护，避免同一动作在不同接口返回不同措辞 by:Leftyer dt:2024-08-06 */
 const (
 	msgQueryOK       = `查询成功`
 	msgCreateOK      = `新增成功`
@@ -12,14 +12,14 @@ const (
 	msgFetchOK       = `获取成功`
 )
 
-/* 列表查询的默认排序列与方向，DB 列名是 snake_case，不能改成驼峰 */
+/* 列表查询的默认排序列与方向，DB 列名是 snake_case，不能改成驼峰 by:Leftyer dt:2024-08-06 */
 const (
 	colCTime  = `ctime`
 	orderAsc  = `asc`
 	orderDesc = `desc`
 )
 
-/* 各业务实体在 CRUD 门面中的统一名称，避免同文件内多次重复中文字面量 */
+/* 各业务实体在 CRUD 门面中的统一名称，避免同文件内多次重复中文字面量 by:Leftyer dt:2024-08-06 */
 const (
 	entityApprovalFlow     = `审批链`
 	entityApprovalFlowNode = `审批链节点`

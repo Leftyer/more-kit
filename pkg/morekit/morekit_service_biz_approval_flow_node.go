@@ -11,8 +11,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 审批流节点（叶子节点） ========================== by:Leftyer dt:2024-08-06 */
-
 /* BizApprovalFlowNodeService 审批流节点服务 by:Leftyer dt:2024-08-06 */
 type BizApprovalFlowNodeService struct{}
 
@@ -75,7 +73,6 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context,
 	if err := checkApprovalNode(dto.NodeName, dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds); err != nil {
 		return fail(err.Error())
 	}
-	/* 节点必须挂在已存在的审批链上，否则写进去的行永远解析不到 */
 	if _, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetSingle(
 		ctx, kitrepository.BizApprovalFlowDto{Id: dto.FlowId},
 	); err != nil {
@@ -95,7 +92,6 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context,
 	}
 
 	dto.SortOrder = 1
-	/* 排序号取同链最大值 +1；查库出错不能静默按 1 处理，否则新节点会插到链首 */
 	siblings, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId})
 	if err != nil {
 		return fail(`获取节点排序失败：` + err.Error())
@@ -154,7 +150,6 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(ctx context.Context
 	if dto.Operator == `` {
 		dto.Operator = oldNode.Operator
 	}
-	/* 回填之后再校验：把发起节点改成审批节点、或改审批方式却没配对应 id，都要在这里拦住 */
 	if err := checkApprovalNode(dto.NodeName, dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds); err != nil {
 		return fail(err.Error())
 	}
@@ -169,7 +164,6 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(ctx context.Context
 		}
 	}
 
-	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId})
 	if err != nil {
 		return fail(`校验list失败：` + err.Error())

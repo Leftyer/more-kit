@@ -8,13 +8,13 @@ import (
 	"strings"
 )
 
-/* 编辑模式取值同时出现在校验与套用两边，新增模式时两处都要处理 */
+/* 编辑模式取值同时出现在校验与套用两边，新增模式时两处都要处理 by:Leftyer dt:2024-08-06 */
 const (
 	modeReplace = `replace`
 	modeAppend  = `append`
 )
 
-/* Edit 是依据真实文件生成的一次精确替换或末尾追加 */
+/* Edit 是依据真实文件生成的一次精确替换或末尾追加 by:Leftyer dt:2024-08-06 */
 type Edit struct {
 	Mode string
 	Old  string
@@ -58,7 +58,6 @@ func Parse(raw string) ([]Edit, error) {
 	}
 	if len(document.Edits) == 0 {
 		var single editJSON
-		/* 裸单条对象形态也要接受；这里解不出来说明不是 JSON，直接报原始错误，别让下游报"参数不符合" */
 		if err := json.Unmarshal([]byte(raw), &single); err != nil {
 			return nil, fmt.Errorf(`修改单不是有效 JSON：%w`, err)
 		}

@@ -45,12 +45,8 @@ func TestCategoryPageOrderStable(t *testing.T) {
 func TestCategoryAddCaseInsensitiveReserved(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	morekit.SetCategoryColumnMap(map[string][]morekit.ColumnMeta{
-		`t_case`: {{Key: `name`, Title: `名称`, Type: `string`}},
-	})
-	res := morekit.ManGlobalService().Add(ctx, `t_case`, map[string]any{
-		`ID`: `host-id`, `Workspace`: `host-ws`, `name`: `甲`,
-	}, `real-ws`)
+	morekit.SetCategoryColumnMap(map[string][]morekit.ColumnMeta{`t_case`: {{Key: `name`, Title: `名称`, Type: `string`}}})
+	res := morekit.ManGlobalService().Add(ctx, `t_case`, map[string]any{`ID`: `host-id`, `Workspace`: `host-ws`, `name`: `甲`}, `real-ws`)
 	if res.Code != 1 {
 		t.Fatalf(`新增应成功，实际 %v`, res.Message)
 	}
@@ -74,9 +70,7 @@ func TestCategoryAddCaseInsensitiveReserved(t *testing.T) {
 func TestCategoryImportRoundTripExport(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
-	morekit.SetCategoryColumnMap(map[string][]morekit.ColumnMeta{
-		`t_round`: {{Key: `name`, Title: `名称`, Type: `string`}},
-	})
+	morekit.SetCategoryColumnMap(map[string][]morekit.ColumnMeta{`t_round`: {{Key: `name`, Title: `名称`, Type: `string`}}})
 	raw := `[{"id":"a1","ctime":"2024-08-06 10:00:00","utime":"2024-08-06 10:00:00","isdeleted":0,"workspace":"w1","name":"甲"}]`
 	path := filepath.Join(t.TempDir(), `round.json`)
 	if err := os.WriteFile(path, []byte(raw), 0o644); err != nil {

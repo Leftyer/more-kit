@@ -16,9 +16,7 @@ func TestAddSysLogClipsTitle(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
 	long := strings.Repeat(`审计`, 25)
-	if res := morekit.ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{
-		LogTitle: long, LogLevel: 2, LogType: 1, LogDescription: `正文`,
-	}); res.Code != 1 {
+	if res := morekit.ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: long, LogLevel: 2, LogType: 1, LogDescription: `正文`}); res.Code != 1 {
 		t.Fatalf(`新增日志失败: %s`, res.Message)
 	}
 	var title string
@@ -42,9 +40,7 @@ func TestEditSysLogClipsTitle(t *testing.T) {
 	if err != nil || len(list) != 1 {
 		t.Fatalf(`查日志失败: err=%v len=%d`, err, len(list))
 	}
-	if res := svc.EditSysLog(ctx, kitrepository.SysLogDto{
-		Id: list[0].Id, LogTitle: strings.Repeat(`补录`, 20),
-	}); res.Code != 1 {
+	if res := svc.EditSysLog(ctx, kitrepository.SysLogDto{Id: list[0].Id, LogTitle: strings.Repeat(`补录`, 20)}); res.Code != 1 {
 		t.Fatalf(`编辑日志失败: %s`, res.Message)
 	}
 	got, err := kitrepository.SysLogRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysLogDto{Id: list[0].Id})
@@ -60,9 +56,7 @@ func TestEditSysLogClipsTitle(t *testing.T) {
 func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysAction{
-		ActCode: `top`, ActName: `顶位`, ResourceType: 1, GroupType: 1, BitFlag: 1 << 30, SortOrder: 1,
-	}); err != nil {
+	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysAction{ActCode: `top`, ActName: `顶位`, ResourceType: 1, GroupType: 1, BitFlag: 1 << 30, SortOrder: 1}); err != nil {
 		t.Fatalf(`造顶位操作失败: %v`, err)
 	}
 	res := morekit.ManSysActionService().AddSysAction(ctx, kitrepository.SysActionDto{ActCode: `next`, ActName: `越界`, ResourceType: 1, GroupType: 1})

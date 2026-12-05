@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 加解密用例的固定素材：明文、口令、AES 密钥、DES 密钥、RSA 主题 */
+/* 加解密用例的固定素材：明文、口令、AES 密钥、DES 密钥、RSA 主题 by:Leftyer dt:2024-08-06 */
 const (
 	encPlainText   = `hello,kit`
 	encBenchKey    = `bench-kit`

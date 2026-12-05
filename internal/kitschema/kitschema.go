@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-/* designer.sql 为 PostgreSQL / SQLite 共用 DDL，禁止在执行期修改 */
+/* designer.sql 为 PostgreSQL / SQLite 共用 DDL，禁止在执行期修改 by:Leftyer dt:2024-08-06 */
 //go:embed designer.sql
 var designerSQL string
 
@@ -20,22 +20,22 @@ const (
 	ScopeBiz = `biz`
 )
 
-/* tableRefPattern 匹配 CREATE TABLE 或 CREATE INDEX ... ON 后的表名 */
+/* tableRefPattern 匹配 CREATE TABLE 或 CREATE INDEX ... ON 后的表名 by:Leftyer dt:2024-08-06 */
 var tableRefPattern = regexp.MustCompile(`(?i)\b(?:TABLE|ON)\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_]*)`)
 
-/* blockCommentPattern 剥离 DDL 注释，避免注释中的 ON/TABLE 干扰表名解析 */
+/* blockCommentPattern 剥离 DDL 注释，避免注释中的 ON/TABLE 干扰表名解析 by:Leftyer dt:2024-08-06 */
 var blockCommentPattern = regexp.MustCompile(`(?s)/\*.*?\*/`)
 
-/* lineCommentPattern 剥离 -- 行注释；否则注释里出现分号会把一条 DDL 拦腰切断 */
+/* lineCommentPattern 剥离 -- 行注释；否则注释里出现分号会把一条 DDL 拦腰切断 by:Leftyer dt:2024-08-06 */
 var lineCommentPattern = regexp.MustCompile(`(?m)--[^\n]*`)
 
-/* Statement 单条可执行 DDL 及其归属表 */
+/* Statement 单条可执行 DDL 及其归属表 by:Leftyer dt:2024-08-06 */
 type Statement struct {
 	Table string
 	SQL   string
 }
 
-/* statements 启动时拆分一次，后续只读 */
+/* statements 启动时拆分一次，后续只读 by:Leftyer dt:2024-08-06 */
 var statements = splitStatements(designerSQL)
 
 /* splitStatements 以分号切分 DDL，并解析所属表名 by:Leftyer dt:2024-08-06 */

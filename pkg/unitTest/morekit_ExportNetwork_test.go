@@ -43,9 +43,7 @@ func TestExcelBuildSingleSheet(t *testing.T) {
 func TestExportAndSaveAtomic(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, `报表.csv`)
-	req := morekit.ExportRequest{Title: `报表`, Format: `csv`, Columns: []morekit.ExportColumn{{Key: `name`, Title: `名称`}},
-		Rows: []map[string]any{{`name`: `甲`}},
-	}
+	req := morekit.ExportRequest{Title: `报表`, Format: `csv`, Columns: []morekit.ExportColumn{{Key: `name`, Title: `名称`}}, Rows: []map[string]any{{`name`: `甲`}}}
 	res := morekit.ExportAndSave(req, dest)
 	if res.Code != 1 {
 		t.Fatalf(`另存失败: %s`, res.Message)

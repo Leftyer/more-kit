@@ -9,15 +9,13 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 测试固定日期，避免用 time.Now 造成跨天断言漂移 */
+/* 测试固定日期，避免用 time.Now 造成跨天断言漂移 by:Leftyer dt:2024-08-06 */
 const dateTestDay = `2024-08-06`
 
 /* TestUnit-DateFormatDay by:Leftyer dt:2024-08-06 */
 func TestDateFormatDay(t *testing.T) {
 	fmt.Println(`========== TestDateFormatDay Begin ==========`)
-	cases := []struct {
-		in, want string
-	}{
+	cases := []struct{ in, want string }{
 		{``, ``},
 		{`2024-08-06T14:23:45Z`, dateTestDay},
 		{dateTestDay, dateTestDay},

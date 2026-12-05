@@ -6,8 +6,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitsnapshot"
 )
 
-/*---------------  快照 ---------------*/
-
 type (
 	/* SnapshotStore 通用键值状态快照契约 */
 	SnapshotStore = kitsnapshot.Store

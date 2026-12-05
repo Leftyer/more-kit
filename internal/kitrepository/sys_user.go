@@ -35,7 +35,7 @@ type SysUserDto struct {
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }
 
-/* SysUserQuery 查询包装：LastLoginTime 只用于展示，buildSysUserWhere 尚未使用 过滤字段用 omitempty 影子声明，绑定层生成为可选参数；OrgList/IgnoreRoot 沿用 DTO 层字段名 空列表或 false 仍表示不过滤 by:Leftyer dt:2024-08-06 */
+/* SysUserQuery 查询包装 by:Leftyer dt:2024-08-06 */
 type SysUserQuery struct {
 	SysUserDto
 	kitutility.QueryAuditShadow

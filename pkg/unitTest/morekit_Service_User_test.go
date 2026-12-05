@@ -43,8 +43,7 @@ func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`回读失败: %v`, err)
 	}
-	if got.AccountNo != `leftyer2` || got.Phone != `13800000000` || got.WkNo != `WK-1` ||
-		got.Avatar != `/Avatar/a.png` || got.Remark != `备注` || got.AccountType != 2 {
+	if got.AccountNo != `leftyer2` || got.Phone != `13800000000` || got.WkNo != `WK-1` || got.Avatar != `/Avatar/a.png` || got.Remark != `备注` || got.AccountType != 2 {
 		t.Fatalf(`未提交字段被清空: %+v`, got)
 	}
 }

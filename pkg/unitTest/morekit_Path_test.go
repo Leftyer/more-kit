@@ -36,7 +36,6 @@ func TestPathAndDirExists(t *testing.T) {
 			t.Fatalf(`DirExists(%q)=%t want %t`, c.path, got, c.wantIsDir)
 		}
 	}
-	/* DirExists 不能顺手创建目录 */
 	ghost := filepath.Join(root, `ghost`)
 	if morekit.DirExists(ghost) {
 		t.Fatalf(`DirExists(%q) 不应为 true`, ghost)
@@ -58,7 +57,6 @@ func TestExpandEnvPath(t *testing.T) {
 		{`%MOREKIT_TEST_ONE%$MOREKIT_TEST_TWO`, `alphabeta`},
 		{`/plain/path`, `/plain/path`},
 		{``, ``},
-		/* 未定义变量原样保留，不能被吞成空串或残留 NUL */
 		{`%MOREKIT_TEST_UNDEFINED%/x`, `%MOREKIT_TEST_UNDEFINED%/x`},
 	}
 	for _, c := range cases {

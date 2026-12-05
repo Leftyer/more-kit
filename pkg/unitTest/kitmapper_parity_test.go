@@ -80,8 +80,7 @@ func TestKitMapperSingleNilPointer(t *testing.T) {
 
 /* TestKitMapperMatchesCopier 直搬结果必须与 copier 逐字段相同，内嵌字段一并覆盖 by:Leftyer dt:2024-08-06 */
 func TestKitMapperMatchesCopier(t *testing.T) {
-	src := mapperScalar{MapperInner: MapperInner{Id: `3f1b2c4d-0000-4000-8000-000000000001`, CTime: `2024-08-06 10:00:00`},
-		Title: `登录成功`, Amount: 1200, Ratio: 0.75, Enabled: true, Hidden: 9, Repeated: 3}
+	src := mapperScalar{Id: `3f1b2c4d-0000-4000-8000-000000000001`, CTime: `2024-08-06 10:00:00`, Title: `登录成功`, Amount: 1200, Ratio: 0.75, Enabled: true, Hidden: 9, Repeated: 3}
 	got := morekit.MapperSingle[mapperScalar, mapperScalarDto](src)
 	var want mapperScalarDto
 	if err := copier.Copy(&want, src); err != nil {

@@ -577,12 +577,9 @@ func expandStructAllFields[T any](model *T) []any {
 	fields := dbFields(reflect.TypeOf(model).Elem())
 	rv := reflect.ValueOf(model).Elem()
 	dest := make([]any, 0, len(fields))
-	/* 槽位整块预分配，扫码时不再逐列开堆，指针也因此保持稳定 */
 	slots := make([]nullStringSlot, len(fields))
 	for i, f := range fields {
-		/* 缓存的是索引路径而不是字段值，扫描目标仍需按行取地址 */
 		fv := rv.FieldByIndex(f.path)
-		/* 可空 TEXT 列（remark/avatar 等）扫进 string 会直接报 converting NULL to string，统一兜成空串 */
 		if fv.Kind() == reflect.String {
 			slots[i] = nullStringSlot{dst: fv}
 			dest = append(dest, &slots[i])
@@ -593,7 +590,7 @@ func expandStructAllFields[T any](model *T) []any {
 	return dest
 }
 
-/* nullStringSlot 把 NULL / []byte / string 都收进字符串字段，避免可空列打断整表扫描 */
+/* nullStringSlot 把 NULL / []byte / string 都收进字符串字段，避免可空列打断整表扫描 by:Leftyer dt:2024-08-06 */
 type nullStringSlot struct {
 	dst reflect.Value
 }
@@ -613,14 +610,14 @@ func (s *nullStringSlot) Scan(value any) error {
 	return nil
 }
 
-/* dbField 一个带 db 标签的字段：列名 + 索引路径 */
+/* dbField 一个带 db 标签的字段：列名 + 索引路径 by:Leftyer dt:2024-08-06 */
 type dbField struct {
 	tag  string
 	path []int
 }
 
-/* dbFieldCache 按类型缓存字段索引路径，避免每行扫描都重新解析结构体标签 */
-var dbFieldCache sync.Map /* 键 reflect.Type，值 []dbField */
+/* dbFieldCache 按类型缓存字段索引路径，避免每行扫描都重新解析结构体标签 by:Leftyer dt:2024-08-06 */
+var dbFieldCache sync.Map
 
 /* dbFields 取类型对应的 db 字段表，首次解析后常驻缓存 by:Leftyer dt:2024-08-06 */
 func dbFields(typ reflect.Type) []dbField {
@@ -686,7 +683,6 @@ func baseEntity(rv reflect.Value) (reflect.Value, error) {
 	if !base.IsValid() {
 		return base, ErrEntityBase
 	}
-	/* 内嵌了 BaseEntity 但字段不全时，反射取值会 panic 或写入 "<invalid Value>"，这里一次判死 */
 	for _, name := range []string{`Id`, `CTime`, `UTime`, `IsDeleted`} {
 		if !base.FieldByName(name).IsValid() {
 			return base, ErrEntityBase

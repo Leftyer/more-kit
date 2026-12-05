@@ -47,9 +47,7 @@ func TestDBInitSchema(t *testing.T) {
 		t.Fatalf(`版本应为 v1.2.3，实际 %s`, version)
 	}
 
-	seeds := map[string][]string{
-		`sys_dict`: {`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('seed', '2024-08-06 00:00:00', '2024-08-06 00:00:00', 0, '', 'SeedKey', 'SeedVal', 1, 1);`},
-	}
+	seeds := map[string][]string{`sys_dict`: {`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('seed', '2024-08-06 00:00:00', '2024-08-06 00:00:00', 0, '', 'SeedKey', 'SeedVal', 1, 1);`}}
 	done, err := morekit.DBResetTables(ctx, db, []string{`sys_dict`}, seeds)
 	if err != nil {
 		t.Fatalf(`重置表失败: %v`, err)

@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 仓储用例的固定主键取值，与 demo 数据保持同一套样例 */
+/* 仓储用例的固定主键取值，与 demo 数据保持同一套样例 by:Leftyer dt:2024-08-06 */
 const (
 	repoOperator   = `u001`
 	repoAdmin      = `admin`
@@ -132,7 +132,7 @@ func kitSetDtoPage(dto any, index, size int) {
 	}
 }
 
-/* seedKitRepoCRUD 通用全流程增删改查：Add/GetCount/GetSingle/GetList/GetPage/Edit 返回 m1（已编辑）与 m2（未动的第二条），供后续按 DTO 过滤断言使用 种子阶段不做软删，删除生命周期由调用方自己管理 by:Leftyer dt:2024-08-06 */
+/* seedKitRepoCRUD 通用全流程增删改查 by:Leftyer dt:2024-08-06 */
 func seedKitRepoCRUD[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[T, DTO], newModel func() *T) (*T, *T) {
 	t.Helper()
 	ctx := context.Background()

@@ -33,7 +33,7 @@ type SysLogDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/* SysLogQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 OperatorInfo 影子成指针（json 的 omitempty 对结构体值无效），仅用于补齐，不参与 WHERE by:Leftyer dt:2024-08-06 */
+/* SysLogQuery 查询包装 by:Leftyer dt:2024-08-06 */
 type SysLogQuery struct {
 	SysLogDto
 	kitutility.QueryAuditShadow
@@ -64,7 +64,6 @@ func SysLogRepo(db kitdb.DBer) ISysLogRepo {
 /* buildSysLogWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
-	/* 关键字横跨日志标题与操作员账号（子查询沿用内联 SQL） by:Leftyer dt:2024-08-06 */
 	if dto.Keyword != `` {
 		kw := `%` + dto.Keyword + `%`
 		w.Raw(` AND (t.logtitle LIKE `).Raw(w.Arg(kw))
@@ -72,7 +71,6 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 	}
 	w.Like(`logtitle`, dto.LogTitleLike).Like(`operator`, dto.OperatorLike).In(`operator`, dto.OperatorIn)
 	w.Str(`operator`, dto.Operator).Int(`loglevel`, dto.LogLevel).Int(`logtype`, dto.LogType)
-	/* 仅两端齐备时才加区间，保持既有语义 by:Leftyer dt:2024-08-06 */
 	if dto.CtimeStart != `` && dto.CtimeEnd != `` {
 		w.Between(`ctime`, dto.CtimeStart, dto.CtimeEnd)
 	}

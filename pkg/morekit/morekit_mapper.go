@@ -6,7 +6,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 )
 
-/*---------------  结构体映射 ---------------*/
 /* MapperSingle 单对象转换 by:Leftyer dt:2024-08-06 */
 func MapperSingle[Src any, Dst any](src Src) Dst {
 	return kitmapper.MapperSingle[Src, Dst](src)

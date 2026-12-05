@@ -12,8 +12,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 组织邻接树 ========================== by:Leftyer dt:2024-08-06 */
-
 /* SysOrgService 组织域服务 by:Leftyer dt:2024-08-06 */
 type SysOrgService struct{}
 
@@ -44,7 +42,6 @@ func (s *SysOrgService) GetSysOrgPage(ctx context.Context, query kitrepository.S
 
 /* AddSysOrg 新增组织：组织编码唯一 + 校验父级存在 + 排序号自增 by:Leftyer dt:2024-08-06 */
 func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgDto) kitutility.APIResult {
-	/* 全空格能过 =="" 判断，落库后列表里是空白行且无法再搜到，统一去空白后校验 */
 	dto.OrgCode, dto.OrgName = strings.TrimSpace(dto.OrgCode), strings.TrimSpace(dto.OrgName)
 	if dto.OrgCode == `` {
 		return fail(`组织编码不能为空`)
@@ -134,7 +131,6 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 			}
 			return fail(`查询父级组织失败：` + err.Error())
 		}
-		/* visited 防脏数据成环时死循环；查询失败必须回传原因，不能当成链到头静默放行 */
 		visited := make(map[string]struct{}, 8)
 		for parent != nil && parent.ParentId != `` {
 			if parent.ParentId == dto.Id {
@@ -245,7 +241,6 @@ func clearUserBindsByOrgs(ctx context.Context, orgIds []string) error {
 
 /* GetDescendantOrgIds 广度优先遍历子树，含根节点；用 seen 防脏数据成环时死循环 by:Leftyer dt:2024-08-06 */
 func GetDescendantOrgIds(ctx context.Context, rootOrgId string) ([]string, error) {
-	/* 空根 id 会被当成“父级为空”，把整棵森林都算成后代并回一个空串元素 */
 	if strings.TrimSpace(rootOrgId) == `` {
 		return []string{}, nil
 	}

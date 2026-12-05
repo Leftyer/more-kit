@@ -11,8 +11,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 审批记录（近似不可变的决策流水） ========================== by:Leftyer dt:2024-08-06 */
-
 /* BizApprovalRecordService 审批记录服务 by:Leftyer dt:2024-08-06 */
 type BizApprovalRecordService struct{}
 
@@ -118,7 +116,6 @@ func (s *BizApprovalRecordService) EditBizApprovalRecord(ctx context.Context, dt
 		dto.Operator = oldRecord.Operator
 	}
 
-	/* 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalRecordDto{BizId: dto.BizId, NodeId: dto.NodeId, Approvaler: dto.Approvaler})
 	if err != nil {
 		return fail(`校验list失败：` + err.Error())

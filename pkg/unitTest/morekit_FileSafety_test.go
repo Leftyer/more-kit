@@ -14,18 +14,7 @@ import (
 
 /* TestSafeFileNameReserved  Windows 设备名与纯点名一律回退 export，正常名保持原样 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameReserved(t *testing.T) {
-	cases := map[string]string{
-		`CON`:          `export`,
-		`con.txt`:      `export`,
-		`COM1`:         `export`,
-		`LPT9.csv`:     `export`,
-		`..`:           `export`,
-		`  .  `:        `export`,
-		``:             `export`,
-		`报表`:           `报表`,
-		`a:b*c?.xlsx`:  `a_b_c_.xlsx`,
-		`console.xlsx`: `console.xlsx`,
-	}
+	cases := map[string]string{`CON`: `export`, `con.txt`: `export`, `COM1`: `export`, `LPT9.csv`: `export`, `..`: `export`, `  .  `: `export`, ``: `export`, `报表`: `报表`, `a:b*c?.xlsx`: `a_b_c_.xlsx`, `console.xlsx`: `console.xlsx`}
 	for in, want := range cases {
 		if got := morekit.FileSafeName(in); got != want {
 			t.Fatalf(`FileSafeName(%q)=%q want %q`, in, got, want)

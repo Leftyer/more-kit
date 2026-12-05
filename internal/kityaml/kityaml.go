@@ -9,10 +9,10 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-/* Duration 支持 YAML 直接写 "5m" 之类的时长字符串，兼容纯数字纳秒 */
+/* Duration 支持 YAML 直接写 "5m" 之类的时长字符串，兼容纯数字纳秒 by:Leftyer dt:2024-08-06 */
 type Duration time.Duration
 
-/* UnmarshalYAML 优先按时长字符串解析，失败再按纳秒整数解析；非标量节点直接报错，避免把映射/序列当成空时长 by:Leftyer dt:2024-08-06 */
+/* UnmarshalYAML 优先按时长字符串解析，失败再按纳秒整数解析 by:Leftyer dt:2024-08-06 */
 func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 	if value.Kind != yaml.ScalarNode {
 		if value.Kind == yaml.AliasNode && value.Alias != nil {
@@ -37,7 +37,7 @@ func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 	return nil
 }
 
-/* nodeKindName 节点类型的中文名，报错里直接指出写成了什么 by:Leftyer dt:2024-08-06 */
+/* nodeKindName 节点类型的中文名 by:Leftyer dt:2024-08-06 */
 func nodeKindName(kind yaml.Kind) string {
 	switch kind {
 	case yaml.DocumentNode:

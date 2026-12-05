@@ -33,7 +33,6 @@ func LoadTpl(model TmplConfig) error {
 	if err := tpl.Execute(&buf, model.Meta); err != nil {
 		return fmt.Errorf(`渲染模板 %s 失败: %w`, model.TplPath, err)
 	}
-	/* 输出目录不存在时原来只报“打开文件失败”，这里按需建目录；写入走原子替换，中途失败不留半截文件 */
 	dir := filepath.Dir(model.GenPath)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf(`创建输出目录 %s 失败: %w`, dir, err)

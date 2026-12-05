@@ -14,8 +14,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 账号域 ========================== by:Leftyer dt:2024-08-06 */
-
 /* SysUserService 账号域服务 by:Leftyer dt:2024-08-06 */
 type SysUserService struct{}
 
@@ -27,7 +25,7 @@ func ManSysUserService() *SysUserService {
 /* rootAccountType 超管账号类型，与 buildSysUserWhere 的 IgnoreRoot 过滤口径保持一致 by:Leftyer dt:2024-08-06 */
 const rootAccountType = 1
 
-/* isRootUser 判定保留账号：以表里的 accounttype 为准，UUID 白名单只作旧库兼容兜底 换机器或重建库后 UUID 必然重生成，只认白名单会让超管账号彻底失去删除保护 by:Leftyer dt:2024-08-06 */
+/* isRootUser 判定保留账号 by:Leftyer dt:2024-08-06 */
 func isRootUser(accountType int, id string) bool {
 	return accountType == rootAccountType || kitrepository.IgnoreRootsUser(id)
 }
@@ -88,7 +86,6 @@ func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository
 
 /* AddSysUser 新增账号：落库前先做 Bcrypt 哈希 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
-	/* 账号与手机号带首尾空格会绕过登录、查重与前端校验，先去掉空白再判空 */
 	dto.AccountNo, dto.Phone = strings.TrimSpace(dto.AccountNo), strings.TrimSpace(dto.Phone)
 	if dto.AccountNo == `` {
 		return fail(`账号不能为空`)
@@ -131,7 +128,6 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 	}
 
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
-	/* 改账号名也要查重：两条同账号的记录会让按账号登录恒定命中其中一条，另一条永远登不进 */
 	sameName, err := repo.GetList(ctx, kitrepository.SysUserDto{AccountNo: dto.AccountNo})
 	if err != nil {
 		return fail(`校验账号失败：` + err.Error())
@@ -149,7 +145,6 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 		return fail(`查询用户失败：` + err.Error())
 	}
 
-	/* 保留账号的 accounttype 一旦被降级，删除保护随即失效，等同把超管变成普通账号 */
 	if isRootUser(updateUser.AccountType, updateUser.Id) && dto.AccountType != 0 && dto.AccountType != updateUser.AccountType {
 		return fail(`系统保留账号的账号类型不允许修改`)
 	}
@@ -231,7 +226,6 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 			rootSet[u.Id] = struct{}{}
 		}
 	}
-	/* 新建切片，不能复用 ids[:0]：那会就地覆盖调用方的入参 */
 	found := make(map[string]struct{}, len(users))
 	for _, u := range users {
 		found[u.Id] = struct{}{}
@@ -245,7 +239,6 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 	if len(filtered) == 0 {
 		return fail(`所选用户均为系统保留用户，禁止删除`)
 	}
-	/* BatchRemove 不比对影响行数，混进已删/不存在的 id 时照样返回成功，这里先按查询结果核对 */
 	missing := 0
 	for _, id := range filtered {
 		if _, ok := found[id]; !ok {

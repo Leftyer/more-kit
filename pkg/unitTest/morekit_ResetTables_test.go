@@ -18,16 +18,11 @@ func TestResetTablesRollsBack(t *testing.T) {
 	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
 		t.Fatalf(`建表失败: %v`, err)
 	}
-	if _, err := db.Exec(ctx,
-		`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder)
-		 VALUES ('keep', '2024-08-06 00:00:00', '2024-08-06 00:00:00', 0, '', 'KEEP', '1', 1, 1)`,
-	); err != nil {
+	if _, err := db.Exec(ctx, `INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('keep', '2024-08-06 00:00:00', '2024-08-06 00:00:00', 0, '', 'KEEP', '1', 1, 1)`); err != nil {
 		t.Fatalf(`写入字典失败: %v`, err)
 	}
 
-	done, err := morekit.DBResetTables(ctx, db, []string{`sys_dict`}, map[string][]string{
-		`sys_dict`: {`INSERT INTO sys_dict (nope) VALUES (1)`},
-	})
+	done, err := morekit.DBResetTables(ctx, db, []string{`sys_dict`}, map[string][]string{`sys_dict`: {`INSERT INTO sys_dict (nope) VALUES (1)`}})
 	if err == nil {
 		t.Fatalf(`坏种子语句应当报错，实际成功: %v`, done)
 	}
@@ -63,16 +58,11 @@ func TestResetTablesMultiTableNoFalseDone(t *testing.T) {
 	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
 		t.Fatalf(`建表失败: %v`, err)
 	}
-	if _, err := db.Exec(ctx,
-		`INSERT INTO sys_role (id, ctime, utime, isdeleted, rolecode, rolename, sortorder)
-		 VALUES ('r1', '2024-08-06 00:00:00', '2024-08-06 00:00:00', 0, 'root', '超管', 1)`,
-	); err != nil {
+	if _, err := db.Exec(ctx, `INSERT INTO sys_role (id, ctime, utime, isdeleted, rolecode, rolename, sortorder) VALUES ('r1', '2024-08-06 00:00:00', '2024-08-06 00:00:00', 0, 'root', '超管', 1)`); err != nil {
 		t.Fatalf(`写入角色失败: %v`, err)
 	}
 
-	done, err := morekit.DBResetTables(ctx, db, []string{`sys_dict`, `sys_role`}, map[string][]string{
-		`sys_role`: {`INSERT INTO sys_role (nope) VALUES (1)`},
-	})
+	done, err := morekit.DBResetTables(ctx, db, []string{`sys_dict`, `sys_role`}, map[string][]string{`sys_role`: {`INSERT INTO sys_role (nope) VALUES (1)`}})
 	if err == nil {
 		t.Fatalf(`坏种子语句应当报错，实际成功: %v`, done)
 	}

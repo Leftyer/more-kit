@@ -30,7 +30,7 @@ type SysUserOrgRoleDto struct {
 	OrgInfo  SysOrgDto  `db:"-" json:"orgInfo"`
 }
 
-/* SysUserOrgRoleQuery 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 补齐用的视图结构影子成指针（json 的 omitempty 对结构体值无效），只做补齐，不参与 WHERE by:Leftyer dt:2024-08-06 */
+/* SysUserOrgRoleQuery 查询包装 by:Leftyer dt:2024-08-06 */
 type SysUserOrgRoleQuery struct {
 	SysUserOrgRoleDto
 	kitutility.QueryAuditShadow

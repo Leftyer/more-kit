@@ -11,9 +11,6 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* 本文件是宿主可调用的全局服务层，位于门面之上，提供缓存路径与动态表 CRUD by:Leftyer dt:2024-08-06 */
-/* 登录上下文 CurrentUserInfo 已下沉至 kitrepository（crud.go），通过 Set/GetCurrentUserInfo 访问 dt:2024-08-06 */
-
 /* GlobalService 无状态的全局操作封装，由 ManGlobalService 构造 by:Leftyer dt:2024-08-06 */
 type GlobalService struct{}
 
@@ -36,7 +33,6 @@ func (s *GlobalService) GetCachePath(ctx context.Context) kitutility.APIResult {
 /* GetSysInfo 先查本地 sys_dict（离线可用），在线时才回落到 PG by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
 	productName := ``
-	/* sqlite 查失败要留痕：只把"没配过"当空值，真出错不能静默退化成空白产品名 */
 	if kitrepository.DBManager != nil {
 		dict, err := kitrepository.SysDictRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysDictDto{Dickey: `PRODUCTNAME`})
 		if err == nil {
@@ -71,12 +67,11 @@ func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIRe
 	return kitutility.APIResult{Code: 1, Message: `检查成功`, Data: map[string]any{`currentVersion`: Version, `latestVersion`: latestVersion, `hasUpdate`: hasUpdate}}
 }
 
-/* SyncCurrentUserInfo 刷新当前操作人快照： 1) 从 sqlite 的 DBManager 重查用户（不走 PG）；查不到或查失败一律失败返回，不伪造空快照 2) 经跨仓映射补齐角色/组织及名称 3) 覆写全局 kitrepository.CurrentUserInfo（审计与 EnrichInfo 的数据源） by:Leftyer dt:2024-08-06 */
+/* SyncCurrentUserInfo 刷新当前操作人快照 by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitrepository.SysUserQuery) kitutility.APIResult {
 	if model.Id == `` {
 		return kitutility.APIResult{Code: 0, Message: `同步失败`}
 	}
-	/* 已建立快照后只允许同步本人：防止前端把全局当前用户切成他人； 首次登录时快照为空，必须允许以此建立初始值（口令已在登录接口校验） */
 	if current := kitrepository.GetCurrentUserInfo(); current != nil && current.Id != model.Id {
 		return fail(`只能同步当前登录用户的信息`)
 	}
@@ -88,7 +83,6 @@ func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitreposi
 		}
 		return fail(`同步用户信息失败：` + err.Error())
 	}
-	/* 出接口前清口令：本函数是仓储层唯一漏掉清理的出口，不清会把 bcrypt 哈希带给前端 */
 	kitrepository.CleanSysUserPwd(user)
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
 	roles, orgs, roleNames, orgNames, err := getUserRelevantInfo(ctx, user.Id)
@@ -139,9 +133,7 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 		logType = 1
 	}
 	/* 审计日志落库失败不能再静默，否则"日志丢了"这件事本身查不到 */
-	if res := ManSysLogService().AddSysLog(
-		ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg},
-	); res.Code != 1 {
+	if res := ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg}); res.Code != 1 {
 		Logger(`[Log] 审计日志落库失败: %v`, res.Message)
 	}
 }
@@ -164,8 +156,6 @@ func isRoot(ctx context.Context, roleIds []string) bool {
 	return false
 }
 
-/* --- 动态分类表 CRUD（workspace 即工区隔离条件） --- by:Leftyer dt:2024-08-06 */
-
 /* GetList 按邻接表列定义做通用分页查询；workspace 非空时追加工区过滤 by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetList(ctx context.Context, tag string, page, pageSize int, keyword, workspace string) kitutility.APIResult {
 	if tag == `` {
@@ -177,7 +167,6 @@ func (s *GlobalService) GetList(ctx context.Context, tag string, page, pageSize 
 	if pageSize <= 0 {
 		pageSize = 20
 	}
-	/* 上限兜住后端内存：前端传 pageSize=100000 时不许一次拉全表 by:Leftyer dt:2024-08-06 */
 	if pageSize > maxPageSize {
 		pageSize = maxPageSize
 	}
@@ -239,8 +228,6 @@ func (s *GlobalService) GetColumns(ctx context.Context, tag string) kitutility.A
 	}
 	return kitutility.APIResult{Code: 1, Message: `ok`, Data: map[string]any{`columns`: cols}}
 }
-
-/* ---------------- 对外助手：供宿主应用转调 ---------------- by:Leftyer dt:2024-08-06 */
 
 /* Fail 内部 fail 的导出别名 by:Leftyer dt:2024-08-06 */
 func Fail(message string) kitutility.APIResult { return fail(message) }

@@ -33,8 +33,7 @@ func TestEditSysUserOrgRoleKeepsUnsetFields(t *testing.T) {
 	if err := repo.Add(ctx, uor); err != nil {
 		t.Fatalf(`写入绑定失败: %v`, err)
 	}
-	dto := kitrepository.SysUserOrgRoleDto{OrgId: `o2`}
-	dto.Id = uor.Id
+	dto := kitrepository.SysUserOrgRoleDto{OrgId: `o2`, Id: uor.Id}
 	if res := morekit.ManSysUserOrgRoleService().EditSysUserOrgRole(ctx, dto); res.Code != 1 {
 		t.Fatalf(`编辑失败: %s`, res.Message)
 	}

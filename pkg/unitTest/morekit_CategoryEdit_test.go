@@ -61,9 +61,7 @@ func TestEditCategoryDataIgnoresReservedColumns(t *testing.T) {
 func TestAddCategoryDataKeepsCallerMap(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
-	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{
-		`t_dyn_keep`: {{Key: `name`, Title: `名称`, Type: `string`}},
-	})
+	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{`t_dyn_keep`: {{Key: `name`, Title: `名称`, Type: `string`}}})
 	input := map[string]any{`name`: `原始`}
 	if res := kitrepository.AddCategoryData(ctx, `t_dyn_keep`, input, ``); res.Code != 1 {
 		t.Fatalf(`新增失败: %s`, res.Message)
