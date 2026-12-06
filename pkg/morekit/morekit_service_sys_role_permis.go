@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
@@ -15,6 +16,26 @@ import (
 
 /* SysRolePermisService 角色权限矩阵服务 by:Leftyer dt:2024-08-06 */
 type SysRolePermisService struct{}
+
+/* protectedRoleCodes 受保护角色编码：改动其权限矩阵等于自我提权，只放行超管 by:Leftyer dt:2026-12-06 */
+var protectedRoleCodes = map[string]struct{}{`super_admin`: {}, `root`: {}, `admin`: {}}
+
+/* checkRolePermisGrantable 授权前置校验：非超管不得改动受保护角色；查不到角色时放行，交给后续流程报错 by:Leftyer dt:2026-12-06 */
+func checkRolePermisGrantable(ctx context.Context, roleId string) error {
+	if u := kitrepository.GetCurrentUserInfo(); u != nil && u.AccountType == rootAccountType {
+		return nil
+	}
+	var query kitrepository.SysRoleDto
+	query.Id = roleId
+	role, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetSingle(ctx, query)
+	if err != nil {
+		return nil
+	}
+	if _, ok := protectedRoleCodes[strings.ToLower(strings.TrimSpace(role.RoleCode))]; ok {
+		return errors.New(`该角色为系统保留角色，无权修改其权限`)
+	}
+	return nil
+}
 
 /* ManSysRolePermisService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysRolePermisService() *SysRolePermisService {
@@ -63,6 +84,9 @@ func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepo
 	if dto.ActionId == `` && dto.MenuId == `` {
 		return fail(`操作ID与菜单ID至少填一项`)
 	}
+	if err := checkRolePermisGrantable(ctx, dto.RoleId); err != nil {
+		return fail(err.Error())
+	}
 	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
 	held, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: dto.RoleId})
 	if err != nil {
@@ -86,12 +110,19 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos [
 		return fail(`权限数据不能为空`)
 	}
 	roleIds := make([]string, 0, len(dtos))
+	checked := make(map[string]struct{}, len(dtos))
 	for _, d := range dtos {
 		if d.RoleId == `` {
 			return fail(`存在角色ID为空的记录`)
 		}
 		if d.ActionId == `` && d.MenuId == `` {
 			return fail(`存在操作ID与菜单ID同时为空的记录`)
+		}
+		if _, ok := checked[d.RoleId]; !ok {
+			if err := checkRolePermisGrantable(ctx, d.RoleId); err != nil {
+				return fail(err.Error())
+			}
+			checked[d.RoleId] = struct{}{}
 		}
 		roleIds = append(roleIds, d.RoleId)
 	}
@@ -179,6 +210,9 @@ func (s *SysRolePermisService) RemoveSysRolePermis(ctx context.Context, id strin
 func (s *SysRolePermisService) ClearByRole(ctx context.Context, roleId string) kitutility.APIResult {
 	if roleId == `` {
 		return fail(`角色ID不能为空`)
+	}
+	if err := checkRolePermisGrantable(ctx, roleId); err != nil {
+		return fail(err.Error())
 	}
 	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
 	list, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: roleId})
