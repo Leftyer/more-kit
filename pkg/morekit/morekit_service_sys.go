@@ -8,11 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"gitee.com/Leftyer/more-kit/internal/kitencryption"
@@ -28,6 +30,77 @@ type SysService struct{}
 /* ManSysService 构造函数（ManSysLogService 链路与 Log 热路径都会调） by:Leftyer dt:2024-08-06 */
 func ManSysService() *SysService { return &SysService{} }
 
+/* loginFailLimit 连续失败达到该次数即锁定，loginLockWindow 锁定时长 by:Leftyer dt:2026-12-06 */
+const (
+	loginFailLimit  = 5
+	loginLockWindow = 5 * time.Minute
+)
+
+/* loginFailRecord 单账号的失败次数与锁定截止时间 by:Leftyer dt:2026-12-06 */
+type loginFailRecord struct {
+	count int
+	until time.Time
+}
+
+/* loginGuardState 登录失败计数，进程内有效（单机桌面单实例足够，重启即解锁） by:Leftyer dt:2026-12-06 */
+type loginGuardState struct {
+	sync.Mutex
+	fails map[string]loginFailRecord
+}
+
+var loginGuard = &loginGuardState{fails: map[string]loginFailRecord{}}
+
+/* loginKey 失败计数维度：账号 > 手机号 > 工号 by:Leftyer dt:2026-12-06 */
+func loginKey(q kitrepository.SysUserQuery) string {
+	if q.AccountNo != `` {
+		return q.AccountNo
+	}
+	if q.Phone != `` {
+		return q.Phone
+	}
+	return q.WkNo
+}
+
+/* loginLockLeft 命中锁定窗口时返回剩余时长 by:Leftyer dt:2026-12-06 */
+func loginLockLeft(key string) (time.Duration, bool) {
+	loginGuard.Lock()
+	defer loginGuard.Unlock()
+	rec, ok := loginGuard.fails[key]
+	if !ok || rec.until.IsZero() || time.Now().After(rec.until) {
+		return 0, false
+	}
+	return time.Until(rec.until), true
+}
+
+/* loginFailHit 记一次失败，累计到上限后开启锁定窗口并返回剩余时长 by:Leftyer dt:2026-12-06 */
+func loginFailHit(key string) time.Duration {
+	loginGuard.Lock()
+	defer loginGuard.Unlock()
+	/* 防止脏账号名把计数器撑爆：超容量直接整表重置，解锁成本等同重启 */
+	if len(loginGuard.fails) >= loginFailLimit*256 {
+		loginGuard.fails = map[string]loginFailRecord{}
+	}
+	rec := loginGuard.fails[key]
+	rec.count++
+	if rec.count >= loginFailLimit {
+		rec.count, rec.until = 0, time.Now().Add(loginLockWindow)
+	}
+	loginGuard.fails[key] = rec
+	return time.Until(rec.until)
+}
+
+/* loginClear 登录成功后清掉该账号的失败痕迹 by:Leftyer dt:2026-12-06 */
+func loginClear(key string) {
+	loginGuard.Lock()
+	delete(loginGuard.fails, key)
+	loginGuard.Unlock()
+}
+
+/* loginLockMessage 锁定提示统一文案 by:Leftyer dt:2026-12-06 */
+func loginLockMessage(left time.Duration) string {
+	return fmt.Sprintf(`登录失败次数过多，请 %d 分钟后再试`, int(math.Ceil(left.Minutes())))
+}
+
 /* LoginAsync 登录： 1) 走 sqlite 按账号/手机号/工号三选一解析用户 2) 校验 Bcrypt 口令与 IsActive 状态，成功后清除口令字段 3) 经 getUserRelevantInfo 与 getOrgListByUserId 回填角色/组织 4) 覆写 kitrepository.CurrentUserInfo（登录上下文的唯一写入点） 5) 经 LogInfo 记审计日志 注意：LastLoginTime 只存在内存里，库里那一列已废弃（见 v1.1 待办） by:Leftyer dt:2024-08-06 */
 func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	query.AccountNo = strings.TrimSpace(query.AccountNo)
@@ -40,20 +113,44 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 		return fail(`密码不能为空`)
 	}
 
+	key := loginKey(query)
+	if left, locked := loginLockLeft(key); locked {
+		return fail(loginLockMessage(left))
+	}
+	/* 失败一律返回同一句账号或密码错误，不给撞库者区分账号是否存在的信号；按输入值与用户 id 双维度计数，避免换手机号/工号形态绕过 */
+	deny := func(reason string, keys ...string) kitutility.APIResult {
+		var left time.Duration
+		for _, k := range keys {
+			if l := loginFailHit(k); l > left {
+				left = l
+			}
+		}
+		Log(ctx, fmt.Sprintf(`⌈%s⌋登录失败-%s`, key, reason), 3, 1, `登录日志`)
+		if left > 0 {
+			return fail(loginLockMessage(left))
+		}
+		return fail(`账号或密码错误`)
+	}
+
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, dto)
 	if err != nil {
 		if errors.Is(err, kitrepository.ErrRecordNotFound) {
-			return fail(`账号或密码错误`)
+			return deny(`账号不存在`, key)
 		}
 		return fail(`登录失败：` + err.Error())
 	}
+	if left, locked := loginLockLeft(user.Id); locked {
+		return fail(loginLockMessage(left))
+	}
 	if !kitencryption.BcryptVerify(query.AccountPwd, user.AccountPwd) {
-		return fail(`账号或密码错误`)
+		return deny(`密码错误`, key, user.Id)
 	}
 	if user.IsActive != 1 {
 		return fail(`账号已被禁用`)
 	}
+	loginClear(key)
+	loginClear(user.Id)
 
 	kitrepository.CleanSysUserPwd(user)
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
