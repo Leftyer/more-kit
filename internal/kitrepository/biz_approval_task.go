@@ -44,9 +44,17 @@ type BizApprovalTaskDto struct {
 	OperatorInfo      SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/* BizApprovalTaskQuery 查询包装，预留扩展 by:Leftyer dt:2024-08-06 */
+/* BizApprovalTaskQuery 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2026-12-06 */
 type BizApprovalTaskQuery struct {
 	BizApprovalTaskDto
+	kitutility.QueryAuditShadow
+	ApprovalId     string `db:"-" json:"approvalId,omitempty"`
+	BizId          string `db:"-" json:"bizId,omitempty"`
+	NodeId         string `db:"-" json:"nodeId,omitempty"`
+	Approvaler     string `db:"-" json:"approver,omitempty"`
+	ApprovalStatus int    `db:"-" json:"approvalStatus,omitempty"`
+	TaskStatus     int    `db:"-" json:"taskStatus,omitempty"`
+	Operator       string `db:"-" json:"operator,omitempty"`
 }
 
 /* IBizApprovalTaskRepo 审批待办仓储接口 by:Leftyer dt:2024-08-06 */

@@ -42,9 +42,16 @@ type BizApprovalDto struct {
 	OperatorInfo      SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/* BizApprovalQuery 查询包装，预留扩展 by:Leftyer dt:2024-08-06 */
+/* BizApprovalQuery 查询包装：审计字段与常用过滤字段影子声明为可选，前端只传需要的条件 by:Leftyer dt:2026-12-06 */
 type BizApprovalQuery struct {
 	BizApprovalDto
+	kitutility.QueryAuditShadow
+	BizId          string `db:"-" json:"bizId,omitempty"`
+	FlowId         string `db:"-" json:"flowId,omitempty"`
+	CurrentNodeId  string `db:"-" json:"currentNodeId,omitempty"`
+	ApprovalType   int    `db:"-" json:"approvalType,omitempty"`
+	ApprovalStatus int    `db:"-" json:"approvalStatus,omitempty"`
+	Operator       string `db:"-" json:"operator,omitempty"`
 }
 
 /* IBizApprovalRepo 业务审批仓储接口 by:Leftyer dt:2024-08-06 */

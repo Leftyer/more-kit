@@ -36,9 +36,17 @@ type BizApprovalFlowNodeDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/* BizApprovalFlowNodeQuery 查询包装，预留扩展 by:Leftyer dt:2024-08-06 */
+/* BizApprovalFlowNodeQuery 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2026-12-06 */
 type BizApprovalFlowNodeQuery struct {
 	BizApprovalFlowNodeDto
+	kitutility.QueryAuditShadow
+	FlowId       string `db:"-" json:"flowId,omitempty"`
+	NodeName     string `db:"-" json:"nodeName,omitempty"`
+	NodeId       string `db:"-" json:"nodeId,omitempty"`
+	NodeType     int    `db:"-" json:"nodeType,omitempty"`
+	SortOrder    int    `db:"-" json:"sortOrder,omitempty"`
+	ApproverType int    `db:"-" json:"approverType,omitempty"`
+	Operator     string `db:"-" json:"operator,omitempty"`
 }
 
 /* IBizApprovalFlowNodeRepo 审批流节点仓储接口 by:Leftyer dt:2024-08-06 */
