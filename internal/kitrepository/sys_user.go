@@ -31,7 +31,7 @@ type SysUserDto struct {
 	RoleNames   []string    `db:"-" json:"roleNames,omitempty"`
 	Orgs        []string    `db:"-" json:"orgs,omitempty"`
 	OrgNames    []string    `db:"-" json:"orgNames,omitempty"`
-	IgnoreRoot  bool        `db:"-"` /* 纯应用层信号，与 SysRoleDto 对应 */
+	IgnoreRoot  bool        `db:"-"`                  /* 纯应用层信号，与 SysRoleDto 对应 */
 	Protected   bool        `db:"-" json:"protected"` /* 保留账号标记：门面按 accounttype 与白名单算出，前端据此收起删除入口 */
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }

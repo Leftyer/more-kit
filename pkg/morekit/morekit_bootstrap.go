@@ -5,8 +5,10 @@ package morekit
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
 /* BootstrapConfig 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
@@ -102,6 +104,16 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		logBootstrap(cfg.Logger, `[DB][UpVersion] 同步版本号失败: %v`, err)
 	}
 
+	/* 审批开关以 sys_dict 的 approval_enabled 为准：宿主只维护字典项，重启后生效 by:Leftyer dt:2026-12-06 */
+	if value, found := dictFlag(db, approvalFlagKey); found {
+		cfg.EnableApproval = value
+	}
+	if cfg.EnableApproval {
+		if err := DBInitBizSchema(context.Background(), db); err != nil {
+			return nil, fmt.Errorf(`初始化审批表失败: %w`, err)
+		}
+	}
+
 	SetDBManager(db)
 	if _, err := SnapshotInitOnce(store, cfg.RbacStateKey, func() error {
 		_, err := EnsureRoleMenuGrants(context.Background())
@@ -121,6 +133,22 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	SetFeatureFlags(cfg.EnableShare, cfg.EnableApproval)
 	ok = true
 	return &BootstrapResult{DB: db, CachePath: cachePath}, nil
+}
+
+/* approvalFlagKey 审批开关的字典键，值 1/true/on/yes 视为开启 by:Leftyer dt:2026-12-06 */
+const approvalFlagKey = `approval_enabled`
+
+/* dictFlag 读 sys_dict 布尔开关；未命中（无记录或查询失败）时沿用宿主入参 by:Leftyer dt:2026-12-06 */
+func dictFlag(db DBer, key string) (bool, bool) {
+	dict, err := kitrepository.SysDictRepo(db).GetSingle(context.Background(), kitrepository.SysDictDto{Dickey: key})
+	if err != nil {
+		return false, false
+	}
+	switch strings.ToLower(strings.TrimSpace(dict.DicVal)) {
+	case `1`, `true`, `on`, `yes`:
+		return true, true
+	}
+	return false, true
 }
 
 /* logBootstrap 宿主没注入 Logger 时静默，避免默认 log 把可忽略失败打到 stderr by:Leftyer dt:2024-08-06 */

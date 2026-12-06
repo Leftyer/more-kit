@@ -5,7 +5,12 @@ package morekit
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
 
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
@@ -137,4 +142,455 @@ func (s *BizApprovalService) RemoveBizApproval(ctx context.Context, id string) k
 /* BatchRemoveBizApproval 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalService) BatchRemoveBizApproval(ctx context.Context, ids []string) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), ids, `审批信息`)
+}
+
+/* 审批运行时取值：approval_status 与 biz_status/biz_result_status 共用同一套语义 by:Leftyer dt:2026-12-06 */
+const (
+	approvalStatusRunning   = 1 /* 审批中 */
+	approvalStatusPass      = 2 /* 通过 */
+	approvalStatusReject    = 3 /* 拒绝 */
+	approvalStatusWithdrawn = 4 /* 撤销 */
+
+	taskStatusTodo = 1 /* 待办 */
+	taskStatusDone = 2 /* 已办 */
+
+	approvalActionSubmit   = 1 /* 提交 */
+	approvalActionAgree    = 2 /* 同意 */
+	approvalActionReject   = 3 /* 拒绝 */
+	approvalActionWithdraw = 4 /* 撤销 */
+
+	approvalTimeLayout = `2006-01-02 15:04:05`
+)
+
+/* approvalBlocked 开关关闭时直接拒绝，避免落到「表不存在」的底层错误 by:Leftyer dt:2026-12-06 */
+func approvalBlocked() (kitutility.APIResult, bool) {
+	if EnableApproval {
+		return kitutility.APIResult{}, false
+	}
+	return fail(`审批功能未启用`), true
+}
+
+/* SubmitBizApproval 业务提交后按业务类型取审批链，生成实例与首节点待办；同一业务重复提交被拒 by:Leftyer dt:2026-12-06 */
+func (s *BizApprovalService) SubmitBizApproval(ctx context.Context, bizId string, approvalType int) kitutility.APIResult {
+	if res, blocked := approvalBlocked(); blocked {
+		return res
+	}
+	if bizId == `` {
+		return fail(`业务ID不能为空`)
+	}
+	if approvalType <= 0 {
+		return fail(`业务类型不能为空`)
+	}
+	flows, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalFlowDto{BizType: approvalType})
+	if err != nil {
+		return fail(`查询审批链失败：` + err.Error())
+	}
+	if len(flows) == 0 {
+		return fail(`当前业务类型尚未配置审批链`)
+	}
+	flow := flows[0]
+	node, approvers, err := firstApproveNode(ctx, kitrepository.DBManager, flow.Id)
+	if err != nil {
+		return fail(err.Error())
+	}
+	if node == nil {
+		return fail(`该审批链尚未配置有效的审批节点`)
+	}
+
+	operator := kitrepository.CurrentOperatorID()
+	orgId, roleId := currentUserScope(ctx, operator)
+	approvalId := ``
+	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
+		approvalRepo := kitrepository.BizApprovalRepo(tx)
+		exist, listErr := approvalRepo.GetList(ctx, kitrepository.BizApprovalDto{BizId: bizId, FlowId: flow.Id})
+		if listErr != nil {
+			return fmt.Errorf(`校验重复提交失败: %w`, listErr)
+		}
+		for _, e := range exist {
+			if e.ApprovalStatus == approvalStatusRunning {
+				return fmt.Errorf(`该业务已提交审批，请勿重复提交`)
+			}
+			if e.ApprovalStatus == approvalStatusPass {
+				return fmt.Errorf(`该业务已审批通过`)
+			}
+		}
+		approval := &kitrepository.BizApproval{
+			BizId: bizId, OrgId: orgId, RoleId: roleId, FlowId: flow.Id, CurrentNodeId: node.Id,
+			ApprovalType: approvalType, ApprovalStatus: approvalStatusRunning, BizStatus: approvalStatusRunning, Operator: operator,
+		}
+		if err := approvalRepo.Add(ctx, approval); err != nil {
+			return fmt.Errorf(`创建审批实例失败: %w`, err)
+		}
+		approvalId = approval.Id
+		taskRepo := kitrepository.BizApprovalTaskRepo(tx)
+		for _, uid := range approvers {
+			task := &kitrepository.BizApprovalTask{
+				ApprovalId: approval.Id, BizId: bizId, OrgId: orgId, RoleId: roleId, NodeId: node.Id,
+				Approvaler: uid, ApprovalStatus: approvalStatusRunning, TaskStatus: taskStatusTodo, Operator: operator,
+			}
+			if err := taskRepo.Add(ctx, task); err != nil {
+				return fmt.Errorf(`生成审批待办失败: %w`, err)
+			}
+		}
+		record := &kitrepository.BizApprovalRecord{
+			BizId: bizId, OrgId: orgId, RoleId: roleId, NodeId: node.Id, Approvaler: operator,
+			ApprovalStatus: approvalStatusRunning, ApprovalAction: approvalActionSubmit, ApprovalComment: `提交审批`, Operator: operator,
+		}
+		if err := kitrepository.BizApprovalRecordRepo(tx).Add(ctx, record); err != nil {
+			return fmt.Errorf(`写入审批记录失败: %w`, err)
+		}
+		return nil
+	})
+	if err != nil {
+		return fail(err.Error())
+	}
+	return kitutility.APIResult{Code: 1, Message: `已提交审批`, Data: map[string]any{`approvalId`: approvalId, `flowName`: flow.FlowName}}
+}
+
+/* ApproveBizApprovalTask 处理一条待办：留痕后判定同节点是否还有待办，无则流转下一节点或整体通过 by:Leftyer dt:2026-12-06 */
+func (s *BizApprovalService) ApproveBizApprovalTask(ctx context.Context, taskId string, agree bool, comment string) kitutility.APIResult {
+	if res, blocked := approvalBlocked(); blocked {
+		return res
+	}
+	if taskId == `` {
+		return fail(`审批任务ID不能为空`)
+	}
+	task, err := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.BizApprovalTaskDto{Id: taskId})
+	if err != nil {
+		if errors.Is(err, kitrepository.ErrRecordNotFound) {
+			return fail(`未查询到该审批任务`)
+		}
+		return fail(`查询审批任务失败：` + err.Error())
+	}
+	if task.TaskStatus != taskStatusTodo {
+		return fail(`该审批任务已处理`)
+	}
+	operator := kitrepository.CurrentOperatorID()
+	if operator == `` {
+		return fail(`未获取到当前登录用户`)
+	}
+	if task.Approvaler != operator && !operatorIsRoot(ctx, operator) {
+		return fail(`当前账号不是该节点的审批人，无权处理`)
+	}
+	approval, err := kitrepository.BizApprovalRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.BizApprovalDto{Id: task.ApprovalId})
+	if err != nil {
+		return fail(`查询审批实例失败：` + err.Error())
+	}
+	if approval.ApprovalStatus != approvalStatusRunning {
+		return fail(`该审批已结束，无需处理`)
+	}
+	if err := advanceApproval(ctx, approval, task, agree, comment, operator); err != nil {
+		return fail(err.Error())
+	}
+	if agree {
+		return kitutility.APIResult{Code: 1, Message: `审批已通过`}
+	}
+	return kitutility.APIResult{Code: 1, Message: `已驳回`}
+}
+
+/* WithdrawBizApproval 提交人撤回审批：实例置撤销、关闭全部待办并留痕，仅本人或管理角色可撤 by:Leftyer dt:2026-12-06 */
+func (s *BizApprovalService) WithdrawBizApproval(ctx context.Context, bizId, comment string) kitutility.APIResult {
+	if res, blocked := approvalBlocked(); blocked {
+		return res
+	}
+	if bizId == `` {
+		return fail(`业务ID不能为空`)
+	}
+	list, err := kitrepository.BizApprovalRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalDto{BizId: bizId})
+	if err != nil {
+		return fail(`查询审批实例失败：` + err.Error())
+	}
+	var approval *kitrepository.BizApproval
+	for _, a := range list {
+		if a.ApprovalStatus == approvalStatusRunning {
+			approval = a
+			break
+		}
+	}
+	if approval == nil {
+		return fail(`该业务没有进行中的审批`)
+	}
+	operator := kitrepository.CurrentOperatorID()
+	if approval.Operator != operator && !operatorIsRoot(ctx, operator) {
+		return fail(`只有提交人本人可以撤回审批`)
+	}
+	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
+		approval.ApprovalStatus, approval.BizStatus, approval.BizResultStatus = approvalStatusWithdrawn, approvalStatusWithdrawn, approvalStatusWithdrawn
+		if err := kitrepository.BizApprovalRepo(tx).Edit(ctx, approval); err != nil {
+			return fmt.Errorf(`更新审批实例失败: %w`, err)
+		}
+		if err := closeNodeTasks(ctx, kitrepository.BizApprovalTaskRepo(tx), approval.Id, ``, approvalStatusWithdrawn, operator); err != nil {
+			return err
+		}
+		record := &kitrepository.BizApprovalRecord{
+			BizId: approval.BizId, OrgId: approval.OrgId, RoleId: approval.RoleId, NodeId: approval.CurrentNodeId,
+			Approvaler: operator, ApprovalStatus: approvalStatusWithdrawn, ApprovalAction: approvalActionWithdraw,
+			ApprovalComment: comment, Operator: operator,
+		}
+		return kitrepository.BizApprovalRecordRepo(tx).Add(ctx, record)
+	})
+	if err != nil {
+		return fail(err.Error())
+	}
+	return kitutility.APIResult{Code: 1, Message: `审批已撤回`}
+}
+
+/* GetMyApprovalTaskPage 我的待办/已办分页：审批人强制为当前账号，前端只需给出状态 by:Leftyer dt:2026-12-06 */
+func (s *BizApprovalService) GetMyApprovalTaskPage(ctx context.Context, query kitrepository.BizApprovalTaskQuery) kitutility.APIResult {
+	if res, blocked := approvalBlocked(); blocked {
+		return res
+	}
+	operator := kitrepository.CurrentOperatorID()
+	if operator == `` {
+		return fail(`未获取到当前登录用户`)
+	}
+	query.Approvaler = operator
+	if query.TaskStatus == 0 {
+		query.TaskStatus = taskStatusTodo
+	}
+	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, `审批任务`,
+		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) })
+}
+
+/* GetBizApprovalProgress 按业务号取审批全貌：实例、流程节点、待办与流转记录 by:Leftyer dt:2026-12-06 */
+func (s *BizApprovalService) GetBizApprovalProgress(ctx context.Context, bizId string) kitutility.APIResult {
+	if res, blocked := approvalBlocked(); blocked {
+		return res
+	}
+	if bizId == `` {
+		return fail(`业务ID不能为空`)
+	}
+	approvals, err := kitrepository.BizApprovalRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalDto{BizId: bizId})
+	if err != nil {
+		return fail(`查询审批实例失败：` + err.Error())
+	}
+	var approval *kitrepository.BizApproval
+	if len(approvals) > 0 {
+		approval = approvals[0]
+		for _, a := range approvals {
+			if a.ApprovalStatus == approvalStatusRunning {
+				approval = a
+				break
+			}
+		}
+	}
+	tasks, err := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalTaskDto{BizId: bizId})
+	if err != nil {
+		return fail(`查询审批任务失败：` + err.Error())
+	}
+	records, err := kitrepository.BizApprovalRecordRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalRecordDto{BizId: bizId})
+	if err != nil {
+		return fail(`查询审批记录失败：` + err.Error())
+	}
+	nodes := make([]*kitrepository.BizApprovalFlowNode, 0)
+	if approval != nil {
+		nodes, err = kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: approval.FlowId})
+		if err != nil {
+			return fail(`查询审批节点失败：` + err.Error())
+		}
+		sort.Slice(nodes, func(i, j int) bool { return nodes[i].SortOrder < nodes[j].SortOrder })
+	}
+	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{
+		`approval`: approval, `tasks`: tasks, `records`: records, `nodes`: nodes,
+	}}
+}
+
+/* advanceApproval 单条任务的处理事务：更新任务、留痕、驳回即终结，同意则看同节点余量再决定推进或通过 by:Leftyer dt:2026-12-06 */
+func advanceApproval(ctx context.Context, approval *kitrepository.BizApproval, task *kitrepository.BizApprovalTask, agree bool, comment, operator string) error {
+	return kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
+		taskRepo := kitrepository.BizApprovalTaskRepo(tx)
+		task.TaskStatus, task.TaskDoneTime, task.Operator = taskStatusDone, time.Now().Format(approvalTimeLayout), operator
+		task.ApprovalStatus = approvalStatusReject
+		if agree {
+			task.ApprovalStatus = approvalStatusPass
+		}
+		if err := taskRepo.Edit(ctx, task); err != nil {
+			return fmt.Errorf(`更新审批任务失败: %w`, err)
+		}
+
+		record := &kitrepository.BizApprovalRecord{
+			BizId: task.BizId, OrgId: task.OrgId, RoleId: task.RoleId, NodeId: task.NodeId, Approvaler: operator,
+			ApprovalStatus: task.ApprovalStatus, ApprovalAction: approvalActionReject, ApprovalComment: comment, Operator: operator,
+		}
+		if agree {
+			record.ApprovalAction = approvalActionAgree
+		}
+		if err := kitrepository.BizApprovalRecordRepo(tx).Add(ctx, record); err != nil {
+			return fmt.Errorf(`写入审批记录失败: %w`, err)
+		}
+
+		approvalRepo := kitrepository.BizApprovalRepo(tx)
+		if !agree {
+			approval.ApprovalStatus, approval.BizStatus, approval.BizResultStatus = approvalStatusReject, approvalStatusReject, approvalStatusReject
+			if err := closeNodeTasks(ctx, taskRepo, approval.Id, task.NodeId, approvalStatusReject, operator); err != nil {
+				return err
+			}
+			return approvalRepo.Edit(ctx, approval)
+		}
+
+		todo, err := taskRepo.GetCount(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: approval.Id, NodeId: task.NodeId, TaskStatus: taskStatusTodo})
+		if err != nil {
+			return fmt.Errorf(`查询同节点待办失败: %w`, err)
+		}
+		if todo > 0 {
+			return nil
+		}
+
+		next, approvers, err := nextApproveNode(ctx, tx, approval)
+		if err != nil {
+			return err
+		}
+		if next == nil {
+			approval.ApprovalStatus, approval.BizStatus, approval.BizResultStatus = approvalStatusPass, approvalStatusPass, approvalStatusPass
+			return approvalRepo.Edit(ctx, approval)
+		}
+		approval.CurrentNodeId = next.Id
+		if err := approvalRepo.Edit(ctx, approval); err != nil {
+			return fmt.Errorf(`推进审批节点失败: %w`, err)
+		}
+		for _, uid := range approvers {
+			task := &kitrepository.BizApprovalTask{
+				ApprovalId: approval.Id, BizId: approval.BizId, OrgId: approval.OrgId, RoleId: approval.RoleId, NodeId: next.Id,
+				Approvaler: uid, ApprovalStatus: approvalStatusRunning, TaskStatus: taskStatusTodo, Operator: operator,
+			}
+			if err := taskRepo.Add(ctx, task); err != nil {
+				return fmt.Errorf(`生成下一节点待办失败: %w`, err)
+			}
+		}
+		return nil
+	})
+}
+
+/* closeNodeTasks 关闭同节点剩余待办；nodeId 为空表示整个实例的待办全部关闭 by:Leftyer dt:2026-12-06 */
+func closeNodeTasks(ctx context.Context, repo kitrepository.IBizApprovalTaskRepo, approvalId, nodeId string, status int, operator string) error {
+	list, err := repo.GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: approvalId, NodeId: nodeId, TaskStatus: taskStatusTodo})
+	if err != nil {
+		return fmt.Errorf(`查询剩余待办失败: %w`, err)
+	}
+	now := time.Now().Format(approvalTimeLayout)
+	for _, t := range list {
+		t.TaskStatus, t.ApprovalStatus, t.TaskDoneTime, t.Operator = taskStatusDone, status, now, operator
+		if err := repo.Edit(ctx, t); err != nil {
+			return fmt.Errorf(`关闭剩余待办失败: %w`, err)
+		}
+	}
+	return nil
+}
+
+/* firstApproveNode 取排序最靠前的审批节点及其审批人，没有有效节点返回 nil by:Leftyer dt:2026-12-06 */
+func firstApproveNode(ctx context.Context, db kitdb.DBer, flowId string) (*kitrepository.BizApprovalFlowNode, []string, error) {
+	nodes, err := kitrepository.BizApprovalFlowNodeRepo(db).GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId})
+	if err != nil {
+		return nil, nil, fmt.Errorf(`查询审批节点失败: %w`, err)
+	}
+	sort.Slice(nodes, func(i, j int) bool { return nodes[i].SortOrder < nodes[j].SortOrder })
+	for _, n := range nodes {
+		if n.NodeType != nodeTypeApprove {
+			continue
+		}
+		approvers, err := resolveNodeApprovers(ctx, db, n)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(approvers) > 0 {
+			return n, approvers, nil
+		}
+	}
+	return nil, nil, nil
+}
+
+/* nextApproveNode 取当前节点之后最近一个能解析出审批人的审批节点；返回 nil 表示流转结束 by:Leftyer dt:2026-12-06 */
+func nextApproveNode(ctx context.Context, db kitdb.DBer, approval *kitrepository.BizApproval) (*kitrepository.BizApprovalFlowNode, []string, error) {
+	nodes, err := kitrepository.BizApprovalFlowNodeRepo(db).GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: approval.FlowId})
+	if err != nil {
+		return nil, nil, fmt.Errorf(`查询审批节点失败: %w`, err)
+	}
+	order := 0
+	for _, n := range nodes {
+		if n.Id == approval.CurrentNodeId {
+			order = n.SortOrder
+			break
+		}
+	}
+	sort.Slice(nodes, func(i, j int) bool { return nodes[i].SortOrder < nodes[j].SortOrder })
+	for _, n := range nodes {
+		if n.SortOrder <= order || n.NodeType != nodeTypeApprove {
+			continue
+		}
+		approvers, err := resolveNodeApprovers(ctx, db, n)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(approvers) > 0 {
+			return n, approvers, nil
+		}
+	}
+	return nil, nil, nil
+}
+
+/* resolveNodeApprovers 按节点审批方式展开审批人：1 组织、2 人员、3 混合、0（历史数据）两侧合并 by:Leftyer dt:2026-12-06 */
+func resolveNodeApprovers(ctx context.Context, db kitdb.DBer, node *kitrepository.BizApprovalFlowNode) ([]string, error) {
+	seen := make(map[string]bool)
+	out := make([]string, 0)
+	add := func(id string) {
+		if id != `` && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	if node.OrgIds != `` && node.ApproverType != approverTypeUser {
+		rels, err := kitrepository.SysUserOrgRoleRepo(db).GetList(ctx, kitrepository.SysUserOrgRoleDto{OrgIdIn: splitApproverIds(node.OrgIds)})
+		if err != nil {
+			return nil, fmt.Errorf(`展开组织审批人失败: %w`, err)
+		}
+		for _, r := range rels {
+			add(r.UserId)
+		}
+	}
+	if node.UserIds != `` && node.ApproverType != approverTypeOrg {
+		for _, id := range splitApproverIds(node.UserIds) {
+			add(id)
+		}
+	}
+	return out, nil
+}
+
+/* splitApproverIds 逗号分隔的 id 串转切片，去空格去空项 by:Leftyer dt:2026-12-06 */
+func splitApproverIds(s string) []string {
+	parts := strings.Split(s, `,`)
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != `` {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+/* currentUserScope 取当前操作人首个绑定的组织与角色，作为审批单归属 by:Leftyer dt:2026-12-06 */
+func currentUserScope(ctx context.Context, userId string) (string, string) {
+	if userId == `` {
+		return ``, ``
+	}
+	rels, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
+	if err != nil || len(rels) == 0 {
+		return ``, ``
+	}
+	return rels[0].OrgId, rels[0].RoleId
+}
+
+/* operatorIsRoot 判断操作人是否管理角色，用于放行代审与撤回 by:Leftyer dt:2026-12-06 */
+func operatorIsRoot(ctx context.Context, userId string) bool {
+	if userId == `` {
+		return false
+	}
+	rels, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
+	if err != nil || len(rels) == 0 {
+		return false
+	}
+	roleIds := make([]string, 0, len(rels))
+	for _, r := range rels {
+		roleIds = append(roleIds, r.RoleId)
+	}
+	return isRoot(ctx, roleIds)
 }
