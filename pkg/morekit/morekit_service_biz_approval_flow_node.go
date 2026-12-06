@@ -73,6 +73,7 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context,
 	if err := checkApprovalNode(dto.NodeName, dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds); err != nil {
 		return fail(err.Error())
 	}
+	dto.OrgIds, dto.UserIds = normalizeApprovalNodeIds(dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds)
 	if _, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetSingle(
 		ctx, kitrepository.BizApprovalFlowDto{Id: dto.FlowId},
 	); err != nil {
@@ -153,6 +154,7 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(ctx context.Context
 	if err := checkApprovalNode(dto.NodeName, dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds); err != nil {
 		return fail(err.Error())
 	}
+	dto.OrgIds, dto.UserIds = normalizeApprovalNodeIds(dto.NodeType, dto.ApproverType, dto.OrgIds, dto.UserIds)
 	if dto.FlowId != oldNode.FlowId {
 		if _, err := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager).GetSingle(
 			ctx, kitrepository.BizApprovalFlowDto{Id: dto.FlowId},

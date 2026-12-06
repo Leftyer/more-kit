@@ -229,6 +229,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(ctx context.Context, flow kitr
 			if err := checkApprovalNode(n.NodeName, n.NodeType, n.ApproverType, n.OrgIds, n.UserIds); err != nil {
 				return fmt.Errorf(`第 %d 个节点%w`, i+1, err)
 			}
+			n.OrgIds, n.UserIds = normalizeApprovalNodeIds(n.NodeType, n.ApproverType, n.OrgIds, n.UserIds)
 			node := kitmapper.MapperSingle[kitrepository.BizApprovalFlowNodeDto, *kitrepository.BizApprovalFlowNode](n)
 			node.FlowId = flowId
 			node.SortOrder = i + 1
@@ -285,6 +286,20 @@ func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds 
 		return fmt.Errorf(`「%s」审批方式只能是 1 组织 / 2 人员 / 3 混合`, name)
 	}
 	return nil
+}
+
+/* normalizeApprovalNodeIds 落库前按审批方式归一 id 集合：组织型只留组织、人员型只留人员、混合与 0 原样保留，杜绝残留侧 id 污染审批人解析 by:Leftyer dt:2026-12-06 */
+func normalizeApprovalNodeIds(nodeType, approverType int, orgIds, userIds string) (string, string) {
+	if nodeType != nodeTypeApprove {
+		return orgIds, userIds
+	}
+	switch approverType {
+	case approverTypeOrg:
+		return orgIds, ``
+	case approverTypeUser:
+		return ``, userIds
+	}
+	return orgIds, userIds
 }
 
 /* ResolveApprovers 解析审批人： 1) 按排序号取第一个审批节点（类型 2），没有就取第一个节点 2) 按节点审批方式取值：1=组织展开绑定用户，2=只取显式人员，3=两侧合并，0（历史数据）两侧都取 3) 去重后经用户仓储补齐信息，返回前清除口令字段 注意：必须按 approver_type 过滤，否则节点里残留的另一侧 id 会把范围外的用户算成审批人 by:Leftyer dt:2024-08-06 */
