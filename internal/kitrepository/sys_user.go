@@ -48,6 +48,7 @@ type SysUserQuery struct {
 	AccountType int         `db:"-" json:"accountType,omitempty"`
 	IgnoreRoot  bool        `db:"-" json:"IgnoreRoot,omitempty"`
 	OrgList     []SysOrgDto `db:"-" json:"orgList,omitempty"`
+	Protected   bool        `db:"-" json:"protected,omitempty"` /* 影子声明：入参不携带该标记，仅在出参带上 */
 
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
 }
