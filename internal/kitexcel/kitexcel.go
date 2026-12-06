@@ -62,10 +62,25 @@ func Build(sheet string, header []any, rows [][]any, widths []int) ([]byte, erro
 	for i, w := range widths {
 		SetColWidth(f, sheet, i+1, w)
 	}
+	cols := len(header)
 	for rIdx, row := range rows {
 		if err := SetRow(f, sheet, rIdx+2, row); err != nil {
 			return nil, err
 		}
+		if len(row) > cols {
+			cols = len(row)
+		}
 	}
+	setDimension(f, sheet, cols, len(rows)+1)
 	return WriteBytes(f)
+}
+
+/* setDimension 按实际行列回写工作表 dimension，缺失会让 read_only 模式只读到首行 by:Leftyer dt:2026-12-06 */
+func setDimension(f *excelize.File, sheet string, cols, lastRow int) {
+	if cols < 1 || lastRow < 1 {
+		return
+	}
+	if col, err := excelize.ColumnNumberToName(cols); err == nil {
+		_ = f.SetSheetDimension(sheet, fmt.Sprintf(`A1:%s%d`, col, lastRow))
+	}
 }
