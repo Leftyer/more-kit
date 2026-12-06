@@ -156,7 +156,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 }
 
 /* ==================== 通用新增 ==================== */
-/** AddCategoryData: 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT by:Leftyer dt:2024-08-06 */
+/* AddCategoryData: 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT by:Leftyer dt:2024-08-06 */
 func AddCategoryData(ctx context.Context, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	return addCategoryDataWithDB(ctx, DBManager, tag, data, workspace)
 }
