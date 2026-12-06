@@ -114,6 +114,8 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	}
 
 	key := loginKey(query)
+	/* 登录校验期间不沿用上一会话的身份快照，否则失败审计会把操作人记成上一个人 by:Leftyer dt:2026-12-06 */
+	kitrepository.SetCurrentUserInfo(nil)
 	if left, locked := loginLockLeft(key); locked {
 		return fail(loginLockMessage(left))
 	}
@@ -211,6 +213,8 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	}
 
 	LogInfo(ctx, fmt.Sprintf(`⌈%s⌋修改密码成功`, user.AccountNo), 2, `操作日志`)
+	/* 改密即作废旧会话：清掉服务端身份快照，避免旧登录态继续以原身份鉴权 by:Leftyer dt:2026-12-06 */
+	kitrepository.SetCurrentUserInfo(nil)
 	return kitutility.APIResult{Code: 1, Message: `密码修改成功`}
 }
 
