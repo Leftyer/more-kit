@@ -5,6 +5,8 @@ package morekit
 import (
 	"context"
 	"fmt"
+
+	"gitee.com/Leftyer/more-kit/internal/kitdb"
 )
 
 /* BootstrapConfig 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
@@ -106,6 +108,11 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		return err
 	}); err != nil {
 		logBootstrap(cfg.Logger, `[DB][Bootstrap] 回填角色菜单授权失败: %v`, err)
+	}
+
+	/* 归并数据 by:Leftyer dt:2026-12-06 */
+	if err := kitdb.Checkpoint(context.Background(), db); err != nil {
+		logBootstrap(cfg.Logger, `[DB][Bootstrap] WAL 归并失败: %v`, err)
 	}
 
 	SetCachePath(cachePath)
