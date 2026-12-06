@@ -1,4 +1,4 @@
-/* morekit_Service_UserOrgRole_test.go 用户组织角色绑定的合并编辑、批量去重与整批重绑用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_UserOrgRole_test.go 用户组织角色绑定的合并编辑、批量去重与整批重绑用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitBindRows 取某用户当前全部绑定，返回 "org|role" 集合 by:Leftyer dt:2024-08-06 */
+/** kitBindRows 取某用户当前全部绑定，返回 "org|role" 集合 by:Leftyer dt:2024-08-06 */
 func kitBindRows(t *testing.T, userId string) map[string]bool {
 	t.Helper()
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(context.Background(), kitrepository.SysUserOrgRoleDto{UserId: userId})
@@ -24,7 +24,7 @@ func kitBindRows(t *testing.T, userId string) map[string]bool {
 	return rows
 }
 
-/* TestEditSysUserOrgRoleKeepsUnsetFields 只改 orgId 时 userId/roleId 必须保留 by:Leftyer dt:2024-08-06 */
+/** TestEditSysUserOrgRoleKeepsUnsetFields 只改 orgId 时 userId/roleId 必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserOrgRoleKeepsUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -46,7 +46,7 @@ func TestEditSysUserOrgRoleKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/* TestBindUserOrgRolesReplacesAndDedupes 重绑按笛卡尔积替换旧行，重复入参不得插重 by:Leftyer dt:2024-08-06 */
+/** TestBindUserOrgRolesReplacesAndDedupes 重绑按笛卡尔积替换旧行，重复入参不得插重 by:Leftyer dt:2024-08-06 */
 func TestBindUserOrgRolesReplacesAndDedupes(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -72,7 +72,7 @@ func TestBindUserOrgRolesReplacesAndDedupes(t *testing.T) {
 	}
 }
 
-/* TestBatchAddSysUserOrgRoleSkipsDuplicates 批量新增批内去重，且与已有绑定比对不重复插 by:Leftyer dt:2024-08-06 */
+/** TestBatchAddSysUserOrgRoleSkipsDuplicates 批量新增批内去重，且与已有绑定比对不重复插 by:Leftyer dt:2024-08-06 */
 func TestBatchAddSysUserOrgRoleSkipsDuplicates(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -96,7 +96,7 @@ func TestBatchAddSysUserOrgRoleSkipsDuplicates(t *testing.T) {
 	}
 }
 
-/* TestClearByUserRemovesAll 一次清空该用户全部绑定，不碰他人 by:Leftyer dt:2024-08-06 */
+/** TestClearByUserRemovesAll 一次清空该用户全部绑定，不碰他人 by:Leftyer dt:2024-08-06 */
 func TestClearByUserRemovesAll(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

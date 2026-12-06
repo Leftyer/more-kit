@@ -1,4 +1,4 @@
-/* morekit_TextEdit_test.go 结构化文本修改协议与真实文件校验 by:Leftyer dt:2024-08-06 */
+/** morekit_TextEdit_test.go 结构化文本修改协议与真实文件校验 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestTextEditParse 验证代码块剥离、未闭合拒绝和占位符拦截 by:Leftyer dt:2024-08-06 */
+/** TestTextEditParse 验证代码块剥离、未闭合拒绝和占位符拦截 by:Leftyer dt:2024-08-06 */
 func TestTextEditParse(t *testing.T) {
 	raw := "```json\n{\"edits\":[{\"mode\":\"replace\",\"old\":\"old\",\"new\":\"new\"}]}\n```"
 	edits, err := morekit.TextEditParse(raw)
@@ -27,7 +27,7 @@ func TestTextEditParse(t *testing.T) {
 	}
 }
 
-/* TestTextEditApply 验证唯一锚点冲突、精确替换与 append 幂等 by:Leftyer dt:2024-08-06 */
+/** TestTextEditApply 验证唯一锚点冲突、精确替换与 append 幂等 by:Leftyer dt:2024-08-06 */
 func TestTextEditApply(t *testing.T) {
 	conflict := []morekit.TextEdit{{Mode: `replace`, Old: `same`, New: fileNewDir}}
 	if _, _, err := morekit.TextEditApply([]byte(`same same`), conflict); err == nil || !strings.Contains(err.Error(), `出现 2 次`) {
@@ -44,7 +44,7 @@ func TestTextEditApply(t *testing.T) {
 	}
 }
 
-/* TestTextEditValidateAtPath 验证纯新增任务禁止 replace，并允许合法 append by:Leftyer dt:2024-08-06 */
+/** TestTextEditValidateAtPath 验证纯新增任务禁止 replace，并允许合法 append by:Leftyer dt:2024-08-06 */
 func TestTextEditValidateAtPath(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, `main.go`), []byte("package sample\n"), 0o644); err != nil {

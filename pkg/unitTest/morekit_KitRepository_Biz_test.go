@@ -1,4 +1,4 @@
-/* morekit_KitRepository_Biz_test.go 业务审批仓储与审批人解析用例 by:Leftyer dt:2024-08-06 */
+/** morekit_KitRepository_Biz_test.go 业务审批仓储与审批人解析用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -13,10 +13,10 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 审批仓储用例使用的固定业务单号 by:Leftyer dt:2024-08-06 */
+/** 审批仓储用例使用的固定业务单号 by:Leftyer dt:2024-08-06 */
 const bizFixtureID = `biz1`
 
-/* kitRepoBizSchema 5 张审批仓储表 DDL（列与模型 db 标签保持一致）by:Leftyer dt:2024-08-06 */
+/** kitRepoBizSchema 5 张审批仓储表 DDL（列与模型 db 标签保持一致）by:Leftyer dt:2024-08-06 */
 const kitRepoBizSchema = `CREATE TABLE IF NOT EXISTS biz_approval (
   id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
   biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS biz_approval_task (
 );
 `
 
-/* newKitRepoBizDB 创建临时 SQLite 并建 5 张审批仓储表 by:Leftyer dt:2024-08-06 */
+/** newKitRepoBizDB 创建临时 SQLite 并建 5 张审批仓储表 by:Leftyer dt:2024-08-06 */
 func newKitRepoBizDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `kitrepo_biz`, ConnStr: t.TempDir()}
@@ -59,7 +59,7 @@ func newKitRepoBizDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/* TestKitRepositoryBizApproval by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryBizApproval by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApproval(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApproval Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -94,7 +94,7 @@ func TestKitRepositoryBizApproval(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApproval End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalFlow by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryBizApprovalFlow by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalFlow(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlow Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -126,7 +126,7 @@ func TestKitRepositoryBizApprovalFlow(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlow End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalFlowNode by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryBizApprovalFlowNode by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalFlowNode(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlowNode Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -161,7 +161,7 @@ func TestKitRepositoryBizApprovalFlowNode(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlowNode End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalRecord by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryBizApprovalRecord by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalRecord(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalRecord Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -196,7 +196,7 @@ func TestKitRepositoryBizApprovalRecord(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalRecord End ==========`)
 }
 
-/* TestKitRepositoryBizApprovalTask by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryBizApprovalTask by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalTask Begin ==========`)
 	db := newKitRepoBizDB(t)
@@ -231,7 +231,7 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalTask End ==========`)
 }
 
-/* withBizServiceDB 建审批 5 表 + 系统表的临时库并注入全局句柄，用例结束还原 by:Leftyer dt:2024-08-06 */
+/** withBizServiceDB 建审批 5 表 + 系统表的临时库并注入全局句柄，用例结束还原 by:Leftyer dt:2024-08-06 */
 func withBizServiceDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db := newKitRepoBizDB(t)
@@ -244,7 +244,7 @@ func withBizServiceDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/* seedApproverFixture 建两个用户、一条组织关系与一个审批节点，返回用户 id by:Leftyer dt:2024-08-06 */
+/** seedApproverFixture 建两个用户、一条组织关系与一个审批节点，返回用户 id by:Leftyer dt:2024-08-06 */
 func seedApproverFixture(t *testing.T, db morekit.DBer, approverType int, orgIds, userIds string) (string, string) {
 	t.Helper()
 	ctx := context.Background()
@@ -274,7 +274,7 @@ func seedApproverFixture(t *testing.T, db morekit.DBer, approverType int, orgIds
 	return inOrg.Id, explicit.Id
 }
 
-/* resolveApproverIds 调 ResolveApprovers 并取出补齐后的审批人 id 集合 by:Leftyer dt:2024-08-06 */
+/** resolveApproverIds 调 ResolveApprovers 并取出补齐后的审批人 id 集合 by:Leftyer dt:2024-08-06 */
 func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutility.APIResult) {
 	t.Helper()
 	res := morekit.ManBizApprovalFlowService().ResolveApprovers(context.Background(), flowId)
@@ -289,7 +289,7 @@ func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutilit
 	return got, res
 }
 
-/* TestResolveApproversHonorsApproverType 审批方式为 2（人员）时，组织里残留的 id 不得算进审批人 旧实现不区分 approver_type，会把整个组织的人一起放进来，等于扩大审批权限 by:Leftyer dt:2024-08-06 */
+/** TestResolveApproversHonorsApproverType 审批方式为 2（人员）时，组织里残留的 id 不得算进审批人 旧实现不区分 approver_type，会把整个组织的人一起放进来，等于扩大审批权限 by:Leftyer dt:2024-08-06 */
 func TestResolveApproversHonorsApproverType(t *testing.T) {
 	db := withBizServiceDB(t)
 	inOrg, explicit := seedApproverFixture(t, db, 2, `$ORG`, `$EXPLICIT`)
@@ -306,7 +306,7 @@ func TestResolveApproversHonorsApproverType(t *testing.T) {
 	}
 }
 
-/* TestResolveApproversMixedType 审批方式为 3（混合）时两侧都取 by:Leftyer dt:2024-08-06 */
+/** TestResolveApproversMixedType 审批方式为 3（混合）时两侧都取 by:Leftyer dt:2024-08-06 */
 func TestResolveApproversMixedType(t *testing.T) {
 	db := withBizServiceDB(t)
 	inOrg, explicit := seedApproverFixture(t, db, 3, `$ORG`, `$EXPLICIT`)
@@ -320,7 +320,7 @@ func TestResolveApproversMixedType(t *testing.T) {
 	}
 }
 
-/* TestResolveApproversOrgQueryErrorSurfaces 组织表查询失败必须报真实原因 旧实现 `if err == nil` 吞掉错误，最终误报“审批节点未配置有效的审批人” by:Leftyer dt:2024-08-06 */
+/** TestResolveApproversOrgQueryErrorSurfaces 组织表查询失败必须报真实原因 旧实现 `if err == nil` 吞掉错误，最终误报“审批节点未配置有效的审批人” by:Leftyer dt:2024-08-06 */
 func TestResolveApproversOrgQueryErrorSurfaces(t *testing.T) {
 	db := withBizServiceDB(t)
 	seedApproverFixture(t, db, 1, `$ORG`, ``)

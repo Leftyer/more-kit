@@ -1,4 +1,4 @@
-/* morekit_Export_test.go 四种导出格式、空行、转义与另存为验证 by:Leftyer dt:2024-08-06 */
+/** morekit_Export_test.go 四种导出格式、空行、转义与另存为验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -13,12 +13,12 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* exportTestRequest 构造包含逗号和单引号的固定导出样本 by:Leftyer dt:2024-08-06 */
+/** exportTestRequest 构造包含逗号和单引号的固定导出样本 by:Leftyer dt:2024-08-06 */
 func exportTestRequest(format string) morekit.ExportRequest {
 	return morekit.ExportRequest{Format: format, Title: `report/客户`, Sheet: `Data`, Columns: []morekit.ExportColumn{{Key: `name`, Title: `姓名`, Width: 18}, {Key: `note`, Title: `备注`, Width: 30}}, Rows: []map[string]any{{`name`: `Alice`, `note`: `O'Reilly,Inc`}}}
 }
 
-/* TestExportFourFormats 验证四种格式均生成正确文件签名、正文和安全文件名 by:Leftyer dt:2024-08-06 */
+/** TestExportFourFormats 验证四种格式均生成正确文件签名、正文和安全文件名 by:Leftyer dt:2024-08-06 */
 func TestExportFourFormats(t *testing.T) {
 	formats := morekit.ExportFormats()
 	list, ok := formats.Data.([]morekit.ExportFormatInfo)
@@ -57,7 +57,7 @@ func TestExportFourFormats(t *testing.T) {
 	}
 }
 
-/* TestExportEmptyRowsAndSave 验证空 rows、内存导出和另存为两条交付路径 by:Leftyer dt:2024-08-06 */
+/** TestExportEmptyRowsAndSave 验证空 rows、内存导出和另存为两条交付路径 by:Leftyer dt:2024-08-06 */
 func TestExportEmptyRowsAndSave(t *testing.T) {
 	req := exportTestRequest(`sql`)
 	req.Rows = nil

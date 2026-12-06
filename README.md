@@ -1098,6 +1098,8 @@ IAM 门面与启动装配 4 处，第 1 处是一段**永远为 nil 的错误判
 
 三处硬约束：全仓不再出现 `/**`（301 处收成 `/*`）；不出现行首 `//`，仅保留 `//go:build`、`//go:embed` 两条编译指令；文件头不再写与真实文件名不符的名字（原 `kitRepositorySysUser.go`、`service_sys_*.go` 这类把旧路径抄进注释的 17 个文件头已按真实文件名重写）。
 
+> **2026-12-06 反转**：上面「不再出现 `/**`」一条作废，全仓统一为 `/** */`。上表四类形式的 `/*` 一律读作 `/**`；单星 `/* */` 不再使用，`//` 仍只留 `//go:build`、`//go:embed`（宿主另加 `//go:embed all:frontend/dist`、`/// <reference />`）；JSX 注释写作 `{/** */}`；字符串内的 `/*`（`import.meta.glob` 通配、`eslint` ignores、SQL 注释检查字面量）保持原样。
+
 翻译范围：`internal/*` 360 行英文散文全部中文化（`kitdb` 40 行、`kitfile` 32 行、`kitencryption` 30 行、`kitrepository` 160 行、其余零散），`pkg/morekit` 服务层说明同步中文化。**例外**：`pkg/morekit` 门面层保留 `/* Encryption-Md5 by:Leftyer ... */` 这类「模块-函数名」纯标识标签——它们只重复函数名、语义由被调用的 `internal` 实现承载，翻译过来是重复信息，故不动。
 
 校验：`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 四个测试包（`internal/kitmapper`、`internal/kitrepository`、`internal/kittextedit`、`pkg/unitTest`）全绿。

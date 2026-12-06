@@ -1,4 +1,4 @@
-/* morekit_Snapshot_test.go 内存 SQLite 快照读写与默认表验证 by:Leftyer dt:2024-08-06 */
+/** morekit_Snapshot_test.go 内存 SQLite 快照读写与默认表验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -14,15 +14,15 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* memorySnapshotDB 以共享内存 SQLite 验证公共快照接口 by:Leftyer dt:2024-08-06 */
+/** memorySnapshotDB 以共享内存 SQLite 验证公共快照接口 by:Leftyer dt:2024-08-06 */
 type memorySnapshotDB struct {
 	db *sql.DB
 }
 
-/* by:Leftyer dt:2024-08-06 */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Raw() any { return m.db }
 
-/* by:Leftyer dt:2024-08-06 */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) GetTableNames(ctx context.Context) ([]string, error) {
 	rows, err := m.db.QueryContext(ctx, `SELECT name FROM sqlite_master WHERE type = 'table';`)
 	if err != nil {
@@ -40,30 +40,30 @@ func (m *memorySnapshotDB) GetTableNames(ctx context.Context) ([]string, error) 
 	return names, rows.Err()
 }
 
-/* by:Leftyer dt:2024-08-06 */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) GetTableColumns(ctx context.Context, table string) ([]kitdb.ColumnInfo, error) {
 	return nil, fmt.Errorf(`快照测试不需要读取表字段`)
 }
 
-/* by:Leftyer dt:2024-08-06 */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Exec(ctx context.Context, query string, args ...any) (kitdb.DBResult, error) {
 	return m.db.ExecContext(ctx, query, args...)
 }
 
-/* by:Leftyer dt:2024-08-06 */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Query(ctx context.Context, query string, args ...any) (kitdb.Rows, error) {
 	return m.db.QueryContext(ctx, query, args...)
 }
 
-/* by:Leftyer dt:2024-08-06 */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) QueryRow(ctx context.Context, query string, args ...any) kitdb.Row {
 	return m.db.QueryRowContext(ctx, query, args...)
 }
 
-/* by:Leftyer dt:2024-08-06 */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Close() error { return m.db.Close() }
 
-/* TestSnapshotSQLiteStore 覆盖默认表、缺失键、UPSERT 往返和空快照语义 by:Leftyer dt:2024-08-06 */
+/** TestSnapshotSQLiteStore 覆盖默认表、缺失键、UPSERT 往返和空快照语义 by:Leftyer dt:2024-08-06 */
 func TestSnapshotSQLiteStore(t *testing.T) {
 	rawDB, err := sql.Open(`sqlite3`, `file:snapshot_test?mode=memory&cache=shared`)
 	if err != nil {

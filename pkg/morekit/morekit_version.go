@@ -1,4 +1,4 @@
-/* morekit_version.go 当前版本写入 sys_dict by:Leftyer dt:2024-08-06 */
+/** morekit_version.go 当前版本写入 sys_dict by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -8,14 +8,14 @@ import (
 	"time"
 )
 
-/* 版本字典行的固定主键与键名 */
+/** 版本字典行的固定主键与键名 */
 const (
 	versionDictID  = `01KZZBE993ZS327WF0SNHW1X7A`
 	versionDictKey = `CurrtVersion`
 	versionLayout  = `2006-01-02 15:04:05`
 )
 
-/* DBUpVersion 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2024-08-06 */
+/** DBUpVersion 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2024-08-06 */
 func DBUpVersion(ctx context.Context, db DBer, version string) error {
 	if version == `` {
 		return fmt.Errorf(`当前版本不能为空`)

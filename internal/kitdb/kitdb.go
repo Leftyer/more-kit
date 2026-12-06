@@ -1,4 +1,4 @@
-/* kitdb.go 数据库处理（PostgreSQL/SQLite） by:Leftyer dt:2024-08-06 */
+/** kitdb.go 数据库处理（PostgreSQL/SQLite） by:Leftyer dt:2024-08-06 */
 
 package kitdb
 
@@ -12,23 +12,23 @@ import (
 	"strings"
 )
 
-/* 数据库类型常量 by:Leftyer dt:2024-08-06 */
+/** 数据库类型常量 by:Leftyer dt:2024-08-06 */
 const (
 	DBTypePostgreSQL = `postgresql`
 	DBTypeSQLite     = `sqlite`
 )
 
-/* DBConfig 数据库连接配置 by:Leftyer dt:2024-08-06 */
+/** DBConfig 数据库连接配置 by:Leftyer dt:2024-08-06 */
 type DBConfig struct {
-	DBType      string /* 数据库类型：postgresql 或 sqlite */
-	ConnStr     string /* 连接串 */
-	DBName      string /* 数据库名，仅 sqlite 需要 */
-	Password    string /* 口令，仅 SQLite 加密时需要 */
-	MaxOpenConn int    /* 最大连接数 */
-	MaxIdleConn int    /* Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
+	DBType      string /** 数据库类型：postgresql 或 sqlite */
+	ConnStr     string /** 连接串 */
+	DBName      string /** 数据库名，仅 sqlite 需要 */
+	Password    string /** 口令，仅 SQLite 加密时需要 */
+	MaxOpenConn int    /** 最大连接数 */
+	MaxIdleConn int    /** Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
 }
 
-/* DBer 数据库操作统一接口 by:Leftyer dt:2024-08-06 */
+/** DBer 数据库操作统一接口 by:Leftyer dt:2024-08-06 */
 type DBer interface {
 	Raw() any
 
@@ -42,7 +42,7 @@ type DBer interface {
 	Close() error
 }
 
-/* ColumnInfo 列元信息 by:Leftyer dt:2024-08-06 */
+/** ColumnInfo 列元信息 by:Leftyer dt:2024-08-06 */
 type ColumnInfo struct {
 	Name         string
 	DataType     string
@@ -52,12 +52,12 @@ type ColumnInfo struct {
 	Position     int
 }
 
-/* DBResult 写操作结果 by:Leftyer dt:2024-08-06 */
+/** DBResult 写操作结果 by:Leftyer dt:2024-08-06 */
 type DBResult interface {
 	RowsAffected() (int64, error)
 }
 
-/* Rows 多行结果集 by:Leftyer dt:2024-08-06 */
+/** Rows 多行结果集 by:Leftyer dt:2024-08-06 */
 type Rows interface {
 	Next() bool
 	Scan(dest ...any) error
@@ -65,12 +65,12 @@ type Rows interface {
 	Err() error
 }
 
-/* Row 单行结果 by:Leftyer dt:2024-08-06 */
+/** Row 单行结果 by:Leftyer dt:2024-08-06 */
 type Row interface {
 	Scan(dest ...any) error
 }
 
-/* DBCore 按配置开库并返回统一接口 by:Leftyer dt:2024-08-06 */
+/** DBCore 按配置开库并返回统一接口 by:Leftyer dt:2024-08-06 */
 func DBCore(cfg DBConfig) (DBer, error) {
 	switch cfg.DBType {
 	case DBTypePostgreSQL:
@@ -82,10 +82,10 @@ func DBCore(cfg DBConfig) (DBer, error) {
 	}
 }
 
-/* sqlArgRegex 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
+/** sqlArgRegex 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
 var sqlArgRegex = regexp.MustCompile(`\$(\d+)`)
 
-/* DataBase-LogSql by:Leftyer dt:2024-08-06 */
+/** DataBase-LogSql by:Leftyer dt:2024-08-06 */
 func LogSql(sql string, args ...any) string {
 	return sqlArgRegex.ReplaceAllStringFunc(sql, func(m string) string {
 		i, _ := strconv.Atoi(m[1:])
@@ -103,7 +103,7 @@ func LogSql(sql string, args ...any) string {
 	})
 }
 
-/* Placeholders 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */
+/** Placeholders 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */
 func Placeholders(n int) string {
 	if n <= 0 {
 		return ``
@@ -115,7 +115,7 @@ func Placeholders(n int) string {
 	return strings.Join(items, `,`)
 }
 
-/* DataBase-SortedValues 按键排序返回字段名与对应值 by:Leftyer dt:2024-08-06 */
+/** DataBase-SortedValues 按键排序返回字段名与对应值 by:Leftyer dt:2024-08-06 */
 func SortedValues(data map[string]any) ([]string, []any) {
 	fields := slices.Sorted(maps.Keys(data))
 	values := make([]any, len(fields))
@@ -125,7 +125,7 @@ func SortedValues(data map[string]any) ([]string, []any) {
 	return fields, values
 }
 
-/* DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型 by:Leftyer dt:2024-08-06 */
+/** DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型 by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfMeta(metaType string) string {
 	switch metaType {
 	case `number`:
@@ -136,7 +136,7 @@ func ColumnTypeOfMeta(metaType string) string {
 	return `TEXT`
 }
 
-/* DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型 by:Leftyer dt:2024-08-06 */
+/** DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型 by:Leftyer dt:2024-08-06 */
 func ColumnTypeOfValue(value any) string {
 	switch value.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:

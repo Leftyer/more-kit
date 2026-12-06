@@ -1,4 +1,4 @@
-/* morekit_Path_test.go 路径与环境变量展开用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Path_test.go 路径与环境变量展开用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestPathAndDirExists 路径判定必须区分文件、目录、不存在与空串 by:Leftyer dt:2024-08-06 */
+/** TestPathAndDirExists 路径判定必须区分文件、目录、不存在与空串 by:Leftyer dt:2024-08-06 */
 func TestPathAndDirExists(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, `a.txt`)
@@ -45,7 +45,7 @@ func TestPathAndDirExists(t *testing.T) {
 	}
 }
 
-/* TestExpandEnvPath %VAR% 与 $VAR 都要展开，未定义变量保持原样 by:Leftyer dt:2024-08-06 */
+/** TestExpandEnvPath %VAR% 与 $VAR 都要展开，未定义变量保持原样 by:Leftyer dt:2024-08-06 */
 func TestExpandEnvPath(t *testing.T) {
 	t.Setenv(`MOREKIT_TEST_ONE`, `alpha`)
 	t.Setenv(`MOREKIT_TEST_TWO`, `beta`)
@@ -66,7 +66,7 @@ func TestExpandEnvPath(t *testing.T) {
 	}
 }
 
-/* TestMB 字节转 MB 向下取整 by:Leftyer dt:2024-08-06 */
+/** TestMB 字节转 MB 向下取整 by:Leftyer dt:2024-08-06 */
 func TestMB(t *testing.T) {
 	cases := []struct {
 		bytes uint64

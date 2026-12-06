@@ -1,4 +1,4 @@
-/* morekit_ApprovalNodeRule_test.go 审批节点配置自洽校验：审批方式与 id 集合必须对得上 by:Leftyer dt:2024-08-06 */
+/** morekit_ApprovalNodeRule_test.go 审批节点配置自洽校验：审批方式与 id 集合必须对得上 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestAddNodeRejectsMismatchedApproverType 审批方式为组织却只配人员，必须被拒，否则 ResolveApprovers 解析为空 by:Leftyer dt:2024-08-06 */
+/** TestAddNodeRejectsMismatchedApproverType 审批方式为组织却只配人员，必须被拒，否则 ResolveApprovers 解析为空 by:Leftyer dt:2024-08-06 */
 func TestAddNodeRejectsMismatchedApproverType(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
@@ -25,7 +25,7 @@ func TestAddNodeRejectsMismatchedApproverType(t *testing.T) {
 	}
 }
 
-/* TestEditNodeRejectsApproveWithoutApprover 发起节点改成审批节点、又没配任何审批人时必须被拒 by:Leftyer dt:2024-08-06 */
+/** TestEditNodeRejectsApproveWithoutApprover 发起节点改成审批节点、又没配任何审批人时必须被拒 by:Leftyer dt:2024-08-06 */
 func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
@@ -44,7 +44,7 @@ func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 	}
 }
 
-/* TestAddNodeRejectsUnknownFlow 挂在不存在的审批链上写节点必须被拒，避免产生永远解析不到的孤儿节点 by:Leftyer dt:2024-08-06 */
+/** TestAddNodeRejectsUnknownFlow 挂在不存在的审批链上写节点必须被拒，避免产生永远解析不到的孤儿节点 by:Leftyer dt:2024-08-06 */
 func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 	withBizServiceDB(t)
 	res := morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(context.Background(), kitrepository.BizApprovalFlowNodeDto{FlowId: `no-such-flow`, NodeName: `部门审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 2, UserIds: `u1`})
@@ -56,7 +56,7 @@ func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 	}
 }
 
-/* TestEditNodeClearsStaleSideIds 审批方式由混合改成人员后，组织侧残留 id 必须被清掉，否则组织成员仍会被算成审批人 by:Leftyer dt:2026-12-06 */
+/** TestEditNodeClearsStaleSideIds 审批方式由混合改成人员后，组织侧残留 id 必须被清掉，否则组织成员仍会被算成审批人 by:Leftyer dt:2026-12-06 */
 func TestEditNodeClearsStaleSideIds(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
@@ -84,7 +84,7 @@ func TestEditNodeClearsStaleSideIds(t *testing.T) {
 	}
 }
 
-/* TestSaveFlowRejectsMixedNodeWithoutBothSides 整链保存时混合节点缺一侧也要在事务内被拒 by:Leftyer dt:2024-08-06 */
+/** TestSaveFlowRejectsMixedNodeWithoutBothSides 整链保存时混合节点缺一侧也要在事务内被拒 by:Leftyer dt:2024-08-06 */
 func TestSaveFlowRejectsMixedNodeWithoutBothSides(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()

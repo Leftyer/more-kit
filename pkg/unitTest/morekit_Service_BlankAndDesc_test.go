@@ -1,4 +1,4 @@
-/* morekit_Service_BlankAndDesc_test.go 空白入参、空根后代遍历与保留角色编码守卫的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_BlankAndDesc_test.go 空白入参、空根后代遍历与保留角色编码守卫的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestAddSysOrgRejectsBlank 全空格的组织编码/名称必须被拒，不能落成空白行 by:Leftyer dt:2024-08-06 */
+/** TestAddSysOrgRejectsBlank 全空格的组织编码/名称必须被拒，不能落成空白行 by:Leftyer dt:2024-08-06 */
 func TestAddSysOrgRejectsBlank(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -24,7 +24,7 @@ func TestAddSysOrgRejectsBlank(t *testing.T) {
 	}
 }
 
-/* TestEditSysOrgKeepsTrimmed 编辑时首尾空白被去掉后落库 by:Leftyer dt:2024-08-06 */
+/** TestEditSysOrgKeepsTrimmed 编辑时首尾空白被去掉后落库 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgKeepsTrimmed(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -42,7 +42,7 @@ func TestEditSysOrgKeepsTrimmed(t *testing.T) {
 	}
 }
 
-/* TestAddSysCategoryRejectsBlank 空白分类名/图标/标识都要拦下 by:Leftyer dt:2024-08-06 */
+/** TestAddSysCategoryRejectsBlank 空白分类名/图标/标识都要拦下 by:Leftyer dt:2024-08-06 */
 func TestAddSysCategoryRejectsBlank(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -61,7 +61,7 @@ func TestAddSysCategoryRejectsBlank(t *testing.T) {
 	}
 }
 
-/* TestGetDescendantOrgIdsEmptyRoot 空根 id 不得返回空串元素，也不得把整棵树当后代 by:Leftyer dt:2024-08-06 */
+/** TestGetDescendantOrgIdsEmptyRoot 空根 id 不得返回空串元素，也不得把整棵树当后代 by:Leftyer dt:2024-08-06 */
 func TestGetDescendantOrgIdsEmptyRoot(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -75,7 +75,7 @@ func TestGetDescendantOrgIdsEmptyRoot(t *testing.T) {
 	}
 }
 
-/* TestEditSysRoleKeepsRootCode 保留角色不允许改 rolecode，否则改完就能删掉管理员角色 by:Leftyer dt:2024-08-06 */
+/** TestEditSysRoleKeepsRootCode 保留角色不允许改 rolecode，否则改完就能删掉管理员角色 by:Leftyer dt:2024-08-06 */
 func TestEditSysRoleKeepsRootCode(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

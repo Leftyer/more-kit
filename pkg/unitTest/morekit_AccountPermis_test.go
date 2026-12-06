@@ -1,4 +1,4 @@
-/* morekit_AccountPermis_test.go 账号重名与授权重复校验用例 by:Leftyer dt:2024-08-06 */
+/** morekit_AccountPermis_test.go 账号重名与授权重复校验用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestEditSysUserRejectsDuplicatedAccount 改账号撞到别人要拒绝，否则两条同账号记录只有一条能登录 by:Leftyer dt:2024-08-06 */
+/** TestEditSysUserRejectsDuplicatedAccount 改账号撞到别人要拒绝，否则两条同账号记录只有一条能登录 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -24,7 +24,7 @@ func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
 	}
 }
 
-/* TestEditSysUserAcceptsOwnAccount 账号名保持自身原值不算重名，其余字段照常落库 by:Leftyer dt:2024-08-06 */
+/** TestEditSysUserAcceptsOwnAccount 账号名保持自身原值不算重名，其余字段照常落库 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserAcceptsOwnAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -43,7 +43,7 @@ func TestEditSysUserAcceptsOwnAccount(t *testing.T) {
 	}
 }
 
-/* TestAddSysRolePermisRejectsDuplicate 同角色同菜单同操作只能一条，重复插会让权限计数翻倍 by:Leftyer dt:2024-08-06 */
+/** TestAddSysRolePermisRejectsDuplicate 同角色同菜单同操作只能一条，重复插会让权限计数翻倍 by:Leftyer dt:2024-08-06 */
 func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -65,7 +65,7 @@ func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 	}
 }
 
-/* TestBatchAddSysRolePermisDedups 批内重复与库内已有都要跳过，只写真正新增的条数 by:Leftyer dt:2024-08-06 */
+/** TestBatchAddSysRolePermisDedups 批内重复与库内已有都要跳过，只写真正新增的条数 by:Leftyer dt:2024-08-06 */
 func TestBatchAddSysRolePermisDedups(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -76,9 +76,9 @@ func TestBatchAddSysRolePermisDedups(t *testing.T) {
 		t.Fatalf(`预置授权失败: %s`, res.Message)
 	}
 	res := svc.BatchAddSysRolePermis(ctx, []kitrepository.SysRolePermisDto{
-		{RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}, /* 库内已有 */
-		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /* 新增 */
-		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /* 批内重复 */
+		{RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}, /** 库内已有 */
+		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 新增 */
+		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 批内重复 */
 	})
 	if res.Code != 1 || !strings.Contains(res.Message, `共 1 条`) {
 		t.Fatalf(`期望仅新增 1 条，实得 code=%v msg=%s`, res.Code, res.Message)

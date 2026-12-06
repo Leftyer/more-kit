@@ -1,4 +1,4 @@
-/* kitfile_atomic.go 项目文件原子写入 by:Leftyer dt:2024-08-06 */
+/** kitfile_atomic.go 项目文件原子写入 by:Leftyer dt:2024-08-06 */
 
 package kitfile
 
@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 )
 
-/* WriteAtomic 在同目录写入临时文件后原子替换目标，避免中途失败损坏原文件 by:Leftyer dt:2024-08-06 */
+/** WriteAtomic 在同目录写入临时文件后原子替换目标，避免中途失败损坏原文件 by:Leftyer dt:2024-08-06 */
 func WriteAtomic(path string, data []byte, mode os.FileMode) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), `.morekit-write-*`)
 	if err != nil {

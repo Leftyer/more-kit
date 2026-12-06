@@ -1,4 +1,4 @@
-/* morekit_DBGuard_test.go 库句柄缺失与审计标题截断的兜底校验 by:Leftyer dt:2024-08-06 */
+/** morekit_DBGuard_test.go 库句柄缺失与审计标题截断的兜底校验 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestRepositoryRejectsNilDB 未注入库句柄时仓储方法必须返回 ErrDBUnavailable 而不是空接口 panic by:Leftyer dt:2024-08-06 */
+/** TestRepositoryRejectsNilDB 未注入库句柄时仓储方法必须返回 ErrDBUnavailable 而不是空接口 panic by:Leftyer dt:2024-08-06 */
 func TestRepositoryRejectsNilDB(t *testing.T) {
 	repo := kitrepository.SysUserRepo(nil)
 	if _, err := repo.GetSingle(context.Background(), kitrepository.SysUserDto{}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
@@ -29,7 +29,7 @@ func TestRepositoryRejectsNilDB(t *testing.T) {
 	}
 }
 
-/* TestLogWithoutDBAndLogger 库未注入且日志函数被重置为 nil 时，Log 不能 panic by:Leftyer dt:2024-08-06 */
+/** TestLogWithoutDBAndLogger 库未注入且日志函数被重置为 nil 时，Log 不能 panic by:Leftyer dt:2024-08-06 */
 func TestLogWithoutDBAndLogger(t *testing.T) {
 	oldLogger, oldDB := morekit.Logger, kitrepository.DBManager
 	defer func() { morekit.SetManagerLogger(oldLogger); kitrepository.SetDBManager(oldDB) }()
@@ -41,7 +41,7 @@ func TestLogWithoutDBAndLogger(t *testing.T) {
 	morekit.Log(context.Background(), `库未初始化时的审计日志`, 2, 1)
 }
 
-/* TestLogTruncatesExplicitTitle 宿主自传标题超过 32 字时也要截断，避免 PG varchar(32) 写库失败 by:Leftyer dt:2024-08-06 */
+/** TestLogTruncatesExplicitTitle 宿主自传标题超过 32 字时也要截断，避免 PG varchar(32) 写库失败 by:Leftyer dt:2024-08-06 */
 func TestLogTruncatesExplicitTitle(t *testing.T) {
 	withServiceDB(t)
 	long := strings.Repeat(`长`, 50)

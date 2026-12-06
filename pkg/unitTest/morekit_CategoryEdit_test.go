@@ -1,4 +1,4 @@
-/* morekit_CategoryEdit_test.go 动态表编辑的保留列与入参隔离用例 by:Leftyer dt:2024-08-06 */
+/** morekit_CategoryEdit_test.go 动态表编辑的保留列与入参隔离用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitDynRow 取动态表首行的完整映射，供整行回传场景使用 by:Leftyer dt:2024-08-06 */
+/** kitDynRow 取动态表首行的完整映射，供整行回传场景使用 by:Leftyer dt:2024-08-06 */
 func kitDynRow(t *testing.T, ctx context.Context, tag string) map[string]any {
 	t.Helper()
 	res := kitrepository.GetCategoryDataList(ctx, tag, 1, 10, ``, ``)
@@ -29,7 +29,7 @@ func kitDynRow(t *testing.T, ctx context.Context, tag string) map[string]any {
 	return list[0]
 }
 
-/* TestEditCategoryDataIgnoresReservedColumns 宿主整行回传时 id/ctime/isdeleted 不能进 SET 子句 by:Leftyer dt:2024-08-06 */
+/** TestEditCategoryDataIgnoresReservedColumns 宿主整行回传时 id/ctime/isdeleted 不能进 SET 子句 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataIgnoresReservedColumns(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -57,7 +57,7 @@ func TestEditCategoryDataIgnoresReservedColumns(t *testing.T) {
 	}
 }
 
-/* TestAddCategoryDataKeepsCallerMap 新增不能往调用方的 map 里塞 id/ctime 等审计列 by:Leftyer dt:2024-08-06 */
+/** TestAddCategoryDataKeepsCallerMap 新增不能往调用方的 map 里塞 id/ctime 等审计列 by:Leftyer dt:2024-08-06 */
 func TestAddCategoryDataKeepsCallerMap(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()

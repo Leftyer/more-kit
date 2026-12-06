@@ -1,4 +1,4 @@
-/* morekit_Service_Category_test.go 分类树成环防护、删节点清授权与登录快照容错的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_Category_test.go 分类树成环防护、删节点清授权与登录快照容错的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedCategory 写入一个分类节点并返回实体 by:Leftyer dt:2024-08-06 */
+/** kitSeedCategory 写入一个分类节点并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedCategory(t *testing.T, title, parentId string, cateType int) *kitrepository.SysCategory {
 	t.Helper()
 	cate := &kitrepository.SysCategory{Title: title, Icon: `icon`, Tag: title, CategoryType: cateType, CategoryStatus: 1, ParentId: parentId}
@@ -20,7 +20,7 @@ func kitSeedCategory(t *testing.T, title, parentId string, cateType int) *kitrep
 	return cate
 }
 
-/* TestEditSysCategoryRejectsDanglingParent 父级不存在时必须报错；旧实现吞掉 NotFound 静默放行 by:Leftyer dt:2024-08-06 */
+/** TestEditSysCategoryRejectsDanglingParent 父级不存在时必须报错；旧实现吞掉 NotFound 静默放行 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -33,7 +33,7 @@ func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
 	}
 }
 
-/* TestEditSysCategoryBreaksOnDirtyRing 表里已有环时上溯必须按步数上限退出，不能挂住请求 by:Leftyer dt:2024-08-06 */
+/** TestEditSysCategoryBreaksOnDirtyRing 表里已有环时上溯必须按步数上限退出，不能挂住请求 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -62,7 +62,7 @@ func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysCategoryClearsRolePermis 删除菜单节点后不能留孤儿授权 by:Leftyer dt:2024-08-06 */
+/** TestRemoveSysCategoryClearsRolePermis 删除菜单节点后不能留孤儿授权 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -90,7 +90,7 @@ func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 	}
 }
 
-/* TestSyncCurrentUserInfoRejectsMissingUser 用户不存在时不得伪造空快照返回成功 by:Leftyer dt:2024-08-06 */
+/** TestSyncCurrentUserInfoRejectsMissingUser 用户不存在时不得伪造空快照返回成功 by:Leftyer dt:2024-08-06 */
 func TestSyncCurrentUserInfoRejectsMissingUser(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

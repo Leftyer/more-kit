@@ -1,4 +1,4 @@
-/* morekit_Utility_test.go 应用目录与版本比较用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Utility_test.go 应用目录与版本比较用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -9,10 +9,10 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* 版本号用例的统一期望值 */
+/** 版本号用例的统一期望值 */
 const utilityTestVersion = `1.0.0`
 
-/* TestUnit-AppDataPath by:Leftyer dt:2024-08-06 */
+/** TestUnit-AppDataPath by:Leftyer dt:2024-08-06 */
 func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath Begin ==========`)
 	app := `Test`
@@ -25,7 +25,7 @@ func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath End ==========`)
 }
 
-/* TestBenchmark-AppDataPath by:Leftyer dt:2024-08-06 */
+/** TestBenchmark-AppDataPath by:Leftyer dt:2024-08-06 */
 func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath Begin ==========`)
 	app := `benchApp`
@@ -35,7 +35,7 @@ func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath End ==========`)
 }
 
-/* TestCompareVersion 版本比较 by:Leftyer dt:2024-08-06 */
+/** TestCompareVersion 版本比较 by:Leftyer dt:2024-08-06 */
 func TestCompareVersion(t *testing.T) {
 	fmt.Println(`========== TestCompareVersion Begin ==========`)
 	cases := []struct {

@@ -1,4 +1,4 @@
-/* kitrepository_scan_test.go 多行扫描不复用目标、内嵌审计字段与 NULL 列 by:Leftyer dt:2024-08-06 */
+/** kitrepository_scan_test.go 多行扫描不复用目标、内嵌审计字段与 NULL 列 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitschema"
 )
 
-/* TestKitRepositoryScanRowsIndependent 两行结果必须各自独立，后一行不能覆盖前一行 by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryScanRowsIndependent 两行结果必须各自独立，后一行不能覆盖前一行 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryScanRowsIndependent(t *testing.T) {
 	db := useTempDB(t, `scanrows`, kitschema.SQLForTable(`sys_user`)...)
 	ctx := context.Background()

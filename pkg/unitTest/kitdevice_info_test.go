@@ -1,4 +1,4 @@
-/* kitdevice_info_test.go 设备信息去重与标识稳定性 by:Leftyer dt:2024-08-06 */
+/** kitdevice_info_test.go 设备信息去重与标识稳定性 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -8,7 +8,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitdevice"
 )
 
-/* TestKitDeviceListNoDup IP / MAC 列表不得含重复项 by:Leftyer dt:2024-08-06 */
+/** TestKitDeviceListNoDup IP / MAC 列表不得含重复项 by:Leftyer dt:2024-08-06 */
 func TestKitDeviceListNoDup(t *testing.T) {
 	for _, list := range [][]string{kitdevice.GetIPList(), kitdevice.GetMACList()} {
 		seen := make(map[string]struct{}, len(list))
@@ -21,7 +21,7 @@ func TestKitDeviceListNoDup(t *testing.T) {
 	}
 }
 
-/* TestKitDeviceIDStable 同一台机器多次取标识必须一致 by:Leftyer dt:2024-08-06 */
+/** TestKitDeviceIDStable 同一台机器多次取标识必须一致 by:Leftyer dt:2024-08-06 */
 func TestKitDeviceIDStable(t *testing.T) {
 	first := kitdevice.GetDeviceId()
 	if first == `` {

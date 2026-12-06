@@ -1,4 +1,4 @@
-/* morekit_Service_ApprovalEdit_test.go 审批域编辑用例：半截载荷不得清掉业务键 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_ApprovalEdit_test.go 审批域编辑用例：半截载荷不得清掉业务键 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestEditBizApprovalFlowNodeKeepsKeys 只改节点名称时流程号、节点号必须保留 by:Leftyer dt:2024-08-06 */
+/** TestEditBizApprovalFlowNodeKeepsKeys 只改节点名称时流程号、节点号必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalFlowNodeKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
@@ -39,7 +39,7 @@ func TestEditBizApprovalFlowNodeKeepsKeys(t *testing.T) {
 	}
 }
 
-/* kitSeedApprovalFlow 造一条审批链，返回其 id；节点新增现在要求审批链已存在 by:Leftyer dt:2024-08-06 */
+/** kitSeedApprovalFlow 造一条审批链，返回其 id；节点新增现在要求审批链已存在 by:Leftyer dt:2024-08-06 */
 func kitSeedApprovalFlow(t *testing.T, ctx context.Context, name string) string {
 	t.Helper()
 	res := morekit.ManBizApprovalFlowService().AddBizApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{FlowName: name, OrgId: `org1`, BizType: 1, FlowType: 1})
@@ -53,7 +53,7 @@ func kitSeedApprovalFlow(t *testing.T, ctx context.Context, name string) string 
 	return dto.Id
 }
 
-/* TestEditBizApprovalTaskKeepsKeys 只改任务状态时审批号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
+/** TestEditBizApprovalTaskKeepsKeys 只改任务状态时审批号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalTaskKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
@@ -81,7 +81,7 @@ func TestEditBizApprovalTaskKeepsKeys(t *testing.T) {
 	}
 }
 
-/* TestEditBizApprovalRecordKeepsKeys 只改审批意见时业务号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
+/** TestEditBizApprovalRecordKeepsKeys 只改审批意见时业务号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalRecordKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()
@@ -109,7 +109,7 @@ func TestEditBizApprovalRecordKeepsKeys(t *testing.T) {
 	}
 }
 
-/* TestEditBizApprovalKeepsKeys 只改当前节点时业务号、流程号必须保留并仍可推进 by:Leftyer dt:2024-08-06 */
+/** TestEditBizApprovalKeepsKeys 只改当前节点时业务号、流程号必须保留并仍可推进 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()

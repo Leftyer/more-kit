@@ -1,4 +1,4 @@
-/* kityaml_duration_test.go 时长解析：字符串、纳秒整数、空值与非标量节点 by:Leftyer dt:2024-08-06 */
+/** kityaml_duration_test.go 时长解析：字符串、纳秒整数、空值与非标量节点 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,12 +11,12 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kityaml"
 )
 
-/* kitDurationYaml 测试用配置载体 by:Leftyer dt:2024-08-06 */
+/** kitDurationYaml 测试用配置载体 by:Leftyer dt:2024-08-06 */
 type kitDurationYaml struct {
 	Timeout kityaml.Duration `yaml:"timeout"`
 }
 
-/* TestKitYamlDurationParse 字符串时长与纳秒整数都要能解出来 by:Leftyer dt:2024-08-06 */
+/** TestKitYamlDurationParse 字符串时长与纳秒整数都要能解出来 by:Leftyer dt:2024-08-06 */
 func TestKitYamlDurationParse(t *testing.T) {
 	for text, want := range map[string]time.Duration{
 		`timeout: 5m`:      5 * time.Minute,
@@ -33,7 +33,7 @@ func TestKitYamlDurationParse(t *testing.T) {
 	}
 }
 
-/* TestKitYamlDurationNull 空值按 0 处理，不报错 by:Leftyer dt:2024-08-06 */
+/** TestKitYamlDurationNull 空值按 0 处理，不报错 by:Leftyer dt:2024-08-06 */
 func TestKitYamlDurationNull(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte(`timeout: null`), &cfg); err != nil || cfg.Timeout.Value() != 0 {
@@ -41,7 +41,7 @@ func TestKitYamlDurationNull(t *testing.T) {
 	}
 }
 
-/* TestKitYamlDurationBadNode 映射节点报错，且不得写入值 by:Leftyer dt:2024-08-06 */
+/** TestKitYamlDurationBadNode 映射节点报错，且不得写入值 by:Leftyer dt:2024-08-06 */
 func TestKitYamlDurationBadNode(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte("timeout:\n  value: 5m"), &cfg); err == nil || cfg.Timeout.Value() != 0 {
@@ -49,7 +49,7 @@ func TestKitYamlDurationBadNode(t *testing.T) {
 	}
 }
 
-/* TestKitYamlDurationBadString 非法时长字符串报错 by:Leftyer dt:2024-08-06 */
+/** TestKitYamlDurationBadString 非法时长字符串报错 by:Leftyer dt:2024-08-06 */
 func TestKitYamlDurationBadString(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte(`timeout: 5分钟`), &cfg); err == nil {

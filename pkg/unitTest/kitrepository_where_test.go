@@ -1,4 +1,4 @@
-/* kitrepository_where_test.go 公共 WHERE 片段与各实体过滤语义 by:Leftyer dt:2024-08-06 */
+/** kitrepository_where_test.go 公共 WHERE 片段与各实体过滤语义 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitschema"
 )
 
-/* TestKitRepositoryWhereCore 公共 id / idIn / ctime 片段的 SQL 与参数顺序 by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryWhereCore 公共 id / idIn / ctime 片段的 SQL 与参数顺序 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryWhereCore(t *testing.T) {
 	for _, c := range []struct {
 		name, id, begin, end string
@@ -36,7 +36,7 @@ func TestKitRepositoryWhereCore(t *testing.T) {
 	}
 }
 
-/* TestKitRepositoryWhereUser 账号精确命中，IgnoreRoot 必须把超管挡在外面 by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryWhereUser 账号精确命中，IgnoreRoot 必须把超管挡在外面 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryWhereUser(t *testing.T) {
 	db := useTempDB(t, `whereuser`, kitschema.SQLForTable(`sys_user`)...)
 	ctx := context.Background()
@@ -61,7 +61,7 @@ func TestKitRepositoryWhereUser(t *testing.T) {
 	}
 }
 
-/* TestKitRepositoryWhereLogKeyword 日志关键字走操作人子查询，标题与账号都要能命中 by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryWhereLogKeyword 日志关键字走操作人子查询，标题与账号都要能命中 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryWhereLogKeyword(t *testing.T) {
 	db := useTempDB(t, `wherelog`, slices.Concat(kitschema.SQLForTable(`sys_user`), kitschema.SQLForTable(`sys_log`))...)
 	ctx := context.Background()

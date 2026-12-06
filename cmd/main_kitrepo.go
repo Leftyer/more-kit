@@ -1,4 +1,4 @@
-/* main_kitrepo.go 仓储种子子命令 by:Leftyer dt:2024-08-06 */
+/** main_kitrepo.go 仓储种子子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -16,7 +16,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitRepo: 所有 kitRepository 实例共用的通用 CRUD 方法 by:Leftyer dt:2024-08-06 */
+/** kitRepo: 所有 kitRepository 实例共用的通用 CRUD 方法 by:Leftyer dt:2024-08-06 */
 type kitRepo[T any, D any] interface {
 	Add(ctx context.Context, model *T) error
 	Edit(ctx context.Context, model *T) error
@@ -28,7 +28,7 @@ type kitRepo[T any, D any] interface {
 	GetPage(ctx context.Context, dto D) (kitutility.PageResult[T], error)
 }
 
-/* kitRepoSchema: 仓库表的DDL；列顺序与SELECT *扫描时的结构匹配 by:Leftyer dt:2024-08-06 */
+/** kitRepoSchema: 仓库表的DDL；列顺序与SELECT *扫描时的结构匹配 by:Leftyer dt:2024-08-06 */
 const (
 	demoOperator = `u001`
 	demoBizID    = `biz1`
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS biz_approval_task (
 );
 `
 
-/* execKitRepoSchema: 按分号分割 DDL 并逐条执行语句 by:Leftyer dt:2024-08-06 */
+/** execKitRepoSchema: 按分号分割 DDL 并逐条执行语句 by:Leftyer dt:2024-08-06 */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
 	ctx := context.Background()
 	for stmt := range strings.SplitSeq(schema, `;`) {
@@ -111,7 +111,7 @@ func execKitRepoSchema(db morekit.DBer, schema string) error {
 	return nil
 }
 
-/* Sub-command 调度器 by:Leftyer dt:2024-08-06 */
+/** Sub-command 调度器 by:Leftyer dt:2024-08-06 */
 func kitRepoDemo(fs *flag.FlagSet) int {
 	_ = fs.Parse(os.Args[2:])
 
@@ -185,12 +185,12 @@ func kitRepoDemo(fs *flag.FlagSet) int {
 	return 0
 }
 
-/* runKitRepo 只负责把 demo 退出码交给进程 by:Leftyer dt:2024-08-06 */
+/** runKitRepo 只负责把 demo 退出码交给进程 by:Leftyer dt:2024-08-06 */
 func runKitRepo(fs *flag.FlagSet) {
 	os.Exit(kitRepoDemo(fs))
 }
 
-/* demoKitRepo: 运行单个仓库实例的完整 CRUD 生命周期 by:Leftyer dt:2024-08-06 */
+/** demoKitRepo: 运行单个仓库实例的完整 CRUD 生命周期 by:Leftyer dt:2024-08-06 */
 func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() *T) {
 	ctx := context.Background()
 
@@ -260,7 +260,7 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 	fmt.Println(`[`+label, `] BatchRemove ok id=`+modelId(m1))
 }
 
-/* modelId: 从模型指针中获取 BaseEntity.Id by:Leftyer dt:2024-08-06 */
+/** modelId: 从模型指针中获取 BaseEntity.Id by:Leftyer dt:2024-08-06 */
 func modelId(model any) string {
 	rv := reflect.ValueOf(model)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -272,7 +272,7 @@ func modelId(model any) string {
 	return ``
 }
 
-/* setDtoId: reflect-set BaseEntity.Id 对于 DTO 指针 by:Leftyer dt:2024-08-06 */
+/** setDtoId: reflect-set BaseEntity.Id 对于 DTO 指针 by:Leftyer dt:2024-08-06 */
 func setDtoId(dto any, id string) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -283,7 +283,7 @@ func setDtoId(dto any, id string) {
 	}
 }
 
-/* setDtoPage: 在 DTO 指针上反映分页字段（Page_Index / Page_Size） by:Leftyer dt:2024-08-06 */
+/** setDtoPage: 在 DTO 指针上反映分页字段（Page_Index / Page_Size） by:Leftyer dt:2024-08-06 */
 func setDtoPage(dto any, index, size int) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {

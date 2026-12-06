@@ -1,4 +1,4 @@
-/* morekit_Service_User_test.go 账号编辑合并、批量删除不改入参、删用户清绑定与账号唯一的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_User_test.go 账号编辑合并、批量删除不改入参、删用户清绑定与账号唯一的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedUser 写入一个账号并返回实体 by:Leftyer dt:2024-08-06 */
+/** kitSeedUser 写入一个账号并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedUser(t *testing.T, accountNo string) *kitrepository.SysUser {
 	t.Helper()
 	user := &kitrepository.SysUser{AccountNo: accountNo, Phone: `13800000000`, AccountPwd: `x`, IsActive: 1, AccountType: 2}
@@ -20,7 +20,7 @@ func kitSeedUser(t *testing.T, accountNo string) *kitrepository.SysUser {
 	return user
 }
 
-/* TestEditSysUserKeepsUnsetFields 只改账号名时手机号/工号/头像/备注/账号类型必须保留 by:Leftyer dt:2024-08-06 */
+/** TestEditSysUserKeepsUnsetFields 只改账号名时手机号/工号/头像/备注/账号类型必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -48,7 +48,7 @@ func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/* TestBatchRemoveSysUserKeepsArgIntact 批量删除会剔除保留账号，但不得就地改写调用方切片 by:Leftyer dt:2024-08-06 */
+/** TestBatchRemoveSysUserKeepsArgIntact 批量删除会剔除保留账号，但不得就地改写调用方切片 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysUserKeepsArgIntact(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -76,7 +76,7 @@ func TestBatchRemoveSysUserKeepsArgIntact(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysUserClearsBinds 删用户后其组织角色绑定必须一起清掉 by:Leftyer dt:2024-08-06 */
+/** TestRemoveSysUserClearsBinds 删用户后其组织角色绑定必须一起清掉 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysUserClearsBinds(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -99,7 +99,7 @@ func TestRemoveSysUserClearsBinds(t *testing.T) {
 	}
 }
 
-/* TestAddSysUserRejectsDuplicateAccount 同一账号不得重复新增 by:Leftyer dt:2024-08-06 */
+/** TestAddSysUserRejectsDuplicateAccount 同一账号不得重复新增 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserRejectsDuplicateAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

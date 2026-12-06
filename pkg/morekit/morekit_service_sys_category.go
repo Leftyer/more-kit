@@ -1,4 +1,4 @@
-/* morekit_service_sys_category.go 分类邻接树服务门面 by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys_category.go 分类邻接树服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -12,13 +12,13 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* SysCategoryService 分类邻接树服务 by:Leftyer dt:2024-08-06 */
+/** SysCategoryService 分类邻接树服务 by:Leftyer dt:2024-08-06 */
 type SysCategoryService struct{}
 
-/* maxCategoryDepth 父链上溯步数上限，超限视为脏数据成环（与宿主菜单层级经验值一致） by:Leftyer dt:2024-08-06 */
+/** maxCategoryDepth 父链上溯步数上限，超限视为脏数据成环（与宿主菜单层级经验值一致） by:Leftyer dt:2024-08-06 */
 const maxCategoryDepth = 64
 
-/* clearRolePermisByMenus 删除分类节点后清掉指向它的角色授权，避免矩阵里留下点不开的孤儿菜单 by:Leftyer dt:2024-08-06 */
+/** clearRolePermisByMenus 删除分类节点后清掉指向它的角色授权，避免矩阵里留下点不开的孤儿菜单 by:Leftyer dt:2024-08-06 */
 func clearRolePermisByMenus(ctx context.Context, menuIds []string) error {
 	if len(menuIds) == 0 {
 		return nil
@@ -38,15 +38,15 @@ func clearRolePermisByMenus(ctx context.Context, menuIds []string) error {
 	return repo.BatchRemove(ctx, ids)
 }
 
-/* ManSysCategoryService 构造函数 by:Leftyer dt:2024-08-06 */
+/** ManSysCategoryService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysCategoryService() *SysCategoryService { return &SysCategoryService{} }
 
-/* GetSysCategorySingle 通用单条查询 by:Leftyer dt:2024-08-06 */
+/** GetSysCategorySingle 通用单条查询 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) GetSysCategorySingle(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, `分类`)
 }
 
-/* GetSysCategoryList 全局权限闸门： 角色只从服务端登录快照取：query.Roles 由调用方控制，伪造管理员角色 id 就能骗过 isRoot 非根角色：IdIn 取该角色的菜单授权；授权为空直接返回空列表，绝不退化成不过滤 （BuildWhere 在 idIn 为空时会跳过 IN 条件） 根角色（admin/root）不受菜单过滤 排序字面量 'categorytype,sortorder'（历史列名，不要改名） by:Leftyer dt:2024-08-06 */
+/** GetSysCategoryList 全局权限闸门： 角色只从服务端登录快照取：query.Roles 由调用方控制，伪造管理员角色 id 就能骗过 isRoot 非根角色：IdIn 取该角色的菜单授权；授权为空直接返回空列表，绝不退化成不过滤 （BuildWhere 在 idIn 为空时会跳过 IN 条件） 根角色（admin/root）不受菜单过滤 排序字面量 'categorytype,sortorder'（历史列名，不要改名） by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) GetSysCategoryList(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysCategoryQuery, kitrepository.SysCategoryDto](query)
 	dto.SortField = `categorytype,sortorder`
@@ -64,22 +64,22 @@ func (s *SysCategoryService) GetSysCategoryList(ctx context.Context, query kitre
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysCategory, kitrepository.SysCategoryDto](list)}
 }
 
-/* GetSysCategoryCount 只查总数 by:Leftyer dt:2024-08-06 */
+/** GetSysCategoryCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) GetSysCategoryCount(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, `分类`)
 }
 
-/* GetSysCategoryPage 分页查询 by:Leftyer dt:2024-08-06 */
+/** GetSysCategoryPage 分页查询 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) GetSysCategoryPage(ctx context.Context, query kitrepository.SysCategoryQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysCategoryRepo(kitrepository.DBManager), query, `分类`)
 }
 
-/* AddSysCategory 新增分类：校验父级存在 + 标识与类型组合唯一 by:Leftyer dt:2024-08-06 */
+/** AddSysCategory 新增分类：校验父级存在 + 标识与类型组合唯一 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeAdd); err != nil {
 		return fail(err.Error())
 	}
-	/* 全空格能过 =="" 判断，落库后菜单名是空白且标识也无法再匹配 */
+	/** 全空格能过 =="" 判断，落库后菜单名是空白且标识也无法再匹配 */
 	dto.Title, dto.Icon, dto.Tag = strings.TrimSpace(dto.Title), strings.TrimSpace(dto.Icon), strings.TrimSpace(dto.Tag)
 	if dto.Title == `` {
 		return fail(`分类名称不能为空`)
@@ -121,7 +121,7 @@ func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitreposito
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysCategory, kitrepository.SysCategoryDto](cate)}
 }
 
-/* EditSysCategory 编辑分类：防循环引用，改标识时排除自身重查唯一 by:Leftyer dt:2024-08-06 */
+/** EditSysCategory 编辑分类：防循环引用，改标识时排除自身重查唯一 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -205,7 +205,7 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysCategory, kitrepository.SysCategoryDto](cate)}
 }
 
-/* RemoveSysCategory 删除分类：先按 ParentId 探查子节点，删完清掉指向它的角色授权 by:Leftyer dt:2024-08-06 */
+/** RemoveSysCategory 删除分类：先按 ParentId 探查子节点，删完清掉指向它的角色授权 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) kitutility.APIResult {
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
@@ -231,7 +231,7 @@ func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) k
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysCategory 批量删除：一次 IN 查子节点，删完整批清掉角色授权 by:Leftyer dt:2024-08-06 */
+/** BatchRemoveSysCategory 批量删除：一次 IN 查子节点，删完整批清掉角色授权 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []string) kitutility.APIResult {
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())

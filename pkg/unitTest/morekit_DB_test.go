@@ -1,4 +1,4 @@
-/* morekit_DB_test.go 数据库连接、日志 SQL 与初始化语句用例 by:Leftyer dt:2024-08-06 */
+/** morekit_DB_test.go 数据库连接、日志 SQL 与初始化语句用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-/* TestUnit-SqliteEnc by:Leftyer dt:2024-08-06 */
+/** TestUnit-SqliteEnc by:Leftyer dt:2024-08-06 */
 func TestUnitSqliteEnc(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqliteEnc Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `more`, ConnStr: t.TempDir(), Password: os.Getenv(`MOREKIT_TEST_SQLITE_PWD`)}
@@ -33,7 +33,7 @@ func TestUnitSqliteEnc(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqliteEnc End ==========`)
 }
 
-/* skipIfNoCGO sqlite 依赖 CGO，本机未启用时跳过而非失败 by:Leftyer dt:2024-08-06 */
+/** skipIfNoCGO sqlite 依赖 CGO，本机未启用时跳过而非失败 by:Leftyer dt:2024-08-06 */
 func skipIfNoCGO(t *testing.T, err error) {
 	t.Helper()
 	if err != nil && strings.Contains(err.Error(), `requires cgo`) {
@@ -41,7 +41,7 @@ func skipIfNoCGO(t *testing.T, err error) {
 	}
 }
 
-/* BenchmarkSqliteEnc by:Leftyer dt:2024-08-06 */
+/** BenchmarkSqliteEnc by:Leftyer dt:2024-08-06 */
 func BenchmarkSqliteEnc(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqliteEnc Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `bench_enc`, ConnStr: b.TempDir(), Password: os.Getenv(`MOREKIT_TEST_SQLITE_PWD`)}
@@ -54,7 +54,7 @@ func BenchmarkSqliteEnc(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqliteEnc End ==========`)
 }
 
-/* TestUnit-SqlitePlain by:Leftyer dt:2024-08-06 */
+/** TestUnit-SqlitePlain by:Leftyer dt:2024-08-06 */
 func TestUnitSqlitePlain(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqlitePlain Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `morePro`, ConnStr: t.TempDir()}
@@ -72,7 +72,7 @@ func TestUnitSqlitePlain(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqlitePlain End ==========`)
 }
 
-/* BenchmarkSqlitePlain by:Leftyer dt:2024-08-06 */
+/** BenchmarkSqlitePlain by:Leftyer dt:2024-08-06 */
 func BenchmarkSqlitePlain(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqlitePlain Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `bench_plain`, ConnStr: b.TempDir()}
@@ -85,7 +85,7 @@ func BenchmarkSqlitePlain(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqlitePlain End ==========`)
 }
 
-/* TestUnit-Pgsql 连接串从环境变量 MOREKIT_TEST_PG_CONN 读取，未配置时跳过 by:Leftyer dt:2024-08-06 */
+/** TestUnit-Pgsql 连接串从环境变量 MOREKIT_TEST_PG_CONN 读取，未配置时跳过 by:Leftyer dt:2024-08-06 */
 func TestUnitPgsql(t *testing.T) {
 	fmt.Println(`========== TestUnit-Pgsql Begin ==========`)
 	connStr := os.Getenv(`MOREKIT_TEST_PG_CONN`)
@@ -107,7 +107,7 @@ func TestUnitPgsql(t *testing.T) {
 	fmt.Println(`========== TestUnit-Pgsql End ==========`)
 }
 
-/* BenchmarkPgsql by:Leftyer dt:2024-08-06 */
+/** BenchmarkPgsql by:Leftyer dt:2024-08-06 */
 func BenchmarkPgsql(b *testing.B) {
 	fmt.Println(`========== BenchmarkPgsql Begin ==========`)
 	connStr := os.Getenv(`MOREKIT_TEST_PG_CONN`)
@@ -126,7 +126,7 @@ func BenchmarkPgsql(b *testing.B) {
 	fmt.Println(`========== BenchmarkPgsql End ==========`)
 }
 
-/* TestUnit-DBLogSql by:Leftyer dt:2024-08-06 */
+/** TestUnit-DBLogSql by:Leftyer dt:2024-08-06 */
 func TestDBLogSql(t *testing.T) {
 	fmt.Println(`========== TestDBLogSql Begin ==========`)
 	sql := morekit.DBLogSql(`SELECT * FROM t WHERE name=$1 AND age=$2 AND note=$3`, `O'Reilly`, 18, nil)
@@ -137,7 +137,7 @@ func TestDBLogSql(t *testing.T) {
 	fmt.Println(`========== TestDBLogSql End ==========`)
 }
 
-/* newExecTestDB 创建独立 SQLite 数据库验证初始化语句执行 by:Leftyer dt:2024-08-06 */
+/** newExecTestDB 创建独立 SQLite 数据库验证初始化语句执行 by:Leftyer dt:2024-08-06 */
 func newExecTestDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `exec`, ConnStr: t.TempDir()})
@@ -149,7 +149,7 @@ func newExecTestDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/* TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 by:Leftyer dt:2024-08-06 */
+/** TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 by:Leftyer dt:2024-08-06 */
 func TestDBExecSQL(t *testing.T) {
 	db := newExecTestDB(t)
 	if err := morekit.DBExecSQL(context.Background(), db, `InitDBDataConfig`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`); err != nil {
@@ -166,7 +166,7 @@ func TestDBExecSQL(t *testing.T) {
 	}
 }
 
-/* TestDBExecAll 验证顺序执行及中途失败后不执行后续语句 by:Leftyer dt:2024-08-06 */
+/** TestDBExecAll 验证顺序执行及中途失败后不执行后续语句 by:Leftyer dt:2024-08-06 */
 func TestDBExecAll(t *testing.T) {
 	db := newExecTestDB(t)
 	ctx := context.Background()

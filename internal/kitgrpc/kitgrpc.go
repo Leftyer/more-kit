@@ -1,4 +1,4 @@
-/* kitgrpc.go gRPC 客户端与服务端 helper by:Leftyer dt:2024-08-06 */
+/** kitgrpc.go gRPC 客户端与服务端 helper by:Leftyer dt:2024-08-06 */
 
 package kitgrpc
 
@@ -9,10 +9,10 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-/* defaultMsgSize 未指定（<=0）时的收发上限 by:Leftyer dt:2024-08-06 */
+/** defaultMsgSize 未指定（<=0）时的收发上限 by:Leftyer dt:2024-08-06 */
 const defaultMsgSize = 4 << 20
 
-/* CallOptions 返回带收发消息大小上限的调用选项 by:Leftyer dt:2024-08-06 */
+/** CallOptions 返回带收发消息大小上限的调用选项 by:Leftyer dt:2024-08-06 */
 func CallOptions(maxMsgSize int) []grpc.CallOption {
 	size := maxMsgSize
 	if size <= 0 {
@@ -24,7 +24,7 @@ func CallOptions(maxMsgSize int) []grpc.CallOption {
 	}
 }
 
-/* NewClient 建非加密 gRPC 连接，注入一元与流的大小拦截器 by:Leftyer dt:2024-08-06 */
+/** NewClient 建非加密 gRPC 连接，注入一元与流的大小拦截器 by:Leftyer dt:2024-08-06 */
 func NewClient(target string, maxMsgSize int) (*grpc.ClientConn, error) {
 	sizeInterceptor := func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		opts = append(opts, CallOptions(maxMsgSize)...)
@@ -37,7 +37,7 @@ func NewClient(target string, maxMsgSize int) (*grpc.ClientConn, error) {
 	return grpc.NewClient(target, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithUnaryInterceptor(sizeInterceptor), grpc.WithStreamInterceptor(streamInterceptor))
 }
 
-/* NewServer 创建 grpc 服务端 by:Leftyer dt:2024-08-06 */
+/** NewServer 创建 grpc 服务端 by:Leftyer dt:2024-08-06 */
 func NewServer() *grpc.Server {
 	return grpc.NewServer()
 }

@@ -1,4 +1,4 @@
-/* kitencryption_rsa_test.go 非对称签名密钥格式兼容与 Argon2 变体校验 by:Leftyer dt:2024-08-06 */
+/** kitencryption_rsa_test.go 非对称签名密钥格式兼容与 Argon2 变体校验 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitencryption"
 )
 
-/* encPKCS8PEM 把 PKCS1 私钥转成 openssl genpkey 风格的 PKCS8 PEM by:Leftyer dt:2024-08-06 */
+/** encPKCS8PEM 把 PKCS1 私钥转成 openssl genpkey 风格的 PKCS8 PEM by:Leftyer dt:2024-08-06 */
 func encPKCS8PEM(t *testing.T, priPEM string) string {
 	t.Helper()
 	block, _ := pem.Decode([]byte(priPEM))
@@ -29,7 +29,7 @@ func encPKCS8PEM(t *testing.T, priPEM string) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: `PRIVATE KEY`, Bytes: der}))
 }
 
-/* encPKCS1PubPEM 生成 "RSA PUBLIC KEY" 块，老工具链出的就是这种 by:Leftyer dt:2024-08-06 */
+/** encPKCS1PubPEM 生成 "RSA PUBLIC KEY" 块，老工具链出的就是这种 by:Leftyer dt:2024-08-06 */
 func encPKCS1PubPEM(t *testing.T, priPEM string) string {
 	t.Helper()
 	block, _ := pem.Decode([]byte(priPEM))
@@ -40,7 +40,7 @@ func encPKCS1PubPEM(t *testing.T, priPEM string) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: `RSA PUBLIC KEY`, Bytes: x509.MarshalPKCS1PublicKey(&key.PublicKey)}))
 }
 
-/* TestKitEncryptionRSASignPKCS8 签名与解密必须用同一套私钥解析，PKCS8 不能只验解密 by:Leftyer dt:2024-08-06 */
+/** TestKitEncryptionRSASignPKCS8 签名与解密必须用同一套私钥解析，PKCS8 不能只验解密 by:Leftyer dt:2024-08-06 */
 func TestKitEncryptionRSASignPKCS8(t *testing.T) {
 	pri, pub, err := kitencryption.RsaGenerateKey(2048)
 	if err != nil {
@@ -63,7 +63,7 @@ func TestKitEncryptionRSASignPKCS8(t *testing.T) {
 	}
 }
 
-/* TestKitEncryptionRSAPKCS1Pub PKCS1 公钥块也要能加密与验签，不能只认 PKIX by:Leftyer dt:2024-08-06 */
+/** TestKitEncryptionRSAPKCS1Pub PKCS1 公钥块也要能加密与验签，不能只认 PKIX by:Leftyer dt:2024-08-06 */
 func TestKitEncryptionRSAPKCS1Pub(t *testing.T) {
 	pri, pub, err := kitencryption.RsaGenerateKey(2048)
 	if err != nil {
@@ -89,7 +89,7 @@ func TestKitEncryptionRSAPKCS1Pub(t *testing.T) {
 	}
 }
 
-/* TestKitEncryptionArgon2RejectsVariant 非 argon2id 变体要明确报错，不能笼统当成密码错 by:Leftyer dt:2024-08-06 */
+/** TestKitEncryptionArgon2RejectsVariant 非 argon2id 变体要明确报错，不能笼统当成密码错 by:Leftyer dt:2024-08-06 */
 func TestKitEncryptionArgon2RejectsVariant(t *testing.T) {
 	hash, err := kitencryption.Argon2idHash(`pwd`)
 	if err != nil {

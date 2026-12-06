@@ -1,4 +1,4 @@
-/* kitdb_tx_meta_test.go 事务内元数据查询与回滚回归 by:Leftyer dt:2024-08-06 */
+/** kitdb_tx_meta_test.go 事务内元数据查询与回滚回归 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
 )
 
-/* TestKitDBTransactMetaSingleConn 单连接池下事务内查表结构必须走事务连接，不能被自己阻塞 by:Leftyer dt:2024-08-06 */
+/** TestKitDBTransactMetaSingleConn 单连接池下事务内查表结构必须走事务连接，不能被自己阻塞 by:Leftyer dt:2024-08-06 */
 func TestKitDBTransactMetaSingleConn(t *testing.T) {
 	db := openTempDB(t, `txmeta`, 1)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -48,7 +48,7 @@ func TestKitDBTransactMetaSingleConn(t *testing.T) {
 	}
 }
 
-/* TestKitDBTransactRollback 回调返回错误必须整体回滚，连接保持可用 by:Leftyer dt:2024-08-06 */
+/** TestKitDBTransactRollback 回调返回错误必须整体回滚，连接保持可用 by:Leftyer dt:2024-08-06 */
 func TestKitDBTransactRollback(t *testing.T) {
 	db := openTempDB(t, `txrollback`, 0)
 	ctx := context.Background()

@@ -1,4 +1,4 @@
-/* morekit_VersionPath_test.go 版本比较与配置目录解析用例 by:Leftyer dt:2024-08-06 */
+/** morekit_VersionPath_test.go 版本比较与配置目录解析用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestCompareVersionToleratesPrefixAndSuffix 带 v 前缀与 -beta 后缀的版本号不能比错 by:Leftyer dt:2024-08-06 */
+/** TestCompareVersionToleratesPrefixAndSuffix 带 v 前缀与 -beta 后缀的版本号不能比错 by:Leftyer dt:2024-08-06 */
 func TestCompareVersionToleratesPrefixAndSuffix(t *testing.T) {
 	cases := []struct {
 		cur, latest string
@@ -31,7 +31,7 @@ func TestCompareVersionToleratesPrefixAndSuffix(t *testing.T) {
 	}
 }
 
-/* TestAppDataPathIsAbsolute 配置目录必须是绝对路径且已创建 by:Leftyer dt:2024-08-06 */
+/** TestAppDataPathIsAbsolute 配置目录必须是绝对路径且已创建 by:Leftyer dt:2024-08-06 */
 func TestAppDataPathIsAbsolute(t *testing.T) {
 	if _, err := kitutility.AppDataPath(``); err == nil {
 		t.Fatalf(`空应用名应报错`)

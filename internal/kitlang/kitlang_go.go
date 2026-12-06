@@ -1,4 +1,4 @@
-/* kitlang_go.go 各平台 Go 常见安装目录 by:Leftyer dt:2024-08-06 */
+/** kitlang_go.go 各平台 Go 常见安装目录 by:Leftyer dt:2024-08-06 */
 
 package kitlang
 
@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-/* GoInstallCandidates 返回 PATH 与 GOROOT 均未命中时使用的平台安装路径 by:Leftyer dt:2024-08-06 */
+/** GoInstallCandidates 返回 PATH 与 GOROOT 均未命中时使用的平台安装路径 by:Leftyer dt:2024-08-06 */
 func GoInstallCandidates(name string) []string {
 	switch runtime.GOOS {
 	case `windows`:

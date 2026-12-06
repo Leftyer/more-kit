@@ -1,4 +1,4 @@
-/* morekit_GlobalService_test.go 全局服务助手用例：空 id 列表不得扫全表 by:Leftyer dt:2024-08-06 */
+/** morekit_GlobalService_test.go 全局服务助手用例：空 id 列表不得扫全表 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestGetSysUserDtoMapByIdsEmpty 空列表返回空映射，重复与空串先去重再用 by:Leftyer dt:2024-08-06 */
+/** TestGetSysUserDtoMapByIdsEmpty 空列表返回空映射，重复与空串先去重再用 by:Leftyer dt:2024-08-06 */
 func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -42,7 +42,7 @@ func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 	}
 }
 
-/* TestLogPersistFailureIsLogged 日志落库失败不阻断调用方，且不再静默吞掉 by:Leftyer dt:2024-08-06 */
+/** TestLogPersistFailureIsLogged 日志落库失败不阻断调用方，且不再静默吞掉 by:Leftyer dt:2024-08-06 */
 func TestLogPersistFailureIsLogged(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()

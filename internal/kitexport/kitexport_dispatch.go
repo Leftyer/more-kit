@@ -1,4 +1,4 @@
-/* kitexport_dispatch.go 导出格式分发、内存交付与另存为 by:Leftyer dt:2024-08-06 */
+/** kitexport_dispatch.go 导出格式分发、内存交付与另存为 by:Leftyer dt:2024-08-06 */
 
 package kitexport
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* Export 按 Format 生成对应格式的内存文件 by:Leftyer dt:2024-08-06 */
+/** Export 按 Format 生成对应格式的内存文件 by:Leftyer dt:2024-08-06 */
 func Export(req ExportRequest) kitutility.APIResult {
 	if req.Title == `` {
 		req.Title = DefaultTitle
@@ -48,7 +48,7 @@ func Export(req ExportRequest) kitutility.APIResult {
 	return kitutility.APIResult{Code: 1, Message: `导出成功`, Data: ExportResult{FileName: fmt.Sprintf(`%s.%s`, kitfile.SafeFileName(req.Title), ext), MimeType: mime, Data: data}}
 }
 
-/* ExportAndSave 在 destPath 非空时写入磁盘，为空时返回内存数据 by:Leftyer dt:2024-08-06 */
+/** ExportAndSave 在 destPath 非空时写入磁盘，为空时返回内存数据 by:Leftyer dt:2024-08-06 */
 func ExportAndSave(req ExportRequest, destPath string) kitutility.APIResult {
 	res := Export(req)
 	if res.Code != 1 {

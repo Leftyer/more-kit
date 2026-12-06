@@ -1,4 +1,4 @@
-/* morekit_Service_RoleAction_test.go 角色保留守卫、删角色清授权绑定与删操作清授权位的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_RoleAction_test.go 角色保留守卫、删角色清授权绑定与删操作清授权位的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestRemoveSysRoleProtectsByRoleCode 保留角色按 rolecode 判定，换机器后 UUID 变了也要拦住 by:Leftyer dt:2024-08-06 */
+/** TestRemoveSysRoleProtectsByRoleCode 保留角色按 rolecode 判定，换机器后 UUID 变了也要拦住 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysRoleProtectsByRoleCode(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -30,7 +30,7 @@ func TestRemoveSysRoleProtectsByRoleCode(t *testing.T) {
 	}
 }
 
-/* TestBatchRemoveSysRoleKeepsArgIntact 批量删除剔除保留角色时不改写入参 by:Leftyer dt:2024-08-06 */
+/** TestBatchRemoveSysRoleKeepsArgIntact 批量删除剔除保留角色时不改写入参 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysRoleKeepsArgIntact(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -54,7 +54,7 @@ func TestBatchRemoveSysRoleKeepsArgIntact(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysRoleClearsAssets 删角色要一并清掉它的授权行与用户绑定 by:Leftyer dt:2024-08-06 */
+/** TestRemoveSysRoleClearsAssets 删角色要一并清掉它的授权行与用户绑定 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysRoleClearsAssets(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -81,7 +81,7 @@ func TestRemoveSysRoleClearsAssets(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysActionClearsPermis 删操作后授权位不能留着悬空 actionid by:Leftyer dt:2024-08-06 */
+/** TestRemoveSysActionClearsPermis 删操作后授权位不能留着悬空 actionid by:Leftyer dt:2024-08-06 */
 func TestRemoveSysActionClearsPermis(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -110,7 +110,7 @@ func TestRemoveSysActionClearsPermis(t *testing.T) {
 	}
 }
 
-/* TestAddSysRoleSortOrderAppends 新角色排序号顺延到末尾 by:Leftyer dt:2024-08-06 */
+/** TestAddSysRoleSortOrderAppends 新角色排序号顺延到末尾 by:Leftyer dt:2024-08-06 */
 func TestAddSysRoleSortOrderAppends(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

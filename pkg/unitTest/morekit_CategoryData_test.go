@@ -1,4 +1,4 @@
-/* morekit_CategoryData_test.go 动态分类数据：分页上限、编辑未命中、批量删除去重 by:Leftyer dt:2024-08-06 */
+/** morekit_CategoryData_test.go 动态分类数据：分页上限、编辑未命中、批量删除去重 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedDynTable 建一张动态表并写入 n 行，返回表名 by:Leftyer dt:2024-08-06 */
+/** kitSeedDynTable 建一张动态表并写入 n 行，返回表名 by:Leftyer dt:2024-08-06 */
 func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 	t.Helper()
 	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{tag: {{Key: `name`, Title: `名称`, Type: `string`}}})
@@ -22,7 +22,7 @@ func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 	}
 }
 
-/* TestGetCategoryDataPageSizeCapped 宿主传超大 pageSize 时按 500 封顶，不把整表拉进内存 by:Leftyer dt:2024-08-06 */
+/** TestGetCategoryDataPageSizeCapped 宿主传超大 pageSize 时按 500 封顶，不把整表拉进内存 by:Leftyer dt:2024-08-06 */
 func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -44,7 +44,7 @@ func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 	}
 }
 
-/* TestEditCategoryDataMissingRow 编辑不存在的记录必须报错，不能返回假成功 by:Leftyer dt:2024-08-06 */
+/** TestEditCategoryDataMissingRow 编辑不存在的记录必须报错，不能返回假成功 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataMissingRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -58,7 +58,7 @@ func TestEditCategoryDataMissingRow(t *testing.T) {
 	}
 }
 
-/* TestEditCategoryDataRejectsDeletedRow 已软删的行不能再被编辑 by:Leftyer dt:2024-08-06 */
+/** TestEditCategoryDataRejectsDeletedRow 已软删的行不能再被编辑 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -72,7 +72,7 @@ func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 	}
 }
 
-/* TestRemoveCategoryDataDedupIDs 多选里带重复 id 时按去重后的行数比可见行数，不能整体报错 by:Leftyer dt:2024-08-06 */
+/** TestRemoveCategoryDataDedupIDs 多选里带重复 id 时按去重后的行数比可见行数，不能整体报错 by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -90,7 +90,7 @@ func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 	}
 }
 
-/* kitDynFirstID 取动态表首行 id by:Leftyer dt:2024-08-06 */
+/** kitDynFirstID 取动态表首行 id by:Leftyer dt:2024-08-06 */
 func kitDynFirstID(t *testing.T, ctx context.Context, tag string) string {
 	t.Helper()
 	var id string

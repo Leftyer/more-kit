@@ -1,4 +1,4 @@
-/* kitrepository_robust_test.go 动态表关键字过滤与三向补齐的失败容忍 by:Leftyer dt:2024-08-06 */
+/** kitrepository_robust_test.go 动态表关键字过滤与三向补齐的失败容忍 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitschema"
 )
 
-/* useTempDB 建临时库并注入为全局句柄，测试结束还原 by:Leftyer dt:2024-08-06 */
+/** useTempDB 建临时库并注入为全局句柄，测试结束还原 by:Leftyer dt:2024-08-06 */
 func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 	t.Helper()
 	db := openTempDB(t, name, 0)
@@ -26,7 +26,7 @@ func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 	return db
 }
 
-/* TestKitRepositoryRejectsIllegalKeywordColumn 列定义里的非法列名不能拼进 SQL，更不能变成恒真条件 by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryRejectsIllegalKeywordColumn 列定义里的非法列名不能拼进 SQL，更不能变成恒真条件 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryRejectsIllegalKeywordColumn(t *testing.T) {
 	db := useTempDB(t, `catrobust`, `CREATE TABLE cat_a (id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER DEFAULT 0,remark TEXT, workspace TEXT, name TEXT);`)
 	ctx := context.Background()
@@ -50,7 +50,7 @@ func TestKitRepositoryRejectsIllegalKeywordColumn(t *testing.T) {
 	}
 }
 
-/* TestKitRepositoryEnrichKeepsPartial 组织/角色表缺失时，用户信息仍要补上，不能整体放弃 by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryEnrichKeepsPartial 组织/角色表缺失时，用户信息仍要补上，不能整体放弃 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryEnrichKeepsPartial(t *testing.T) {
 	db := useTempDB(t, `enrichrobust`, kitschema.SQLForTable(`sys_user`)...)
 	ctx := context.Background()

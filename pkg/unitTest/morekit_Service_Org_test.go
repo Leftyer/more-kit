@@ -1,4 +1,4 @@
-/* morekit_Service_Org_test.go 组织父链校验、删组织清绑定与批量删子节点检查的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_Org_test.go 组织父链校验、删组织清绑定与批量删子节点检查的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedOrg 写入一个组织节点并返回实体 by:Leftyer dt:2024-08-06 */
+/** kitSeedOrg 写入一个组织节点并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 	t.Helper()
 	org := &kitrepository.SysOrg{OrgCode: code, OrgName: code + `名`, ParentId: parentId, SortOrder: 1}
@@ -20,7 +20,7 @@ func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 	return org
 }
 
-/* TestEditSysOrgRejectsDanglingParent 父级不存在时必须报错 by:Leftyer dt:2024-08-06 */
+/** TestEditSysOrgRejectsDanglingParent 父级不存在时必须报错 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsDanglingParent(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -32,7 +32,7 @@ func TestEditSysOrgRejectsDanglingParent(t *testing.T) {
 	}
 }
 
-/* TestEditSysOrgRejectsCycle 父级选到自己的子孙必须拒绝 by:Leftyer dt:2024-08-06 */
+/** TestEditSysOrgRejectsCycle 父级选到自己的子孙必须拒绝 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsCycle(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -45,7 +45,7 @@ func TestEditSysOrgRejectsCycle(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysOrgClearsUserBinds 删组织后用户绑定必须一起清掉，不能留着指向已删组织 by:Leftyer dt:2024-08-06 */
+/** TestRemoveSysOrgClearsUserBinds 删组织后用户绑定必须一起清掉，不能留着指向已删组织 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -72,7 +72,7 @@ func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
 	}
 }
 
-/* TestBatchRemoveSysOrgChecksChildrenOnce 批量删除一次查子节点，命中任一子节点整批拒绝 by:Leftyer dt:2024-08-06 */
+/** TestBatchRemoveSysOrgChecksChildrenOnce 批量删除一次查子节点，命中任一子节点整批拒绝 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysOrgChecksChildrenOnce(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

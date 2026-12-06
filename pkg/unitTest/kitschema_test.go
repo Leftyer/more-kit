@@ -1,4 +1,4 @@
-/* kitschema_test.go 内置 DDL 拆分、作用域过滤与注释剥离验证 by:Leftyer dt:2024-08-06 */
+/** kitschema_test.go 内置 DDL 拆分、作用域过滤与注释剥离验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitschema"
 )
 
-/* TestKitSchemaStatementsWellFormed 每条 DDL 都必须解析出表名，且不含注释残留、以分号收尾 by:Leftyer dt:2024-08-06 */
+/** TestKitSchemaStatementsWellFormed 每条 DDL 都必须解析出表名，且不含注释残留、以分号收尾 by:Leftyer dt:2024-08-06 */
 func TestKitSchemaStatementsWellFormed(t *testing.T) {
 	tables := kitschema.Tables(``)
 	if len(tables) < 10 {
@@ -28,7 +28,7 @@ func TestKitSchemaStatementsWellFormed(t *testing.T) {
 	}
 }
 
-/* TestKitSchemaScopeFilter 分作用域取的 DDL 之和必须等于全量，未知作用域必须报错 by:Leftyer dt:2024-08-06 */
+/** TestKitSchemaScopeFilter 分作用域取的 DDL 之和必须等于全量，未知作用域必须报错 by:Leftyer dt:2024-08-06 */
 func TestKitSchemaScopeFilter(t *testing.T) {
 	all, err := kitschema.SQL()
 	if err != nil {
@@ -55,7 +55,7 @@ func TestKitSchemaScopeFilter(t *testing.T) {
 	}
 }
 
-/* TestKitSchemaTables 表名去重、作用域不串味，单表 DDL 能取全 by:Leftyer dt:2024-08-06 */
+/** TestKitSchemaTables 表名去重、作用域不串味，单表 DDL 能取全 by:Leftyer dt:2024-08-06 */
 func TestKitSchemaTables(t *testing.T) {
 	seen := make(map[string]bool)
 	for _, table := range kitschema.Tables(kitschema.ScopeSys) {

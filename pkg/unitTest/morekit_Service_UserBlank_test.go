@@ -1,4 +1,4 @@
-/* morekit_Service_UserBlank_test.go 账号空白入参、保留账号类型守卫与批量删除不存在 id 的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_UserBlank_test.go 账号空白入参、保留账号类型守卫与批量删除不存在 id 的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestAddSysUserRejectsBlankAccount 全空格账号/手机号必须被拒 by:Leftyer dt:2024-08-06 */
+/** TestAddSysUserRejectsBlankAccount 全空格账号/手机号必须被拒 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -23,7 +23,7 @@ func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 	}
 }
 
-/* TestAddSysUserTrimsAccount 账号首尾空白被去掉后落库，且能按去空白后的账号查到 by:Leftyer dt:2024-08-06 */
+/** TestAddSysUserTrimsAccount 账号首尾空白被去掉后落库，且能按去空白后的账号查到 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserTrimsAccount(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -40,7 +40,7 @@ func TestAddSysUserTrimsAccount(t *testing.T) {
 	}
 }
 
-/* TestEditSysUserKeepsRootAccountType 保留账号不允许改 accounttype，否则降级后就能被删 by:Leftyer dt:2024-08-06 */
+/** TestEditSysUserKeepsRootAccountType 保留账号不允许改 accounttype，否则降级后就能被删 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -59,7 +59,7 @@ func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 	}
 }
 
-/* TestBatchRemoveSysUserRejectsMissing 批量删除混进不存在的 id 必须报错，不能报“成功” by:Leftyer dt:2024-08-06 */
+/** TestBatchRemoveSysUserRejectsMissing 批量删除混进不存在的 id 必须报错，不能报“成功” by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysUserRejectsMissing(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

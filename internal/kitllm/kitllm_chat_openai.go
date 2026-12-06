@@ -1,4 +1,4 @@
-/* kitllm_chat_openai.go OpenAI 兼容 SSE 流式解析 by:Leftyer dt:2024-08-06 */
+/** kitllm_chat_openai.go OpenAI 兼容 SSE 流式解析 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-/* OpenAI /v1/chat/completions 请求体 by:Leftyer dt:2024-08-06 */
+/** OpenAI /v1/chat/completions 请求体 by:Leftyer dt:2024-08-06 */
 type openAIRequest struct {
 	Model              string            `json:"model"`
 	Messages           []Message         `json:"messages"`
@@ -30,7 +30,7 @@ type openAIRequest struct {
 	ChatTemplateKwargs map[string]any    `json:"chat_template_kwargs,omitempty"`
 }
 
-/* OpenAI SSE 单行响应 by:Leftyer dt:2024-08-06 */
+/** OpenAI SSE 单行响应 by:Leftyer dt:2024-08-06 */
 type openAIChunk struct {
 	Choices []struct {
 		Delta struct {
@@ -46,7 +46,7 @@ type openAIChunk struct {
 	} `json:"error"`
 }
 
-/* chatStreamOpenAI 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 by:Leftyer dt:2024-08-06 */
+/** chatStreamOpenAI 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 by:Leftyer dt:2024-08-06 */
 func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messages []Message, tools []Tool, format any, opts map[string]any, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)

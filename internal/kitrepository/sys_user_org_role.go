@@ -1,4 +1,4 @@
-/* sys_user_org_role.go 用户 × 组织 × 角色三元绑定仓储，含跨仓 EnrichInfo by:Leftyer dt:2024-08-06 */
+/** sys_user_org_role.go 用户 × 组织 × 角色三元绑定仓储，含跨仓 EnrichInfo by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* SysUserOrgRole 表实体：一条绑定把单个用户、单个组织、单个角色绑在一起 by:Leftyer dt:2024-08-06 */
+/** SysUserOrgRole 表实体：一条绑定把单个用户、单个组织、单个角色绑在一起 by:Leftyer dt:2024-08-06 */
 type SysUserOrgRole struct {
 	kitutility.BaseEntity
 	UserId string `db:"userid" json:"userId"`
@@ -19,7 +19,7 @@ type SysUserOrgRole struct {
 	RoleId string `db:"roleid" json:"roleId"`
 }
 
-/* SysUserOrgRoleDto 查询模型：三向 IN 集合加补齐用的视图对象，UserInfo/RoleInfo/OrgInfo 只由 EnrichInfo 填充 by:Leftyer dt:2024-08-06 */
+/** SysUserOrgRoleDto 查询模型：三向 IN 集合加补齐用的视图对象，UserInfo/RoleInfo/OrgInfo 只由 EnrichInfo 填充 by:Leftyer dt:2024-08-06 */
 type SysUserOrgRoleDto struct {
 	SysUserOrgRole
 	UserIdIn []string   `db:"-" json:"userIdIn,omitempty"`
@@ -30,7 +30,7 @@ type SysUserOrgRoleDto struct {
 	OrgInfo  SysOrgDto  `db:"-" json:"orgInfo"`
 }
 
-/* SysUserOrgRoleQuery 查询包装 by:Leftyer dt:2024-08-06 */
+/** SysUserOrgRoleQuery 查询包装 by:Leftyer dt:2024-08-06 */
 type SysUserOrgRoleQuery struct {
 	SysUserOrgRoleDto
 	kitutility.QueryAuditShadow
@@ -42,23 +42,23 @@ type SysUserOrgRoleQuery struct {
 	OrgInfo  *SysOrgDto  `db:"-" json:"orgInfo,omitempty"`
 }
 
-/* ISysUserOrgRoleRepo 三元绑定仓储接口 by:Leftyer dt:2024-08-06 */
+/** ISysUserOrgRoleRepo 三元绑定仓储接口 by:Leftyer dt:2024-08-06 */
 type ISysUserOrgRoleRepo interface {
 	IBaseRepository[SysUserOrgRole, SysUserOrgRoleDto]
 }
 
-/* sysUserOrgRoleRepo 三元绑定仓储实现 by:Leftyer dt:2024-08-06 */
+/** sysUserOrgRoleRepo 三元绑定仓储实现 by:Leftyer dt:2024-08-06 */
 type sysUserOrgRoleRepo struct {
 	*BaseRepository[SysUserOrgRole, SysUserOrgRoleDto]
 }
 
-/* SysUserOrgRoleRepo 构造三元绑定仓储 by:Leftyer dt:2024-08-06 */
+/** SysUserOrgRoleRepo 构造三元绑定仓储 by:Leftyer dt:2024-08-06 */
 func SysUserOrgRoleRepo(db kitdb.DBer) ISysUserOrgRoleRepo {
 	base := BaseRepo[SysUserOrgRole](db, `sys_user_org_role`, buildSysUserOrgRoleWhere)
 	return &sysUserOrgRoleRepo{BaseRepository: base}
 }
 
-/* buildSysUserOrgRoleWhere 只拼外键精确匹配条件，不加 (1=0) 模糊组，因为绑定行不参与文本搜索 by:Leftyer dt:2024-08-06 */
+/** buildSysUserOrgRoleWhere 只拼外键精确匹配条件，不加 (1=0) 模糊组，因为绑定行不参与文本搜索 by:Leftyer dt:2024-08-06 */
 func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`userid`, dto.UserId).In(`userid`, dto.UserIdIn)
@@ -67,7 +67,7 @@ func buildSysUserOrgRoleWhere(dto SysUserOrgRoleDto, sb *strings.Builder) ([]any
 	return w.args, nil
 }
 
-/* SysUserOrgRoleEnrichInfo 应用层三向补齐 1) 用 map 收集去重后的 id，天然完成 enrichOperatorInfo 草稿的诉求 2) 依次向用户、组织、角色仓储取列表（SQLite 单连接下并发只会互相排队，串行更省事） 3) 回填 DTO 的补齐槽位，全程不走 SQL JOIN；某一维度查询失败只跳过该维度，不连累其它维度 by:Leftyer dt:2024-08-06 */
+/** SysUserOrgRoleEnrichInfo 应用层三向补齐 1) 用 map 收集去重后的 id，天然完成 enrichOperatorInfo 草稿的诉求 2) 依次向用户、组织、角色仓储取列表（SQLite 单连接下并发只会互相排队，串行更省事） 3) 回填 DTO 的补齐槽位，全程不走 SQL JOIN；某一维度查询失败只跳过该维度，不连累其它维度 by:Leftyer dt:2024-08-06 */
 func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	if len(list) == 0 {
 		return
@@ -94,7 +94,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		return s
 	}
 
-	/* 用户信息 */
+	/** 用户信息 */
 	userMap := make(map[string]SysUserDto)
 	if len(um) > 0 {
 		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
@@ -106,7 +106,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		}
 	}
 
-	/* 组织信息 */
+	/** 组织信息 */
 	orgMap := make(map[string]SysOrgDto)
 	if len(om) > 0 {
 		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
@@ -118,7 +118,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		}
 	}
 
-	/* 角色信息 */
+	/** 角色信息 */
 	roleMap := make(map[string]SysRoleDto)
 	if len(rm) > 0 {
 		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {

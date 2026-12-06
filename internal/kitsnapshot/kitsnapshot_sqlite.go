@@ -1,4 +1,4 @@
-/* kitsnapshot_sqlite.go SQLite 状态快照表与原子 UPSERT by:Leftyer dt:2024-08-06 */
+/** kitsnapshot_sqlite.go SQLite 状态快照表与原子 UPSERT by:Leftyer dt:2024-08-06 */
 
 package kitsnapshot
 
@@ -17,13 +17,13 @@ const defaultSnapshotTable = `state_snapshots`
 
 var snapshotTableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-/* SQLiteStore 将独立状态快照保存在调用方现有数据库中；占位符统一 $N，SQLite 与 PostgreSQL 都能执行  by:Leftyer dt:2024-08-06 */
+/** SQLiteStore 将独立状态快照保存在调用方现有数据库中；占位符统一 $N，SQLite 与 PostgreSQL 都能执行  by:Leftyer dt:2024-08-06 */
 type SQLiteStore struct {
 	db    kitdb.DBer
 	table string
 }
 
-/* NewSQLiteStore 初始化统一状态表；table 为空时使用默认 state_snapshots by:Leftyer dt:2024-08-06 */
+/** NewSQLiteStore 初始化统一状态表；table 为空时使用默认 state_snapshots by:Leftyer dt:2024-08-06 */
 func NewSQLiteStore(db kitdb.DBer, table string) (*SQLiteStore, error) {
 	if db == nil {
 		return nil, fmt.Errorf(`snapshot: SQLite 数据库未初始化`)
@@ -44,7 +44,7 @@ func NewSQLiteStore(db kitdb.DBer, table string) (*SQLiteStore, error) {
 	return store, nil
 }
 
-/* Load 读取单项状态，不存在的键返回 nil by:Leftyer dt:2024-08-06 */
+/** Load 读取单项状态，不存在的键返回 nil by:Leftyer dt:2024-08-06 */
 func (s *SQLiteStore) Load(key string) ([]byte, error) {
 	if s == nil || s.db == nil || key == `` {
 		return nil, fmt.Errorf(`snapshot: 无效的读取参数`)
@@ -63,7 +63,7 @@ func (s *SQLiteStore) Load(key string) ([]byte, error) {
 	return []byte(value), nil
 }
 
-/* Save 使用单条原子 UPSERT 持久化完整快照 by:Leftyer dt:2024-08-06 */
+/** Save 使用单条原子 UPSERT 持久化完整快照 by:Leftyer dt:2024-08-06 */
 func (s *SQLiteStore) Save(key string, value []byte) error {
 	if s == nil || s.db == nil || key == `` {
 		return fmt.Errorf(`snapshot: 无效的保存参数`)

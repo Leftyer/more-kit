@@ -1,4 +1,4 @@
-/* morekit_Schema_test.go 内置 DDL、模块重置、版本同步与一次性快照验证 by:Leftyer dt:2024-08-06 */
+/** morekit_Schema_test.go 内置 DDL、模块重置、版本同步与一次性快照验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* openSchemaDB 创建独立 SQLite 测试库 by:Leftyer dt:2024-08-06 */
+/** openSchemaDB 创建独立 SQLite 测试库 by:Leftyer dt:2024-08-06 */
 func openSchemaDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `schema_test`, ConnStr: filepath.Join(tmp, `schema`)})
@@ -21,7 +21,7 @@ func openSchemaDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/* TestDBInitSchema 验证系统表幂等建表、版本 UPSERT 与单表重置 by:Leftyer dt:2024-08-06 */
+/** TestDBInitSchema 验证系统表幂等建表、版本 UPSERT 与单表重置 by:Leftyer dt:2024-08-06 */
 func TestDBInitSchema(t *testing.T) {
 	ctx := context.Background()
 	db := openSchemaDB(t)
@@ -64,7 +64,7 @@ func TestDBInitSchema(t *testing.T) {
 	}
 }
 
-/* TestSnapshotInitOnceJSON 验证一次性初始化与 JSON 快照往返 by:Leftyer dt:2024-08-06 */
+/** TestSnapshotInitOnceJSON 验证一次性初始化与 JSON 快照往返 by:Leftyer dt:2024-08-06 */
 func TestSnapshotInitOnceJSON(t *testing.T) {
 	db := openSchemaDB(t)
 	store, err := morekit.NewSQLiteSnapshotStore(db, `app_state`)

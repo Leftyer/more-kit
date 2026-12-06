@@ -1,4 +1,4 @@
-/* kittextedit_project_test.go 多文件动态修改单的解析、试运行与两阶段应用验证 by:Leftyer dt:2024-08-06 */
+/** kittextedit_project_test.go 多文件动态修改单的解析、试运行与两阶段应用验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,10 +10,10 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kittextedit"
 )
 
-/* projTwo 两个文件各改一处的标准修改单 by:Leftyer dt:2024-08-06 */
+/** projTwo 两个文件各改一处的标准修改单 by:Leftyer dt:2024-08-06 */
 const projTwo = `{"files":[{"path":"a.go","edits":[{"mode":"replace","old":"8090","new":"8080"}]},{"path":"b.go","edits":[{"mode":"replace","old":"listen(8090)","new":"listen(8080)"}]}]}`
 
-/* TestKitTextEditParseProjectForms 验证单文件与多文件两种形态的解析与互斥约束 by:Leftyer dt:2024-08-06 */
+/** TestKitTextEditParseProjectForms 验证单文件与多文件两种形态的解析与互斥约束 by:Leftyer dt:2024-08-06 */
 func TestKitTextEditParseProjectForms(t *testing.T) {
 	single, err := kittextedit.ParseProject(`{"edits":[{"mode":"replace","old":"8090","new":"8080"}]}`)
 	if err != nil || len(single) != 1 || single[0].Path != `` || len(single[0].Edits) != 1 {
@@ -31,7 +31,7 @@ func TestKitTextEditParseProjectForms(t *testing.T) {
 	}
 }
 
-/* TestKitTextEditApplyProjectTwoPhase 全部锚点核对通过才写盘，任一失败不产生任何变更 by:Leftyer dt:2024-08-06 */
+/** TestKitTextEditApplyProjectTwoPhase 全部锚点核对通过才写盘，任一失败不产生任何变更 by:Leftyer dt:2024-08-06 */
 func TestKitTextEditApplyProjectTwoPhase(t *testing.T) {
 	root := t.TempDir()
 	write := func(name, content string) {
@@ -66,14 +66,14 @@ func TestKitTextEditApplyProjectTwoPhase(t *testing.T) {
 	}
 }
 
-/* TestKitTextEditParseProjectRejectsDuplicate 同一文件在 files 里出现两次必须拒绝，否则后一份会覆盖前一份 by:Leftyer dt:2024-08-06 */
+/** TestKitTextEditParseProjectRejectsDuplicate 同一文件在 files 里出现两次必须拒绝，否则后一份会覆盖前一份 by:Leftyer dt:2024-08-06 */
 func TestKitTextEditParseProjectRejectsDuplicate(t *testing.T) {
 	if _, err := kittextedit.ParseProject(`{"files":[{"path":"a.go","edits":[{"mode":"replace","old":"x","new":"y"}]},{"path":"./A.GO","edits":[{"mode":"replace","old":"y","new":"z"}]}]}`); err == nil {
 		t.Fatal(`重复目标文件必须被拒绝`)
 	}
 }
 
-/* TestKitTextEditAppendInnerMatch 追加块在文件中间出现时仍要追加到末尾，不能当成已应用 by:Leftyer dt:2024-08-06 */
+/** TestKitTextEditAppendInnerMatch 追加块在文件中间出现时仍要追加到末尾，不能当成已应用 by:Leftyer dt:2024-08-06 */
 func TestKitTextEditAppendInnerMatch(t *testing.T) {
 	edits, err := kittextedit.Parse(`{"edits":[{"mode":"append","new":"return nil"}]}`)
 	if err != nil {
@@ -88,7 +88,7 @@ func TestKitTextEditAppendInnerMatch(t *testing.T) {
 	}
 }
 
-/* TestKitTextEditAppendEmptyFile 空文件追加不顶出空行，非空文件前后各留一空行，重复追加幂等 by:Leftyer dt:2024-08-06 */
+/** TestKitTextEditAppendEmptyFile 空文件追加不顶出空行，非空文件前后各留一空行，重复追加幂等 by:Leftyer dt:2024-08-06 */
 func TestKitTextEditAppendEmptyFile(t *testing.T) {
 	edits, err := kittextedit.Parse(`{"edits":[{"mode":"append","new":"func Extra() {}"}]}`)
 	if err != nil {

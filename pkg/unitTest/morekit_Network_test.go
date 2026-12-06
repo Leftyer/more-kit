@@ -1,4 +1,4 @@
-/* morekit_Network_test.go 端口探测与空闲端口分配用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Network_test.go 端口探测与空闲端口分配用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestUnit-NetworkIsPortActivate by:Leftyer dt:2024-08-06 */
+/** TestUnit-NetworkIsPortActivate by:Leftyer dt:2024-08-06 */
 func TestNetworkIsPortActivate(t *testing.T) {
 	fmt.Println(`========== TestNetworkIsPortActivate Begin ==========`)
 	port := 80
@@ -22,7 +22,7 @@ func TestNetworkIsPortActivate(t *testing.T) {
 	fmt.Println(`========== TestNetworkIsPortActivate End ==========`)
 }
 
-/* TestUnit-NetworkGetFreePort by:Leftyer dt:2024-08-06 */
+/** TestUnit-NetworkGetFreePort by:Leftyer dt:2024-08-06 */
 func TestNetworkGetFreePort(t *testing.T) {
 	fmt.Println(`========== TestNetworkGetFreePort Begin ==========`)
 	p := morekit.NetworkGetFreePort()
@@ -33,7 +33,7 @@ func TestNetworkGetFreePort(t *testing.T) {
 	fmt.Println(`========== TestNetworkGetFreePort End ==========`)
 }
 
-/* BenchmarkNetworkGetFreePort by:Leftyer dt:2024-08-06 */
+/** BenchmarkNetworkGetFreePort by:Leftyer dt:2024-08-06 */
 func BenchmarkNetworkGetFreePort(b *testing.B) {
 	fmt.Println(`========== BenchmarkNetworkGetFreePort Begin ==========`)
 	for b.Loop() {

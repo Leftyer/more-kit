@@ -1,4 +1,4 @@
-/* morekit_Service_ActionBit_test.go 操作权限位唯一、空白入参与空分组返回形态的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_ActionBit_test.go 操作权限位唯一、空白入参与空分组返回形态的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedAction 直接写入一条操作，绕过服务层以便造重复位 by:Leftyer dt:2024-08-06 */
+/** kitSeedAction 直接写入一条操作，绕过服务层以便造重复位 by:Leftyer dt:2024-08-06 */
 func kitSeedAction(t *testing.T, code string, resourceType, groupType int, bit int64) *kitrepository.SysAction {
 	t.Helper()
 	act := &kitrepository.SysAction{ActCode: code, ActName: code + `名`, ResourceType: resourceType, GroupType: groupType, BitFlag: bit, SortOrder: 1}
@@ -21,7 +21,7 @@ func kitSeedAction(t *testing.T, code string, resourceType, groupType int, bit i
 	return act
 }
 
-/* TestAddSysActionRejectsBlank 空白编码/名称要被拒，带首尾空格的编码去空白后查重 by:Leftyer dt:2024-08-06 */
+/** TestAddSysActionRejectsBlank 空白编码/名称要被拒，带首尾空格的编码去空白后查重 by:Leftyer dt:2024-08-06 */
 func TestAddSysActionRejectsBlank(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -35,7 +35,7 @@ func TestAddSysActionRejectsBlank(t *testing.T) {
 	}
 }
 
-/* TestEditSysActionRejectsBitConflict 同资源同分组内权限位撞车必须拒绝，否则勾一个等于勾两个 by:Leftyer dt:2024-08-06 */
+/** TestEditSysActionRejectsBitConflict 同资源同分组内权限位撞车必须拒绝，否则勾一个等于勾两个 by:Leftyer dt:2024-08-06 */
 func TestEditSysActionRejectsBitConflict(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -57,7 +57,7 @@ func TestEditSysActionRejectsBitConflict(t *testing.T) {
 	_ = first
 }
 
-/* TestGetSysActionGroupedEmptyIsArray 无数据时返回空数组而不是 null，宿主直接 map 不会抛错 by:Leftyer dt:2024-08-06 */
+/** TestGetSysActionGroupedEmptyIsArray 无数据时返回空数组而不是 null，宿主直接 map 不会抛错 by:Leftyer dt:2024-08-06 */
 func TestGetSysActionGroupedEmptyIsArray(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

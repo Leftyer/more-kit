@@ -1,4 +1,4 @@
-/* morekit_Service_DictReserve_test.go 字典键去空白与启动期保留键保护的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_DictReserve_test.go 字典键去空白与启动期保留键保护的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* kitSeedDict 直接写一条字典项，绕过门面的排序与查重 by:Leftyer dt:2024-08-06 */
+/** kitSeedDict 直接写一条字典项，绕过门面的排序与查重 by:Leftyer dt:2024-08-06 */
 func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepository.SysDict {
 	t.Helper()
 	dict := &kitrepository.SysDict{Dickey: dickey, DicVal: dicVal, DicType: dicType, SortOrder: 1}
@@ -20,7 +20,7 @@ func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepositor
 	return dict
 }
 
-/* TestAddSysDictTrimsKey 键带首尾空格落库去空白，纯空格键与纯空格值都拒绝 by:Leftyer dt:2024-08-06 */
+/** TestAddSysDictTrimsKey 键带首尾空格落库去空白，纯空格键与纯空格值都拒绝 by:Leftyer dt:2024-08-06 */
 func TestAddSysDictTrimsKey(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -43,7 +43,7 @@ func TestAddSysDictTrimsKey(t *testing.T) {
 	}
 }
 
-/* TestRemoveSysDictReserve 保留键单删被拒、批删自动跳过，普通键照常删 by:Leftyer dt:2024-08-06 */
+/** TestRemoveSysDictReserve 保留键单删被拒、批删自动跳过，普通键照常删 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysDictReserve(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -76,7 +76,7 @@ func TestRemoveSysDictReserve(t *testing.T) {
 	}
 }
 
-/* TestEditSysDictReserveKey 保留键禁止改名但允许改值，普通键改名照常 by:Leftyer dt:2024-08-06 */
+/** TestEditSysDictReserveKey 保留键禁止改名但允许改值，普通键改名照常 by:Leftyer dt:2024-08-06 */
 func TestEditSysDictReserveKey(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

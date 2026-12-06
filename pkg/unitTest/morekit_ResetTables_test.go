@@ -1,4 +1,4 @@
-/* morekit_ResetTables_test.go 重置表事务化与启动装配校验用例 by:Leftyer dt:2024-08-06 */
+/** morekit_ResetTables_test.go 重置表事务化与启动装配校验用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestResetTablesRollsBack 种子语句写坏时，前面已执行的 DELETE 必须一起回滚 by:Leftyer dt:2024-08-06 */
+/** TestResetTablesRollsBack 种子语句写坏时，前面已执行的 DELETE 必须一起回滚 by:Leftyer dt:2024-08-06 */
 func TestResetTablesRollsBack(t *testing.T) {
 	ctx := context.Background()
 	db := openSchemaDB(t)
@@ -39,7 +39,7 @@ func TestResetTablesRollsBack(t *testing.T) {
 	}
 }
 
-/* TestResetTablesRejectsBadName 非法表名在任何写操作前就被拒 by:Leftyer dt:2024-08-06 */
+/** TestResetTablesRejectsBadName 非法表名在任何写操作前就被拒 by:Leftyer dt:2024-08-06 */
 func TestResetTablesRejectsBadName(t *testing.T) {
 	db := openSchemaDB(t)
 	done, err := morekit.DBResetTables(context.Background(), db, []string{`sys_dict; DROP TABLE sys_user`}, nil)
@@ -51,7 +51,7 @@ func TestResetTablesRejectsBadName(t *testing.T) {
 	}
 }
 
-/* TestResetTablesMultiTableNoFalseDone 两表批次里第二张表种子写坏时，返回的已完成列表必须为空 by:Leftyer dt:2024-08-06 */
+/** TestResetTablesMultiTableNoFalseDone 两表批次里第二张表种子写坏时，返回的已完成列表必须为空 by:Leftyer dt:2024-08-06 */
 func TestResetTablesMultiTableNoFalseDone(t *testing.T) {
 	ctx := context.Background()
 	db := openSchemaDB(t)
@@ -79,7 +79,7 @@ func TestResetTablesMultiTableNoFalseDone(t *testing.T) {
 	}
 }
 
-/* TestRepositorySetLoggerNil 宿主传 nil 时保留默认日志函数，错误路径不能空指针 by:Leftyer dt:2024-08-06 */
+/** TestRepositorySetLoggerNil 宿主传 nil 时保留默认日志函数，错误路径不能空指针 by:Leftyer dt:2024-08-06 */
 func TestRepositorySetLoggerNil(t *testing.T) {
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.BaseRepo[kitrepository.SysUser](db, `no_such_table`, func(dto kitrepository.SysUserDto, sb *strings.Builder) ([]any, error) { return nil, nil })
@@ -90,7 +90,7 @@ func TestRepositorySetLoggerNil(t *testing.T) {
 	}
 }
 
-/* TestDBUpVersionRejectsEmpty 空版本写库会把库里 CurrtVersion 冲成空串，必须直接拒绝 by:Leftyer dt:2024-08-06 */
+/** TestDBUpVersionRejectsEmpty 空版本写库会把库里 CurrtVersion 冲成空串，必须直接拒绝 by:Leftyer dt:2024-08-06 */
 func TestDBUpVersionRejectsEmpty(t *testing.T) {
 	db := openSchemaDB(t)
 	if err := morekit.DBUpVersion(context.Background(), db, ``); err == nil {
@@ -101,7 +101,7 @@ func TestDBUpVersionRejectsEmpty(t *testing.T) {
 	}
 }
 
-/* TestBootstrapValidatesRequiredFields 缺库名或缓存目录名时直接报错，不落盘 by:Leftyer dt:2024-08-06 */
+/** TestBootstrapValidatesRequiredFields 缺库名或缓存目录名时直接报错，不落盘 by:Leftyer dt:2024-08-06 */
 func TestBootstrapValidatesRequiredFields(t *testing.T) {
 	if _, err := morekit.Bootstrap(morekit.BootstrapConfig{}); err == nil ||
 		!strings.Contains(err.Error(), `数据库名不能为空`) {

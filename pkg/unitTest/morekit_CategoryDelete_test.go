@@ -1,4 +1,4 @@
-/* morekit_CategoryDelete_test.go 动态表软删除必须真的命中行：占位符顺序错位曾让删除恒失败 by:Leftyer dt:2024-08-06 */
+/** morekit_CategoryDelete_test.go 动态表软删除必须真的命中行：占位符顺序错位曾让删除恒失败 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -9,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
-/* TestRemoveCategoryDataAffectsRow 单行删除必须真的把 isdeleted 置 1 并刷新 utime by:Leftyer dt:2024-08-06 */
+/** TestRemoveCategoryDataAffectsRow 单行删除必须真的把 isdeleted 置 1 并刷新 utime by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -34,7 +34,7 @@ func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 	}
 }
 
-/* TestRemoveCategoryDataScopedByWorkspace 带工区时不能越过工区删别的数据 by:Leftyer dt:2024-08-06 */
+/** TestRemoveCategoryDataScopedByWorkspace 带工区时不能越过工区删别的数据 by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataScopedByWorkspace(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()

@@ -1,4 +1,4 @@
-/* kitdb_type_test.go 列类型推断与 SQLite 库名白名单用例 by:Leftyer dt:2024-08-06 */
+/** kitdb_type_test.go 列类型推断与 SQLite 库名白名单用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -8,7 +8,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestDBColumnTypeByValue 整数不得落成 REAL，浮点保留 REAL by:Leftyer dt:2024-08-06 */
+/** TestDBColumnTypeByValue 整数不得落成 REAL，浮点保留 REAL by:Leftyer dt:2024-08-06 */
 func TestDBColumnTypeByValue(t *testing.T) {
 	cases := []struct {
 		value any
@@ -30,7 +30,7 @@ func TestDBColumnTypeByValue(t *testing.T) {
 	}
 }
 
-/* TestSQLiteRejectsBadDBName 空库名与带路径分隔符的库名必须在建库前被拒 by:Leftyer dt:2024-08-06 */
+/** TestSQLiteRejectsBadDBName 空库名与带路径分隔符的库名必须在建库前被拒 by:Leftyer dt:2024-08-06 */
 func TestSQLiteRejectsBadDBName(t *testing.T) {
 	bad := []string{``, `../escape`, `a\b`, `a/b`, `x.db`}
 	for _, name := range bad {

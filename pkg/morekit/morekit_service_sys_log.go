@@ -1,4 +1,4 @@
-/* morekit_service_sys_log.go 操作审计日志服务门面 by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys_log.go 操作审计日志服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -11,38 +11,38 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* SysLogService 审计日志服务封装 by:Leftyer dt:2024-08-06 */
+/** SysLogService 审计日志服务封装 by:Leftyer dt:2024-08-06 */
 type SysLogService struct{}
 
-/* ManSysLogService 构造函数 by:Leftyer dt:2024-08-06 */
+/** ManSysLogService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysLogService() *SysLogService {
 	return &SysLogService{}
 }
 
-/* GetSysLogSingle 单条查询，查完由 SysLogEnrichInfo 补操作人信息 by:Leftyer dt:2024-08-06 */
+/** GetSysLogSingle 单条查询，查完由 SysLogEnrichInfo 补操作人信息 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/* GetSysLogList 全量列表，附操作人信息 by:Leftyer dt:2024-08-06 */
+/** GetSysLogList 全量列表，附操作人信息 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	return kitrepository.CrudGetList(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog, ``, ``,
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/* GetSysLogCount 只查总数 by:Leftyer dt:2024-08-06 */
+/** GetSysLogCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogCount(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog)
 }
 
-/* GetSysLogPage 分页列表，附操作人信息 by:Leftyer dt:2024-08-06 */
+/** GetSysLogPage 分页列表，附操作人信息 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/* AddSysLog 新增日志，操作人由 kitrepository.CurrentOperatorID() 自动写入，标题按库表长度截断 by:Leftyer dt:2024-08-06 */
+/** AddSysLog 新增日志，操作人由 kitrepository.CurrentOperatorID() 自动写入，标题按库表长度截断 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.LogTitle == `` {
 		return fail(`日志标题不能为空`)
@@ -56,7 +56,7 @@ func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogD
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
 
-/* EditSysLog 供管理员补录 by:Leftyer dt:2024-08-06 */
+/** EditSysLog 供管理员补录 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.Id == `` {
 		return fail(`日志ID不能为空`)
@@ -93,12 +93,12 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
 
-/* RemoveSysLog 软删除 by:Leftyer dt:2024-08-06 */
+/** RemoveSysLog 软删除 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) RemoveSysLog(ctx context.Context, id string) kitutility.APIResult {
 	return kitrepository.CrudRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), id, entitySysLog)
 }
 
-/* BatchRemoveSysLog 批量软删除 by:Leftyer dt:2024-08-06 */
+/** BatchRemoveSysLog 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) BatchRemoveSysLog(ctx context.Context, ids []string) kitutility.APIResult {
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), ids, entitySysLog)
 }

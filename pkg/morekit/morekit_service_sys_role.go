@@ -1,4 +1,4 @@
-/* morekit_service_sys_role.go 角色服务门面 by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys_role.go 角色服务门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -12,17 +12,17 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* ========================== 角色域 + 保留角色守卫 ========================== by:Leftyer dt:2024-08-06 */
+/** ========================== 角色域 + 保留角色守卫 ========================== by:Leftyer dt:2024-08-06 */
 
-/* SysRoleService 角色域服务 by:Leftyer dt:2024-08-06 */
+/** SysRoleService 角色域服务 by:Leftyer dt:2024-08-06 */
 type SysRoleService struct{}
 
-/* ManSysRoleService 构造函数 by:Leftyer dt:2024-08-06 */
+/** ManSysRoleService 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysRoleService() *SysRoleService {
 	return &SysRoleService{}
 }
 
-/* GetSysRoleSingle 单条查询 by:Leftyer dt:2024-08-06 */
+/** GetSysRoleSingle 单条查询 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
@@ -36,7 +36,7 @@ func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitreposito
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role)}
 }
 
-/* GetSysRoleList 列表查询 by:Leftyer dt:2024-08-06 */
+/** GetSysRoleList 列表查询 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleList(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
@@ -49,7 +49,7 @@ func (s *SysRoleService) GetSysRoleList(ctx context.Context, query kitrepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysRole, kitrepository.SysRoleDto](list)}
 }
 
-/* GetSysRoleCount 只查总数 by:Leftyer dt:2024-08-06 */
+/** GetSysRoleCount 只查总数 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleCount(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
@@ -60,7 +60,7 @@ func (s *SysRoleService) GetSysRoleCount(ctx context.Context, query kitrepositor
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
 }
 
-/* GetSysRolePage 分页查询 by:Leftyer dt:2024-08-06 */
+/** GetSysRolePage 分页查询 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
@@ -71,7 +71,7 @@ func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitutility.PageResult[kitrepository.SysRoleDto]{List: kitmapper.MapperBatch[*kitrepository.SysRole, *kitrepository.SysRoleDto](pageRes.List), Total: pageRes.Total}}
 }
 
-/* AddSysRole 新增角色 by:Leftyer dt:2024-08-06 */
+/** AddSysRole 新增角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRoleDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeAdd); err != nil {
 		return fail(err.Error())
@@ -114,7 +114,7 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role)}
 }
 
-/* EditSysRole 编辑角色 by:Leftyer dt:2024-08-06 */
+/** EditSysRole 编辑角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysRoleDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -165,12 +165,12 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](updateRole)}
 }
 
-/* rootRoleCode 保留角色判定 by:Leftyer dt:2024-08-06 */
+/** rootRoleCode 保留角色判定 by:Leftyer dt:2024-08-06 */
 func rootRoleCode(roleCode, id string) bool {
 	return rootRoleCodes[roleCode] || kitrepository.IgnoreRootsRole(id)
 }
 
-/* RemoveSysRole 删除角色 by:Leftyer dt:2024-08-06 */
+/** RemoveSysRole 删除角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutility.APIResult {
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
@@ -201,7 +201,7 @@ func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutilit
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/* BatchRemoveSysRole 批量删除 by:Leftyer dt:2024-08-06 */
+/** BatchRemoveSysRole 批量删除 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) kitutility.APIResult {
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
@@ -244,7 +244,7 @@ func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) k
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
 }
 
-/* clearRoleAssets 一次清掉角色授权与用户-角色绑定，避免删角色后矩阵与用户权限里留下悬空引用 by:Leftyer dt:2024-08-06 */
+/** clearRoleAssets 一次清掉角色授权与用户-角色绑定，避免删角色后矩阵与用户权限里留下悬空引用 by:Leftyer dt:2024-08-06 */
 func clearRoleAssets(ctx context.Context, roleIds []string) error {
 	if len(roleIds) == 0 {
 		return nil

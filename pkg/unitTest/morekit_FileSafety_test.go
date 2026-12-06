@@ -1,4 +1,4 @@
-/* morekit_FileSafety_test.go 文件名清理与上传路径用例 by:Leftyer dt:2024-08-06 */
+/** morekit_FileSafety_test.go 文件名清理与上传路径用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestSafeFileNameReserved  Windows 设备名与纯点名一律回退 export，正常名保持原样 by:Leftyer dt:2024-08-06 */
+/** TestSafeFileNameReserved  Windows 设备名与纯点名一律回退 export，正常名保持原样 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameReserved(t *testing.T) {
 	cases := map[string]string{`CON`: `export`, `con.txt`: `export`, `COM1`: `export`, `LPT9.csv`: `export`, `..`: `export`, `  .  `: `export`, ``: `export`, `报表`: `报表`, `a:b*c?.xlsx`: `a_b_c_.xlsx`, `console.xlsx`: `console.xlsx`}
 	for in, want := range cases {
@@ -22,7 +22,7 @@ func TestSafeFileNameReserved(t *testing.T) {
 	}
 }
 
-/* TestUploadFileRejectsEscape 子目录越界必须在上传前被拒 by:Leftyer dt:2024-08-06 */
+/** TestUploadFileRejectsEscape 子目录越界必须在上传前被拒 by:Leftyer dt:2024-08-06 */
 func TestUploadFileRejectsEscape(t *testing.T) {
 	cfg := morekit.FileConfig{UploadRoot: t.TempDir()}
 	for _, sub := range []string{`../escape`, `a/../../b`} {
@@ -41,7 +41,7 @@ func TestUploadFileRejectsEscape(t *testing.T) {
 	}
 }
 
-/* TestUploadSmallFileStreamed UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） by:Leftyer dt:2024-08-06 */
+/** TestUploadSmallFileStreamed UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） by:Leftyer dt:2024-08-06 */
 func TestUploadSmallFileStreamed(t *testing.T) {
 	root := t.TempDir()
 	cfg := morekit.FileConfig{UploadRoot: root, UploadMode: 1}
@@ -59,7 +59,7 @@ func TestUploadSmallFileStreamed(t *testing.T) {
 	}
 }
 
-/* TestReadProjectTextFileUnlimited maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 by:Leftyer dt:2024-08-06 */
+/** TestReadProjectTextFileUnlimited maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 by:Leftyer dt:2024-08-06 */
 func TestReadProjectTextFileUnlimited(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, `note.go`)
@@ -74,7 +74,7 @@ func TestReadProjectTextFileUnlimited(t *testing.T) {
 	}
 }
 
-/* newUploadHeader 用内存 multipart 造一个 *multipart.FileHeader by:Leftyer dt:2024-08-06 */
+/** newUploadHeader 用内存 multipart 造一个 *multipart.FileHeader by:Leftyer dt:2024-08-06 */
 func newUploadHeader(t *testing.T, name string, data []byte) *multipart.FileHeader {
 	t.Helper()
 	body := new(bytes.Buffer)

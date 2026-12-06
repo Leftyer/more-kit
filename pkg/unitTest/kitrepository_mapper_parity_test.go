@@ -1,4 +1,4 @@
-/* kitrepository_mapper_parity_test.go 仓储全部实体→DTO 经字段直搬后与 copier 结果逐字段相同 by:Leftyer dt:2024-08-06 */
+/** kitrepository_mapper_parity_test.go 仓储全部实体→DTO 经字段直搬后与 copier 结果逐字段相同 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -13,7 +13,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
-/* fillProbe 用反射把标量字段填成非零值，逐字段比对才不是空对空 by:Leftyer dt:2024-08-06 */
+/** fillProbe 用反射把标量字段填成非零值，逐字段比对才不是空对空 by:Leftyer dt:2024-08-06 */
 func fillProbe(v reflect.Value, seed int) {
 	if !v.CanSet() {
 		return
@@ -36,7 +36,7 @@ func fillProbe(v reflect.Value, seed int) {
 	}
 }
 
-/* assertRepoParity 直搬结果必须与 copier 基线完全一致 by:Leftyer dt:2024-08-06 */
+/** assertRepoParity 直搬结果必须与 copier 基线完全一致 by:Leftyer dt:2024-08-06 */
 func assertRepoParity[T any, D any](t *testing.T, seed int) {
 	t.Helper()
 	var src T
@@ -51,7 +51,7 @@ func assertRepoParity[T any, D any](t *testing.T, seed int) {
 	}
 }
 
-/* TestKitRepositoryMapperParity 覆盖仓储层全部实体→DTO 类型对 by:Leftyer dt:2024-08-06 */
+/** TestKitRepositoryMapperParity 覆盖仓储层全部实体→DTO 类型对 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryMapperParity(t *testing.T) {
 	t.Run(`SysUser`, func(t *testing.T) { assertRepoParity[kitrepository.SysUser, kitrepository.SysUserDto](t, 1) })
 	t.Run(`SysLog`, func(t *testing.T) { assertRepoParity[kitrepository.SysLog, kitrepository.SysLogDto](t, 2) })
@@ -81,7 +81,7 @@ func TestKitRepositoryMapperParity(t *testing.T) {
 	})
 }
 
-/* BenchmarkKitRepositoryMapperBatchSysLog 列表页最常见的一对：200 行审计日志转 DTO by:Leftyer dt:2024-08-06 */
+/** BenchmarkKitRepositoryMapperBatchSysLog 列表页最常见的一对：200 行审计日志转 DTO by:Leftyer dt:2024-08-06 */
 func BenchmarkKitRepositoryMapperBatchSysLog(b *testing.B) {
 	src := make([]kitrepository.SysLog, 200)
 	for i := range src {

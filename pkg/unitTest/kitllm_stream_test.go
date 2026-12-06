@@ -1,4 +1,4 @@
-/* kitllm_stream_test.go 双协议流式解析与思考帧回归 by:Leftyer dt:2024-08-06 */
+/** kitllm_stream_test.go 双协议流式解析与思考帧回归 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -19,7 +19,7 @@ const (
 	ctJSON = `application/json`
 )
 
-/* llmServer 起假模型服务：返回固定正文，并回传最后一次请求体 by:Leftyer dt:2024-08-06 */
+/** llmServer 起假模型服务：返回固定正文，并回传最后一次请求体 by:Leftyer dt:2024-08-06 */
 func llmServer(t *testing.T, contentType, payload string) (string, *map[string]any) {
 	t.Helper()
 	got := map[string]any{}
@@ -33,7 +33,7 @@ func llmServer(t *testing.T, contentType, payload string) (string, *map[string]a
 	return srv.URL, &got
 }
 
-/* TestKitLLMChatFinishWithoutDone 只发 finish_reason 就关流的服务，正文完整必须按成功返回 by:Leftyer dt:2024-08-06 */
+/** TestKitLLMChatFinishWithoutDone 只发 finish_reason 就关流的服务，正文完整必须按成功返回 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatFinishWithoutDone(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `data: {"choices":[{"delta":{"content":"你"}}]}
 
@@ -46,7 +46,7 @@ data: {"choices":[{"delta":{"content":"好"},"finish_reason":"stop"}]}
 	}
 }
 
-/* TestKitLLMChatEmptyStream 既无内容也无 finish 时必须报流中断 by:Leftyer dt:2024-08-06 */
+/** TestKitLLMChatEmptyStream 既无内容也无 finish 时必须报流中断 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatEmptyStream(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, ``)
 	if _, err := kitllm.Chat(context.Background(), `deepseek`, url, `k`, `m`, []kitllm.Message{{Role: `user`, Content: `hi`}}, nil, nil, ``); err == nil {
@@ -54,7 +54,7 @@ func TestKitLLMChatEmptyStream(t *testing.T) {
 	}
 }
 
-/* TestKitLLMChatOptionNumeric 宿主经 YAML/JSON 传 float64 时 max_tokens 与 temperature 不能丢 by:Leftyer dt:2024-08-06 */
+/** TestKitLLMChatOptionNumeric 宿主经 YAML/JSON 传 float64 时 max_tokens 与 temperature 不能丢 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOptionNumeric(t *testing.T) {
 	url, got := llmServer(t, ctSSE, `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]} data: [DONE]`)
 	opts := map[string]any{`num_predict`: float64(128), `temperature`: json.Number(`0.7`)}
@@ -69,7 +69,7 @@ func TestKitLLMChatOptionNumeric(t *testing.T) {
 	}
 }
 
-/* TestKitLLMPullModelErrorChunk 下载中断时 Ollama 只回一帧 error，不能当成下载完成 by:Leftyer dt:2024-08-06 */
+/** TestKitLLMPullModelErrorChunk 下载中断时 Ollama 只回一帧 error，不能当成下载完成 by:Leftyer dt:2024-08-06 */
 func TestKitLLMPullModelErrorChunk(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `{"status":"pulling manifest"} {"error":"pull model manifest: file does not exist"}`)
 	progress := 0
@@ -79,7 +79,7 @@ func TestKitLLMPullModelErrorChunk(t *testing.T) {
 	}
 }
 
-/* TestKitLLMChatOllamaThink 默认关闭思考，opts 显式 think=true 时必须放行 by:Leftyer dt:2024-08-06 */
+/** TestKitLLMChatOllamaThink 默认关闭思考，opts 显式 think=true 时必须放行 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOllamaThink(t *testing.T) {
 	payload := `{"message":{"content":"ok"},"done":false} {"message":{"content":""},"done":true,"done_reason":"stop","prompt_eval_count":3,"eval_count":2}`
 	for _, want := range []bool{false, true} {
@@ -95,7 +95,7 @@ func TestKitLLMChatOllamaThink(t *testing.T) {
 	}
 }
 
-/* TestKitLLMChatOllamaReasoningFrames 思考内容走 message.thinking，必须作为 reasoning 帧单独推出 by:Leftyer dt:2024-08-06 */
+/** TestKitLLMChatOllamaReasoningFrames 思考内容走 message.thinking，必须作为 reasoning 帧单独推出 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOllamaReasoningFrames(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `{"message":{"thinking":"先想"},"done":false} {"message":{"content":"答案"},"done":false} {"message":{"content":""},"done":true,"done_reason":"stop","prompt_eval_count":5,"eval_count":3}`)
 	var reasoning, text []string
@@ -112,7 +112,7 @@ func TestKitLLMChatOllamaReasoningFrames(t *testing.T) {
 	}
 }
 
-/* TestKitLLMChatStreamMissingDone 无 done 帧就断流时必须报错并带模型名 by:Leftyer dt:2024-08-06 */
+/** TestKitLLMChatStreamMissingDone 无 done 帧就断流时必须报错并带模型名 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatStreamMissingDone(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `{"message":{"content":"半"},"done":false}`)
 	err := kitllm.ChatStream(context.Background(), `ollama`, url, ``, `qwen3`,

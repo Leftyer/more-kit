@@ -1,4 +1,4 @@
-/* kitllm_chat_ollama.go Ollama NDJSON 流式解析 by:Leftyer dt:2024-08-06 */
+/** kitllm_chat_ollama.go Ollama NDJSON 流式解析 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-/* Ollama /api/chat 请求体 by:Leftyer dt:2024-08-06 */
+/** Ollama /api/chat 请求体 by:Leftyer dt:2024-08-06 */
 type chatRequest struct {
 	Model     string         `json:"model"`
 	Messages  []Message      `json:"messages"`
@@ -26,7 +26,7 @@ type chatRequest struct {
 	Think     *bool          `json:"think,omitempty"`
 }
 
-/* Ollama NDJSON 单行响应 by:Leftyer dt:2024-08-06 */
+/** Ollama NDJSON 单行响应 by:Leftyer dt:2024-08-06 */
 type ollamaChunk struct {
 	Message struct {
 		Role      string     `json:"role"`
@@ -41,7 +41,7 @@ type ollamaChunk struct {
 	EvalCount       int    `json:"eval_count"`
 }
 
-/* chatStreamOllama 解析 Ollama /api/chat NDJSON by:Leftyer dt:2024-08-06 */
+/** chatStreamOllama 解析 Ollama /api/chat NDJSON by:Leftyer dt:2024-08-06 */
 func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Message, tools []Tool, format any, opts map[string]any, keepAlive string, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)

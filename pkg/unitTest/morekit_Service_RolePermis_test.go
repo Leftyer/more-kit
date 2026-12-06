@@ -1,4 +1,4 @@
-/* morekit_Service_RolePermis_test.go 权限矩阵编辑合并、按角色清空与默认授权回填的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Service_RolePermis_test.go 权限矩阵编辑合并、按角色清空与默认授权回填的用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/* TestEditSysRolePermisKeepsUnsetFields 权限矩阵只回传一格时，roleid/menuid 必须保留 by:Leftyer dt:2024-08-06 */
+/** TestEditSysRolePermisKeepsUnsetFields 权限矩阵只回传一格时，roleid/menuid 必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -34,7 +34,7 @@ func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/* TestClearByRoleRemovesAll 按角色清空必须一次清干净，且不碰其他角色 by:Leftyer dt:2024-08-06 */
+/** TestClearByRoleRemovesAll 按角色清空必须一次清干净，且不碰其他角色 by:Leftyer dt:2024-08-06 */
 func TestClearByRoleRemovesAll(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)
@@ -60,7 +60,7 @@ func TestClearByRoleRemovesAll(t *testing.T) {
 	}
 }
 
-/* TestEnsureRoleMenuGrantsIdempotent 默认授权回填：首轮补菜单、第二轮为零，且行数与菜单数一致 by:Leftyer dt:2024-08-06 */
+/** TestEnsureRoleMenuGrantsIdempotent 默认授权回填：首轮补菜单、第二轮为零，且行数与菜单数一致 by:Leftyer dt:2024-08-06 */
 func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 	ctx := context.Background()
 	withServiceDB(t)

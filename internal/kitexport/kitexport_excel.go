@@ -1,10 +1,10 @@
-/* kitexport_excel.go Excel 导出构建 by:Leftyer dt:2024-08-06 */
+/** kitexport_excel.go Excel 导出构建 by:Leftyer dt:2024-08-06 */
 
 package kitexport
 
 import "gitee.com/Leftyer/more-kit/internal/kitexcel"
 
-/* buildExcel 按列顺序生成 Excel 表头、数据行和列宽 by:Leftyer dt:2024-08-06 */
+/** buildExcel 按列顺序生成 Excel 表头、数据行和列宽 by:Leftyer dt:2024-08-06 */
 func buildExcel(req ExportRequest) ([]byte, error) {
 	header, widths := make([]any, len(req.Columns)), make([]int, len(req.Columns))
 	for i, c := range req.Columns {

@@ -1,4 +1,4 @@
-/* morekit_QueryShadow_test.go 端到端验证 Query shadow 层 by:Leftyer dt:2024-08-06 */
+/** morekit_QueryShadow_test.go 端到端验证 Query shadow 层 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -10,7 +10,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
-/* TestQueryShadowUnmarshalAndMap: shadow 字段接收 JSON、mapper 拷入 Dto、审计字段同步到 Dto by:Leftyer dt:2024-08-06 */
+/** TestQueryShadowUnmarshalAndMap: shadow 字段接收 JSON、mapper 拷入 Dto、审计字段同步到 Dto by:Leftyer dt:2024-08-06 */
 func TestQueryShadowUnmarshalAndMap(t *testing.T) {
 	raw := []byte(`{"id":"n1","title":"菜单","icon":"HomeOutlined","tag":"moreUser","parentId":"p1","categoryType":4,"categoryStatus":1,"sortOrder":3,"categoryTypeIn":[1,4]}`)
 	var q kitrepository.SysCategoryQuery
@@ -25,7 +25,7 @@ func TestQueryShadowUnmarshalAndMap(t *testing.T) {
 	}
 }
 
-/* TestQueryShadowUserAndRole: OrgList/IgnoreRoot/User 模糊字段与 RoleQuery 的拷贝 by:Leftyer dt:2024-08-06 */
+/** TestQueryShadowUserAndRole: OrgList/IgnoreRoot/User 模糊字段与 RoleQuery 的拷贝 by:Leftyer dt:2024-08-06 */
 func TestQueryShadowUserAndRole(t *testing.T) {
 	raw := []byte(`{"accountNo":"admin","IgnoreRoot":true,"orgList":[{"orgCode":"o1"}],"accountLike":"a"}`)
 	var q kitrepository.SysUserQuery
@@ -48,7 +48,7 @@ func TestQueryShadowUserAndRole(t *testing.T) {
 	}
 }
 
-/* TestQueryShadowLogOperatorInfo: 日志查询不再强制 operatorInfo；传入时指针正确落点 by:Leftyer dt:2024-08-06 */
+/** TestQueryShadowLogOperatorInfo: 日志查询不再强制 operatorInfo；传入时指针正确落点 by:Leftyer dt:2024-08-06 */
 func TestQueryShadowLogOperatorInfo(t *testing.T) {
 	var q kitrepository.SysLogQuery
 	if err := json.Unmarshal([]byte(`{"logTitleLike":"登录"}`), &q); err != nil {
@@ -71,7 +71,7 @@ func TestQueryShadowLogOperatorInfo(t *testing.T) {
 	}
 }
 
-/* TestQueryShadowCurrentUserInfo: 登录上下文访问 shadow 字段（原先走嵌入路径）不受影响 by:Leftyer dt:2024-08-06 */
+/** TestQueryShadowCurrentUserInfo: 登录上下文访问 shadow 字段（原先走嵌入路径）不受影响 by:Leftyer dt:2024-08-06 */
 func TestQueryShadowCurrentUserInfo(t *testing.T) {
 	var q kitrepository.SysUserQuery
 	payload := []byte(`{"accountNo":"op","accountPwd":"secret","wkNo":"w1","phone":"138"}`)

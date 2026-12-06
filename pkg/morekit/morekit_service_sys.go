@@ -1,4 +1,4 @@
-/* morekit_service_sys.go IAM 操作员生命周期服务门面（登录/改密/头像/组织信息） by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys.go IAM 操作员生命周期服务门面（登录/改密/头像/组织信息） by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -24,25 +24,25 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/* SysService IAM 域服务封装 by:Leftyer dt:2024-08-06 */
+/** SysService IAM 域服务封装 by:Leftyer dt:2024-08-06 */
 type SysService struct{}
 
-/* ManSysService 构造函数（ManSysLogService 链路与 Log 热路径都会调） by:Leftyer dt:2024-08-06 */
+/** ManSysService 构造函数（ManSysLogService 链路与 Log 热路径都会调） by:Leftyer dt:2024-08-06 */
 func ManSysService() *SysService { return &SysService{} }
 
-/* loginFailLimit 连续失败达到该次数即锁定，loginLockWindow 锁定时长 by:Leftyer dt:2026-12-06 */
+/** loginFailLimit 连续失败达到该次数即锁定，loginLockWindow 锁定时长 by:Leftyer dt:2026-12-06 */
 const (
 	loginFailLimit  = 5
 	loginLockWindow = 5 * time.Minute
 )
 
-/* loginFailRecord 单账号的失败次数与锁定截止时间 by:Leftyer dt:2026-12-06 */
+/** loginFailRecord 单账号的失败次数与锁定截止时间 by:Leftyer dt:2026-12-06 */
 type loginFailRecord struct {
 	count int
 	until time.Time
 }
 
-/* loginGuardState 登录失败计数，进程内有效（单机桌面单实例足够，重启即解锁） by:Leftyer dt:2026-12-06 */
+/** loginGuardState 登录失败计数，进程内有效（单机桌面单实例足够，重启即解锁） by:Leftyer dt:2026-12-06 */
 type loginGuardState struct {
 	sync.Mutex
 	fails map[string]loginFailRecord
@@ -50,7 +50,7 @@ type loginGuardState struct {
 
 var loginGuard = &loginGuardState{fails: map[string]loginFailRecord{}}
 
-/* loginKey 失败计数维度：账号 > 手机号 > 工号 by:Leftyer dt:2026-12-06 */
+/** loginKey 失败计数维度：账号 > 手机号 > 工号 by:Leftyer dt:2026-12-06 */
 func loginKey(q kitrepository.SysUserQuery) string {
 	if q.AccountNo != `` {
 		return q.AccountNo
@@ -61,7 +61,7 @@ func loginKey(q kitrepository.SysUserQuery) string {
 	return q.WkNo
 }
 
-/* loginLockLeft 命中锁定窗口时返回剩余时长 by:Leftyer dt:2026-12-06 */
+/** loginLockLeft 命中锁定窗口时返回剩余时长 by:Leftyer dt:2026-12-06 */
 func loginLockLeft(key string) (time.Duration, bool) {
 	loginGuard.Lock()
 	defer loginGuard.Unlock()
@@ -72,11 +72,11 @@ func loginLockLeft(key string) (time.Duration, bool) {
 	return time.Until(rec.until), true
 }
 
-/* loginFailHit 记一次失败，累计到上限后开启锁定窗口并返回剩余时长 by:Leftyer dt:2026-12-06 */
+/** loginFailHit 记一次失败，累计到上限后开启锁定窗口并返回剩余时长 by:Leftyer dt:2026-12-06 */
 func loginFailHit(key string) time.Duration {
 	loginGuard.Lock()
 	defer loginGuard.Unlock()
-	/* 防止脏账号名把计数器撑爆：超容量直接整表重置，解锁成本等同重启 */
+	/** 防止脏账号名把计数器撑爆：超容量直接整表重置，解锁成本等同重启 */
 	if len(loginGuard.fails) >= loginFailLimit*256 {
 		loginGuard.fails = map[string]loginFailRecord{}
 	}
@@ -89,19 +89,19 @@ func loginFailHit(key string) time.Duration {
 	return time.Until(rec.until)
 }
 
-/* loginClear 登录成功后清掉该账号的失败痕迹 by:Leftyer dt:2026-12-06 */
+/** loginClear 登录成功后清掉该账号的失败痕迹 by:Leftyer dt:2026-12-06 */
 func loginClear(key string) {
 	loginGuard.Lock()
 	delete(loginGuard.fails, key)
 	loginGuard.Unlock()
 }
 
-/* loginLockMessage 锁定提示统一文案 by:Leftyer dt:2026-12-06 */
+/** loginLockMessage 锁定提示统一文案 by:Leftyer dt:2026-12-06 */
 func loginLockMessage(left time.Duration) string {
 	return fmt.Sprintf(`登录失败次数过多，请 %d 分钟后再试`, int(math.Ceil(left.Minutes())))
 }
 
-/* LoginAsync 登录： 1) 走 sqlite 按账号/手机号/工号三选一解析用户 2) 校验 Bcrypt 口令与 IsActive 状态，成功后清除口令字段 3) 经 getUserRelevantInfo 与 getOrgListByUserId 回填角色/组织 4) 覆写 kitrepository.CurrentUserInfo（登录上下文的唯一写入点） 5) 经 LogInfo 记审计日志 注意：LastLoginTime 只存在内存里，库里那一列已废弃（见 v1.1 待办） by:Leftyer dt:2024-08-06 */
+/** LoginAsync 登录： 1) 走 sqlite 按账号/手机号/工号三选一解析用户 2) 校验 Bcrypt 口令与 IsActive 状态，成功后清除口令字段 3) 经 getUserRelevantInfo 与 getOrgListByUserId 回填角色/组织 4) 覆写 kitrepository.CurrentUserInfo（登录上下文的唯一写入点） 5) 经 LogInfo 记审计日志 注意：LastLoginTime 只存在内存里，库里那一列已废弃（见 v1.1 待办） by:Leftyer dt:2024-08-06 */
 func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	query.AccountNo = strings.TrimSpace(query.AccountNo)
 	query.Phone = strings.TrimSpace(query.Phone)
@@ -114,12 +114,12 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	}
 
 	key := loginKey(query)
-	/* 登录校验期间不沿用上一会话的身份快照，否则失败审计会把操作人记成上一个人 by:Leftyer dt:2026-12-06 */
+	/** 登录校验期间不沿用上一会话的身份快照，否则失败审计会把操作人记成上一个人 by:Leftyer dt:2026-12-06 */
 	kitrepository.SetCurrentUserInfo(nil)
 	if left, locked := loginLockLeft(key); locked {
 		return fail(loginLockMessage(left))
 	}
-	/* 失败一律返回同一句账号或密码错误，不给撞库者区分账号是否存在的信号；按输入值与用户 id 双维度计数，避免换手机号/工号形态绕过 */
+	/** 失败一律返回同一句账号或密码错误，不给撞库者区分账号是否存在的信号；按输入值与用户 id 双维度计数，避免换手机号/工号形态绕过 */
 	deny := func(reason string, keys ...string) kitutility.APIResult {
 		var left time.Duration
 		for _, k := range keys {
@@ -172,10 +172,10 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 
 var avatarIdPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
-/* avatarMaxBytes 头像体积上限 by:Leftyer dt:2024-08-06 */
+/** avatarMaxBytes 头像体积上限 by:Leftyer dt:2024-08-06 */
 const avatarMaxBytes = 4 << 20
 
-/* UpPwd 改密：校验原密码 → Bcrypt 哈希 → 落库，并记审计日志 by:Leftyer dt:2024-08-06 */
+/** UpPwd 改密：校验原密码 → Bcrypt 哈希 → 落库，并记审计日志 by:Leftyer dt:2024-08-06 */
 func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) kitutility.APIResult {
 	if userId == `` {
 		return fail(`用户ID不能为空`)
@@ -213,12 +213,12 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	}
 
 	LogInfo(ctx, fmt.Sprintf(`⌈%s⌋修改密码成功`, user.AccountNo), 2, `操作日志`)
-	/* 改密即作废旧会话：清掉服务端身份快照，避免旧登录态继续以原身份鉴权 by:Leftyer dt:2026-12-06 */
+	/** 改密即作废旧会话：清掉服务端身份快照，避免旧登录态继续以原身份鉴权 by:Leftyer dt:2026-12-06 */
 	kitrepository.SetCurrentUserInfo(nil)
 	return kitutility.APIResult{Code: 1, Message: `密码修改成功`}
 }
 
-/* UpAvatar 头像写入 CachePath/Avatar，同时更新 user.Avatar 字段 by:Leftyer dt:2024-08-06 */
+/** UpAvatar 头像写入 CachePath/Avatar，同时更新 user.Avatar 字段 by:Leftyer dt:2024-08-06 */
 func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byte, ext string) kitutility.APIResult {
 	if userId == `` {
 		return fail(`用户ID不能为空`)
@@ -268,12 +268,12 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	return kitutility.APIResult{Code: 1, Message: `头像修改成功`, Data: user.Avatar}
 }
 
-/* avatarMimes 头像扩展名到 MIME 的固定映射，避免每次请求重建 map by:Leftyer dt:2024-08-06 */
+/** avatarMimes 头像扩展名到 MIME 的固定映射，避免每次请求重建 map by:Leftyer dt:2024-08-06 */
 var avatarMimes = map[string]string{
 	`.jpg`: `image/jpeg`, `.jpeg`: `image/jpeg`, `.png`: `image/png`, `.gif`: `image/gif`, `.webp`: `image/webp`,
 }
 
-/* GetAvatar 同时接受 '/Avatar/x.png' 与 'x.png'；只取文件名，防目录穿越 by:Leftyer dt:2024-08-06 */
+/** GetAvatar 同时接受 '/Avatar/x.png' 与 'x.png'；只取文件名，防目录穿越 by:Leftyer dt:2024-08-06 */
 func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.APIResult {
 	if filename == `` || strings.Contains(filename, `..`) {
 		return fail(`非法文件名`)
@@ -295,7 +295,7 @@ func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.
 	return kitutility.APIResult{Code: 1, Data: fmt.Sprintf(`data:%s;base64,%s`, mime, base64.StdEncoding.EncodeToString(data))}
 }
 
-/* GetUserOrgList 包一层 getOrgListByUserId 的对外方法 by:Leftyer dt:2024-08-06 */
+/** GetUserOrgList 包一层 getOrgListByUserId 的对外方法 by:Leftyer dt:2024-08-06 */
 func (s *SysService) GetUserOrgList(ctx context.Context, userId string) kitutility.APIResult {
 	result := getOrgListByUserId(ctx, userId)
 	if len(result) == 0 {
@@ -304,7 +304,7 @@ func (s *SysService) GetUserOrgList(ctx context.Context, userId string) kitutili
 	return kitutility.APIResult{Code: 1, Message: `用户组织获取成功`, Data: result}
 }
 
-/* getOrgListByUserId 查用户所属组织 by:Leftyer dt:2024-08-06 */
+/** getOrgListByUserId 查用户所属组织 by:Leftyer dt:2024-08-06 */
 func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysOrgDto {
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil {
@@ -331,7 +331,7 @@ func getOrgListByUserId(ctx context.Context, userId string) []kitrepository.SysO
 	return orgList
 }
 
-/* getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串 by:Leftyer dt:2024-08-06 */
+/** getUserRelevantInfo 取操作人的角色/组织 id 与名称四组字符串 by:Leftyer dt:2024-08-06 */
 func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleNames, orgNames []string, err error) {
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil || len(list) == 0 {
@@ -363,7 +363,7 @@ func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleN
 	return
 }
 
-/* currentRoleIDs 从服务端登录快照读当前操作人的角色 id，未登录返回 nil RBAC 一律不信任调用方传来的角色 id by:Leftyer dt:2024-08-06 */
+/** currentRoleIDs 从服务端登录快照读当前操作人的角色 id，未登录返回 nil RBAC 一律不信任调用方传来的角色 id by:Leftyer dt:2024-08-06 */
 func currentRoleIDs(ctx context.Context) []string {
 	u := GetCurrentUserInfo()
 	if u == nil || u.Id == `` {
@@ -376,7 +376,7 @@ func currentRoleIDs(ctx context.Context) []string {
 	return roles
 }
 
-/* getMenuIdsByRoleIds 按角色 id 读菜单 id sqlite by:Leftyer dt:2024-08-06 */
+/** getMenuIdsByRoleIds 按角色 id 读菜单 id sqlite by:Leftyer dt:2024-08-06 */
 func getMenuIdsByRoleIds(ctx context.Context, roleIds []string) []string {
 	if len(roleIds) == 0 {
 		return []string{}

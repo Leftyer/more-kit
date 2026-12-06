@@ -1,4 +1,4 @@
-/* morekit_FileText_test.go 文件名清洗与文本类型白名单用例 by:Leftyer dt:2024-08-06 */
+/** morekit_FileText_test.go 文件名清洗与文本类型白名单用例 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -9,7 +9,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitfile"
 )
 
-/* TestSafeFileNameClipsLongName 超长文件名按上限截主体、保留扩展名，避免落盘时整段被文件系统拒掉 by:Leftyer dt:2024-08-06 */
+/** TestSafeFileNameClipsLongName 超长文件名按上限截主体、保留扩展名，避免落盘时整段被文件系统拒掉 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameClipsLongName(t *testing.T) {
 	long := strings.Repeat(`长`, 300) + `.txt`
 	got := kitfile.SafeFileName(long)
@@ -21,7 +21,7 @@ func TestSafeFileNameClipsLongName(t *testing.T) {
 	}
 }
 
-/* TestSafeFileNameStripsControlChars 控制字符会被 Win32 判非法名，必须整段清掉 by:Leftyer dt:2024-08-06 */
+/** TestSafeFileNameStripsControlChars 控制字符会被 Win32 判非法名，必须整段清掉 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameStripsControlChars(t *testing.T) {
 	got := kitfile.SafeFileName("报\x00告\x01.txt")
 	if strings.ContainsAny(got, "\x00\x01") {
@@ -32,7 +32,7 @@ func TestSafeFileNameStripsControlChars(t *testing.T) {
 	}
 }
 
-/* TestIsTextFileCoversDocsAndDotfiles 项目里的 README.md 与 .gitignore 都属于可编辑文本 by:Leftyer dt:2024-08-06 */
+/** TestIsTextFileCoversDocsAndDotfiles 项目里的 README.md 与 .gitignore 都属于可编辑文本 by:Leftyer dt:2024-08-06 */
 func TestIsTextFileCoversDocsAndDotfiles(t *testing.T) {
 	for _, name := range []string{`README.md`, `notes.txt`, `build.ps1`, `.gitignore`, `.npmrc`, `go.mod`} {
 		if !kitfile.IsTextFile(name) {
