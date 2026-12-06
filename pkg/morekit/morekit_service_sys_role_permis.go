@@ -81,6 +81,9 @@ func (s *SysRolePermisService) GetSysRolePermisByRole(ctx context.Context, roleI
 
 /* AddSysRolePermis 新增授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepository.SysRolePermisDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.RoleId == `` {
 		return fail(`角色ID不能为空`)
 	}
@@ -109,6 +112,9 @@ func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepo
 
 /* BatchAddSysRolePermis 批量新增授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos []kitrepository.SysRolePermisDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if len(dtos) == 0 {
 		return fail(`权限数据不能为空`)
 	}
@@ -166,6 +172,9 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos [
 
 /* EditSysRolePermis 编辑授权：先取原记录再按字段合并 权限矩阵常只回传被改动的那一格，整行覆盖会把 roleid 清空成孤儿授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) EditSysRolePermis(ctx context.Context, dto kitrepository.SysRolePermisDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`记录ID不能为空`)
 	}
@@ -206,11 +215,17 @@ func (s *SysRolePermisService) EditSysRolePermis(ctx context.Context, dto kitrep
 
 /* RemoveSysRolePermis 删除授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) RemoveSysRolePermis(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudRemove(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), id, `角色权限记录`)
 }
 
 /* ClearByRole 清空指定角色的全部授权（软删），一次 IN 更新而不是逐行往返 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) ClearByRole(ctx context.Context, roleId string) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if roleId == `` {
 		return fail(`角色ID不能为空`)
 	}
@@ -237,6 +252,9 @@ func (s *SysRolePermisService) ClearByRole(ctx context.Context, roleId string) k
 
 /* BatchRemoveSysRolePermis 批量删除授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) BatchRemoveSysRolePermis(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), ids, `角色权限记录`)
 }
 
@@ -245,6 +263,16 @@ const resTypeMenu = 1
 
 /* actCodeView: 查看权限位码，与前端 isViewAction 同口径；回填只授查看，等于“菜单可见且能回显” by:Leftyer dt:2024-08-06 */
 const actCodeView = `VIEW`
+
+/* 操作位码：与 sys_action.actcode 及前端 BUTTON 权限项同值，供写操作前置校验使用 by:Leftyer dt:2026-12-06 */
+const (
+	actCodeAdd      = `ADD`
+	actCodeEdit     = `EDIT`
+	actCodeDelete   = `DELETE`
+	actCodeUpload   = `UPLOAD`
+	actCodeDownload = `DOWNLOAD`
+	actCodeShare    = `SHARE`
+)
 
 /* grantRoleMenus: 给角色补齐默认菜单授权 by:Leftyer dt:2024-08-06 */
 func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
@@ -300,6 +328,92 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 		return 0, err
 	}
 	return len(pending), nil
+}
+
+/* PermisItem 当前登录人的按钮级授权项：菜单 tag 配操作位 code，前端直接用于按钮显隐 by:Leftyer dt:2026-12-06 */
+type PermisItem struct {
+	MenuTag    string `json:"menuTag"`
+	ActionCode string `json:"actionCode"`
+}
+
+/* currentPermisItems 组装授权项全集：根角色按全部菜单×全部操作位展开，其余按角色授权表翻译成 tag|code by:Leftyer dt:2026-12-06 */
+func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
+	cats, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysCategoryDto{})
+	if err != nil {
+		return nil, err
+	}
+	acts, err := kitrepository.SysActionRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysActionDto{})
+	if err != nil {
+		return nil, err
+	}
+	tagOf, codeOf := make(map[string]string, len(cats)), make(map[string]string, len(acts))
+	for _, c := range cats {
+		if c.Tag != `` {
+			tagOf[c.Id] = c.Tag
+		}
+	}
+	for _, a := range acts {
+		if a.ActCode != `` {
+			codeOf[a.Id] = a.ActCode
+		}
+	}
+	items := make([]PermisItem, 0, len(tagOf)*len(codeOf))
+	roles := currentRoleIDs(ctx)
+	if isRoot(ctx, roles) {
+		for _, tag := range tagOf {
+			for _, code := range codeOf {
+				items = append(items, PermisItem{MenuTag: tag, ActionCode: code})
+			}
+		}
+		return items, nil
+	}
+	perms, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleIdIn: roles})
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[string]struct{}, len(perms))
+	for _, p := range perms {
+		tag, ok := tagOf[p.MenuId]
+		if !ok {
+			continue
+		}
+		code, ok := codeOf[p.ActionId]
+		if !ok {
+			continue
+		}
+		if _, dup := seen[tag+`|`+code]; dup {
+			continue
+		}
+		seen[tag+`|`+code] = struct{}{}
+		items = append(items, PermisItem{MenuTag: tag, ActionCode: code})
+	}
+	return items, nil
+}
+
+/* requirePermis 写操作前置校验：未登录环境（单测/初始化）与非根角色按授权表判定，根角色放行 by:Leftyer dt:2026-12-06 */
+func requirePermis(ctx context.Context, menuTag, actionCode string) error {
+	if kitrepository.GetCurrentUserInfo() == nil {
+		return nil
+	}
+	items, err := currentPermisItems(ctx)
+	if err != nil {
+		return err
+	}
+	for _, it := range items {
+		if it.MenuTag == menuTag && it.ActionCode == actionCode {
+			return nil
+		}
+	}
+	return errors.New(`当前账号没有该操作的授权`)
+}
+
+/* GetCurrentPermis 前端登录与菜单加载后拉一次，作为按钮显隐依据 by:Leftyer dt:2026-12-06 */
+func (s *SysRolePermisService) GetCurrentPermis(ctx context.Context) kitutility.APIResult {
+	items, err := currentPermisItems(ctx)
+	if err != nil {
+		return fail(`读取当前权限失败：` + err.Error())
+	}
+	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: items}
 }
 
 /* EnsureRoleMenuGrants: 升级回填，给全部角色补齐默认菜单授权 by:Leftyer dt:2024-08-06 */

@@ -46,6 +46,9 @@ func isReservedDictKey(dickey string) bool { return dictReservedKeys[dickey] }
 
 /* AddSysDict 新增字典项 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDictDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `DictInfoView`, actCodeAdd); err != nil {
+		return fail(err.Error())
+	}
 	dto.Dickey = strings.TrimSpace(dto.Dickey)
 	if dto.Dickey == `` {
 		return fail(`字典键Dickey不能为空`)
@@ -81,6 +84,9 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 
 /* EditSysDict 编辑字典：类型与排序号零值回填旧值，键或类型变了才重查重 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysDictDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `DictInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`字典ID不能为空`)
 	}
@@ -131,6 +137,9 @@ func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysD
 
 /* RemoveSysDict 软删除；启动期保留键禁止删除，否则版本检查与系统信息直接失效 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) RemoveSysDict(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `DictInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if id == `` {
 		return fail(`字典ID不能为空`)
 	}
@@ -149,6 +158,9 @@ func (s *SysDictService) RemoveSysDict(ctx context.Context, id string) kitutilit
 
 /* BatchRemoveSysDict 批量软删除：先剔掉启动期保留键，剩空列表直接拒 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) BatchRemoveSysDict(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `DictInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if len(ids) == 0 {
 		return fail(`字典ID列表不能为空`)
 	}

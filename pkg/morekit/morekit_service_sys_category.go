@@ -76,6 +76,9 @@ func (s *SysCategoryService) GetSysCategoryPage(ctx context.Context, query kitre
 
 /* AddSysCategory 新增分类：校验父级存在 + 标识与类型组合唯一 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `MenuInfoView`, actCodeAdd); err != nil {
+		return fail(err.Error())
+	}
 	/* 全空格能过 =="" 判断，落库后菜单名是空白且标识也无法再匹配 */
 	dto.Title, dto.Icon, dto.Tag = strings.TrimSpace(dto.Title), strings.TrimSpace(dto.Icon), strings.TrimSpace(dto.Tag)
 	if dto.Title == `` {
@@ -120,6 +123,9 @@ func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitreposito
 
 /* EditSysCategory 编辑分类：防循环引用，改标识时排除自身重查唯一 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `MenuInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`分类ID不能为空`)
 	}
@@ -201,6 +207,9 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 
 /* RemoveSysCategory 删除分类：先按 ParentId 探查子节点，删完清掉指向它的角色授权 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `MenuInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if id == `` {
 		return fail(`分类ID不能为空`)
 	}
@@ -224,6 +233,9 @@ func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) k
 
 /* BatchRemoveSysCategory 批量删除：一次 IN 查子节点，删完整批清掉角色授权 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `MenuInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if len(ids) == 0 {
 		return fail(`分类ID列表不能为空`)
 	}

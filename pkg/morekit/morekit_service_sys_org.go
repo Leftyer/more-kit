@@ -42,6 +42,9 @@ func (s *SysOrgService) GetSysOrgPage(ctx context.Context, query kitrepository.S
 
 /* AddSysOrg 新增组织：组织编码唯一 + 校验父级存在 + 排序号自增 by:Leftyer dt:2024-08-06 */
 func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `OrgInfoView`, actCodeAdd); err != nil {
+		return fail(err.Error())
+	}
 	dto.OrgCode, dto.OrgName = strings.TrimSpace(dto.OrgCode), strings.TrimSpace(dto.OrgName)
 	if dto.OrgCode == `` {
 		return fail(`组织编码不能为空`)
@@ -95,6 +98,9 @@ func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgD
 
 /* EditSysOrg 编辑组织：用 visited 集合防环，改编码时重查唯一 by:Leftyer dt:2024-08-06 */
 func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrgDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `OrgInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`组织ID不能为空`)
 	}
@@ -170,6 +176,9 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 
 /* RemoveSysOrg 删除组织：存在子节点则拒绝，删完清掉该组织的用户绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `OrgInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if id == `` {
 		return fail(`组织ID不能为空`)
 	}
@@ -195,6 +204,9 @@ func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.
 
 /* BatchRemoveSysOrg 批量删除：一次 IN 查子节点，删完整批清掉用户绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `OrgInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if len(ids) == 0 {
 		return fail(`组织ID列表不能为空`)
 	}

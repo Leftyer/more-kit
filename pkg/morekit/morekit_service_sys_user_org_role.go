@@ -88,6 +88,9 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByRole(ctx context.Context, rol
 
 /* AddSysUserOrgRole 新增绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) AddSysUserOrgRole(ctx context.Context, dto kitrepository.SysUserOrgRoleDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.UserId == `` || dto.OrgId == `` || dto.RoleId == `` {
 		return fail(`用户ID、组织ID、角色ID均不能为空`)
 	}
@@ -156,6 +159,9 @@ func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos
 
 /* EditSysUserOrgRole 编辑绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) EditSysUserOrgRole(ctx context.Context, dto kitrepository.SysUserOrgRoleDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`记录ID不能为空`)
 	}
@@ -187,11 +193,17 @@ func (s *SysUserOrgRoleService) EditSysUserOrgRole(ctx context.Context, dto kitr
 
 /* RemoveSysUserOrgRole 删除绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) RemoveSysUserOrgRole(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudRemove(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), id, `关联记录`)
 }
 
 /* ClearByUser 清空该用户的全部绑定（软删），一次 BatchRemove 不掉半截 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) ClearByUser(ctx context.Context, userId string) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if userId == `` {
 		return fail(`用户ID不能为空`)
 	}
@@ -215,6 +227,9 @@ func (s *SysUserOrgRoleService) ClearByUser(ctx context.Context, userId string) 
 
 /* BatchRemoveSysUserOrgRole 批量删除绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) BatchRemoveSysUserOrgRole(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), ids, `关联记录`)
 }
 

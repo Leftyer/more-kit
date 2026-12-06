@@ -73,6 +73,9 @@ func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository
 
 /* AddSysRole 新增角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRoleDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeAdd); err != nil {
+		return fail(err.Error())
+	}
 	dto.RoleCode, dto.RoleName = strings.TrimSpace(dto.RoleCode), strings.TrimSpace(dto.RoleName)
 	if dto.RoleCode == `` {
 		return fail(`角色编码不能为空`)
@@ -113,6 +116,9 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 
 /* EditSysRole 编辑角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysRoleDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`角色ID不能为空`)
 	}
@@ -166,6 +172,9 @@ func rootRoleCode(roleCode, id string) bool {
 
 /* RemoveSysRole 删除角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if id == `` {
 		return fail(`角色ID不能为空`)
 	}
@@ -194,6 +203,9 @@ func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutilit
 
 /* BatchRemoveSysRole 批量删除 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if len(ids) == 0 {
 		return fail(`角色ID列表不能为空`)
 	}

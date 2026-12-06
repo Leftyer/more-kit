@@ -111,6 +111,9 @@ func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository
 
 /* AddSysUser 新增账号：落库前先做 Bcrypt 哈希 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeAdd); err != nil {
+		return fail(err.Error())
+	}
 	dto.AccountNo, dto.Phone = strings.TrimSpace(dto.AccountNo), strings.TrimSpace(dto.Phone)
 	if dto.AccountNo == `` {
 		return fail(`账号不能为空`)
@@ -144,6 +147,9 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 
 /* EditSysUser 编辑账号：按字段合并，口令留空则保留原哈希 isActive 有 0/1 业务语义（0=禁用），不能按非零判断，仍以请求值为准；其余字段只在非空/非零时覆盖 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`用户ID不能为空`)
 	}
@@ -209,6 +215,9 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 
 /* RemoveSysUser 删除账号：先按表内 accounttype 拦保留账号，再软删除 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if id == `` {
 		return fail(`用户ID不能为空`)
 	}
@@ -237,6 +246,9 @@ func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutilit
 
 /* BatchRemoveSysUser 批量删除：先按 accounttype 剔除保留账号，剩空列表直接拒绝 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `UserInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	if len(ids) == 0 {
 		return fail(`用户ID列表不能为空`)
 	}
