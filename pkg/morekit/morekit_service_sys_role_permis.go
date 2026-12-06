@@ -20,6 +20,9 @@ type SysRolePermisService struct{}
 /* protectedRoleCodes 受保护角色编码：改动其权限矩阵等于自我提权，只放行超管 by:Leftyer dt:2026-12-06 */
 var protectedRoleCodes = map[string]struct{}{`super_admin`: {}, `root`: {}, `admin`: {}}
 
+/* resourceTypeData 数据范围授权行的资源类型，只挂 dataScope/extensions，menuId 与 actionId 本就为空，须与前端 RESOURCE_TYPE.DATA 一致 by:Leftyer dt:2026-12-06 */
+const resourceTypeData = 6
+
 /* checkRolePermisGrantable 授权前置校验：非超管不得改动受保护角色；查不到角色时放行，交给后续流程报错 by:Leftyer dt:2026-12-06 */
 func checkRolePermisGrantable(ctx context.Context, roleId string) error {
 	if u := kitrepository.GetCurrentUserInfo(); u != nil && u.AccountType == rootAccountType {
@@ -81,7 +84,7 @@ func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepo
 	if dto.RoleId == `` {
 		return fail(`角色ID不能为空`)
 	}
-	if dto.ActionId == `` && dto.MenuId == `` {
+	if dto.ActionId == `` && dto.MenuId == `` && dto.ResourceType != resourceTypeData {
 		return fail(`操作ID与菜单ID至少填一项`)
 	}
 	if err := checkRolePermisGrantable(ctx, dto.RoleId); err != nil {
@@ -115,7 +118,7 @@ func (s *SysRolePermisService) BatchAddSysRolePermis(ctx context.Context, dtos [
 		if d.RoleId == `` {
 			return fail(`存在角色ID为空的记录`)
 		}
-		if d.ActionId == `` && d.MenuId == `` {
+		if d.ActionId == `` && d.MenuId == `` && d.ResourceType != resourceTypeData {
 			return fail(`存在操作ID与菜单ID同时为空的记录`)
 		}
 		if _, ok := checked[d.RoleId]; !ok {
