@@ -5,6 +5,7 @@ package unitTest
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
@@ -61,6 +62,53 @@ func TestDBInitSchema(t *testing.T) {
 	}
 	if total != 1 {
 		t.Fatalf(`重置后应只剩 1 条种子，实际 %d`, total)
+	}
+}
+
+/** openVersionDB 每个用例独占临时库，避免结构版本串库 by:Leftyer dt:2026-12-07 */
+func openVersionDB(t *testing.T) morekit.DBer {
+	t.Helper()
+	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `schemav`, ConnStr: t.TempDir()})
+	if err != nil {
+		t.Fatalf(`打开测试库失败: %v`, err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+/** TestDBEnsureSchemaVersionStampsEmptyDB 空库首次启动写入当前结构版本，重复调用保持幂等 by:Leftyer dt:2026-12-07 */
+func TestDBEnsureSchemaVersionStampsEmptyDB(t *testing.T) {
+	ctx := context.Background()
+	db := openVersionDB(t)
+	for range 2 {
+		if err := morekit.DBInitSysSchema(ctx, db); err != nil {
+			t.Fatalf(`建表失败: %v`, err)
+		}
+	}
+	var rows, version int
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM sys_schema_version`).Scan(&rows); err != nil {
+		t.Fatalf(`统计版本行失败: %v`, err)
+	}
+	if err := db.QueryRow(ctx, `SELECT version FROM sys_schema_version`).Scan(&version); err != nil {
+		t.Fatalf(`读取版本失败: %v`, err)
+	}
+	if rows != 1 || version != morekit.SchemaVersion {
+		t.Fatalf(`版本记录异常: rows=%d version=%d`, rows, version)
+	}
+}
+
+/** TestDBEnsureSchemaVersionRejectsMismatch 库内版本与程序不一致必须拒绝启动，不做自动迁移 by:Leftyer dt:2026-12-07 */
+func TestDBEnsureSchemaVersionRejectsMismatch(t *testing.T) {
+	ctx := context.Background()
+	db := openVersionDB(t)
+	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
+		t.Fatalf(`建表失败: %v`, err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE sys_schema_version SET version = $1`, morekit.SchemaVersion+1); err != nil {
+		t.Fatalf(`篡改版本失败: %v`, err)
+	}
+	if err := morekit.DBInitSysSchema(ctx, db); err == nil || !strings.Contains(err.Error(), `结构版本不匹配`) {
+		t.Fatalf(`版本不一致应报错: %v`, err)
 	}
 }
 
