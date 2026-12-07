@@ -76,14 +76,18 @@ func seedActionSpecs() []string {
 	return specs
 }
 
-/** seedPermisMenuIDs 管理员默认授权菜单，审批菜单未落库时对应行自然失效 by:Leftyer dt:2024-08-06 */
-func seedPermisMenuIDs() []string {
-	return []string{MenuSettingID, seedMenuUserID, seedMenuRoleID, seedMenuOrgID, seedMenuMenuID, seedMenuActID, seedMenuDictID, seedMenuLogID, seedMenuApprovalID, seedMenuFlowID, seedMenuTaskID, seedMenuRecordID}
+/** seedPermisMenuIDs 管理员默认授权菜单，审批项随开关决定是否参与种子 by:Leftyer dt:2024-08-06 */
+func seedPermisMenuIDs(approval bool) []string {
+	setting := []string{MenuSettingID, seedMenuUserID, seedMenuRoleID, seedMenuOrgID, seedMenuMenuID, seedMenuActID, seedMenuDictID, seedMenuLogID}
+	if !approval {
+		return setting
+	}
+	return append(setting, seedMenuApprovalID, seedMenuFlowID, seedMenuTaskID, seedMenuRecordID)
 }
 
 /** seedPermisSpecs 管理员角色默认授予全部按钮权限，超管按 rolecode 判定无需落库 by:Leftyer dt:2024-08-06 */
-func seedPermisSpecs() []string {
-	menus := seedPermisMenuIDs()
+func seedPermisSpecs(approval bool) []string {
+	menus := seedPermisMenuIDs(approval)
 	specs := make([]string, 0, len(menus)*len(seedActions))
 	for _, menuID := range menus {
 		for _, a := range seedActions {
@@ -141,7 +145,7 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 			`sys_org`:           seedOrgSpecs(),
 			`sys_action`:        seedActionSpecs(),
 			`sys_user_org_role`: seedMemberSpecs(),
-			`sys_role_permis`:   seedPermisSpecs(),
+			`sys_role_permis`:   seedPermisSpecs(true),
 			`sys_category`:      append(seedMenuSpecs(seedSettingMenus), seedMenuSpecs(seedApprovalMenus)...),
 			`sys_dict`:          dicts,
 		}
@@ -152,7 +156,7 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 		`sys_org`:           seedOrgSpecs(),
 		`sys_action`:        seedActionSpecs(),
 		`sys_user_org_role`: seedMemberSpecs(),
-		`sys_role_permis`:   seedPermisSpecs(),
+		`sys_role_permis`:   seedPermisSpecs(false),
 		`sys_category`:      seedMenuSpecs(seedSettingMenus),
 		`sys_dict`:          dicts,
 	}
