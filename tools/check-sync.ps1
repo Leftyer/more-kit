@@ -93,6 +93,13 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo utils/util.ts 领域映射走共享实现" $domainOk 'utils/util.ts 又长出菜单标签/动作码/状态映射'
     $tableOk = $utilText -notmatch 'export const indexColumn =|export const pagePagination =|export const confirmDelete =|export const dtoRows =|export const resData =|export interface TreeOption|export const buildTreeData ='
     Check "$repo utils/util.ts 表格工具走共享实现" $tableOk 'utils/util.ts 又长出分页/序号/确认框/树构建'
+    $mainText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\main.tsx") -Raw
+    Check "$repo main.tsx 先注册传输再初始化认证" ($mainText -match "import '\./utils/api';") 'main.tsx 缺少 api 副作用导入，刷新会退登录'
+    foreach ($view in @('SettingView\LogInfoView.tsx', 'SettingView\DictInfoView.tsx', 'SettingView\ActionInfoView.tsx')) {
+        $viewText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\pages\$view") -Raw
+        $viewOk = $viewText -match '@more/ui' -and $viewText.Length -lt 2200
+        Check "$repo $view 走共享实现" $viewOk '该页面又长出本地实现'
+    }
 }
 Check '三端 @more/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
 Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
