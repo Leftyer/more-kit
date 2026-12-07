@@ -56,7 +56,7 @@ func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 	}
 }
 
-/** TestEditNodeClearsStaleSideIds 审批方式由混合改成人员后，组织侧残留 id 必须被清掉，否则组织成员仍会被算成审批人 by:Leftyer dt:2026-12-06 */
+/** TestEditNodeClearsStaleSideIds 审批方式由混合改成人员后，组织侧残留 id 必须被清掉，否则组织成员仍会被算成审批人 by:Leftyer dt:2024-08-06 */
 func TestEditNodeClearsStaleSideIds(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := context.Background()

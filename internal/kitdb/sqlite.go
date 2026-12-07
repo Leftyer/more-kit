@@ -109,7 +109,7 @@ func defaultSQLiteDir() string {
 /** sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Raw() any { return d.db }
 
-/** Checkpoint 把 WAL 归并进主库 by:Leftyer dt:2026-12-06 */
+/** Checkpoint 把 WAL 归并进主库 by:Leftyer dt:2024-08-06 */
 func Checkpoint(ctx context.Context, db DBer) error {
 	var busy, logPages, checked int
 	if err := db.QueryRow(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &logPages, &checked); err != nil {
@@ -121,7 +121,7 @@ func Checkpoint(ctx context.Context, db DBer) error {
 	return nil
 }
 
-/** sqliteDB.Close 关库 by:Leftyer dt:2026-12-06 */
+/** sqliteDB.Close 关库 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Close() error {
 	if err := Checkpoint(context.Background(), d); err != nil && logger != nil {
 		logger(`[DB][Close] %v`, err)

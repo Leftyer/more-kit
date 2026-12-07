@@ -30,7 +30,7 @@ func isRootUser(accountType int, id string) bool {
 	return accountType == rootAccountType || kitrepository.IgnoreRootsUser(id)
 }
 
-/** fillProtectedUsers 指针切片回填保留标记（分页出参），前端据此收起删除入口 by:Leftyer dt:2026-12-06 */
+/** fillProtectedUsers 指针切片回填保留标记（分页出参），前端据此收起删除入口 by:Leftyer dt:2024-08-06 */
 func fillProtectedUsers(list []*kitrepository.SysUserDto) []*kitrepository.SysUserDto {
 	for _, u := range list {
 		if u != nil {
@@ -40,7 +40,7 @@ func fillProtectedUsers(list []*kitrepository.SysUserDto) []*kitrepository.SysUs
 	return list
 }
 
-/** fillProtectedValues 值切片回填保留标记（列表出参），保持出参类型与改造前一致 by:Leftyer dt:2026-12-06 */
+/** fillProtectedValues 值切片回填保留标记（列表出参），保持出参类型与改造前一致 by:Leftyer dt:2024-08-06 */
 func fillProtectedValues(list []kitrepository.SysUserDto) []kitrepository.SysUserDto {
 	for i := range list {
 		list[i].Protected = isRootUser(list[i].AccountType, list[i].Id)
@@ -48,7 +48,7 @@ func fillProtectedValues(list []kitrepository.SysUserDto) []kitrepository.SysUse
 	return list
 }
 
-/** toUserDto 单条出参：回填保留标记，出参类型与改造前一致 by:Leftyer dt:2026-12-06 */
+/** toUserDto 单条出参：回填保留标记，出参类型与改造前一致 by:Leftyer dt:2024-08-06 */
 func toUserDto(user *kitrepository.SysUser) kitrepository.SysUserDto {
 	dto := kitmapper.MapperSingle[*kitrepository.SysUser, *kitrepository.SysUserDto](user)
 	dto.Protected = isRootUser(dto.AccountType, dto.Id)

@@ -288,7 +288,7 @@ func checkApprovalNode(name string, nodeType, approverType int, orgIds, userIds 
 	return nil
 }
 
-/** normalizeApprovalNodeIds 落库前按审批方式归一 id 集合：组织型只留组织、人员型只留人员、混合与 0 原样保留，杜绝残留侧 id 污染审批人解析 by:Leftyer dt:2026-12-06 */
+/** normalizeApprovalNodeIds 落库前按审批方式归一 id 集合：组织型只留组织、人员型只留人员、混合与 0 原样保留，杜绝残留侧 id 污染审批人解析 by:Leftyer dt:2024-08-06 */
 func normalizeApprovalNodeIds(nodeType, approverType int, orgIds, userIds string) (string, string) {
 	if nodeType != nodeTypeApprove {
 		return orgIds, userIds

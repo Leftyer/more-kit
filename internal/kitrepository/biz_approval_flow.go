@@ -31,7 +31,7 @@ type BizApprovalFlowDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** BizApprovalFlowQuery 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2026-12-06 */
+/** BizApprovalFlowQuery 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2024-08-06 */
 type BizApprovalFlowQuery struct {
 	BizApprovalFlowDto
 	kitutility.QueryAuditShadow

@@ -17,13 +17,13 @@ import (
 /** SysRolePermisService 角色权限矩阵服务 by:Leftyer dt:2024-08-06 */
 type SysRolePermisService struct{}
 
-/** protectedRoleCodes 受保护角色编码：改动其权限矩阵等于自我提权，只放行超管 by:Leftyer dt:2026-12-06 */
+/** protectedRoleCodes 受保护角色编码：改动其权限矩阵等于自我提权，只放行超管 by:Leftyer dt:2024-08-06 */
 var protectedRoleCodes = map[string]struct{}{`super_admin`: {}, `root`: {}, `admin`: {}}
 
-/** resourceTypeData 数据范围授权行的资源类型，只挂 dataScope/extensions，menuId 与 actionId 本就为空，须与前端 RESOURCE_TYPE.DATA 一致 by:Leftyer dt:2026-12-06 */
+/** resourceTypeData 数据范围授权行的资源类型，只挂 dataScope/extensions，menuId 与 actionId 本就为空，须与前端 RESOURCE_TYPE.DATA 一致 by:Leftyer dt:2024-08-06 */
 const resourceTypeData = 6
 
-/** checkRolePermisGrantable 授权前置校验：非超管不得改动受保护角色；查不到角色时放行，交给后续流程报错 by:Leftyer dt:2026-12-06 */
+/** checkRolePermisGrantable 授权前置校验：非超管不得改动受保护角色；查不到角色时放行，交给后续流程报错 by:Leftyer dt:2024-08-06 */
 func checkRolePermisGrantable(ctx context.Context, roleId string) error {
 	if u := kitrepository.CurrentUser(ctx); u != nil && u.AccountType == rootAccountType {
 		return nil
@@ -264,7 +264,7 @@ const resTypeMenu = 1
 /** actCodeView: 查看权限位码，与前端 isViewAction 同口径；回填只授查看，等于“菜单可见且能回显” by:Leftyer dt:2024-08-06 */
 const actCodeView = `VIEW`
 
-/** 操作位码：与 sys_action.actcode 及前端 BUTTON 权限项同值，供写操作前置校验使用 by:Leftyer dt:2026-12-06 */
+/** 操作位码：与 sys_action.actcode 及前端 BUTTON 权限项同值，供写操作前置校验使用 by:Leftyer dt:2024-08-06 */
 const (
 	actCodeAdd      = `ADD`
 	actCodeEdit     = `EDIT`
@@ -330,13 +330,13 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	return len(pending), nil
 }
 
-/** PermisItem 当前登录人的按钮级授权项：菜单 tag 配操作位 code，前端直接用于按钮显隐 by:Leftyer dt:2026-12-06 */
+/** PermisItem 当前登录人的按钮级授权项：菜单 tag 配操作位 code，前端直接用于按钮显隐 by:Leftyer dt:2024-08-06 */
 type PermisItem struct {
 	MenuTag    string `json:"menuTag"`
 	ActionCode string `json:"actionCode"`
 }
 
-/** currentPermisItems 组装授权项全集：根角色按全部菜单×全部操作位展开，其余按角色授权表翻译成 tag|code by:Leftyer dt:2026-12-06 */
+/** currentPermisItems 组装授权项全集：根角色按全部菜单×全部操作位展开，其余按角色授权表翻译成 tag|code by:Leftyer dt:2024-08-06 */
 func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 	cats, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysCategoryDto{})
 	if err != nil {
@@ -390,7 +390,7 @@ func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 	return items, nil
 }
 
-/** requirePermis 写操作前置校验：未登录环境（单测/初始化）与非根角色按授权表判定，根角色放行 by:Leftyer dt:2026-12-06 */
+/** requirePermis 写操作前置校验：未登录环境（单测/初始化）与非根角色按授权表判定，根角色放行 by:Leftyer dt:2024-08-06 */
 func requirePermis(ctx context.Context, menuTag, actionCode string) error {
 	if kitrepository.CurrentUser(ctx) == nil {
 		return nil
@@ -407,7 +407,7 @@ func requirePermis(ctx context.Context, menuTag, actionCode string) error {
 	return errors.New(`当前账号没有该操作的授权`)
 }
 
-/** GetCurrentPermis 前端登录与菜单加载后拉一次，作为按钮显隐依据 by:Leftyer dt:2026-12-06 */
+/** GetCurrentPermis 前端登录与菜单加载后拉一次，作为按钮显隐依据 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) GetCurrentPermis(ctx context.Context) kitutility.APIResult {
 	items, err := currentPermisItems(ctx)
 	if err != nil {

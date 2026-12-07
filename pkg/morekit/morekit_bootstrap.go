@@ -104,7 +104,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		logBootstrap(cfg.Logger, `[DB][UpVersion] 同步版本号失败: %v`, err)
 	}
 
-	/** 审批开关以 sys_dict 的 approval_enabled 为准：宿主只维护字典项，重启后生效 by:Leftyer dt:2026-12-06 */
+	/** 审批开关以 sys_dict 的 approval_enabled 为准：宿主只维护字典项，重启后生效 by:Leftyer dt:2024-08-06 */
 	if value, found := dictFlag(db, approvalFlagKey); found {
 		cfg.EnableApproval = value
 	}
@@ -122,7 +122,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		logBootstrap(cfg.Logger, `[DB][Bootstrap] 回填角色菜单授权失败: %v`, err)
 	}
 
-	/** 归并数据 by:Leftyer dt:2026-12-06 */
+	/** 归并数据 by:Leftyer dt:2024-08-06 */
 	if err := kitdb.Checkpoint(context.Background(), db); err != nil {
 		logBootstrap(cfg.Logger, `[DB][Bootstrap] WAL 归并失败: %v`, err)
 	}
@@ -135,10 +135,10 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	return &BootstrapResult{DB: db, CachePath: cachePath}, nil
 }
 
-/** approvalFlagKey 审批开关的字典键，值 1/true/on/yes 视为开启 by:Leftyer dt:2026-12-06 */
+/** approvalFlagKey 审批开关的字典键，值 1/true/on/yes 视为开启 by:Leftyer dt:2024-08-06 */
 const approvalFlagKey = `approval_enabled`
 
-/** dictFlag 读 sys_dict 布尔开关；未命中（无记录或查询失败）时沿用宿主入参 by:Leftyer dt:2026-12-06 */
+/** dictFlag 读 sys_dict 布尔开关；未命中（无记录或查询失败）时沿用宿主入参 by:Leftyer dt:2024-08-06 */
 func dictFlag(db DBer, key string) (bool, bool) {
 	dict, err := kitrepository.SysDictRepo(db).GetSingle(context.Background(), kitrepository.SysDictDto{Dickey: key})
 	if err != nil {

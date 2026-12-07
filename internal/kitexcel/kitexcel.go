@@ -75,7 +75,7 @@ func Build(sheet string, header []any, rows [][]any, widths []int) ([]byte, erro
 	return WriteBytes(f)
 }
 
-/** setDimension 按实际行列回写工作表 dimension，缺失会让 read_only 模式只读到首行 by:Leftyer dt:2026-12-06 */
+/** setDimension 按实际行列回写工作表 dimension，缺失会让 read_only 模式只读到首行 by:Leftyer dt:2024-08-06 */
 func setDimension(f *excelize.File, sheet string, cols, lastRow int) {
 	if cols < 1 || lastRow < 1 {
 		return

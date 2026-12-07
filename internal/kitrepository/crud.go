@@ -15,7 +15,7 @@ import (
 /** CurrentUserInfo 当前登录操作人快照；桌面端单进程单用户，API 端请用 ctx 级当前用户 by:Leftyer dt:2024-08-06 */
 var currentUserInfo atomic.Pointer[SysUserQuery]
 
-/** ctxUserKey 请求级当前用户的上下文键，空结构体避免与其它包键冲突 by:Leftyer dt:2026-12-07 */
+/** ctxUserKey 请求级当前用户的上下文键，空结构体避免与其它包键冲突 by:Leftyer dt:2024-08-06 */
 type ctxUserKey struct{}
 
 /** SetCurrentUserInfo: 原子替换全局登录快照（桌面端登录/登出唯一写入点） by:Leftyer dt:2024-08-06 */
@@ -24,7 +24,7 @@ func SetCurrentUserInfo(u *SysUserQuery) { currentUserInfo.Store(u) }
 /** GetCurrentUserInfo: 读取全局登录快照；仅桌面端等价于当前用户，API 端请改用 CurrentUser(ctx) by:Leftyer dt:2024-08-06 */
 func GetCurrentUserInfo() *SysUserQuery { return currentUserInfo.Load() }
 
-/** WithCurrentUser 写入请求级当前用户，供 API 并发场景隔离身份 by:Leftyer dt:2026-12-07 */
+/** WithCurrentUser 写入请求级当前用户，供 API 并发场景隔离身份 by:Leftyer dt:2024-08-06 */
 func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
 	if ctx == nil || u == nil {
 		return ctx
@@ -32,7 +32,7 @@ func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
 	return context.WithValue(ctx, ctxUserKey{}, u)
 }
 
-/** CurrentUser 读取当前用户：ctx 优先，全局兜底；桌面端不写 ctx，行为与旧版一致 by:Leftyer dt:2026-12-07 */
+/** CurrentUser 读取当前用户：ctx 优先，全局兜底；桌面端不写 ctx，行为与旧版一致 by:Leftyer dt:2024-08-06 */
 func CurrentUser(ctx context.Context) *SysUserQuery {
 	if ctx != nil {
 		if u, ok := ctx.Value(ctxUserKey{}).(*SysUserQuery); ok && u != nil {
@@ -42,7 +42,7 @@ func CurrentUser(ctx context.Context) *SysUserQuery {
 	return currentUserInfo.Load()
 }
 
-/** CurrentOperatorID 审计用操作人 ID；传 ctx 时优先取请求级用户，不传则取全局快照 by:Leftyer dt:2026-12-07 */
+/** CurrentOperatorID 审计用操作人 ID；传 ctx 时优先取请求级用户，不传则取全局快照 by:Leftyer dt:2024-08-06 */
 func CurrentOperatorID(ctx ...context.Context) string {
 	if len(ctx) > 0 {
 		if u := CurrentUser(ctx[0]); u != nil {

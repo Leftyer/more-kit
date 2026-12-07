@@ -30,19 +30,19 @@ type SysService struct{}
 /** ManSysService 构造函数（ManSysLogService 链路与 Log 热路径都会调） by:Leftyer dt:2024-08-06 */
 func ManSysService() *SysService { return &SysService{} }
 
-/** loginFailLimit 连续失败达到该次数即锁定，loginLockWindow 锁定时长 by:Leftyer dt:2026-12-06 */
+/** loginFailLimit 连续失败达到该次数即锁定，loginLockWindow 锁定时长 by:Leftyer dt:2024-08-06 */
 const (
 	loginFailLimit  = 5
 	loginLockWindow = 5 * time.Minute
 )
 
-/** loginFailRecord 单账号的失败次数与锁定截止时间 by:Leftyer dt:2026-12-06 */
+/** loginFailRecord 单账号的失败次数与锁定截止时间 by:Leftyer dt:2024-08-06 */
 type loginFailRecord struct {
 	count int
 	until time.Time
 }
 
-/** loginGuardState 登录失败计数，进程内有效（单机桌面单实例足够，重启即解锁） by:Leftyer dt:2026-12-06 */
+/** loginGuardState 登录失败计数，进程内有效（单机桌面单实例足够，重启即解锁） by:Leftyer dt:2024-08-06 */
 type loginGuardState struct {
 	sync.Mutex
 	fails map[string]loginFailRecord
@@ -50,7 +50,7 @@ type loginGuardState struct {
 
 var loginGuard = &loginGuardState{fails: map[string]loginFailRecord{}}
 
-/** loginKey 失败计数维度：账号 > 手机号 > 工号 by:Leftyer dt:2026-12-06 */
+/** loginKey 失败计数维度：账号 > 手机号 > 工号 by:Leftyer dt:2024-08-06 */
 func loginKey(q kitrepository.SysUserQuery) string {
 	if q.AccountNo != `` {
 		return q.AccountNo
@@ -61,7 +61,7 @@ func loginKey(q kitrepository.SysUserQuery) string {
 	return q.WkNo
 }
 
-/** loginLockLeft 命中锁定窗口时返回剩余时长 by:Leftyer dt:2026-12-06 */
+/** loginLockLeft 命中锁定窗口时返回剩余时长 by:Leftyer dt:2024-08-06 */
 func loginLockLeft(key string) (time.Duration, bool) {
 	loginGuard.Lock()
 	defer loginGuard.Unlock()
@@ -72,7 +72,7 @@ func loginLockLeft(key string) (time.Duration, bool) {
 	return time.Until(rec.until), true
 }
 
-/** loginFailHit 记一次失败，累计到上限后开启锁定窗口并返回剩余时长 by:Leftyer dt:2026-12-06 */
+/** loginFailHit 记一次失败，累计到上限后开启锁定窗口并返回剩余时长 by:Leftyer dt:2024-08-06 */
 func loginFailHit(key string) time.Duration {
 	loginGuard.Lock()
 	defer loginGuard.Unlock()
@@ -89,14 +89,14 @@ func loginFailHit(key string) time.Duration {
 	return time.Until(rec.until)
 }
 
-/** loginClear 登录成功后清掉该账号的失败痕迹 by:Leftyer dt:2026-12-06 */
+/** loginClear 登录成功后清掉该账号的失败痕迹 by:Leftyer dt:2024-08-06 */
 func loginClear(key string) {
 	loginGuard.Lock()
 	delete(loginGuard.fails, key)
 	loginGuard.Unlock()
 }
 
-/** loginLockMessage 锁定提示统一文案 by:Leftyer dt:2026-12-06 */
+/** loginLockMessage 锁定提示统一文案 by:Leftyer dt:2024-08-06 */
 func loginLockMessage(left time.Duration) string {
 	return fmt.Sprintf(`登录失败次数过多，请 %d 分钟后再试`, int(math.Ceil(left.Minutes())))
 }
@@ -114,7 +114,7 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	}
 
 	key := loginKey(query)
-	/** 登录校验期间不沿用上一会话的身份快照，否则失败审计会把操作人记成上一个人 by:Leftyer dt:2026-12-06 */
+	/** 登录校验期间不沿用上一会话的身份快照，否则失败审计会把操作人记成上一个人 by:Leftyer dt:2024-08-06 */
 	kitrepository.SetCurrentUserInfo(nil)
 	if left, locked := loginLockLeft(key); locked {
 		return fail(loginLockMessage(left))
@@ -213,7 +213,7 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	}
 
 	LogInfo(ctx, fmt.Sprintf(`⌈%s⌋修改密码成功`, user.AccountNo), 2, `操作日志`)
-	/** 改密即作废旧会话：清掉服务端身份快照，避免旧登录态继续以原身份鉴权 by:Leftyer dt:2026-12-06 */
+	/** 改密即作废旧会话：清掉服务端身份快照，避免旧登录态继续以原身份鉴权 by:Leftyer dt:2024-08-06 */
 	kitrepository.SetCurrentUserInfo(nil)
 	return kitutility.APIResult{Code: 1, Message: `密码修改成功`}
 }

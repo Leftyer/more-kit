@@ -65,7 +65,7 @@ func TestDBInitSchema(t *testing.T) {
 	}
 }
 
-/** openVersionDB 每个用例独占临时库，避免结构版本串库 by:Leftyer dt:2026-12-07 */
+/** openVersionDB 每个用例独占临时库，避免结构版本串库 by:Leftyer dt:2024-08-06 */
 func openVersionDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `schemav`, ConnStr: t.TempDir()})
@@ -76,7 +76,7 @@ func openVersionDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/** TestDBEnsureSchemaVersionStampsEmptyDB 空库首次启动写入当前结构版本，重复调用保持幂等 by:Leftyer dt:2026-12-07 */
+/** TestDBEnsureSchemaVersionStampsEmptyDB 空库首次启动写入当前结构版本，重复调用保持幂等 by:Leftyer dt:2024-08-06 */
 func TestDBEnsureSchemaVersionStampsEmptyDB(t *testing.T) {
 	ctx := context.Background()
 	db := openVersionDB(t)
@@ -97,7 +97,7 @@ func TestDBEnsureSchemaVersionStampsEmptyDB(t *testing.T) {
 	}
 }
 
-/** TestDBEnsureSchemaVersionRejectsMismatch 库内版本与程序不一致必须拒绝启动，不做自动迁移 by:Leftyer dt:2026-12-07 */
+/** TestDBEnsureSchemaVersionRejectsMismatch 库内版本与程序不一致必须拒绝启动，不做自动迁移 by:Leftyer dt:2024-08-06 */
 func TestDBEnsureSchemaVersionRejectsMismatch(t *testing.T) {
 	ctx := context.Background()
 	db := openVersionDB(t)
