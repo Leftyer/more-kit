@@ -1,0 +1,45 @@
+# more-kit 门禁流水线
+# 主模块与 http 子模块在 Linux 可完整构建；shell 子模块依赖 gtk4/webkitgtk，仅做格式校验
+version: '1.0'
+name: more-kit-ci
+displayName: more-kit 门禁
+triggers:
+  push:
+    branches:
+      include:
+        - master
+stages:
+  - name: gate
+    displayName: 构建与测试
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@golang
+        name: core
+        displayName: 主模块 build/vet/test
+        golangVersion: '1.27'
+        commands:
+          - export GOPROXY=https://goproxy.cn,direct GOSUMDB=off CGO_ENABLED=1
+          - test -z "$(gofmt -l .)"
+          - go build ./...
+          - go vet ./...
+          - go test ./...
+      - step: build@golang
+        name: sub_http
+        displayName: http 子模块
+        dependsOn: core
+        golangVersion: '1.27'
+        commands:
+          - cd http
+          - export GOPROXY=https://goproxy.cn,direct GOSUMDB=off CGO_ENABLED=1
+          - test -z "$(gofmt -l .)"
+          - go build ./...
+          - go vet ./...
+          - go test ./...
+      - step: build@golang
+        name: sub_shell
+        displayName: shell 子模块格式
+        dependsOn: sub_http
+        golangVersion: '1.27'
+        commands:
+          - test -z "$(gofmt -l shell)"
