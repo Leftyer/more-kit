@@ -196,6 +196,9 @@ func SeedSysData(ctx context.Context, db DBer, conf SeedConfig) error {
 	return nil
 }
 
+/** SeedSpecs 导出系统表种子，宿主可与自有种子合并后自行落库 by:Leftyer dt:2024-08-06 */
+func SeedSpecs(conf SeedConfig) map[string][]string { return seedSpecs(conf) }
+
 /** SeedApprovalMenus 落库审批中心菜单，仅在审批开关打开时调用，可重复执行 by:Leftyer dt:2024-08-06 */
 func SeedApprovalMenus(ctx context.Context, db DBer) error {
 	return DBExecAll(ctx, db, `SeedApprovalMenus`, seedMenuSpecs(seedApprovalMenus)...)
@@ -214,12 +217,16 @@ var seedResetTables = map[string][]string{
 
 /** SeedModuleReset 按模块清空并重建种子，可选传 SeedConfig 保留产品名等宿主差异 by:Leftyer dt:2024-08-06 */
 func SeedModuleReset(ctx context.Context, db DBer, modules []string, conf ...SeedConfig) ([]string, error) {
-	done := make([]string, 0, len(modules))
 	cfg := SeedConfig{}
 	if len(conf) > 0 {
 		cfg = conf[0]
 	}
-	specs := seedSpecs(cfg)
+	return SeedModuleResetWith(ctx, db, modules, seedSpecs(cfg))
+}
+
+/** SeedModuleResetWith 用宿主合并后的种子表做模块重置，未知模块直接跳过 by:Leftyer dt:2024-08-06 */
+func SeedModuleResetWith(ctx context.Context, db DBer, modules []string, specs map[string][]string) ([]string, error) {
+	done := make([]string, 0, len(modules))
 	for _, module := range modules {
 		tables, known := seedResetTables[module]
 		if !known {
