@@ -115,6 +115,15 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	}
 
 	SetDBManager(db)
+	/** 开关打开后补齐审批中心菜单与默认授权：关闭态安装、后续开启也能补上 by:Leftyer dt:2024-08-06 */
+	if cfg.EnableApproval {
+		if err := SeedApprovalMenus(context.Background(), db); err != nil {
+			return nil, fmt.Errorf(`初始化审批菜单失败: %w`, err)
+		}
+		if _, err := EnsureRoleMenuGrants(context.Background()); err != nil {
+			return nil, fmt.Errorf(`回填菜单授权失败: %w`, err)
+		}
+	}
 	if _, err := SnapshotInitOnce(store, cfg.RbacStateKey, func() error {
 		_, err := EnsureRoleMenuGrants(context.Background())
 		return err
