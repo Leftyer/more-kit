@@ -115,7 +115,7 @@ func runHelp(fs *flag.FlagSet) {
 	fmt.Println(`  morekit encryption -c enc-rsa-gen -b 2048`)
 	fmt.Println(`  morekit encryption -c enc-arg2id -s 'mypassword'`)
 	fmt.Println(`  morekit utility  -c appdata-path -n MyApp`)
-	fmt.Println(`  morekit date     -c format-day -s '2025-11-18T14:23:45Z'`)
+	fmt.Println(`  morekit date     -c format-day -s '2024-08-06T10:00:00Z'`)
 	fmt.Println(`  morekit mapper   -single`)
 	fmt.Println(`  morekit repository`)
 	fmt.Println(`  morekit kitrepo`)
