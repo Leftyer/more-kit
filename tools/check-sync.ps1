@@ -82,6 +82,7 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
 }
 Check '三端 @more/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
 Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
+Check 'more-ui 视觉令牌存在' (Test-Path (Join-Path $root 'more-ui\src\tokens.ts')) 'more-ui/src/tokens.ts 缺失'
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 $env:GOPROXY = 'https://goproxy.cn,direct'
