@@ -86,6 +86,9 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
         $ok = $shimText -match "@more/ui" -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
         Check "$repo $shim 走共享实现" $ok '该文件又长出本地实现'
     }
+    $utilText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\util.ts") -Raw
+    $utilOk = $utilText -notmatch 'const CAPTCHA_POOL|export const captchaUtil =|export const exportUtility =|export const EXPORT_FORMAT_OPTIONS =|export const PLACEHOLDER ='
+    Check "$repo utils/util.ts 展示层走共享实现" $utilOk 'utils/util.ts 又长出占位符/验证码/导出实现'
 }
 Check '三端 @more/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
 Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
@@ -96,6 +99,7 @@ $env:GOPROXY = 'https://goproxy.cn,direct'
 $env:GOSUMDB = 'off'
 $env:CGO_ENABLED = '1'
 $env:PATH = 'C:\msys64\ucrt64\bin;' + $env:PATH
+foreach ($goBin in @('C:\Program Files\Go\bin', "$env:LOCALAPPDATA\Programs\Go\bin")) { if ((Test-Path (Join-Path $goBin 'go.exe')) -and -not (Get-Command go -ErrorAction SilentlyContinue)) { $env:PATH = $goBin + ';' + $env:PATH } }
 foreach ($repo in $repos) {
     Set-Location (Join-Path $root $repo)
     $fmt = (gofmt -l . | Where-Object { $_ -notmatch 'node_modules|vendor|frontend' })
