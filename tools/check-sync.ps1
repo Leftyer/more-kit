@@ -79,6 +79,8 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo vendor tarball 存在" (Test-Path (Join-Path $root "$repo\frontend\$tgz")) "vendor tarball 缺失：$tgz"
     $apiText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\api.ts") -Raw
     Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
+    $authText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\store\auth.ts") -Raw
+    Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
 }
 Check '三端 @more/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
 Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
