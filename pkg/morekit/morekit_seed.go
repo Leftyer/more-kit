@@ -1,0 +1,230 @@
+/** morekit_seed.go 宿主种子真源：系统表种子、审批菜单与模块重置 by:Leftyer dt:2026-12-07 */
+
+package morekit
+
+import (
+	"context"
+	"fmt"
+	"strings"
+)
+
+/** 固定 ID：菜单树、角色、组织、操作位种子跨版本共享，前端与各宿主保持同一套 by:Leftyer dt:2026-12-07 */
+const (
+	MenuSettingID  = `01KZH09QT0EBW1E8H86GJ0EDX7`
+	seedMenuUserID = `01a1e1f7-8608-74d1-9873-721e583808be`
+	seedMenuRoleID = `01a1e1f7-8608-74d2-ac95-06c15673a253`
+	seedMenuOrgID  = `01a1e1f7-8608-74d3-9c7c-38529c92ff77`
+	seedMenuMenuID = `01a1e1f7-8608-74d4-a920-df043963c215`
+	seedMenuActID  = `01a1e1f7-8608-74d5-9ce0-f89fd8df002b`
+	seedMenuDictID = `01a1e1f7-8608-74d6-8c72-fb561571b688`
+	seedMenuLogID  = `01a1e1f7-8608-74d7-8461-7d235ffe90e4`
+
+	seedMenuApprovalID = `01a3c0d1-2200-7c33-9f44-5a6b7c8d9e01`
+	seedMenuFlowID     = `01a3c0d1-2201-7c33-9f44-5a6b7c8d9e02`
+	seedMenuTaskID     = `01a3c0d1-2202-7c33-9f44-5a6b7c8d9e03`
+	seedMenuRecordID   = `01a3c0d1-2203-7c33-9f44-5a6b7c8d9e04`
+	seedApprovalSwID   = `01a3c0d1-2204-7c33-9f44-5a6b7c8d9e05`
+	seedProductNameID  = `01a3c0d1-2205-7c33-9f44-5a6b7c8d9e06`
+
+	seedRoleSuperID = `01a02a90-9a3e-749c-b5df-437c88e915e0`
+	seedRoleAdminID = `01a02a91-0650-7ec5-bf02-42ef6b367ff4`
+	seedOrgRootID   = `01a02a90-1475-7d4a-b2df-a38ad964d945`
+	seedUserRootID  = `01a02a82-bab2-713d-9fa6-bdd7fff23b14`
+	seedUserAdminID = `01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba`
+	seedMemberRoot  = `01a02a8b-6100-755a-bfee-79748517e765`
+	seedMemberAdmin = `01a02a8a-dcab-7ef3-84a9-02b40d436efb`
+
+	seedTime = `2026-12-07 10:00:00`
+
+	/** seedPwdAdmin admin123 的 bcrypt 摘要，与 README、.env.example 口径一致 */
+	seedPwdAdmin = `$2a$10$kI0iBYtYEeXmbBFg7mlYWuHpoJAuTQ36N6n59LodWJ2hFVnN1dLxq`
+	/** seedPwdRoot 超管保留账号口令，仅内网可用 */
+	seedPwdRoot = `$2a$12$qm4aO58.FQJxT1bpB.ARFOF4wAM9BybA7qSmQOJ9tR3p1JCqQcjJa`
+)
+
+/** SeedConfig 宿主种子配置：产品名写字典，审批菜单按需落库 by:Leftyer dt:2026-12-07 */
+type SeedConfig struct {
+	ProductName   string
+	ApprovalMenus bool
+}
+
+/** seedAction 操作位种子：码表、名称、位权与排序，ID 固定供权限矩阵引用 by:Leftyer dt:2026-12-07 */
+type seedAction struct {
+	id, code, name string
+	bit, sortOrder int
+}
+
+/** seedActions 七个操作位，顺序即排序 by:Leftyer dt:2026-12-07 */
+var seedActions = []seedAction{
+	{`01a02a8c-473e-7156-8b0e-c5fbf05fae0d`, `VIEW`, `查看`, 1, 1},
+	{`01a02a8c-b596-7fc5-9a85-2aa5698a6ac1`, `ADD`, `新增`, 2, 2},
+	{`01a02a8d-228c-79e2-aee7-8317fd7c5a87`, `EDIT`, `编辑`, 4, 3},
+	{`01a02a8d-7aac-7741-94db-1a9ca78e2f06`, `DELETE`, `删除`, 8, 4},
+	{`01a02a8e-ac62-74c5-a8a1-942cc4f6231f`, `UPLOAD`, `上传`, 16, 5},
+	{`01a02a8f-13db-720b-a896-dbb80e4a7593`, `DOWNLOAD`, `下载`, 32, 6},
+	{`01a02a8f-6d41-7a50-b272-3b8bc168eeac`, `SHARE`, `分享`, 64, 7},
+}
+
+/** seedActionSpecs 生成 sys_action 插入语句 by:Leftyer dt:2026-12-07 */
+func seedActionSpecs() []string {
+	specs := make([]string, 0, len(seedActions))
+	for _, a := range seedActions {
+		specs = append(specs, fmt.Sprintf(`INSERT INTO sys_action (id, ctime, utime, isdeleted, remark, actcode, actname, resourcetype, bitflag, grouptype, sortorder) VALUES ('%s', '%s', '%s', 0, '%s', '%s', '%s', 1, %d, 1, %d) ON CONFLICT(id) DO NOTHING;`, a.id, seedTime, seedTime, a.name, a.code, a.name, a.bit, a.sortOrder))
+	}
+	return specs
+}
+
+/** seedPermisMenuIDs 管理员默认授权菜单，审批菜单未落库时对应行自然失效 by:Leftyer dt:2026-12-07 */
+func seedPermisMenuIDs() []string {
+	return []string{MenuSettingID, seedMenuUserID, seedMenuRoleID, seedMenuOrgID, seedMenuMenuID, seedMenuActID, seedMenuDictID, seedMenuLogID, seedMenuApprovalID, seedMenuFlowID, seedMenuTaskID, seedMenuRecordID}
+}
+
+/** seedPermisSpecs 管理员角色默认授予全部按钮权限，超管按 rolecode 判定无需落库 by:Leftyer dt:2026-12-07 */
+func seedPermisSpecs() []string {
+	menus := seedPermisMenuIDs()
+	specs := make([]string, 0, len(menus)*len(seedActions))
+	for _, menuID := range menus {
+		for _, a := range seedActions {
+			specs = append(specs, fmt.Sprintf(`INSERT INTO sys_role_permis (id, ctime, utime, isdeleted, remark, roleid, menuid, resourcetype, actionid, datascope) VALUES ('seed-permis-%s-%s', '%s', '%s', 0, '管理员默认授权', '%s', '%s', 1, '%s', 0) ON CONFLICT(id) DO NOTHING;`, menuID, a.code, seedTime, seedTime, seedRoleAdminID, menuID, a.id))
+		}
+	}
+	return specs
+}
+
+/** seedMenu 菜单种子：标题、图标、前端路由标识、类型、排序与父级 by:Leftyer dt:2026-12-07 */
+type seedMenu struct {
+	id, title, icon, tag, parent string
+	kind, sort                   int
+}
+
+/** seedSettingMenus 设置模块菜单，宿主共用 by:Leftyer dt:2026-12-07 */
+var seedSettingMenus = []seedMenu{
+	{MenuSettingID, `设置`, `SettingOutlined`, `moreSetting`, ``, 1, 99},
+	{seedMenuUserID, `人员管理`, `UserOutlined`, `UserInfoView`, MenuSettingID, 4, 1},
+	{seedMenuRoleID, `角色管理`, `TeamOutlined`, `RoleInfoView`, MenuSettingID, 4, 2},
+	{seedMenuOrgID, `组织架构`, `ApartmentOutlined`, `OrgInfoView`, MenuSettingID, 4, 3},
+	{seedMenuMenuID, `菜单管理`, `MenuOutlined`, `MenuInfoView`, MenuSettingID, 4, 4},
+	{seedMenuActID, `权限管理`, `SafetyOutlined`, `ActionInfoView`, MenuSettingID, 4, 5},
+	{seedMenuDictID, `数据字典`, `BookOutlined`, `DictInfoView`, MenuSettingID, 4, 6},
+	{seedMenuLogID, `系统日志`, `FileTextOutlined`, `LogInfoView`, MenuSettingID, 4, 7},
+}
+
+/** seedApprovalMenus 审批中心菜单，随 approval_enabled 开关落库 by:Leftyer dt:2026-12-07 */
+var seedApprovalMenus = []seedMenu{
+	{seedMenuApprovalID, `审批中心`, `AuditOutlined`, `moreApproval`, ``, 1, 98},
+	{seedMenuFlowID, `审批链配置`, `PartitionOutlined`, `ApprovalFlowView`, seedMenuApprovalID, 4, 1},
+	{seedMenuTaskID, `我的待办`, `CheckSquareOutlined`, `ApprovalTaskView`, seedMenuApprovalID, 4, 2},
+	{seedMenuRecordID, `审批记录`, `HistoryOutlined`, `ApprovalRecordView`, seedMenuApprovalID, 4, 3},
+}
+
+/** seedMenuSpecs 生成 sys_category 插入语句 by:Leftyer dt:2026-12-07 */
+func seedMenuSpecs(menus []seedMenu) []string {
+	specs := make([]string, 0, len(menus))
+	for _, m := range menus {
+		specs = append(specs, fmt.Sprintf(`INSERT INTO sys_category (id, ctime, utime, isdeleted, remark, title, icon, tag, categorytype, categorystatus, sortorder, parentid) VALUES ('%s', '%s', '%s', 0, '', '%s', '%s', '%s', %d, 1, %d, '%s') ON CONFLICT(id) DO NOTHING;`, m.id, seedTime, seedTime, m.title, m.icon, m.tag, m.kind, m.sort, m.parent))
+	}
+	return specs
+}
+
+/** seedSpecs 系统表种子，键为表名；ON CONFLICT 在 sqlite 与 postgresql 上语义一致 by:Leftyer dt:2026-12-07 */
+func seedSpecs(conf SeedConfig) map[string][]string {
+	dicts := []string{fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '审批功能开关：1 开启 0 关闭，改完重启生效', 'approval_enabled', '0', 1, 0) ON CONFLICT(id) DO NOTHING;`, seedApprovalSwID, seedTime, seedTime)}
+	if name := strings.TrimSpace(conf.ProductName); name != `` {
+		dicts = append(dicts, fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '产品名称，前端页头与标题取值', 'PRODUCTNAME', '%s', 1, 1) ON CONFLICT(id) DO NOTHING;`, seedProductNameID, seedTime, seedTime, name))
+	}
+	if conf.ApprovalMenus {
+		return map[string][]string{
+			`sys_user`:          seedUserSpecs(),
+			`sys_role`:          seedRoleSpecs(),
+			`sys_org`:           seedOrgSpecs(),
+			`sys_action`:        seedActionSpecs(),
+			`sys_user_org_role`: seedMemberSpecs(),
+			`sys_role_permis`:   seedPermisSpecs(),
+			`sys_category`:      append(seedMenuSpecs(seedSettingMenus), seedMenuSpecs(seedApprovalMenus)...),
+			`sys_dict`:          dicts,
+		}
+	}
+	return map[string][]string{
+		`sys_user`:          seedUserSpecs(),
+		`sys_role`:          seedRoleSpecs(),
+		`sys_org`:           seedOrgSpecs(),
+		`sys_action`:        seedActionSpecs(),
+		`sys_user_org_role`: seedMemberSpecs(),
+		`sys_role_permis`:   seedPermisSpecs(),
+		`sys_category`:      seedMenuSpecs(seedSettingMenus),
+		`sys_dict`:          dicts,
+	}
+}
+
+/** seedUserSpecs 两个内置账号：超管 leftyer 与管理员 admin by:Leftyer dt:2026-12-07 */
+func seedUserSpecs() []string {
+	return []string{
+		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '超级管理员', 'leftyer', '18811176504', '%s', '', 1, 1, 'N0001') ON CONFLICT(id) DO NOTHING;`, seedUserRootID, seedTime, seedTime, seedPwdRoot),
+		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '管理员', 'admin', '18811176505', '%s', '', 1, 2, 'N0002') ON CONFLICT(id) DO NOTHING;`, seedUserAdminID, seedTime, seedTime, seedPwdAdmin),
+	}
+}
+
+/** seedRoleSpecs 两个内置角色：超管与管理员 by:Leftyer dt:2026-12-07 */
+func seedRoleSpecs() []string {
+	return []string{
+		fmt.Sprintf(`INSERT INTO sys_role (id, ctime, utime, isdeleted, remark, rolecode, rolename, sortorder) VALUES ('%s', '%s', '%s', 0, '超级管理员', 'super_admin', '超级管理员', 0) ON CONFLICT(id) DO NOTHING;`, seedRoleSuperID, seedTime, seedTime),
+		fmt.Sprintf(`INSERT INTO sys_role (id, ctime, utime, isdeleted, remark, rolecode, rolename, sortorder) VALUES ('%s', '%s', '%s', 0, '管理员', 'admin', '管理员', 1) ON CONFLICT(id) DO NOTHING;`, seedRoleAdminID, seedTime, seedTime),
+	}
+}
+
+/** seedOrgSpecs 根组织，其它组织由宿主任意扩展 by:Leftyer dt:2026-12-07 */
+func seedOrgSpecs() []string {
+	return []string{fmt.Sprintf(`INSERT INTO sys_org (id, ctime, utime, isdeleted, remark, orgcode, orgname, orglevel, parentid, sortorder) VALUES ('%s', '%s', '%s', 0, '系统管理组', 'ROOT', '系统管理组', 0, '', 0) ON CONFLICT(id) DO NOTHING;`, seedOrgRootID, seedTime, seedTime)}
+}
+
+/** seedMemberSpecs 账号与组织角色的绑定 by:Leftyer dt:2026-12-07 */
+func seedMemberSpecs() []string {
+	return []string{
+		fmt.Sprintf(`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES ('%s', '%s', '%s', 0, '超级管理员绑定', '%s', '%s', '%s') ON CONFLICT(id) DO NOTHING;`, seedMemberRoot, seedTime, seedTime, seedUserRootID, seedOrgRootID, seedRoleSuperID),
+		fmt.Sprintf(`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES ('%s', '%s', '%s', 0, '管理员绑定', '%s', '%s', '%s') ON CONFLICT(id) DO NOTHING;`, seedMemberAdmin, seedTime, seedTime, seedUserAdminID, seedOrgRootID, seedRoleAdminID),
+	}
+}
+
+/** SeedSysData 写宿主系统表种子：逐表执行，失败即整体启动失败 by:Leftyer dt:2026-12-07 */
+func SeedSysData(ctx context.Context, db DBer, conf SeedConfig) error {
+	specs := seedSpecs(conf)
+	for table, sqls := range specs {
+		if err := DBExecAll(ctx, db, `SeedSysData-`+table, sqls...); err != nil {
+			return fmt.Errorf(`初始化 %s 表失败: %w`, table, err)
+		}
+	}
+	return nil
+}
+
+/** SeedApprovalMenus 落库审批中心菜单，仅在审批开关打开时调用，可重复执行 by:Leftyer dt:2026-12-07 */
+func SeedApprovalMenus(ctx context.Context, db DBer) error {
+	return DBExecAll(ctx, db, `SeedApprovalMenus`, seedMenuSpecs(seedApprovalMenus)...)
+}
+
+/** seedResetTables 模块重置映射，键名与设置页模块保持一致 by:Leftyer dt:2026-12-07 */
+var seedResetTables = map[string][]string{
+	`moreUser`:   {`sys_user`, `sys_user_org_role`},
+	`moreRole`:   {`sys_role`, `sys_role_permis`},
+	`moreMenu`:   {`sys_category`},
+	`moreAction`: {`sys_action`},
+	`moreOrg`:    {`sys_org`},
+	`moreLog`:    {`sys_log`},
+	`moreDict`:   {`sys_dict`},
+}
+
+/** SeedModuleReset 按模块清空并重建种子，未知模块直接跳过 by:Leftyer dt:2026-12-07 */
+func SeedModuleReset(ctx context.Context, db DBer, modules []string) ([]string, error) {
+	done := make([]string, 0, len(modules))
+	specs := seedSpecs(SeedConfig{})
+	for _, module := range modules {
+		tables, known := seedResetTables[module]
+		if !known {
+			continue
+		}
+		if _, err := DBResetTables(ctx, db, tables, specs); err != nil {
+			return done, fmt.Errorf(`初始化模块 %s 失败: %w`, module, err)
+		}
+		done = append(done, module)
+	}
+	return done, nil
+}
