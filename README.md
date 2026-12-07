@@ -414,6 +414,23 @@ morekit kitrepo
 | YAML | `Duration` with duration-string and nanosecond-number parsing |
 | Database initialization | `DBInitSysSchema` / `DBInitBizSchema` / `DBResetTables` / `DBUpVersion` |
 
+ ## 当前用户身份：桌面端 / API 端
+
+身份读取统一"ctx 优先、全局兜底"，一份服务代码两端通用：
+
+```go
+# 桌面端：单进程单用户，登录后写全局快照，业务调用不必传 ctx
+morekit.SetCurrentUserInfo(&morekit.SysUserQuery{Id: userId})
+
+# API 端：中间件按 JWT 把当前用户写进请求 ctx，并发请求互不串身份
+c.Request = c.Request.WithContext(morekit.WithCurrentUser(c.Request.Context(), &morekit.SysUserQuery{Id: userId}))
+
+# 服务内部：角色、权限、审计操作人一律按 ctx 取
+u := morekit.CurrentUser(ctx)
+opID := morekit.CurrentOperatorID(ctx)
+```
+
+`CurrentUser(ctx)` / `CurrentOperatorID(ctx)` 在 ctx 内无用户时回落到全局快照，旧调用不传 ctx 行为不变。
 All public entry points are exposed by `pkg/morekit`; consumers do not import `internal` packages directly.
 
 > 契约说明：`pkg/morekit` 的导出方法签名直接使用 `internal/kitrepository` / `internal/kitutility` 的模型类型，Wails 生成的 bindings 因此会引用 `internal/` 路径的包。**这些 `internal` 包路径视为对外契约的一部分**，非破坏性版本内不得改名或移动；确需调整时按破坏性版本发布。
@@ -452,7 +469,16 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
 
- ### v0.5.0 变更
+ ### v0.6.5 变更
+
+新增请求级当前用户，修掉 API 多并发串身份。
+
+| 位置 | 问题 | 修法 |
+| ---- | ---- | ---- |
+| `kitrepository` 当前用户 | 只有进程级全局快照 `atomic.Pointer[SysUserQuery]`，桌面端单用户无碍，gin 这类并发宿主里 A 的请求会读到 B 的身份，权限校验与审计操作人一起串 | 新增 `WithCurrentUser(ctx,u)` / `CurrentUser(ctx)`，读身份统一"ctx 优先、全局兜底"，桌面端不写 ctx 行为不变 |
+| `CurrentOperatorID` | 只能读全局快照，调用方没法把请求身份显式传进来 | 改为变参 `CurrentOperatorID(ctx ...context.Context)`，旧的无参调用照样编译 |
+| 权限与审计取身份 | `requirePermis`、`currentRoleIDs`、审批与日志记录的 `CurrentOperatorID()` 都读全局，ctx 里有用户也用不上 | 13 处调用改传 `ctx`，角色读取与 `sys_role_permis` 校验改 `CurrentUser(ctx)` |
+### v0.5.0 变更
 
 定位收敛：本仓是框架无关的通用库，UI 框架胶水不再进本仓；同时修 4 处正确性缺陷。
 

@@ -69,7 +69,7 @@ func (s *BizApprovalService) AddBizApproval(ctx context.Context, dto kitreposito
 	}
 
 	approval := kitmapper.MapperSingle[kitrepository.BizApprovalDto, *kitrepository.BizApproval](dto)
-	approval.Operator = kitrepository.CurrentOperatorID()
+	approval.Operator = kitrepository.CurrentOperatorID(ctx)
 	if err := repo.Add(ctx, approval); err != nil {
 		return fail(`新增审批信息失败：` + err.Error())
 	}
@@ -197,7 +197,7 @@ func (s *BizApprovalService) SubmitBizApproval(ctx context.Context, bizId string
 		return fail(`该审批链尚未配置有效的审批节点`)
 	}
 
-	operator := kitrepository.CurrentOperatorID()
+	operator := kitrepository.CurrentOperatorID(ctx)
 	orgId, roleId := currentUserScope(ctx, operator)
 	approvalId := ``
 	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
@@ -265,7 +265,7 @@ func (s *BizApprovalService) ApproveBizApprovalTask(ctx context.Context, taskId 
 	if task.TaskStatus != taskStatusTodo {
 		return fail(`该审批任务已处理`)
 	}
-	operator := kitrepository.CurrentOperatorID()
+	operator := kitrepository.CurrentOperatorID(ctx)
 	if operator == `` {
 		return fail(`未获取到当前登录用户`)
 	}
@@ -310,7 +310,7 @@ func (s *BizApprovalService) WithdrawBizApproval(ctx context.Context, bizId, com
 	if approval == nil {
 		return fail(`该业务没有进行中的审批`)
 	}
-	operator := kitrepository.CurrentOperatorID()
+	operator := kitrepository.CurrentOperatorID(ctx)
 	if approval.Operator != operator && !operatorIsRoot(ctx, operator) {
 		return fail(`只有提交人本人可以撤回审批`)
 	}
@@ -340,7 +340,7 @@ func (s *BizApprovalService) GetMyApprovalTaskPage(ctx context.Context, query ki
 	if res, blocked := approvalBlocked(); blocked {
 		return res
 	}
-	operator := kitrepository.CurrentOperatorID()
+	operator := kitrepository.CurrentOperatorID(ctx)
 	if operator == `` {
 		return fail(`未获取到当前登录用户`)
 	}

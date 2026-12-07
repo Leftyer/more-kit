@@ -25,7 +25,7 @@ const resourceTypeData = 6
 
 /** checkRolePermisGrantable 授权前置校验：非超管不得改动受保护角色；查不到角色时放行，交给后续流程报错 by:Leftyer dt:2026-12-06 */
 func checkRolePermisGrantable(ctx context.Context, roleId string) error {
-	if u := kitrepository.GetCurrentUserInfo(); u != nil && u.AccountType == rootAccountType {
+	if u := kitrepository.CurrentUser(ctx); u != nil && u.AccountType == rootAccountType {
 		return nil
 	}
 	var query kitrepository.SysRoleDto
@@ -392,7 +392,7 @@ func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 
 /** requirePermis 写操作前置校验：未登录环境（单测/初始化）与非根角色按授权表判定，根角色放行 by:Leftyer dt:2026-12-06 */
 func requirePermis(ctx context.Context, menuTag, actionCode string) error {
-	if kitrepository.GetCurrentUserInfo() == nil {
+	if kitrepository.CurrentUser(ctx) == nil {
 		return nil
 	}
 	items, err := currentPermisItems(ctx)

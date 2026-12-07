@@ -365,7 +365,7 @@ func getUserRelevantInfo(ctx context.Context, userId string) (roles, orgs, roleN
 
 /** currentRoleIDs 从服务端登录快照读当前操作人的角色 id，未登录返回 nil RBAC 一律不信任调用方传来的角色 id by:Leftyer dt:2024-08-06 */
 func currentRoleIDs(ctx context.Context) []string {
-	u := GetCurrentUserInfo()
+	u := CurrentUser(ctx)
 	if u == nil || u.Id == `` {
 		return nil
 	}

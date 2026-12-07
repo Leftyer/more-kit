@@ -42,13 +42,13 @@ func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.S
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/** AddSysLog 新增日志，操作人由 kitrepository.CurrentOperatorID() 自动写入，标题按库表长度截断 by:Leftyer dt:2024-08-06 */
+/** AddSysLog 新增日志，操作人由 kitrepository.CurrentOperatorID(ctx) 自动写入，标题按库表长度截断 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.LogTitle == `` {
 		return fail(`日志标题不能为空`)
 	}
 	dto.LogTitle = clipLogTitle(dto.LogTitle)
-	dto.Operator = kitrepository.CurrentOperatorID()
+	dto.Operator = kitrepository.CurrentOperatorID(ctx)
 	log := kitmapper.MapperSingle[kitrepository.SysLogDto, *kitrepository.SysLog](dto)
 	if err := kitrepository.SysLogRepo(kitrepository.DBManager).Add(ctx, log); err != nil {
 		return fail(`新增日志失败：` + err.Error())

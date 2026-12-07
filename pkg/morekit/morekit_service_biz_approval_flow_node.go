@@ -102,7 +102,7 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context,
 	}
 
 	node := kitmapper.MapperSingle[kitrepository.BizApprovalFlowNodeDto, *kitrepository.BizApprovalFlowNode](dto)
-	node.Operator = kitrepository.CurrentOperatorID()
+	node.Operator = kitrepository.CurrentOperatorID(ctx)
 	if err := repo.Add(ctx, node); err != nil {
 		return fail(`新增审批链节点失败：` + err.Error())
 	}

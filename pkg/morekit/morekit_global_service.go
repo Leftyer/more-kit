@@ -72,7 +72,7 @@ func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitreposi
 	if model.Id == `` {
 		return kitutility.APIResult{Code: 0, Message: `同步失败`}
 	}
-	if current := kitrepository.GetCurrentUserInfo(); current != nil && current.Id != model.Id {
+	if current := kitrepository.CurrentUser(ctx); current != nil && current.Id != model.Id {
 		return fail(`只能同步当前登录用户的信息`)
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](model)

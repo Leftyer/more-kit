@@ -18,11 +18,19 @@ func SetDBManager(db DBer) { kitrepository.SetDBManager(db) }
 /** SetPGDBManager 注入 postgresql 版 DBManager（双数据库方言支持） by:Leftyer dt:2024-08-06 */
 func SetPGDBManager(db DBer) { kitrepository.SetPGDBManager(db) }
 
-/** SetCurrentUserInfo 写入全局登录上下文（存在 kitrepository），非租户隔离 by:Leftyer dt:2024-08-06 */
+/** SetCurrentUserInfo 写入全局登录上下文（桌面端单用户专用，API 端请用 WithCurrentUser） by:Leftyer dt:2024-08-06 */
 func SetCurrentUserInfo(u *SysUserQuery) { kitrepository.SetCurrentUserInfo(u) }
 
-/** GetCurrentUserInfo 读取当前操作人快照（供 SysLog 审计与 EnrichInfo 使用） by:Leftyer dt:2024-08-06 */
+/** GetCurrentUserInfo 读取全局登录快照；API 端请改用 CurrentUser(ctx) 以隔离并发身份 by:Leftyer dt:2024-08-06 */
 func GetCurrentUserInfo() *SysUserQuery { return kitrepository.GetCurrentUserInfo() }
+
+/** WithCurrentUser 写入请求级当前用户，API 端按 JWT 注入后服务内部优先取它 by:Leftyer dt:2026-12-07 */
+func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
+	return kitrepository.WithCurrentUser(ctx, u)
+}
+
+/** CurrentUser 读取当前用户：ctx 优先，全局兜底；桌面端不写 ctx 时与旧行为一致 by:Leftyer dt:2026-12-07 */
+func CurrentUser(ctx context.Context) *SysUserQuery { return kitrepository.CurrentUser(ctx) }
 
 /** ColumnMeta 类型别名再导出，宿主无需直接导入 kitrepository by:Leftyer dt:2024-08-06 */
 type ColumnMeta = kitrepository.ColumnMeta
