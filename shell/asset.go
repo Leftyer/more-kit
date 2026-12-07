@@ -11,8 +11,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-/** 不参与回落的路径前缀 */
-var passthroughPrefixes = []string{`/api/`, `/wails/`}
+/** 不参与回落的路径前缀，/@ 为 vite 内部资源 */
+var passthroughPrefixes = []string{`/api/`, `/wails/`, `/@`}
 
 /** ShouldFallback 无扩展名且非接口请求时回落到首页 */
 func ShouldFallback(urlPath string) bool {
@@ -25,10 +25,10 @@ func ShouldFallback(urlPath string) bool {
 	return path.Ext(urlPath) == ``
 }
 
-/** SPAHandler 给静态服务加前端路由回落 */
-func SPAHandler(server http.Handler, isDebug func() bool) http.Handler {
+/** SPAHandler 给静态服务加前端路由回落，调试与生产一致，避免裸构建打开即 404 */
+func SPAHandler(server http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !isDebug() && ShouldFallback(r.URL.Path) {
+		if ShouldFallback(r.URL.Path) {
 			r.URL.Path = `/`
 			r.URL.RawPath = ``
 		}
@@ -37,6 +37,6 @@ func SPAHandler(server http.Handler, isDebug func() bool) http.Handler {
 }
 
 /** AssetHandler 用内嵌资源装配 SPA 托管 */
-func AssetHandler(fs embed.FS, isDebug func() bool) http.Handler {
-	return SPAHandler(application.AssetFileServerFS(fs), isDebug)
+func AssetHandler(fs embed.FS) http.Handler {
+	return SPAHandler(application.AssetFileServerFS(fs))
 }

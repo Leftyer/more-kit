@@ -28,6 +28,8 @@ func TestShouldFallback(t *testing.T) {
 		{`/api`, false},
 		{`/api/login`, false},
 		{`/wails/runtime`, false},
+		{`/@vite/client`, false},
+		{`/@react-refresh`, false},
 		{`/assets/index.js`, false},
 		{`/favicon.ico`, false},
 	}
@@ -38,30 +40,21 @@ func TestShouldFallback(t *testing.T) {
 	}
 }
 
-/** TestSPAHandler 生产回落与调试直通 */
+/** TestSPAHandler 路由回落与直通 */
 func TestSPAHandler(t *testing.T) {
-	req := func(target string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(http.MethodGet, target, nil)
-		w := httptest.NewRecorder()
+	for _, target := range []string{`/orders/42`, `/home`, `/settings/profile`} {
 		stub := &stubHandler{}
-		SPAHandler(stub, func() bool { return false }).ServeHTTP(w, r)
+		SPAHandler(stub).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, target, nil))
 		if stub.got != `/` {
 			t.Fatalf(`%s 未回落到首页，实际 %s`, target, stub.got)
 		}
-		return w
 	}
-	req(`/orders/42`)
-	stub := &stubHandler{}
-	r := httptest.NewRequest(http.MethodGet, `/assets/app.js`, nil)
-	SPAHandler(stub, func() bool { return false }).ServeHTTP(httptest.NewRecorder(), r)
-	if stub.got != `/assets/app.js` {
-		t.Fatalf(`静态文件不应回落，实际 %s`, stub.got)
-	}
-	stub = &stubHandler{}
-	r = httptest.NewRequest(http.MethodGet, `/home`, nil)
-	SPAHandler(stub, func() bool { return true }).ServeHTTP(httptest.NewRecorder(), r)
-	if stub.got != `/home` {
-		t.Fatalf(`调试模式不应回落，实际 %s`, stub.got)
+	for _, target := range []string{`/assets/app.js`, `/@vite/client`, `/api/login`} {
+		stub := &stubHandler{}
+		SPAHandler(stub).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, target, nil))
+		if stub.got != target {
+			t.Fatalf(`%s 不应回落，实际 %s`, target, stub.got)
+		}
 	}
 }
 

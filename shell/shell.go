@@ -47,8 +47,7 @@ func Run(opts Options) error {
 			return fmt.Errorf(`初始化失败: %w`, err)
 		}
 	}
-	/** 调试标记与主窗口：单实例回调与静态托管都要读 */
-	var debug atomic.Bool
+	/** 主窗口：单实例回调要读 */
 	var mainWin *application.WebviewWindow
 	var exited atomic.Bool
 	exit := func() {
@@ -61,7 +60,7 @@ func Run(opts Options) error {
 		Name:        opts.Name,
 		Description: opts.Description,
 		Services:    opts.Services(),
-		Assets:      application.AssetOptions{Handler: AssetHandler(opts.Assets, debug.Load)},
+		Assets:      application.AssetOptions{Handler: AssetHandler(opts.Assets)},
 		Windows:     application.WindowsOptions{UseVisualHosting: true},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: opts.UniqueID,
@@ -74,7 +73,6 @@ func Run(opts Options) error {
 		},
 		OnShutdown: exit,
 	})
-	debug.Store(app.Env.Info().Debug)
 	mainWin = opts.Mount(app)
 	if err := app.Run(); err != nil {
 		exit()
