@@ -29,4 +29,3 @@ vendor/
 .DS_Store
 Thumbs.db
 Daily.txt
-go.sum

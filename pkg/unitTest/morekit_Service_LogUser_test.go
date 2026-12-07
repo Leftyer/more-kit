@@ -11,12 +11,16 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** withServiceDB 把服务层全局 DBManager 指向临时库，用例结束恢复原值 by:Leftyer dt:2024-08-06 */
+/** withServiceDB 把服务层全局 DBManager 与登录快照一并对齐临时库，用例结束恢复原值 by:Leftyer dt:2024-08-06 */
 func withServiceDB(t *testing.T) {
 	t.Helper()
-	prev := kitrepository.DBManager
+	prevDB, prevUser := kitrepository.DBManager, kitrepository.GetCurrentUserInfo()
 	morekit.SetDBManager(newKitRepoSysDB(t))
-	t.Cleanup(func() { morekit.SetDBManager(prev) })
+	kitrepository.SetCurrentUserInfo(nil)
+	t.Cleanup(func() {
+		morekit.SetDBManager(prevDB)
+		kitrepository.SetCurrentUserInfo(prevUser)
+	})
 }
 
 /** TestEditSysLogKeepsUnsetFields 补录只带标题时，原描述/操作人/级别/分类必须原样保留 by:Leftyer dt:2024-08-06 */

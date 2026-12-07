@@ -3,7 +3,6 @@
 package kitllm
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -164,21 +163,18 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 		return fmt.Errorf(`下载失败，HTTP 状态: %d`, resp.StatusCode)
 	}
 
-	scanner := bufio.NewScanner(resp.Body)
-	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-	for scanner.Scan() {
-		line := scanner.Bytes()
-		if len(bytes.TrimSpace(line)) == 0 {
-			continue
-		}
+	dec := json.NewDecoder(resp.Body)
+	for {
 		var chunk struct {
 			Status    string `json:"status"`
 			Total     int64  `json:"total"`
 			Completed int64  `json:"completed"`
 			Error     string `json:"error"`
 		}
-		if err := json.Unmarshal(line, &chunk); err != nil {
-			continue
+		if err := dec.Decode(&chunk); err == io.EOF {
+			return nil
+		} else if err != nil {
+			return fmt.Errorf(`解析拉取模型 %s 的进度帧: %w`, name, err)
 		}
 		if chunk.Error != `` {
 			return fmt.Errorf(`拉取模型 %s 失败: %s`, name, chunk.Error)
@@ -187,10 +183,6 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 			onProgress(name, chunk.Status, chunk.Completed, chunk.Total)
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf(`拉取模型 %s 中断: %w`, name, err)
-	}
-	return nil
 }
 
 /** DeleteModel 删除本地模型文件 by:Leftyer dt:2024-08-06 */

@@ -3,7 +3,6 @@
 package kitllm
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -69,16 +68,13 @@ func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Mes
 		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return fmt.Errorf(`http %d: %s`, resp.StatusCode, string(errBody))
 	}
-	scanner := bufio.NewScanner(resp.Body)
-	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
-	for scanner.Scan() {
-		line := scanner.Bytes()
-		if len(bytes.TrimSpace(line)) == 0 {
-			continue
-		}
+	dec := json.NewDecoder(resp.Body)
+	for {
 		var chunk ollamaChunk
-		if err := json.Unmarshal(line, &chunk); err != nil {
-			return fmt.Errorf(`解析 Ollama NDJSON 行（模型 %s）: %w`, model, err)
+		if err := dec.Decode(&chunk); errors.Is(err, io.EOF) {
+			break
+		} else if err != nil {
+			return fmt.Errorf(`解析 Ollama NDJSON 帧（模型 %s）: %w`, model, err)
 		}
 		if chunk.Error != `` {
 			return fmt.Errorf(`remote error: %s`, chunk.Error)
@@ -105,9 +101,6 @@ func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Mes
 			usage := TokenUsage{InputTokens: chunk.PromptEvalCount, OutputTokens: chunk.EvalCount}
 			return onFrame(Frame{Type: frameUsage, Data: usage})
 		}
-	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf(`读取 Ollama NDJSON 响应流（模型 %s）: %w`, model, err)
 	}
 	return fmt.Errorf(`响应流提前结束：Ollama 模型 %s 未返回 done 帧: %w`, model, io.ErrUnexpectedEOF)
 }

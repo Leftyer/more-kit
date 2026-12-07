@@ -107,22 +107,9 @@ func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messag
 		return fmt.Errorf(`http %d: %s`, resp.StatusCode, string(errBody))
 	}
 
-	scanner := bufio.NewScanner(resp.Body)
-	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	br := bufio.NewReaderSize(resp.Body, 64*1024)
 	sawFinish := false
-	for scanner.Scan() {
-		line := scanner.Text()
-		if !strings.HasPrefix(line, `data: `) {
-			continue
-		}
-		data := strings.TrimPrefix(line, `data: `)
-		if data == `[DONE]` {
-			return nil
-		}
-		var chunk openAIChunk
-		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
-			continue
-		}
+	emit := func(chunk openAIChunk) error {
 		if chunk.Error.Message != `` {
 			return fmt.Errorf(`remote error: %s`, chunk.Error.Message)
 		}
@@ -131,33 +118,60 @@ func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messag
 				return fmt.Errorf(`推送 usage 帧（模型 %s）: %w`, model, err)
 			}
 		}
-		if len(chunk.Choices) > 0 {
-			choice := chunk.Choices[0]
-			for _, tc := range choice.Delta.ToolCalls {
-				if err := onFrame(Frame{Type: frameToolCall, Data: tc}); err != nil {
-					return fmt.Errorf(`推送工具调用帧（模型 %s）: %w`, model, err)
-				}
-			}
-			if choice.Delta.ReasoningContent != `` {
-				if err := onFrame(Frame{Type: frameReasoning, Delta: choice.Delta.ReasoningContent}); err != nil {
-					return fmt.Errorf(`推送思考帧（模型 %s）: %w`, model, err)
-				}
-			}
-			if choice.Delta.Content != `` {
-				if err := onFrame(Frame{Type: frameToken, Delta: choice.Delta.Content}); err != nil {
-					return fmt.Errorf(`推送增量文本帧（模型 %s）: %w`, model, err)
-				}
-			}
-			if choice.FinishReason != `` {
-				sawFinish = true
-				if err := onFrame(Frame{Type: frameFinish, Data: choice.FinishReason}); err != nil {
-					return fmt.Errorf(`推送结束帧（模型 %s）: %w`, model, err)
-				}
+		if len(chunk.Choices) == 0 {
+			return nil
+		}
+		choice := chunk.Choices[0]
+		for _, tc := range choice.Delta.ToolCalls {
+			if err := onFrame(Frame{Type: frameToolCall, Data: tc}); err != nil {
+				return fmt.Errorf(`推送工具调用帧（模型 %s）: %w`, model, err)
 			}
 		}
+		if choice.Delta.ReasoningContent != `` {
+			if err := onFrame(Frame{Type: frameReasoning, Delta: choice.Delta.ReasoningContent}); err != nil {
+				return fmt.Errorf(`推送思考帧（模型 %s）: %w`, model, err)
+			}
+		}
+		if choice.Delta.Content != `` {
+			if err := onFrame(Frame{Type: frameToken, Delta: choice.Delta.Content}); err != nil {
+				return fmt.Errorf(`推送增量文本帧（模型 %s）: %w`, model, err)
+			}
+		}
+		if choice.FinishReason != `` {
+			sawFinish = true
+			if err := onFrame(Frame{Type: frameFinish, Data: choice.FinishReason}); err != nil {
+				return fmt.Errorf(`推送结束帧（模型 %s）: %w`, model, err)
+			}
+		}
+		return nil
 	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf(`读取 OpenAI SSE 响应流（模型 %s）: %w`, model, err)
+	for {
+		line, readErr := br.ReadString('\n')
+		for pending := line; pending != ``; {
+			idx := strings.Index(pending, `data:`)
+			if idx < 0 {
+				break
+			}
+			pending = strings.TrimLeft(pending[idx+5:], ` `)
+			if strings.HasPrefix(pending, `[DONE]`) {
+				return nil
+			}
+			dec := json.NewDecoder(strings.NewReader(pending))
+			var chunk openAIChunk
+			if err := dec.Decode(&chunk); err != nil {
+				break
+			}
+			pending = pending[dec.InputOffset():]
+			if err := emit(chunk); err != nil {
+				return err
+			}
+		}
+		if readErr != nil {
+			if readErr != io.EOF {
+				return fmt.Errorf(`读取 OpenAI SSE 响应流（模型 %s）: %w`, model, readErr)
+			}
+			break
+		}
 	}
 	if sawFinish {
 		return nil

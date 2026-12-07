@@ -69,7 +69,7 @@ func TestKitRepositoryWhereLogKeyword(t *testing.T) {
 		t.Fatalf(`插入操作人失败: %v`, err)
 	}
 	for i, title := range []string{`登录成功`, `导出报表`} {
-		if _, err := db.Exec(ctx, `INSERT INTO sys_log (id, ctime, utime, isdeleted, remark, logtitle, logdescription, operator, loglevel, logtype) VALUES ($1, $2, $2, 0, '', $3, '', 'u-op', 2, 0`, i, `2024-08-06 10:00:0`+strconv.Itoa(i), title); err != nil {
+		if _, err := db.Exec(ctx, `INSERT INTO sys_log (id, ctime, utime, isdeleted, remark, logtitle, logdescription, operator, loglevel, logtype) VALUES ($1, $2, $2, 0, '', $3, '', 'u-op', 2, 0)`, i, `2024-08-06 10:00:0`+strconv.Itoa(i), title); err != nil {
 			t.Fatalf(`插入日志失败: %v`, err)
 		}
 	}
