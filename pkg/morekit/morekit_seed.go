@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
 /** 固定 ID：菜单树、角色、组织、操作位种子跨版本共享，前端与各宿主保持同一套 by:Leftyer dt:2024-08-06 */
@@ -214,6 +216,24 @@ func PruneApprovalMenus(ctx context.Context, db DBer) error {
 	return DBExecAll(ctx, db, `PruneApprovalMenus`,
 		`DELETE FROM sys_role_permis WHERE menuid IN (`+list+`);`,
 		`DELETE FROM sys_category WHERE id IN (`+list+`);`)
+}
+
+/** SyncApprovalMenus 按当前开关同步审批菜单：开启补齐菜单与授权、关闭清理残留，宿主只调这一处 by:Leftyer dt:2024-08-06 */
+func SyncApprovalMenus(ctx context.Context) error {
+	db := kitrepository.DBManager
+	if db == nil {
+		return fmt.Errorf(`数据库未初始化`)
+	}
+	if !EnableApproval {
+		return PruneApprovalMenus(ctx, db)
+	}
+	if err := SeedApprovalMenus(ctx, db); err != nil {
+		return err
+	}
+	if _, err := EnsureRoleMenuGrants(ctx); err != nil {
+		return err
+	}
+	return nil
 }
 
 /** seedResetTables 模块重置映射，键名与设置页模块保持一致 by:Leftyer dt:2024-08-06 */
