@@ -75,9 +75,13 @@ $uiSpecs = @()
 foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     $pkg = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\package.json") -Raw | ConvertFrom-Json
     $uiSpecs += $pkg.dependencies.'@more/ui'
-    Check "$repo vendor tarball 存在" (Test-Path (Join-Path $root "$repo\frontend\vendor\more-ui-0.1.0.tgz")) 'vendor/more-ui-0.1.0.tgz 缺失'
+    $tgz = ($pkg.dependencies.'@more/ui' -replace '^file:', '')
+    Check "$repo vendor tarball 存在" (Test-Path (Join-Path $root "$repo\frontend\$tgz")) "vendor tarball 缺失：$tgz"
+    $apiText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\api.ts") -Raw
+    Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
 }
 Check '三端 @more/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
+Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 $env:GOPROXY = 'https://goproxy.cn,direct'
