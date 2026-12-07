@@ -123,6 +123,8 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		if _, err := EnsureRoleMenuGrants(context.Background()); err != nil {
 			return nil, fmt.Errorf(`回填菜单授权失败: %w`, err)
 		}
+	} else if err := PruneApprovalMenus(context.Background(), db); err != nil {
+		return nil, fmt.Errorf(`清理审批菜单失败: %w`, err)
 	}
 	if _, err := SnapshotInitOnce(store, cfg.RbacStateKey, func() error {
 		_, err := EnsureRoleMenuGrants(context.Background())

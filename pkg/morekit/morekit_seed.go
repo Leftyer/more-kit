@@ -204,6 +204,18 @@ func SeedApprovalMenus(ctx context.Context, db DBer) error {
 	return DBExecAll(ctx, db, `SeedApprovalMenus`, seedMenuSpecs(seedApprovalMenus)...)
 }
 
+/** PruneApprovalMenus 关闭态清理审批菜单与其角色授权，可重复执行 by:Leftyer dt:2024-08-06 */
+func PruneApprovalMenus(ctx context.Context, db DBer) error {
+	ids := make([]string, 0, len(seedApprovalMenus))
+	for _, m := range seedApprovalMenus {
+		ids = append(ids, `'`+m.id+`'`)
+	}
+	list := strings.Join(ids, `,`)
+	return DBExecAll(ctx, db, `PruneApprovalMenus`,
+		`DELETE FROM sys_role_permis WHERE menuid IN (`+list+`);`,
+		`DELETE FROM sys_category WHERE id IN (`+list+`);`)
+}
+
 /** seedResetTables 模块重置映射，键名与设置页模块保持一致 by:Leftyer dt:2024-08-06 */
 var seedResetTables = map[string][]string{
 	`moreUser`:   {`sys_user`, `sys_user_org_role`},
