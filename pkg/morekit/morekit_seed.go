@@ -212,10 +212,14 @@ var seedResetTables = map[string][]string{
 	`moreDict`:   {`sys_dict`},
 }
 
-/** SeedModuleReset 按模块清空并重建种子，未知模块直接跳过 by:Leftyer dt:2024-08-06 */
-func SeedModuleReset(ctx context.Context, db DBer, modules []string) ([]string, error) {
+/** SeedModuleReset 按模块清空并重建种子，可选传 SeedConfig 保留产品名等宿主差异 by:Leftyer dt:2024-08-06 */
+func SeedModuleReset(ctx context.Context, db DBer, modules []string, conf ...SeedConfig) ([]string, error) {
 	done := make([]string, 0, len(modules))
-	specs := seedSpecs(SeedConfig{})
+	cfg := SeedConfig{}
+	if len(conf) > 0 {
+		cfg = conf[0]
+	}
+	specs := seedSpecs(cfg)
 	for _, module := range modules {
 		tables, known := seedResetTables[module]
 		if !known {
