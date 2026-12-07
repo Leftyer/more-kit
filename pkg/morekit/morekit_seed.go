@@ -134,7 +134,7 @@ func seedMenuSpecs(menus []seedMenu) []string {
 
 /** seedSpecs 系统表种子，键为表名；ON CONFLICT 在 sqlite 与 postgresql 上语义一致 by:Leftyer dt:2024-08-06 */
 func seedSpecs(conf SeedConfig) map[string][]string {
-	dicts := []string{fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '审批功能开关：1 开启 0 关闭，改完重启生效', 'approval_enabled', '0', 1, 0) ON CONFLICT(id) DO NOTHING;`, seedApprovalSwID, seedTime, seedTime)}
+	dicts := []string{fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '审批功能开关：1 开启 0 关闭，改完即时生效', 'approval_enabled', '0', 1, 0) ON CONFLICT(id) DO NOTHING;`, seedApprovalSwID, seedTime, seedTime), fmt.Sprintf(`UPDATE sys_dict SET remark = '审批功能开关：1 开启 0 关闭，改完即时生效' WHERE id = '%s' AND remark <> '审批功能开关：1 开启 0 关闭，改完即时生效';`, seedApprovalSwID)}
 	if name := strings.TrimSpace(conf.ProductName); name != `` {
 		dicts = append(dicts, fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '产品名称，前端页头与标题取值', 'PRODUCTNAME', '%s', 1, 1) ON CONFLICT(id) DO NOTHING;`, seedProductNameID, seedTime, seedTime, name))
 	}
@@ -228,7 +228,7 @@ func SyncApprovalMenus(ctx context.Context) error {
 	if db == nil {
 		return fmt.Errorf(`数据库未初始化`)
 	}
-	if !EnableApproval {
+	if !ApprovalEnabled() {
 		return PruneApprovalMenus(ctx, db)
 	}
 	if err := SeedApprovalMenus(ctx, db); err != nil {

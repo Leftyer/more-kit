@@ -164,7 +164,7 @@ const (
 
 /** approvalBlocked 开关关闭时直接拒绝，避免落到「表不存在」的底层错误 by:Leftyer dt:2024-08-06 */
 func approvalBlocked() (kitutility.APIResult, bool) {
-	if EnableApproval {
+	if ApprovalEnabled() {
 		return kitutility.APIResult{}, false
 	}
 	return fail(`审批功能未启用`), true

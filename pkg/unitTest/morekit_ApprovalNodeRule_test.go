@@ -98,9 +98,9 @@ func kitAsUser(t *testing.T, id string) {
 func kitWithApproval(t *testing.T) {
 	t.Helper()
 	withBizServiceDB(t)
-	prev := morekit.EnableApproval
-	morekit.EnableApproval = true
-	t.Cleanup(func() { morekit.EnableApproval = prev })
+	prev := morekit.ApprovalEnabled()
+	morekit.SetFeatureFlags(morekit.EnableShare, true)
+	t.Cleanup(func() { morekit.SetFeatureFlags(morekit.EnableShare, prev) })
 }
 
 /** kitSeedTwoStepFlow 建两条审批节点的链，返回链 id by:Leftyer dt:2024-08-06 */
@@ -266,9 +266,9 @@ func TestApprovalFlowWithdrawPermission(t *testing.T) {
 /** TestApprovalFlowBlockedWhenSwitchOff 开关关闭时提交与待办查询都直接挡回，不落到建表异常 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowBlockedWhenSwitchOff(t *testing.T) {
 	withBizServiceDB(t)
-	prev := morekit.EnableApproval
-	morekit.EnableApproval = false
-	t.Cleanup(func() { morekit.EnableApproval = prev })
+	prev := morekit.ApprovalEnabled()
+	morekit.SetFeatureFlags(morekit.EnableShare, false)
+	t.Cleanup(func() { morekit.SetFeatureFlags(morekit.EnableShare, prev) })
 	ctx := context.Background()
 	svc := morekit.ManBizApprovalService()
 	if res := svc.SubmitBizApproval(ctx, `biz-off`, 1); res.Code == 1 || !strings.Contains(res.Message, `未启用`) {

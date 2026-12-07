@@ -104,7 +104,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		logBootstrap(cfg.Logger, `[DB][UpVersion] 同步版本号失败: %v`, err)
 	}
 
-	/** 审批开关以 sys_dict 的 approval_enabled 为准：宿主只维护字典项，重启后生效 by:Leftyer dt:2024-08-06 */
+	/** 审批开关以 sys_dict 的 approval_enabled 为准：启动期读一次，运行期由字典写入触发重载 by:Leftyer dt:2024-08-06 */
 	if value, found := dictFlag(db, approvalFlagKey); found {
 		cfg.EnableApproval = value
 	}

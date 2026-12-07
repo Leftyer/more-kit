@@ -44,6 +44,14 @@ var dictReservedKeys = map[string]bool{`LASTESTVERSION`: true, `PRODUCTNAME`: tr
 /** isReservedDictKey 判定是否启动期保留键 by:Leftyer dt:2024-08-06 */
 func isReservedDictKey(dickey string) bool { return dictReservedKeys[dickey] }
 
+/** withFlagReload 开关类字典写入后即时重载，失败只追加提示不回滚已保存的字典 by:Leftyer dt:2024-08-06 */
+func withFlagReload(ctx context.Context, res kitutility.APIResult, dickey string) kitutility.APIResult {
+	if err := reloadApprovalFlag(ctx, dickey); err != nil {
+		res.Message += `；开关即时生效失败，重启后重试：` + err.Error()
+	}
+	return res
+}
+
 /** AddSysDict 新增字典项 by:Leftyer dt:2024-08-06 */
 func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDictDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `DictInfoView`, actCodeAdd); err != nil {
@@ -79,7 +87,7 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 	if err := repo.Add(ctx, dict); err != nil {
 		return fail(`新增字典失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}
+	return withFlagReload(ctx, kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}, dto.Dickey)
 }
 
 /** EditSysDict 编辑字典：类型与排序号零值回填旧值，键或类型变了才重查重 by:Leftyer dt:2024-08-06 */
@@ -132,7 +140,7 @@ func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysD
 	if err := repo.Edit(ctx, dict); err != nil {
 		return fail(`编辑字典失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}
+	return withFlagReload(ctx, kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}, dto.Dickey)
 }
 
 /** RemoveSysDict 软删除；启动期保留键禁止删除，否则版本检查与系统信息直接失效 by:Leftyer dt:2024-08-06 */
@@ -153,7 +161,11 @@ func (s *SysDictService) RemoveSysDict(ctx context.Context, id string) kitutilit
 	if isReservedDictKey(dict.Dickey) {
 		return fail(`系统保留字典键「` + dict.Dickey + `」禁止删除`)
 	}
-	return kitrepository.CrudRemove(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), id, `字典`)
+	res := kitrepository.CrudRemove(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), id, `字典`)
+	if res.Code == 1 {
+		reloadApprovalFlag(ctx, dict.Dickey)
+	}
+	return res
 }
 
 /** BatchRemoveSysDict 批量软删除：先剔掉启动期保留键，剩空列表直接拒 by:Leftyer dt:2024-08-06 */
@@ -180,6 +192,9 @@ func (s *SysDictService) BatchRemoveSysDict(ctx context.Context, ids []string) k
 		return fail(`所选字典项均为系统保留键，禁止删除`)
 	}
 	res := kitrepository.CrudBatchRemove(ctx, repo, keep, `字典`)
+	if res.Code == 1 {
+		reloadApprovalFlag(ctx, approvalFlagKey)
+	}
 	if res.Code == 1 && len(keep) != len(ids) {
 		res.Message = `批量删除成功，系统保留字典键已跳过`
 	}

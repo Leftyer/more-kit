@@ -55,7 +55,7 @@ func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
 
 /** GetFeatureFlags 返回运行时开关（共享 / 审批） by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetFeatureFlags(ctx context.Context) kitutility.APIResult {
-	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{`enableShare`: EnableShare, `enableApproval`: EnableApproval}}
+	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{`enableShare`: EnableShare, `enableApproval`: ApprovalEnabled()}}
 }
 
 /** CheckLatestVersion 转调版本检查函数，结果封装为 APIResult by:Leftyer dt:2024-08-06 */

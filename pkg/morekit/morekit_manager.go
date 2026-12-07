@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
@@ -89,13 +91,12 @@ type (
 	BizApprovalTaskQuery     = kitrepository.BizApprovalTaskQuery
 )
 
-/** 只在启动期赋值，运行期不是并发安全的。 by:Leftyer dt:2024-08-06 */
+/** 运行期可改写的开关走原子量，其余只在启动期赋值 by:Leftyer dt:2024-08-06 */
 var (
-	CachePath      string
-	Version        = `v1.0.0`
-	IsOnline       = false
-	EnableShare    = true
-	EnableApproval = false
+	CachePath   string
+	Version     = `v1.0.0`
+	IsOnline    = false
+	EnableShare = true
 )
 
 /** Logger 默认走标准库 log.Printf，可用 SetManagerLogger 替换 by:Leftyer dt:2024-08-06 */
@@ -110,8 +111,49 @@ func SetVersion(v string) { Version = v }
 /** SetIsOnline 控制是否发起网络请求（含 CheckLatestVersion），离线模式直接返回 by:Leftyer dt:2024-08-06 */
 func SetIsOnline(b bool) { IsOnline = b }
 
-/** SetFeatureFlags 开关领域功能；审批关闭时不需要 BizApproval 相关表 by:Leftyer dt:2024-08-06 */
-func SetFeatureFlags(share, approval bool) { EnableShare, EnableApproval = share, approval }
+/** SetFeatureFlags 开关领域功能；审批关闭时不需要 BizApproval 相关表，运行期切换走原子写 by:Leftyer dt:2024-08-06 */
+func SetFeatureFlags(share, approval bool) {
+	EnableShare = share
+	approvalOn.Store(approval)
+}
+
+/** ApprovalEnabled 读审批开关，运行期切换即时可见 by:Leftyer dt:2024-08-06 */
+func ApprovalEnabled() bool { return approvalOn.Load() }
+
+/** 审批开关的原子镜像；宿主不改它，只经 SetFeatureFlags 写 by:Leftyer dt:2024-08-06 */
+var approvalOn atomic.Bool
+
+/** 开关类字典变更后的重载钩子；未注册表示宿主不支持热生效 by:Leftyer dt:2024-08-06 */
+var (
+	featureHookMu sync.RWMutex
+	featureHook   func(context.Context) error
+)
+
+/** SetFeatureFlagHook 注册开关重载器，宿主启动后注入，参数为当前上下文 by:Leftyer dt:2024-08-06 */
+func SetFeatureFlagHook(fn func(context.Context) error) {
+	featureHookMu.Lock()
+	defer featureHookMu.Unlock()
+	featureHook = fn
+}
+
+/** ReloadFeatureFlags 触发一次开关重载；未注册钩子直接返回 nil by:Leftyer dt:2024-08-06 */
+func ReloadFeatureFlags(ctx context.Context) error {
+	featureHookMu.RLock()
+	fn := featureHook
+	featureHookMu.RUnlock()
+	if fn == nil {
+		return nil
+	}
+	return fn(ctx)
+}
+
+/** reloadApprovalFlag 字典写入命中审批键时即时重载，其余键直接跳过 by:Leftyer dt:2024-08-06 */
+func reloadApprovalFlag(ctx context.Context, dickey string) error {
+	if dickey != approvalFlagKey {
+		return nil
+	}
+	return ReloadFeatureFlags(ctx)
+}
 
 /** SetManagerLogger 替换日志函数；传 nil 时保留默认 log.Printf，避免下游调用点空指针 by:Leftyer dt:2024-08-06 */
 func SetManagerLogger(fn func(format string, args ...any)) {
