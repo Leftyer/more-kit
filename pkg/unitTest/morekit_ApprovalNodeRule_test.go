@@ -84,6 +84,201 @@ func TestEditNodeClearsStaleSideIds(t *testing.T) {
 	}
 }
 
+/** kitAsUser 临时切换当前操作人，用例结束还原 by:Leftyer dt:2024-08-06 */
+func kitAsUser(t *testing.T, id string) {
+	t.Helper()
+	prev := kitrepository.GetCurrentUserInfo()
+	user := kitrepository.SysUserQuery{}
+	user.Id = id
+	kitrepository.SetCurrentUserInfo(&user)
+	t.Cleanup(func() { kitrepository.SetCurrentUserInfo(prev) })
+}
+
+/** kitWithApproval 打开审批开关建库，用例结束还原开关 by:Leftyer dt:2024-08-06 */
+func kitWithApproval(t *testing.T) {
+	t.Helper()
+	withBizServiceDB(t)
+	prev := morekit.EnableApproval
+	morekit.EnableApproval = true
+	t.Cleanup(func() { morekit.EnableApproval = prev })
+}
+
+/** kitSeedTwoStepFlow 建两条审批节点的链，返回链 id by:Leftyer dt:2024-08-06 */
+func kitSeedTwoStepFlow(t *testing.T, ctx context.Context, name, first, second string) string {
+	t.Helper()
+	flowId := kitSeedApprovalFlow(t, ctx, name)
+	nodeSvc := morekit.ManBizApprovalFlowNodeService()
+	if res := nodeSvc.AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId, NodeName: `发起`, NodeId: `node_1`, NodeType: 1}); res.Code != 1 {
+		t.Fatalf(`新增发起节点失败: %s`, res.Message)
+	}
+	for i, uid := range []string{first, second} {
+		dto := kitrepository.BizApprovalFlowNodeDto{FlowId: flowId, NodeName: `审批` + uid, NodeId: `node_` + uid, NodeType: 2, ApproverType: 2, UserIds: uid}
+		if res := nodeSvc.AddBizApprovalFlowNode(ctx, dto); res.Code != 1 {
+			t.Fatalf(`新增第 %d 个审批节点失败: %s`, i+2, res.Message)
+		}
+	}
+	return flowId
+}
+
+/** kitTaskIdOf 取指定审批人在某节点上的待办 id by:Leftyer dt:2024-08-06 */
+func kitTaskIdOf(t *testing.T, ctx context.Context, approvalId, approver string) string {
+	t.Helper()
+	list, err := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: approvalId, Approvaler: approver, TaskStatus: 1})
+	if err != nil {
+		t.Fatalf(`查待办失败: %v`, err)
+	}
+	if len(list) != 1 {
+		t.Fatalf(`%s 应恰有 1 条待办，实际 %d`, approver, len(list))
+	}
+	return list[0].Id
+}
+
+/** TestApprovalFlowSubmitApprovePass 两级审批全链路：提交生成待办→一级通过流转→二级通过整体通过 by:Leftyer dt:2024-08-06 */
+func TestApprovalFlowSubmitApprovePass(t *testing.T) {
+	kitWithApproval(t)
+	ctx := context.Background()
+	kitSeedTwoStepFlow(t, ctx, `两级审批链`, `uA`, `uB`)
+	kitAsUser(t, `uS`)
+	res := morekit.ManBizApprovalService().SubmitBizApproval(ctx, `biz-pass`, 1)
+	if res.Code != 1 {
+		t.Fatalf(`提交审批失败: %s`, res.Message)
+	}
+	data, ok := res.Data.(map[string]any)
+	if !ok {
+		t.Fatalf(`提交返回类型异常: %T`, res.Data)
+	}
+	approvalId, _ := data[`approvalId`].(string)
+	if approvalId == `` {
+		t.Fatal(`提交未返回审批实例ID`)
+	}
+	if again := morekit.ManBizApprovalService().SubmitBizApproval(ctx, `biz-pass`, 1); again.Code == 1 {
+		t.Fatal(`同一业务重复提交应被拒绝`)
+	}
+
+	kitAsUser(t, `uA`)
+	if res := morekit.ManBizApprovalService().ApproveBizApprovalTask(ctx, kitTaskIdOf(t, ctx, approvalId, `uA`), true, `一级同意`); res.Code != 1 {
+		t.Fatalf(`一级审批失败: %s`, res.Message)
+	}
+	approval, err := kitrepository.BizApprovalRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.BizApprovalDto{Id: approvalId})
+	if err != nil {
+		t.Fatalf(`回查审批实例失败: %v`, err)
+	}
+	nodes, err := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: approval.FlowId})
+	if err != nil {
+		t.Fatalf(`查节点失败: %v`, err)
+	}
+	if len(nodes) != 3 || approval.CurrentNodeId != nodes[2].Id {
+		t.Fatalf(`一级通过后应流转到第二个审批节点，实际 %s`, approval.CurrentNodeId)
+	}
+
+	kitAsUser(t, `uB`)
+	if res := morekit.ManBizApprovalService().ApproveBizApprovalTask(ctx, kitTaskIdOf(t, ctx, approvalId, `uB`), true, `二级同意`); res.Code != 1 {
+		t.Fatalf(`二级审批失败: %s`, res.Message)
+	}
+	approval, err = kitrepository.BizApprovalRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.BizApprovalDto{Id: approvalId})
+	if err != nil {
+		t.Fatalf(`回查审批实例失败: %v`, err)
+	}
+	if approval.ApprovalStatus != 2 || approval.BizResultStatus != 2 {
+		t.Fatalf(`两级通过后实例应为已通过，实际 status=%d result=%d`, approval.ApprovalStatus, approval.BizResultStatus)
+	}
+	todo, err := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager).GetCount(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: approvalId, TaskStatus: 1})
+	if err != nil {
+		t.Fatalf(`统计待办失败: %v`, err)
+	}
+	if todo != 0 {
+		t.Fatalf(`审批结束后不应残留待办，实际 %d`, todo)
+	}
+}
+
+/** TestApprovalFlowRejectEndsInstance 一级驳回即终结实例，二级待办不得再生成 by:Leftyer dt:2024-08-06 */
+func TestApprovalFlowRejectEndsInstance(t *testing.T) {
+	kitWithApproval(t)
+	ctx := context.Background()
+	kitSeedTwoStepFlow(t, ctx, `驳回终结链`, `uA`, `uB`)
+	kitAsUser(t, `uS`)
+	res := morekit.ManBizApprovalService().SubmitBizApproval(ctx, `biz-reject`, 1)
+	if res.Code != 1 {
+		t.Fatalf(`提交审批失败: %s`, res.Message)
+	}
+	approvalId, _ := res.Data.(map[string]any)[`approvalId`].(string)
+
+	kitAsUser(t, `uA`)
+	taskId := kitTaskIdOf(t, ctx, approvalId, `uA`)
+	if res := morekit.ManBizApprovalService().ApproveBizApprovalTask(ctx, taskId, false, `资料不全`); res.Code != 1 {
+		t.Fatalf(`驳回失败: %s`, res.Message)
+	}
+	approval, err := kitrepository.BizApprovalRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.BizApprovalDto{Id: approvalId})
+	if err != nil {
+		t.Fatalf(`回查审批实例失败: %v`, err)
+	}
+	if approval.ApprovalStatus != 3 || approval.BizStatus != 3 {
+		t.Fatalf(`驳回后实例应为已拒绝，实际 status=%d biz=%d`, approval.ApprovalStatus, approval.BizStatus)
+	}
+	total, err := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager).GetCount(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: approvalId, TaskStatus: 1})
+	if err != nil {
+		t.Fatalf(`统计待办失败: %v`, err)
+	}
+	if total != 0 {
+		t.Fatalf(`驳回后不应残留待办，实际 %d`, total)
+	}
+	if res := morekit.ManBizApprovalService().ApproveBizApprovalTask(ctx, taskId, true, ``); res.Code == 1 {
+		t.Fatal(`已终结的实例再审批应被拒绝`)
+	}
+}
+
+/** TestApprovalFlowWithdrawPermission 越权撤回被拒，本人撤回后实例置撤销且待办全关 by:Leftyer dt:2024-08-06 */
+func TestApprovalFlowWithdrawPermission(t *testing.T) {
+	kitWithApproval(t)
+	ctx := context.Background()
+	kitSeedTwoStepFlow(t, ctx, `撤回权限链`, `uA`, `uB`)
+	kitAsUser(t, `uS`)
+	res := morekit.ManBizApprovalService().SubmitBizApproval(ctx, `biz-withdraw`, 1)
+	if res.Code != 1 {
+		t.Fatalf(`提交审批失败: %s`, res.Message)
+	}
+	approvalId, _ := res.Data.(map[string]any)[`approvalId`].(string)
+
+	kitAsUser(t, `uX`)
+	if res := morekit.ManBizApprovalService().WithdrawBizApproval(ctx, `biz-withdraw`, `越权`); res.Code == 1 {
+		t.Fatal(`非提交人撤回应被拒绝`)
+	}
+	kitAsUser(t, `uS`)
+	if res := morekit.ManBizApprovalService().WithdrawBizApproval(ctx, `biz-withdraw`, `不办了`); res.Code != 1 {
+		t.Fatalf(`本人撤回应成功: %s`, res.Message)
+	}
+	approval, err := kitrepository.BizApprovalRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.BizApprovalDto{Id: approvalId})
+	if err != nil {
+		t.Fatalf(`回查审批实例失败: %v`, err)
+	}
+	if approval.ApprovalStatus != 4 {
+		t.Fatalf(`撤回后实例应为已撤销，实际 %d`, approval.ApprovalStatus)
+	}
+	todo, err := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager).GetCount(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: approvalId, TaskStatus: 1})
+	if err != nil {
+		t.Fatalf(`统计待办失败: %v`, err)
+	}
+	if todo != 0 {
+		t.Fatalf(`撤回后待办应全部关闭，实际 %d`, todo)
+	}
+}
+
+/** TestApprovalFlowBlockedWhenSwitchOff 开关关闭时提交与待办查询都直接挡回，不落到建表异常 by:Leftyer dt:2024-08-06 */
+func TestApprovalFlowBlockedWhenSwitchOff(t *testing.T) {
+	withBizServiceDB(t)
+	prev := morekit.EnableApproval
+	morekit.EnableApproval = false
+	t.Cleanup(func() { morekit.EnableApproval = prev })
+	ctx := context.Background()
+	svc := morekit.ManBizApprovalService()
+	if res := svc.SubmitBizApproval(ctx, `biz-off`, 1); res.Code == 1 || !strings.Contains(res.Message, `未启用`) {
+		t.Fatalf(`开关关闭提交应被挡回，实际 %v %s`, res.Code, res.Message)
+	}
+	if res := svc.GetMyApprovalTaskPage(ctx, kitrepository.BizApprovalTaskQuery{}); res.Code == 1 || !strings.Contains(res.Message, `未启用`) {
+		t.Fatalf(`开关关闭查待办应被挡回，实际 %v %s`, res.Code, res.Message)
+	}
+}
+
 /** TestSaveFlowRejectsMixedNodeWithoutBothSides 整链保存时混合节点缺一侧也要在事务内被拒 by:Leftyer dt:2024-08-06 */
 func TestSaveFlowRejectsMixedNodeWithoutBothSides(t *testing.T) {
 	withBizServiceDB(t)
