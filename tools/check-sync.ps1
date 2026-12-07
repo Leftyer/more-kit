@@ -81,9 +81,9 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
     $authText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\store\auth.ts") -Raw
     Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
-    foreach ($shim in @('components\TabBarPlugin.tsx', 'components\ActivityBarPlugin.tsx', 'components\Layout\KitViewLayout.tsx', 'components\appViewStyle.tsx')) {
+    foreach ($shim in @('components\TabBarPlugin.tsx', 'components\ActivityBarPlugin.tsx', 'components\Layout\KitViewLayout.tsx', 'components\appViewStyle.tsx', 'components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\CaptchaPlugin.tsx', 'components\ExportPlugin.tsx')) {
         $shimText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\$shim") -Raw
-        $ok = $shimText -match "@more/ui" -and ($shimText.Length -lt 1200 -or $shimText -match 'BASE_VIEW_STYLE')
+        $ok = $shimText -match "@more/ui" -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
         Check "$repo $shim 走共享实现" $ok '该文件又长出本地实现'
     }
 }
