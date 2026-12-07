@@ -89,6 +89,10 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     $utilText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\util.ts") -Raw
     $utilOk = $utilText -notmatch 'const CAPTCHA_POOL|export const captchaUtil =|export const exportUtility =|export const EXPORT_FORMAT_OPTIONS =|export const PLACEHOLDER ='
     Check "$repo utils/util.ts 展示层走共享实现" $utilOk 'utils/util.ts 又长出占位符/验证码/导出实现'
+    $domainOk = $utilText -notmatch 'export const MENU_TAG =|export const ACT_CODE =|export const RES_TYPE_MAP|export const LEVEL_MAP|export const STATUS_MAP|export const APPROVAL_STATUS_MAP|export const DOC_STATUS =|export const ACT_CODE'
+    Check "$repo utils/util.ts 领域映射走共享实现" $domainOk 'utils/util.ts 又长出菜单标签/动作码/状态映射'
+    $tableOk = $utilText -notmatch 'export const indexColumn =|export const pagePagination =|export const confirmDelete =|export const dtoRows =|export const resData =|export interface TreeOption|export const buildTreeData ='
+    Check "$repo utils/util.ts 表格工具走共享实现" $tableOk 'utils/util.ts 又长出分页/序号/确认框/树构建'
 }
 Check '三端 @more/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
 Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
