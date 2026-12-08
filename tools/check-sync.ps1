@@ -74,16 +74,15 @@ Check 'shell 子模块版本一致' (($shellVersions | ForEach-Object { $_.Split
 $uiSpecs = @()
 foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     $pkg = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\package.json") -Raw | ConvertFrom-Json
-    $uiSpecs += $pkg.dependencies.'@more/ui'
-    $tgz = ($pkg.dependencies.'@more/ui' -replace '^file:', '')
-    Check "$repo vendor tarball 存在" (Test-Path (Join-Path $root "$repo\frontend\$tgz")) "vendor tarball 缺失：$tgz"
+    $uiSpecs += $pkg.dependencies.'@leftyer/ui'
+    Check "$repo @leftyer/ui 声明为 latest" ($pkg.dependencies.'@leftyer/ui' -eq 'latest') "实际声明：$($pkg.dependencies.'@leftyer/ui')"
     $apiText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\api.ts") -Raw
     Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
     $authText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\store\auth.ts") -Raw
     Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
     foreach ($shim in @('components\TabBarPlugin.tsx', 'components\ActivityBarPlugin.tsx', 'components\Layout\KitViewLayout.tsx', 'components\appViewStyle.tsx', 'components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\CaptchaPlugin.tsx', 'components\ExportPlugin.tsx')) {
         $shimText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\$shim") -Raw
-        $ok = $shimText -match "@more/ui" -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
+        $ok = $shimText -match '@leftyer/ui' -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
         Check "$repo $shim 走共享实现" $ok '该文件又长出本地实现'
     }
     $utilText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\util.ts") -Raw
@@ -97,11 +96,11 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo main.tsx 先注册传输再初始化认证" ($mainText -match "import '\./utils/api';") 'main.tsx 缺少 api 副作用导入，刷新会退登录'
     foreach ($view in @('SettingView\LogInfoView.tsx', 'SettingView\DictInfoView.tsx', 'SettingView\ActionInfoView.tsx', 'SettingView\UserInfoView.tsx', 'SettingView\RoleInfoView.tsx', 'SettingView\OrgInfoView.tsx', 'SettingView\MenuInfoView.tsx', 'ApprovalView\ApprovalFlowView.tsx', 'ApprovalView\ApprovalTaskView.tsx', 'ApprovalView\ApprovalRecordView.tsx')) {
         $viewText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\pages\$view") -Raw
-        $viewOk = $viewText -match '@more/ui' -and $viewText.Length -lt 2200
+        $viewOk = $viewText -match '@leftyer/ui' -and $viewText.Length -lt 2200
         Check "$repo $view 走共享实现" $viewOk '该页面又长出本地实现'
     }
 }
-Check '三端 @more/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
+Check '三端 @leftyer/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
 Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
 Check 'more-ui 视觉令牌存在' (Test-Path (Join-Path $root 'more-ui\src\tokens.ts')) 'more-ui/src/tokens.ts 缺失'
 
