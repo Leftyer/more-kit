@@ -80,10 +80,13 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
     $authText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\store\auth.ts") -Raw
     Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
-    foreach ($shim in @('components\TabBarPlugin.tsx', 'components\ActivityBarPlugin.tsx', 'components\Layout\KitViewLayout.tsx', 'components\appViewStyle.tsx', 'components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\CaptchaPlugin.tsx', 'components\ExportPlugin.tsx')) {
+    foreach ($shim in @('components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\ExportPlugin.tsx')) {
         $shimText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\$shim") -Raw
         $ok = $shimText -match '@leftyer/ui' -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
         Check "$repo $shim 走共享实现" $ok '该文件又长出本地实现'
+    }
+    foreach ($gone in @('components\TabBarPlugin.tsx', 'components\ActivityBarPlugin.tsx', 'components\Layout\KitViewLayout.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\CaptchaPlugin.tsx')) {
+        Check "$repo $gone 已下沉 more-ui" (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\$gone"))) '宿主又长出本地副本'
     }
     $utilText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\util.ts") -Raw
     $utilOk = $utilText -notmatch 'const CAPTCHA_POOL|export const captchaUtil =|export const exportUtility =|export const EXPORT_FORMAT_OPTIONS =|export const PLACEHOLDER ='
@@ -94,9 +97,11 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo utils/util.ts 表格工具走共享实现" $tableOk 'utils/util.ts 又长出分页/序号/确认框/树构建'
     $mainText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\main.tsx") -Raw
     Check "$repo main.tsx 先注册传输再初始化认证" ($mainText -match "import '\./utils/api';") 'main.tsx 缺少 api 副作用导入，刷新会退登录'
-    foreach ($view in @('SettingView\LogInfoView.tsx', 'SettingView\DictInfoView.tsx', 'SettingView\ActionInfoView.tsx', 'SettingView\UserInfoView.tsx', 'SettingView\RoleInfoView.tsx', 'SettingView\OrgInfoView.tsx', 'SettingView\MenuInfoView.tsx', 'ApprovalView\ApprovalFlowView.tsx', 'ApprovalView\ApprovalTaskView.tsx', 'ApprovalView\ApprovalRecordView.tsx')) {
+    foreach ($view in @('SettingView\SettingView.tsx', 'ApprovalView\ApprovalFlowView.tsx', 'ApprovalView\ApprovalTaskView.tsx', 'ApprovalView\ApprovalRecordView.tsx')) {
         $viewText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\pages\$view") -Raw
-        $viewOk = $viewText -match '@leftyer/ui' -and $viewText.Length -lt 2200
+        $limit = 9000
+        if ($view -notlike 'SettingView*') { $limit = 2200 }
+        $viewOk = $viewText -match '@leftyer/ui' -and $viewText.Length -lt $limit
         Check "$repo $view 走共享实现" $viewOk '该页面又长出本地实现'
     }
 }

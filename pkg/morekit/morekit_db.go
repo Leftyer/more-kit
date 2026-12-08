@@ -31,7 +31,6 @@ func DBLogSql(sql string, args ...any) string {
 	return kitdb.LogSql(sql, args...)
 }
 
-
 /** Database-ColumnType by:Leftyer dt:2024-08-06 */
 func DBColumnType(value any) string {
 	return kitdb.ColumnTypeOfValue(value)

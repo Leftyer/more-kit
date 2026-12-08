@@ -91,7 +91,6 @@ func FileSafeName(name string) string {
 	return kitfile.SafeFileName(name)
 }
 
-
 /** File-Logger by:Leftyer dt:2024-08-06 创建追加写日志函数 */
 func FileLogger(logPath string) func(format string, args ...any) {
 	return kitfile.FileLogger(logPath)
