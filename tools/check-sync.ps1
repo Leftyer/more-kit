@@ -31,6 +31,13 @@ function Get-Sources($repo, $patterns) {
         Where-Object { $_.FullName -notmatch '\\(node_modules|bindings|dist|wwwroot|\.git)\\' }
 }
 
+# 执行原生命令并合并 stderr：PS 5.1 会把原生命令的 stderr 变成错误流，配合 Stop 会直接中断脚本
+function Native([scriptblock]$cmd) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $cmd } finally { $ErrorActionPreference = $prev }
+}
+
 # 读取自检：中文读不出来就直接停，避免后续断言静默误判
 $probeReadme = Join-Path $root 'more-empty\README.md'
 if (-not (Test-Path -LiteralPath $probeReadme)) {
@@ -142,6 +149,8 @@ foreach ($repo in @('more-empty', 'more-daily')) {
 }
 $emptyReadme = ReadText (Join-Path $root 'more-empty\README.md')
 Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
+$selfText = ReadText $PSCommandPath
+Check '门禁脚本读取统一走 ReadText' ($selfText -notmatch 'Get-Content\s+-LiteralPath[^\r\n]*-Raw') '又退回裸 Get-Content，PS 5.1 下中文会误读'
 Check 'more-api .gitignore 忽略 bin' ((ReadText (Join-Path $root 'more-api\.gitignore')) -match '(?m)^bin/?\r?$') '缺少 bin/'
 $uiPkg = ReadText (Join-Path $root 'more-ui\package.json') | ConvertFrom-Json
 Check 'more-ui 声明 node >=22' ($uiPkg.engines.node -eq '>=22') "实际声明：$($uiPkg.engines.node)"
@@ -169,20 +178,20 @@ $env:PATH = 'C:\msys64\ucrt64\bin;' + $env:PATH
 foreach ($goBin in @('C:\Program Files\Go\bin', "$env:LOCALAPPDATA\Programs\Go\bin")) { if ((Test-Path (Join-Path $goBin 'go.exe')) -and -not (Get-Command go -ErrorAction SilentlyContinue)) { $env:PATH = $goBin + ';' + $env:PATH } }
 foreach ($repo in $repos) {
     Set-Location (Join-Path $root $repo)
-    $fmt = (gofmt -l . | Where-Object { $_ -notmatch 'node_modules|vendor|frontend' })
+    $fmt = (Native { gofmt -l . } | Where-Object { $_ -notmatch 'node_modules|vendor|frontend' })
     Check "$repo gofmt 干净" ($fmt.Count -eq 0) ($fmt -join ', ')
-    $build = go build ./... 2>&1
+    $build = Native { go build ./... 2>&1 }
     Check "$repo go build" ($LASTEXITCODE -eq 0) ($build | Select-Object -Last 3 | Out-String)
-    $vet = go vet ./... 2>&1
+    $vet = Native { go vet ./... 2>&1 }
     Check "$repo go vet" ($LASTEXITCODE -eq 0) ($vet | Select-Object -Last 3 | Out-String)
     if (-not $SkipTest) {
-        $t = go test ./... -count=1 2>&1
+        $t = Native { go test ./... -count=1 2>&1 }
         Check "$repo go test" ($LASTEXITCODE -eq 0) ($t | Select-String -Pattern '^(FAIL|---)' | Select-Object -Last 3 | Out-String)
     }
 }
 foreach ($sub in @('http', 'shell')) {
     Set-Location (Join-Path $root "more-kit\$sub")
-    $t = go test ./... -count=1 2>&1
+    $t = Native { go test ./... -count=1 2>&1 }
     Check "more-kit/$sub go test" ($LASTEXITCODE -eq 0) ($t | Select-Object -Last 3 | Out-String)
 }
 
@@ -190,11 +199,11 @@ if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan
     foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
         Set-Location (Join-Path $root "$repo\frontend")
-        $tsc = npx tsc --noEmit 2>&1
+        $tsc = Native { npx tsc --noEmit 2>&1 }
         Check "$repo tsc" ($LASTEXITCODE -eq 0) ($tsc | Select-Object -First 3 | Out-String)
-        $lint = npx eslint . --max-warnings 0 2>&1
+        $lint = Native { npx eslint . --max-warnings 0 2>&1 }
         Check "$repo eslint" ($LASTEXITCODE -eq 0) ($lint | Select-Object -Last 3 | Out-String)
-        $vite = npx vite build 2>&1
+        $vite = Native { npx vite build 2>&1 }
         Check "$repo vite build" ($LASTEXITCODE -eq 0) ($vite | Select-String -Pattern 'error' | Select-Object -First 3 | Out-String)
     }
 }
