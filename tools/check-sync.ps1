@@ -120,6 +120,8 @@ foreach ($repo in @('more-empty', 'more-daily')) {
     }
     Check "$repo 审批开关读取收敛 morekit" ($flagHits.Count -eq 0) ($flagHits -join ', ')
 }
+$emptyReadme = Get-Content -LiteralPath (Join-Path $root 'more-empty\README.md') -Raw
+Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
 Check 'more-api .gitignore 忽略 bin' ((Get-Content -LiteralPath (Join-Path $root 'more-api\.gitignore') -Raw) -match '(?m)^bin/?\r?$') '缺少 bin/'
 $uiPkg = Get-Content -LiteralPath (Join-Path $root 'more-ui\package.json') -Raw | ConvertFrom-Json
 Check 'more-ui 声明 node >=22' ($uiPkg.engines.node -eq '>=22') "实际声明：$($uiPkg.engines.node)"
