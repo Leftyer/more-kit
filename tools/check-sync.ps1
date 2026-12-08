@@ -147,6 +147,11 @@ foreach ($repo in @('more-empty', 'more-daily')) {
     }
     Check "$repo 审批开关读取收敛 morekit" ($flagHits.Count -eq 0) ($flagHits -join ', ')
 }
+$webTypes = ReadText (Join-Path $root 'more-web\frontend\src\types\kitrepository.ts')
+$goDtoNames = @(Get-ChildItem (Join-Path $root 'more-kit\internal\kitrepository\*.go') | Where-Object { $_.Name -notmatch '_test' } | ForEach-Object { [regex]::Matches((ReadText $_.FullName), '(?m)^type (\w+) struct') } | ForEach-Object { $_.Groups[1].Value })
+$webDtoNames = @([regex]::Matches($webTypes, '(?m)^export interface (\w+)') | ForEach-Object { $_.Groups[1].Value })
+$dtoGap = @($webDtoNames | Where-Object { $goDtoNames -notcontains $_ })
+Check 'more-web DTO 快照与 more-kit 结构体对齐' ($webDtoNames.Count -gt 0 -and $dtoGap.Count -eq 0) ("$($webDtoNames.Count) 个快照，孤儿：" + ($dtoGap -join ', '))
 $emptyReadme = ReadText (Join-Path $root 'more-empty\README.md')
 Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
 $selfText = ReadText $PSCommandPath
@@ -185,12 +190,14 @@ foreach ($repo in $repos) {
     Set-Location (Join-Path $root $repo)
     $fmt = (Native { gofmt -l . } | Where-Object { $_ -notmatch 'node_modules|vendor|frontend' })
     Check "$repo gofmt 干净" ($fmt.Count -eq 0) ($fmt -join ', ')
-    $build = Native { go build ./... 2>&1 }
+    $pkgs = @(Native { go list -f '{{if .GoFiles}}{{.ImportPath}}{{end}}' ./... 2>$null } | Where-Object { $_ -and $_ -notmatch 'node_modules' })
+    Check "$repo go 包清单" ($pkgs.Count -gt 0) "包数 $($pkgs.Count)"
+    $build = Native { go build $pkgs 2>&1 }
     Check "$repo go build" ($LASTEXITCODE -eq 0) ($build | Select-Object -Last 3 | Out-String)
-    $vet = Native { go vet ./... 2>&1 }
+    $vet = Native { go vet $pkgs 2>&1 }
     Check "$repo go vet" ($LASTEXITCODE -eq 0) ($vet | Select-Object -Last 3 | Out-String)
     if (-not $SkipTest) {
-        $t = Native { go test ./... -count=1 2>&1 }
+        $t = Native { go test $pkgs -count=1 2>&1 }
         Check "$repo go test" ($LASTEXITCODE -eq 0) ($t | Select-String -Pattern '^(FAIL|---)' | Select-Object -Last 3 | Out-String)
     }
 }
