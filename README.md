@@ -1279,3 +1279,15 @@ app.RegisterService(application.NewService(kitwails.ManDefaultBoxService(app, bo
 
  ## License
  MIT – see [LICENSE](LICENSE) for details.
+
+## 发布顺序
+
+跨仓依赖只能按此顺序发版，跳步会导致 `go.sum` 校验失败或前端装到旧包。
+
+1. `more-kit` 打 tag：主模块 `vX.Y.Z`，子模块 `shell/vX.Y.Z`、`http/vX.Y.Z`。
+2. `more-api` 打 tag `vX.Y.Z`，它是 `more-web/go.mod` 唯一钉住的版本。
+3. `more-web` 执行 `go get gitee.com/Leftyer/more-api@vX.Y.Z` → `go mod tidy` → 提交推送。
+4. `more-ui` 执行 `npm version X.Y.Z` → 推 `vX.Y.Z` tag，GitHub Actions 用 OIDC 直接发 npm。
+5. `more-empty` / `more-daily` 执行 `go get gitee.com/Leftyer/more-kit@vX.Y.Z` 与 `gitee.com/Leftyer/more-kit/shell@vX.Y.Z`，三端再 `npm i @leftyer/ui@latest`。
+
+本地总闸（需六仓同级目录）：`pwsh -File more-kit\tools\check-sync.ps1`。

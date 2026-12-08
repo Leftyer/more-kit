@@ -1,4 +1,4 @@
-<#
+﻿<#
 check-sync.ps1 防漂移总闸：五仓关键不变量 + 门禁一遍过
 脚本放在 more-kit/tools 下，工作区根目录即其上一级
 用法：pwsh -File more-kit\tools\check-sync.ps1 [-SkipFront] [-SkipTest]
@@ -108,6 +108,36 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
 Check '三端 @leftyer/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
 Check 'more-ui 传输接口存在' (Test-Path (Join-Path $root 'more-ui\src\transport.ts')) 'more-ui/src/transport.ts 缺失'
 Check 'more-ui 视觉令牌存在' (Test-Path (Join-Path $root 'more-ui\src\tokens.ts')) 'more-ui/src/tokens.ts 缺失'
+
+Write-Host "`n[4b] 下沉与依赖不变量" -ForegroundColor Cyan
+foreach ($repo in @('more-empty', 'more-daily')) {
+    $mgr = Get-Content -LiteralPath (Join-Path $root "$repo\domains\managers\manager.go") -Raw
+    $mgOk = $mgr -match 'moreshell\.' -and $mgr -notmatch 'GetScreen\(\)|dialog\.AddFilter|PromptForSingleSelection'
+    Check "$repo 窗体逻辑走 moreshell" $mgOk 'manager.go 又内联了窗体或对话框逻辑'
+    $flagHits = @()
+    foreach ($f in Get-Sources $repo @('*.go')) {
+        if (Select-String -LiteralPath $f.FullName -Pattern "dicval FROM sys_dict WHERE dickey = 'approval_enabled'" -Quiet) { $flagHits += $f.FullName.Replace($root + '\', '') }
+    }
+    Check "$repo 审批开关读取收敛 morekit" ($flagHits.Count -eq 0) ($flagHits -join ', ')
+}
+Check 'more-api .gitignore 忽略 bin' ((Get-Content -LiteralPath (Join-Path $root 'more-api\.gitignore') -Raw) -match '(?m)^bin/?\r?$') '缺少 bin/'
+$uiPkg = Get-Content -LiteralPath (Join-Path $root 'more-ui\package.json') -Raw | ConvertFrom-Json
+Check 'more-ui 声明 node >=22' ($uiPkg.engines.node -eq '>=22') "实际声明：$($uiPkg.engines.node)"
+$git = (Get-Command git -ErrorAction SilentlyContinue).Source
+if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
+$webMod = Get-Content -LiteralPath (Join-Path $root 'more-web\go.mod') -Raw
+$apiVer = [regex]::Match($webMod, 'gitee\.com/Leftyer/more-api v([0-9.]+)').Groups[1].Value
+if ($git) {
+    $apiTags = & $git -C (Join-Path $root 'more-api') tag --list "v$apiVer"
+    Check 'more-web 钉的 more-api 版本有对应 tag' ([bool]$apiTags) "more-api 缺 tag v$apiVer"
+} else {
+    Check 'more-web 钉的 more-api 版本有对应 tag' $true 'git 不可用，跳过校验'
+}
+foreach ($repo in @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-daily', 'more-ui')) {
+    $readme = Join-Path $root "$repo\README.md"
+    $rOk = (Test-Path -LiteralPath $readme) -and ((Get-Content -LiteralPath $readme -Raw) -match '发布顺序')
+    Check "$repo README 写明发布顺序" $rOk '缺少发布顺序段'
+}
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 $env:GOPROXY = 'https://goproxy.cn,direct'

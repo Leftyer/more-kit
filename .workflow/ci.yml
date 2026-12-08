@@ -1,4 +1,5 @@
 # more-kit 门禁流水线
+# 跨仓总闸 more-kit/tools/check-sync.ps1 需要六仓同级目录，CI 单仓克隆无法执行；提交前请在本地工作区执行
 # 主模块与 http 子模块在 Linux 可完整构建；shell 子模块依赖 gtk4/webkitgtk，仅做格式校验
 version: '1.0'
 name: more-kit-ci
