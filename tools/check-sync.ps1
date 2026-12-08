@@ -2,6 +2,10 @@
 check-sync.ps1 防漂移总闸：五仓关键不变量 + 门禁一遍过
 脚本放在 more-kit/tools 下，工作区根目录即其上一级
 用法：pwsh -File more-kit\tools\check-sync.ps1 [-SkipFront] [-SkipTest]
+
+约定：读取文件一律走 ReadText，禁止裸 Get-Content。
+原因是 Windows PowerShell 5.1 的 Get-Content -Raw 在无 BOM 的 UTF-8 文件上按 ANSI 解码，
+中文会变乱码，JSON 解析与中文正则随之失败；ReadText 用 .NET 显式 UTF-8，两个版本行为一致。
 #>
 
 param([switch]$SkipFront, [switch]$SkipTest)
@@ -16,17 +20,33 @@ function Check($name, $ok, $detail) {
     else { Write-Host ("  [FAIL] " + $name + " -> " + $detail) -ForegroundColor Red; $script:bad++ }
 }
 
+# 统一 UTF-8 读取，PS 5.1 与 pwsh 7 行为一致
+function ReadText([string]$path) {
+    return [System.IO.File]::ReadAllText($path, [System.Text.UTF8Encoding]::new($false))
+}
+
 function Get-Sources($repo, $patterns) {
     $base = Join-Path $root $repo
     Get-ChildItem $base -Recurse -File -Include $patterns -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '\\(node_modules|bindings|dist|wwwroot|\.git)\\' }
 }
 
+# 读取自检：中文读不出来就直接停，避免后续断言静默误判
+$probeReadme = Join-Path $root 'more-empty\README.md'
+if (-not (Test-Path -LiteralPath $probeReadme)) {
+    Write-Host "  [FAIL] 探测文件缺失：more-empty\README.md" -ForegroundColor Red
+    exit 1
+}
+if ((ReadText $probeReadme) -notmatch '发布顺序') {
+    Write-Host "  [FAIL] 中文读取异常：ReadText 未能正确读出 UTF-8 中文，请检查是否混入裸 Get-Content" -ForegroundColor Red
+    exit 1
+}
+
 Write-Host "`n[1] 硬编码日期哨兵（2024-08-06 之外的新日期不得出现）" -ForegroundColor Cyan
 foreach ($repo in $repos) {
     $hits = @()
     foreach ($f in Get-Sources $repo @('*.go', '*.ts', '*.tsx')) {
-        $m = Select-String -LiteralPath $f.FullName -Pattern '20(25|26)-\d{2}-\d{2}' -AllMatches -ErrorAction SilentlyContinue
+        $m = Select-String -LiteralPath $f.FullName -Pattern '20(25|26)-\d{2}-\d{2}' -AllMatches -Encoding UTF8 -ErrorAction SilentlyContinue
         if ($m) { $hits += ($f.FullName.Replace($root + '\', '') + ':' + $m[0].LineNumber) }
     }
     Check "$repo 无 2025/2026 硬编码日期" ($hits.Count -eq 0) ($hits -join ', ')
@@ -34,27 +54,27 @@ foreach ($repo in $repos) {
 
 Write-Host "`n[2] admin 口令与种子单一真源" -ForegroundColor Cyan
 $kitSeed = Join-Path $root 'more-kit\pkg\morekit\morekit_seed.go'
-$seedText = Get-Content -LiteralPath $kitSeed -Raw
+$seedText = ReadText $kitSeed
 Check 'kit 种子含 admin 摘要' ($seedText -match '\$2a\$10\$wpfBlj4xbSN6mtD/U8hHv\.8U2st5D/yPMNWG3sNWFS\.Fk5I\.BF8Ae') 'seedPwdAdmin 不是既定摘要'
 Check 'kit 种子日期为 2024-08-06' ($seedText -match '2024-08-06 10:00:00') 'seedTime 被改'
 $oldPwd = @()
 foreach ($repo in $repos) {
     foreach ($f in Get-Sources $repo @('*.go', '*.md', '*.ts', '*.tsx')) {
-        if (Select-String -LiteralPath $f.FullName -Pattern 'admin123' -Quiet) { $oldPwd += $f.FullName.Replace($root + '\', '') }
+        if (Select-String -LiteralPath $f.FullName -Pattern 'admin123' -Quiet -Encoding UTF8) { $oldPwd += $f.FullName.Replace($root + '\', '') }
     }
 }
 Check '全仓无 admin123 残留' ($oldPwd.Count -eq 0) ($oldPwd -join ', ')
 
 Write-Host "`n[3] 审批默认关闭链路" -ForegroundColor Cyan
-$boot = Get-Content -LiteralPath (Join-Path $root 'more-kit\pkg\morekit\morekit_bootstrap.go') -Raw
+$boot = ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_bootstrap.go')
 Check 'EnableApproval 默认 false' ($boot -match '(?m)^\s*EnableApproval bool\s*$') '开关默认值被改动'
 Check '开关字典默认 0' ($seedText -match "'approval_enabled', '0'") '字典默认值不是 0'
-Check 'kit 有 approvalBlocked 门禁' ((Get-Content -LiteralPath (Join-Path $root 'more-kit\pkg\morekit\morekit_service_biz_approval.go') -Raw) -match 'func approvalBlocked') '门禁函数缺失'
+Check 'kit 有 approvalBlocked 门禁' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_biz_approval.go')) -match 'func approvalBlocked') '门禁函数缺失'
 
 Write-Host "`n[4] 依赖版本一致" -ForegroundColor Cyan
 $kitVersions = @()
 foreach ($repo in @('more-api', 'more-web', 'more-empty', 'more-daily')) {
-    $gomod = Get-Content -LiteralPath (Join-Path $root "$repo\go.mod") -Raw
+    $gomod = ReadText (Join-Path $root "$repo\go.mod")
     $m = [regex]::Match($gomod, 'gitee\.com/Leftyer/more-kit v([0-9.]+)')
     $kitVersions += "$repo=$($m.Groups[1].Value)"
 }
@@ -62,7 +82,7 @@ Check '四个宿主 more-kit 版本一致' (($kitVersions | ForEach-Object { $_.
 $httpVersions = @()
 $shellVersions = @()
 foreach ($repo in @('more-api', 'more-web', 'more-empty', 'more-daily')) {
-    $gomod = Get-Content -LiteralPath (Join-Path $root "$repo\go.mod") -Raw
+    $gomod = ReadText (Join-Path $root "$repo\go.mod")
     $h = [regex]::Match($gomod, 'gitee\.com/Leftyer/more-kit/http v([0-9.]+)')
     $s = [regex]::Match($gomod, 'gitee\.com/Leftyer/more-kit/shell v([0-9.]+)')
     if ($h.Success) { $httpVersions += "$repo=$($h.Groups[1].Value)" }
@@ -73,32 +93,32 @@ Check 'http 子模块版本一致' (($httpVersions | ForEach-Object { $_.Split('
 Check 'shell 子模块版本一致' (($shellVersions | ForEach-Object { $_.Split('=')[1] } | Sort-Object -Unique).Count -eq 1) ($shellVersions -join ', ')
 $uiSpecs = @()
 foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
-    $pkg = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\package.json") -Raw | ConvertFrom-Json
+    $pkg = ReadText (Join-Path $root "$repo\frontend\package.json") | ConvertFrom-Json
     $uiSpecs += $pkg.dependencies.'@leftyer/ui'
     Check "$repo @leftyer/ui 声明为 latest" ($pkg.dependencies.'@leftyer/ui' -eq 'latest') "实际声明：$($pkg.dependencies.'@leftyer/ui')"
-    $apiText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\api.ts") -Raw
+    $apiText = ReadText (Join-Path $root "$repo\frontend\src\utils\api.ts")
     Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
-    $authText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\store\auth.ts") -Raw
+    $authText = ReadText (Join-Path $root "$repo\frontend\src\store\auth.ts")
     Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
     foreach ($shim in @('components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\ExportPlugin.tsx')) {
-        $shimText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\$shim") -Raw
+        $shimText = ReadText (Join-Path $root "$repo\frontend\src\$shim")
         $ok = $shimText -match '@leftyer/ui' -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
         Check "$repo $shim 走共享实现" $ok '该文件又长出本地实现'
     }
     foreach ($gone in @('components\TabBarPlugin.tsx', 'components\ActivityBarPlugin.tsx', 'components\Layout\KitViewLayout.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\CaptchaPlugin.tsx')) {
         Check "$repo $gone 已下沉 more-ui" (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\$gone"))) '宿主又长出本地副本'
     }
-    $utilText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\utils\util.ts") -Raw
+    $utilText = ReadText (Join-Path $root "$repo\frontend\src\utils\util.ts")
     $utilOk = $utilText -notmatch 'const CAPTCHA_POOL|export const captchaUtil =|export const exportUtility =|export const EXPORT_FORMAT_OPTIONS =|export const PLACEHOLDER ='
     Check "$repo utils/util.ts 展示层走共享实现" $utilOk 'utils/util.ts 又长出占位符/验证码/导出实现'
     $domainOk = $utilText -notmatch 'export const MENU_TAG =|export const ACT_CODE =|export const RES_TYPE_MAP|export const LEVEL_MAP|export const STATUS_MAP|export const APPROVAL_STATUS_MAP|export const DOC_STATUS =|export const ACT_CODE'
     Check "$repo utils/util.ts 领域映射走共享实现" $domainOk 'utils/util.ts 又长出菜单标签/动作码/状态映射'
     $tableOk = $utilText -notmatch 'export const indexColumn =|export const pagePagination =|export const confirmDelete =|export const dtoRows =|export const resData =|export interface TreeOption|export const buildTreeData ='
     Check "$repo utils/util.ts 表格工具走共享实现" $tableOk 'utils/util.ts 又长出分页/序号/确认框/树构建'
-    $mainText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\main.tsx") -Raw
+    $mainText = ReadText (Join-Path $root "$repo\frontend\src\main.tsx")
     Check "$repo main.tsx 先注册传输再初始化认证" ($mainText -match "import '\./utils/api';") 'main.tsx 缺少 api 副作用导入，刷新会退登录'
     foreach ($view in @('SettingView\SettingView.tsx', 'ApprovalView\ApprovalFlowView.tsx', 'ApprovalView\ApprovalTaskView.tsx', 'ApprovalView\ApprovalRecordView.tsx')) {
-        $viewText = Get-Content -LiteralPath (Join-Path $root "$repo\frontend\src\pages\$view") -Raw
+        $viewText = ReadText (Join-Path $root "$repo\frontend\src\pages\$view")
         $limit = 9000
         if ($view -notlike 'SettingView*') { $limit = 2200 }
         $viewOk = $viewText -match '@leftyer/ui' -and $viewText.Length -lt $limit
@@ -111,23 +131,23 @@ Check 'more-ui 视觉令牌存在' (Test-Path (Join-Path $root 'more-ui\src\toke
 
 Write-Host "`n[4b] 下沉与依赖不变量" -ForegroundColor Cyan
 foreach ($repo in @('more-empty', 'more-daily')) {
-    $mgr = Get-Content -LiteralPath (Join-Path $root "$repo\domains\managers\manager.go") -Raw
+    $mgr = ReadText (Join-Path $root "$repo\domains\managers\manager.go")
     $mgOk = $mgr -match 'moreshell\.' -and $mgr -notmatch 'GetScreen\(\)|dialog\.AddFilter|PromptForSingleSelection'
     Check "$repo 窗体逻辑走 moreshell" $mgOk 'manager.go 又内联了窗体或对话框逻辑'
     $flagHits = @()
     foreach ($f in Get-Sources $repo @('*.go')) {
-        if (Select-String -LiteralPath $f.FullName -Pattern "dicval FROM sys_dict WHERE dickey = 'approval_enabled'" -Quiet) { $flagHits += $f.FullName.Replace($root + '\', '') }
+        if (Select-String -LiteralPath $f.FullName -Pattern "dicval FROM sys_dict WHERE dickey = 'approval_enabled'" -Quiet -Encoding UTF8) { $flagHits += $f.FullName.Replace($root + '\', '') }
     }
     Check "$repo 审批开关读取收敛 morekit" ($flagHits.Count -eq 0) ($flagHits -join ', ')
 }
-$emptyReadme = Get-Content -LiteralPath (Join-Path $root 'more-empty\README.md') -Raw
+$emptyReadme = ReadText (Join-Path $root 'more-empty\README.md')
 Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
-Check 'more-api .gitignore 忽略 bin' ((Get-Content -LiteralPath (Join-Path $root 'more-api\.gitignore') -Raw) -match '(?m)^bin/?\r?$') '缺少 bin/'
-$uiPkg = Get-Content -LiteralPath (Join-Path $root 'more-ui\package.json') -Raw | ConvertFrom-Json
+Check 'more-api .gitignore 忽略 bin' ((ReadText (Join-Path $root 'more-api\.gitignore')) -match '(?m)^bin/?\r?$') '缺少 bin/'
+$uiPkg = ReadText (Join-Path $root 'more-ui\package.json') | ConvertFrom-Json
 Check 'more-ui 声明 node >=22' ($uiPkg.engines.node -eq '>=22') "实际声明：$($uiPkg.engines.node)"
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
 if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
-$webMod = Get-Content -LiteralPath (Join-Path $root 'more-web\go.mod') -Raw
+$webMod = ReadText (Join-Path $root 'more-web\go.mod')
 $apiVer = [regex]::Match($webMod, 'gitee\.com/Leftyer/more-api v([0-9.]+)').Groups[1].Value
 if ($git) {
     $apiTags = & $git -C (Join-Path $root 'more-api') tag --list "v$apiVer"
@@ -137,7 +157,7 @@ if ($git) {
 }
 foreach ($repo in @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-daily', 'more-ui')) {
     $readme = Join-Path $root "$repo\README.md"
-    $rOk = (Test-Path -LiteralPath $readme) -and ((Get-Content -LiteralPath $readme -Raw) -match '发布顺序')
+    $rOk = (Test-Path -LiteralPath $readme) -and ((ReadText $readme) -match '发布顺序')
     Check "$repo README 写明发布顺序" $rOk '缺少发布顺序段'
 }
 
