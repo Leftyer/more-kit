@@ -164,6 +164,11 @@ if ($git) {
 } else {
     Check 'more-web 钉的 more-api 版本有对应 tag' $true 'git 不可用，跳过校验'
 }
+foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
+    if ((ReadText (Join-Path $root "$repo\.workflow\ci.yml")) -notmatch 'npm ci') { continue }
+    $lockTracked = if ($git) { [bool](& $git -C (Join-Path $root $repo) ls-files 'frontend/package-lock.json') } else { $true }
+    Check "$repo 用 npm ci 且 lock 已入库" $lockTracked 'CI 用 npm ci 但 package-lock.json 未跟踪，流水线必然失败'
+}
 foreach ($repo in @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-daily', 'more-ui')) {
     $readme = Join-Path $root "$repo\README.md"
     $rOk = (Test-Path -LiteralPath $readme) -and ((ReadText $readme) -match '发布顺序')
