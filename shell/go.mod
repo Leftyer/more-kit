@@ -3,7 +3,7 @@ module gitee.com/Leftyer/more-kit/shell
 go 1.27
 
 require (
-	gitee.com/Leftyer/more-kit v0.7.5
+	gitee.com/Leftyer/more-kit v0.7.9
 	github.com/wailsapp/wails/v3 v3.1.0
 )
 

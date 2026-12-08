@@ -31,15 +31,6 @@ func DBLogSql(sql string, args ...any) string {
 	return kitdb.LogSql(sql, args...)
 }
 
-/** Database-Placeholders by:Leftyer dt:2024-08-06 */
-func DBPlaceholders(n int) string {
-	return kitdb.Placeholders(n)
-}
-
-/** Database-SortedValues by:Leftyer dt:2024-08-06 */
-func DBSortedValues(data map[string]any) ([]string, []any) {
-	return kitdb.SortedValues(data)
-}
 
 /** Database-ColumnType by:Leftyer dt:2024-08-06 */
 func DBColumnType(value any) string {

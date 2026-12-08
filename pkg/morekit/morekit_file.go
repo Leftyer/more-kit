@@ -91,10 +91,6 @@ func FileSafeName(name string) string {
 	return kitfile.SafeFileName(name)
 }
 
-/** File-CopyBuffered by:Leftyer dt:2024-08-06 1MB缓冲流式复制 */
-func FileCopyBuffered(src, dst string) error {
-	return kitfile.CopyFileBuffered(src, dst)
-}
 
 /** File-Logger by:Leftyer dt:2024-08-06 创建追加写日志函数 */
 func FileLogger(logPath string) func(format string, args ...any) {
