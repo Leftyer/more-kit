@@ -46,6 +46,53 @@ func TestKitRepositoryGetPageSizeCap(t *testing.T) {
 	}
 }
 
+/** TestKitRepositoryGetPageSmallSize 前端明确要小页时按请求执行，只有非正数才回落默认 8 by:Leftyer dt:2024-08-06 */
+func TestKitRepositoryGetPageSmallSize(t *testing.T) {
+	ctx := context.Background()
+	db := newKitRepoSysDB(t)
+	kitSeedManyUser(t, db, 20)
+	repo := kitrepository.SysUserRepo(db)
+	for _, size := range []int{0, -1, 3, 8} {
+		var dto kitrepository.SysUserDto
+		dto.Page_Index, dto.Page_Size = 1, size
+		res, err := repo.GetPage(ctx, dto)
+		if err != nil {
+			t.Fatalf(`GetPage size=%d 失败: %v`, size, err)
+		}
+		want := size
+		if size <= 0 {
+			want = 8
+		}
+		if len(res.List) != want {
+			t.Fatalf(`size=%d 返回 %d 条, want %d`, size, len(res.List), want)
+		}
+		if res.Total != 20 {
+			t.Fatalf(`size=%d Total=%d, want 20`, size, res.Total)
+		}
+	}
+}
+
+/** TestKitRepositoryGetPageBeyondLast 页码越过末页时 Total 仍给真实总数，不能被算成 0 把前端分页带跑偏 by:Leftyer dt:2024-08-06 */
+func TestKitRepositoryGetPageBeyondLast(t *testing.T) {
+	ctx := context.Background()
+	db := newKitRepoSysDB(t)
+	kitSeedManyUser(t, db, 5)
+	repo := kitrepository.SysUserRepo(db)
+
+	var dto kitrepository.SysUserDto
+	dto.Page_Index, dto.Page_Size = 9, 8
+	res, err := repo.GetPage(ctx, dto)
+	if err != nil {
+		t.Fatalf(`GetPage 失败: %v`, err)
+	}
+	if len(res.List) != 0 {
+		t.Fatalf(`越界页应返回 0 条，实际 %d`, len(res.List))
+	}
+	if res.Total != 5 {
+		t.Fatalf(`越界页 Total=%d, want 5`, res.Total)
+	}
+}
+
 /** TestKitRepositoryBatchRemoveChunk 一次软删除 1200 条不能因 SQLite 变量上限报错，且全部生效 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBatchRemoveChunk(t *testing.T) {
 	ctx := context.Background()

@@ -4,6 +4,7 @@ package unitTest
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -12,16 +13,16 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** TestUpAvatarRejectsOversize 头像超过 4MB 必须拒绝，避免 base64 把接口与界面拖死 by:Leftyer dt:2024-08-06 */
+/** TestUpAvatarRejectsOversize 头像超过 morekit.AvatarMaxBytes 必须拒绝，文案点明上限，避免 base64 把接口与界面拖死 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarRejectsOversize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
 	user := kitSeedUser(t, `avatar-big`)
-	res := morekit.ManSysService().UpAvatar(context.Background(), user.Id, make([]byte, (4<<20)+1), `png`)
+	res := morekit.ManSysService().UpAvatar(context.Background(), user.Id, make([]byte, morekit.AvatarMaxBytes+1), `png`)
 	if res.Code == 1 {
-		t.Fatal(`超过 4MB 的头像应被拒绝`)
+		t.Fatalf(`超过 %d 字节的头像应被拒绝`, morekit.AvatarMaxBytes)
 	}
-	if !strings.Contains(res.Message, `4 MB`) {
+	if !strings.Contains(res.Message, fmt.Sprintf(`%d MB`, morekit.AvatarMaxBytes>>20)) {
 		t.Fatalf(`错误文案应点明体积上限，实际 %s`, res.Message)
 	}
 }

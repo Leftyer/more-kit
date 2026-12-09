@@ -4,13 +4,18 @@ package morehttp
 
 import (
 	"log"
+	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
+
+/** defaultBodyLimit 非上传类 JSON 请求体上限 1MB，够全量配置下发，也挡住构造超大 body 打满内存 */
+const defaultBodyLimit int64 = 1 << 20
 
 /** EngineConfig 引擎装配参数，空值走默认 by:Leftyer dt:2024-08-06 */
 type EngineConfig struct {
@@ -23,13 +28,15 @@ type EngineConfig struct {
 	SwaggerPath    string
 	SPADir         string
 	IndexPath      string
+	/** BodyLimit 非 multipart 请求体上限，<=0 走 1MB 默认；multipart 由各上传路由自带 MaxBytesReader 单独收紧 */
+	BodyLimit int64
 }
 
 /** NewEngine 装配引擎并返回业务路由组，宿主只在其上挂路由 by:Leftyer dt:2024-08-06 */
 func NewEngine(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup) {
 	gin.SetMode(mode(cfg.GinMode))
 	engine := gin.New()
-	engine.Use(gin.Logger(), gin.Recovery(), cors.New(BuildCORS(cfg.CORSOrigins)))
+	engine.Use(gin.Logger(), gin.Recovery(), cors.New(BuildCORS(cfg.CORSOrigins)), BodyLimit(cfg.BodyLimit))
 	if err := engine.SetTrustedProxies(cfg.TrustedProxies); err != nil {
 		log.Printf(`可信代理配置无效，按直连处理: %v`, err)
 	}
@@ -45,6 +52,24 @@ func NewEngine(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup) {
 		engine.NoRoute(SPA(cfg.SPADir, cfg.IndexPath, orDefault(cfg.APIPrefix, `/api`)))
 	}
 	return engine, api
+}
+
+/** BodyLimit 挡住超大请求体：有 Content-Length 且超限直接 413，没声明的挂 MaxBytesReader 兜住读空 by:Leftyer dt:2024-08-06 */
+func BodyLimit(max int64) gin.HandlerFunc {
+	if max <= 0 {
+		max = defaultBodyLimit
+	}
+	return func(c *gin.Context) {
+		/** multipart 交给上传路由自己的 MaxBytesReader，这里放过，否则 15GB 附件路径会被一刀切 */
+		if c.Request.Body != nil && !strings.HasPrefix(c.GetHeader(`Content-Type`), `multipart/form-data`) {
+			if c.Request.ContentLength > max {
+				c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{`code`: http.StatusRequestEntityTooLarge, `msg`: `请求体过大`, `data`: nil})
+				return
+			}
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, max)
+		}
+		c.Next()
+	}
 }
 
 /** mode 未显式指定 gin 模式时读 GIN_MODE，再退回发布模式 by:Leftyer dt:2024-08-06 */

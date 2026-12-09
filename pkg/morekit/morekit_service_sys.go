@@ -172,8 +172,8 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 
 var avatarIdPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
-/** avatarMaxBytes 头像体积上限 by:Leftyer dt:2024-08-06 */
-const avatarMaxBytes = 4 << 20
+/** AvatarMaxBytes 头像体积上限 2MB，后端校验与前端提示共用的唯一真源 by:Leftyer dt:2024-08-06 */
+const AvatarMaxBytes int64 = 2 << 20
 
 /** UpPwd 改密：校验原密码 → Bcrypt 哈希 → 落库，并记审计日志 by:Leftyer dt:2024-08-06 */
 func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) kitutility.APIResult {
@@ -226,8 +226,8 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	if len(fileData) == 0 {
 		return fail(`文件内容不能为空`)
 	}
-	if len(fileData) > avatarMaxBytes {
-		return fail(fmt.Sprintf(`头像文件不能超过 %d MB`, avatarMaxBytes>>20))
+	if int64(len(fileData)) > AvatarMaxBytes {
+		return fail(fmt.Sprintf(`头像文件不能超过 %d MB`, AvatarMaxBytes>>20))
 	}
 	if !avatarIdPattern.MatchString(userId) {
 		return fail(`用户ID格式非法`)

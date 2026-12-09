@@ -31,7 +31,8 @@ func LoadApprovalSwitch(ctx context.Context, db DBer, seed ...func(context.Conte
 		return errors.New(`数据库未初始化`)
 	}
 	enable := ApprovalFlagOn(ctx, db)
-	SetFeatureFlags(false, enable)
+	/** 只切审批位，共享位沿用宿主启动时的设置，避免热重载把 enableShare 抹成 false */
+	SetFeatureFlags(EnableShare, enable)
 	if enable {
 		if err := DBInitBizSchema(ctx, db); err != nil {
 			return fmt.Errorf(`初始化审批表失败: %w`, err)

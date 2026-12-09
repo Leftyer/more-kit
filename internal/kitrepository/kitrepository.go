@@ -185,8 +185,16 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	}
 	query += getOrderBySql(dto)
 	idx, size := getPaginationParams(dto)
-	/** 与 GlobalService.GetList 口径一致：页码至少 1，pageSize 默认 8 且不超上限，避免一次拉全表 */
-	idx, size = max(idx, 1), min(max(size, 8), maxPageSize)
+	/** 页码至少 1；pageSize 仅在非正时取默认 8，超出上限才截断，其余按请求原样执行 */
+	if idx < 1 {
+		idx = 1
+	}
+	switch {
+	case size <= 0:
+		size = defaultPageSize
+	case size > maxPageSize:
+		size = maxPageSize
+	}
 	offset := (idx - 1) * size
 	args = append(args, size, offset)
 	query += fmt.Sprintf(` LIMIT $%d OFFSET $%d`, len(args)-1, len(args))
@@ -206,7 +214,18 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 		}
 		res.List = append(res.List, &item)
 	}
-	return res, rows.Err()
+	if err := rows.Err(); err != nil {
+		return res, err
+	}
+	/** 页码越过末页时无行可带总数，补一次 COUNT，避免前端拿 Total=0 把页码算错 */
+	if res.Total == 0 && len(res.List) == 0 {
+		if total, countErr := b.GetCount(ctx, dto); countErr != nil {
+			Logger(`[GetPage][ERROR] : %v`, countErr)
+		} else {
+			res.Total = total
+		}
+	}
+	return res, nil
 }
 
 /** baseOf 校验实体非空、可解引用且内嵌 BaseEntity，返回基类字段值 by:Leftyer dt:2024-08-06 */
@@ -313,6 +332,9 @@ const batchRemoveChunk = 400
 
 /** maxPageSize 通用分页单页上限，防前端传超大 pageSize 一次拉全表 */
 const maxPageSize = 500
+
+/** defaultPageSize 分页缺省每页条数 */
+const defaultPageSize = 8
 
 /** BatchRemove 按 id 列表批量软删除，空列表直接拒绝；超过 SQLite 变量上限时分片执行 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) error {

@@ -105,6 +105,20 @@ func TestUpAvatarUnknownUserNoFile(t *testing.T) {
 	}
 }
 
+/** TestUpAvatarSizeBoundary 以 morekit.AvatarMaxBytes 为唯一档位：等值放行，多 1 字节拒绝 by:Leftyer dt:2024-08-06 */
+func TestUpAvatarSizeBoundary(t *testing.T) {
+	ctx := context.Background()
+	withServiceDB(t)
+	withAvatarCache(t)
+	user := kitSeedUser(t, `avatarsize`)
+	if res := morekit.ManSysService().UpAvatar(ctx, user.Id, make([]byte, morekit.AvatarMaxBytes), `.png`); res.Code != 1 {
+		t.Fatalf(`等值 %d 字节应放行: %s`, morekit.AvatarMaxBytes, res.Message)
+	}
+	if res := morekit.ManSysService().UpAvatar(ctx, user.Id, make([]byte, morekit.AvatarMaxBytes+1), `.png`); res.Code == 1 {
+		t.Fatalf(`超 1 字节应拒绝，实际通过`)
+	}
+}
+
 /** TestUpAvatarWritesForRealUser 正常用户写头像：扩展名补点、文件落盘、user.Avatar 回填 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarWritesForRealUser(t *testing.T) {
 	ctx := context.Background()

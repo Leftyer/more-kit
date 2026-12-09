@@ -103,6 +103,26 @@ func kitWithApproval(t *testing.T) {
 	t.Cleanup(func() { morekit.SetFeatureFlags(morekit.EnableShare, prev) })
 }
 
+/** TestLoadApprovalSwitchKeepsShare 热重载只改审批位，宿主已开的共享位不能被抹成 false by:Leftyer dt:2024-08-06 */
+func TestLoadApprovalSwitchKeepsShare(t *testing.T) {
+	ctx := context.Background()
+	db := withBizServiceDB(t)
+	prevShare, prevApproval := morekit.EnableShare, morekit.ApprovalEnabled()
+	t.Cleanup(func() { morekit.SetFeatureFlags(prevShare, prevApproval) })
+	for _, share := range []bool{true, false} {
+		morekit.SetFeatureFlags(share, !share)
+		if err := morekit.LoadApprovalSwitch(ctx, db); err != nil {
+			t.Fatalf(`LoadApprovalSwitch 失败: %v`, err)
+		}
+		if morekit.EnableShare != share {
+			t.Fatalf(`share=%v 被重载改成 %v`, share, morekit.EnableShare)
+		}
+		if morekit.ApprovalEnabled() {
+			t.Fatalf(`字典未开审批时审批位应为 false，share=%v`, share)
+		}
+	}
+}
+
 /** kitSeedTwoStepFlow 建两条审批节点的链，返回链 id by:Leftyer dt:2024-08-06 */
 func kitSeedTwoStepFlow(t *testing.T, ctx context.Context, name, first, second string) string {
 	t.Helper()
