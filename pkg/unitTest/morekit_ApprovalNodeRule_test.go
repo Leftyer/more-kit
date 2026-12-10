@@ -88,8 +88,7 @@ func TestEditNodeClearsStaleSideIds(t *testing.T) {
 func kitAsUser(t *testing.T, id string) {
 	t.Helper()
 	prev := kitrepository.GetCurrentUserInfo()
-	user := kitrepository.SysUserQuery{}
-	user.Id = id
+	user := kitrepository.SysUserQuery{Id: id}
 	kitrepository.SetCurrentUserInfo(&user)
 	t.Cleanup(func() { kitrepository.SetCurrentUserInfo(prev) })
 }
