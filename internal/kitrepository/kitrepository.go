@@ -596,7 +596,7 @@ func indirectValue(rv reflect.Value) reflect.Value {
 
 /** expandStructAllFields 把带 db 标签的字段摊平成扫描目标 by:Leftyer dt:2024-08-06 */
 func expandStructAllFields[T any](model *T) []any {
-	fields := dbFields(reflect.TypeOf(model).Elem())
+	fields := dbFields(reflect.TypeFor[T]())
 	rv := reflect.ValueOf(model).Elem()
 	dest := make([]any, 0, len(fields))
 	slots := make([]nullStringSlot, len(fields))
@@ -662,9 +662,7 @@ func collectDBFields(typ reflect.Type, prefix []int, out *[]dbField) {
 			continue
 		}
 		tag := field.Tag.Get(`db`)
-		if idx := strings.IndexByte(tag, ','); idx >= 0 {
-			tag = tag[:idx]
-		}
+		tag, _, _ = strings.Cut(tag, `,`)
 		if tag != `` && tag != `-` {
 			*out = append(*out, dbField{tag: tag, path: path})
 		}

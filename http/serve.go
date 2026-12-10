@@ -5,7 +5,9 @@ package morehttp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -17,20 +19,28 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-/** Serve 启动服务并在收到中断信号后优雅关闭，onReady 用于打印地址或打开浏览器 by:Leftyer dt:2024-08-06 */
+/** Serve 同步绑定端口后再回调 onReady，并把运行期错误回传调用方 by:Leftyer dt:2024-08-06 */
 func Serve(server *http.Server, onReady func()) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	go func() {
-		if onReady != nil {
-			onReady()
+	ln, err := net.Listen(`tcp`, server.Addr)
+	if err != nil {
+		return fmt.Errorf(`监听 %s 失败: %w`, server.Addr, err)
+	}
+	/** 端口已就绪再上报，避免先打印「已启动」随后退出 by:Leftyer dt:2024-08-06 */
+	if onReady != nil {
+		onReady()
+	}
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- server.Serve(ln) }()
+	select {
+	case err := <-serveErr:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf(`服务异常退出: %w`, err)
 		}
-		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf(`监听失败: %v`, err)
-			stop()
-		}
-	}()
-	<-ctx.Done()
+		return nil
+	case <-ctx.Done():
+	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return server.Shutdown(shutdownCtx)

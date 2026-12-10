@@ -148,11 +148,11 @@ func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messag
 	for {
 		line, readErr := br.ReadString('\n')
 		for pending := line; pending != ``; {
-			idx := strings.Index(pending, `data:`)
-			if idx < 0 {
+			_, after, ok := strings.Cut(pending, `data:`)
+			if !ok {
 				break
 			}
-			pending = strings.TrimLeft(pending[idx+5:], ` `)
+			pending = strings.TrimLeft(after, ` `)
 			if strings.HasPrefix(pending, `[DONE]`) {
 				return nil
 			}
