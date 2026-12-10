@@ -133,6 +133,92 @@ func TestAuthzRejectWithoutIdentity(t *testing.T) {
 		{`BindUserOrgRoles`, func() kitutility.APIResult {
 			return morekit.ManSysUserOrgRoleService().BindUserOrgRoles(ctx, `u`, nil, nil)
 		}},
+		{`EditSysLog`, func() kitutility.APIResult {
+			return morekit.ManSysLogService().EditSysLog(ctx, kitrepository.SysLogDto{Id: `x`})
+		}},
+		{`RemoveSysLog`, func() kitutility.APIResult { return morekit.ManSysLogService().RemoveSysLog(ctx, `x`) }},
+		{`BatchRemoveSysLog`, func() kitutility.APIResult { return morekit.ManSysLogService().BatchRemoveSysLog(ctx, []string{`x`}) }},
+		{`AddBizApprovalFlow`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowService().AddBizApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{FlowName: `deny`})
+		}},
+		{`EditBizApprovalFlow`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowService().EditBizApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{Id: `x`, FlowName: `deny`})
+		}},
+		{`RemoveBizApprovalFlow`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowService().RemoveBizApprovalFlow(ctx, `x`)
+		}},
+		{`BatchRemoveBizApprovalFlow`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowService().BatchRemoveBizApprovalFlow(ctx, []string{`x`})
+		}},
+		{`SaveApprovalFlow`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowService().SaveApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{FlowName: `deny`, OrgId: `o`, BizType: 1, FlowType: 1}, nil)
+		}},
+		{`AddBizApprovalFlowNode`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: `f`, NodeName: `deny`})
+		}},
+		{`EditBizApprovalFlowNode`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowNodeService().EditBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{Id: `x`, NodeName: `deny`})
+		}},
+		{`RemoveBizApprovalFlowNode`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowNodeService().RemoveBizApprovalFlowNode(ctx, `x`)
+		}},
+		{`BatchRemoveBizApprovalFlowNode`, func() kitutility.APIResult {
+			return morekit.ManBizApprovalFlowNodeService().BatchRemoveBizApprovalFlowNode(ctx, []string{`x`})
+		}},
+		{`EditSysUser`, func() kitutility.APIResult {
+			return morekit.ManSysUserService().EditSysUser(ctx, kitrepository.SysUserDto{Id: `x`, AccountNo: `deny`})
+		}},
+		{`RemoveSysUser`, func() kitutility.APIResult { return morekit.ManSysUserService().RemoveSysUser(ctx, `x`) }},
+		{`EditSysRole`, func() kitutility.APIResult {
+			return morekit.ManSysRoleService().EditSysRole(ctx, kitrepository.SysRoleDto{Id: `x`, RoleCode: `deny`})
+		}},
+		{`RemoveSysRole`, func() kitutility.APIResult { return morekit.ManSysRoleService().RemoveSysRole(ctx, `x`) }},
+		{`BatchRemoveSysRole`, func() kitutility.APIResult { return morekit.ManSysRoleService().BatchRemoveSysRole(ctx, []string{`x`}) }},
+		{`EditSysAction`, func() kitutility.APIResult {
+			return morekit.ManSysActionService().EditSysAction(ctx, kitrepository.SysActionDto{Id: `x`, ActCode: `DENY`})
+		}},
+		{`RemoveSysAction`, func() kitutility.APIResult { return morekit.ManSysActionService().RemoveSysAction(ctx, `x`) }},
+		{`BatchRemoveSysAction`, func() kitutility.APIResult {
+			return morekit.ManSysActionService().BatchRemoveSysAction(ctx, []string{`x`})
+		}},
+		{`EditSysCategory`, func() kitutility.APIResult {
+			return morekit.ManSysCategoryService().EditSysCategory(ctx, kitrepository.SysCategoryDto{Id: `x`, Title: `deny`})
+		}},
+		{`RemoveSysCategory`, func() kitutility.APIResult { return morekit.ManSysCategoryService().RemoveSysCategory(ctx, `x`) }},
+		{`BatchRemoveSysCategory`, func() kitutility.APIResult {
+			return morekit.ManSysCategoryService().BatchRemoveSysCategory(ctx, []string{`x`})
+		}},
+		{`EditSysDict`, func() kitutility.APIResult {
+			return morekit.ManSysDictService().EditSysDict(ctx, kitrepository.SysDictDto{Id: `x`, Dickey: `deny`})
+		}},
+		{`RemoveSysDict`, func() kitutility.APIResult { return morekit.ManSysDictService().RemoveSysDict(ctx, `x`) }},
+		{`BatchRemoveSysDict`, func() kitutility.APIResult { return morekit.ManSysDictService().BatchRemoveSysDict(ctx, []string{`x`}) }},
+		{`EditSysOrg`, func() kitutility.APIResult {
+			return morekit.ManSysOrgService().EditSysOrg(ctx, kitrepository.SysOrgDto{Id: `x`, OrgName: `deny`})
+		}},
+		{`RemoveSysOrg`, func() kitutility.APIResult { return morekit.ManSysOrgService().RemoveSysOrg(ctx, `x`) }},
+		{`BatchRemoveSysOrg`, func() kitutility.APIResult { return morekit.ManSysOrgService().BatchRemoveSysOrg(ctx, []string{`x`}) }},
+		{`AddSysRolePermis`, func() kitutility.APIResult {
+			return morekit.ManSysRolePermisService().AddSysRolePermis(ctx, kitrepository.SysRolePermisDto{RoleId: `r`, MenuId: `m`})
+		}},
+		{`EditSysRolePermis`, func() kitutility.APIResult {
+			return morekit.ManSysRolePermisService().EditSysRolePermis(ctx, kitrepository.SysRolePermisDto{Id: `x`, DataScope: 3})
+		}},
+		{`RemoveSysRolePermis`, func() kitutility.APIResult { return morekit.ManSysRolePermisService().RemoveSysRolePermis(ctx, `x`) }},
+		{`BatchRemoveSysRolePermis`, func() kitutility.APIResult {
+			return morekit.ManSysRolePermisService().BatchRemoveSysRolePermis(ctx, []string{`x`})
+		}},
+		{`AddSysUserOrgRole`, func() kitutility.APIResult {
+			return morekit.ManSysUserOrgRoleService().AddSysUserOrgRole(ctx, kitrepository.SysUserOrgRoleDto{UserId: `u`})
+		}},
+		{`EditSysUserOrgRole`, func() kitutility.APIResult {
+			return morekit.ManSysUserOrgRoleService().EditSysUserOrgRole(ctx, kitrepository.SysUserOrgRoleDto{Id: `x`})
+		}},
+		{`RemoveSysUserOrgRole`, func() kitutility.APIResult { return morekit.ManSysUserOrgRoleService().RemoveSysUserOrgRole(ctx, `x`) }},
+		{`BatchRemoveSysUserOrgRole`, func() kitutility.APIResult {
+			return morekit.ManSysUserOrgRoleService().BatchRemoveSysUserOrgRole(ctx, []string{`x`})
+		}},
+		{`ClearByUser`, func() kitutility.APIResult { return morekit.ManSysUserOrgRoleService().ClearByUser(ctx, `u`) }},
 	}
 	for _, c := range cases {
 		res := c.call()

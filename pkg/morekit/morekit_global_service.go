@@ -72,6 +72,7 @@ func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitreposi
 	if model.Id == `` {
 		return kitutility.APIResult{Code: 0, Message: `同步失败`}
 	}
+	/** current 为空只可能是桌面端冷启动：进程内快照尚未建立，此处是唯一恢复点，放行并回写；API 端该路由在 auth 组且入参被 claims 覆盖，current 恒非空 by:Leftyer dt:2024-08-06 */
 	if current := kitrepository.CurrentUser(ctx); current != nil && current.Id != model.Id {
 		return fail(`只能同步当前登录用户的信息`)
 	}

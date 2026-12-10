@@ -55,6 +55,9 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodePage(ctx context.Cont
 
 /** AddBizApprovalFlowNode 新增节点：流程号与节点号组合查重，排序号自增，校验节点类型 2 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context, dto kitrepository.BizApprovalFlowNodeDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeAdd); err != nil {
+		return fail(err.Error())
+	}
 	if dto.FlowId == `` {
 		return fail(`审批链ID不能为空`)
 	}
@@ -111,6 +114,9 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context,
 
 /** EditBizApprovalFlowNode 编辑节点：7 个维度零值回填（含流程号、节点号），查重排除自身 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(ctx context.Context, dto kitrepository.BizApprovalFlowNodeDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`节点ID不能为空`)
 	}
@@ -185,10 +191,16 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(ctx context.Context
 
 /** RemoveBizApprovalFlowNode 软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowNodeService) RemoveBizApprovalFlowNode(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudRemove(ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), id, entityApprovalFlowNode)
 }
 
 /** BatchRemoveBizApprovalFlowNode 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowNodeService) BatchRemoveBizApprovalFlowNode(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), ids, entityApprovalFlowNode)
 }

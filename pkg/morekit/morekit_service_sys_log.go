@@ -58,6 +58,9 @@ func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogD
 
 /** EditSysLog 供管理员补录 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `LogInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`日志ID不能为空`)
 	}
@@ -95,10 +98,16 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 
 /** RemoveSysLog 软删除 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) RemoveSysLog(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `LogInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), id, entitySysLog)
 }
 
 /** BatchRemoveSysLog 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) BatchRemoveSysLog(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `LogInfoView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), ids, entitySysLog)
 }

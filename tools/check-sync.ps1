@@ -207,8 +207,37 @@ foreach ($sub in @('http', 'shell')) {
     Check "more-kit/$sub go test" ($LASTEXITCODE -eq 0) ($t | Select-Object -Last 3 | Out-String)
 }
 $authzFile = Join-Path $root 'more-kit\pkg\unitTest\morekit_Service_RolePermis_test.go'
-$authzHit = (Test-Path $authzFile) -and [bool](Select-String -Path $authzFile -Pattern 'func TestAuthzRejectWithoutIdentity' -Quiet)
-Check 'more-kit 授权拒绝用例存在' $authzHit '缺少 TestAuthzRejectWithoutIdentity，fail-closed 失去回归保护'
+$guarded = @()
+foreach ($src in (Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter *.go -File)) {
+    $cur = ''
+    foreach ($line in ((ReadText $src.FullName) -split "`r?`n")) {
+        if ($line -match '^func \(s \*\w+\) (\w+)\(') { $cur = $Matches[1]; continue }
+        if ($line -match 'requirePermis\(ctx,') { if ($cur) { $guarded += $cur } }
+    }
+}
+$guarded = @($guarded | Sort-Object -Unique)
+$missing = @()
+if ((Test-Path $authzFile) -and $guarded.Count -gt 0) {
+    <# 只在 TestAuthzRejectWithoutIdentity 函数体内找，避免同文件功能性用例把方法名带进来造成误判 #>
+    $authzBody = ReadText $authzFile
+    $head = $authzBody.IndexOf('func TestAuthzRejectWithoutIdentity')
+    $scope = ''
+    if ($head -ge 0) {
+        $rest = $authzBody.Substring($head)
+        $tail = $rest.IndexOf("`nfunc ")
+        $scope = if ($tail -gt 0) { $rest.Substring(0, $tail) } else { $rest }
+    }
+    $missing = @($guarded | Where-Object { $scope -notmatch ('(?<![A-Za-z0-9_])' + [regex]::Escape($_) + '\(') })
+} else { $missing = @('缺 morekit_Service_RolePermis_test.go 或被保护方法清单为空') }
+Check "more-kit 授权用例覆盖 $($guarded.Count) 个受保护写方法" ($missing.Count -eq 0) ("缺失用例：" + ($missing -join ', '))
+$authGroup = Join-Path $root 'more-api\handlers\authGroup.go'
+$forbidden = @('/AddBizApproval', '/UpdateBizApproval', '/DeleteBizApproval', '/BatchRemoveBizApproval', '/AddBizApprovalTask', '/UpdateBizApprovalTask', '/DeleteBizApprovalTask', '/BatchRemoveBizApprovalTask', '/AddBizApprovalRecord', '/UpdateBizApprovalRecord', '/DeleteBizApprovalRecord', '/BatchRemoveBizApprovalRecord')
+$leak = @()
+if (Test-Path $authGroup) {
+    $agBody = ReadText $authGroup
+    $leak = @($forbidden | Where-Object { $agBody.Contains($_ + '`') })
+} else { $leak = @('缺 more-api\handlers\authGroup.go') }
+Check 'more-api 审批三表直连 CRUD 路由已移除' ($leak.Count -eq 0) ("残留路由：" + ($leak -join ', '))
 
 if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan

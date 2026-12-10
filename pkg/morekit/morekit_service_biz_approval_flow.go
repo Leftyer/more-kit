@@ -51,6 +51,9 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowPage(ctx context.Context, que
 
 /** AddBizApprovalFlow 新增流程：流程名与组织组合唯一，自动写入操作人 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) AddBizApprovalFlow(ctx context.Context, dto kitrepository.BizApprovalFlowDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeAdd); err != nil {
+		return fail(err.Error())
+	}
 	if dto.FlowName == `` {
 		return fail(`审批链名称不能为空`)
 	}
@@ -83,6 +86,9 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(ctx context.Context, dto kit
 
 /** EditBizApprovalFlow 编辑流程：组织/业务类型/流程类型/操作人零值回填，维度变了才重查重 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) EditBizApprovalFlow(ctx context.Context, dto kitrepository.BizApprovalFlowDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if dto.Id == `` {
 		return fail(`审批链ID不能为空`)
 	}
@@ -131,18 +137,31 @@ func (s *BizApprovalFlowService) EditBizApprovalFlow(ctx context.Context, dto ki
 
 /** RemoveBizApprovalFlow 软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) RemoveBizApprovalFlow(ctx context.Context, id string) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudRemove(ctx, repo, id, entityApprovalFlow)
 }
 
 /** BatchRemoveBizApprovalFlow 批量软删除 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) BatchRemoveBizApprovalFlow(ctx context.Context, ids []string) kitutility.APIResult {
+	if err := requirePermis(ctx, `ApprovalFlowView`, actCodeDelete); err != nil {
+		return fail(err.Error())
+	}
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudBatchRemove(ctx, repo, ids, entityApprovalFlow)
 }
 
 /** SaveApprovalFlow 保存流程：流程本身 upsert，节点整体替换 新增走 Add 并生成流程号 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) SaveApprovalFlow(ctx context.Context, flow kitrepository.BizApprovalFlowDto, nodes []kitrepository.BizApprovalFlowNodeDto) kitutility.APIResult {
+	act := actCodeEdit
+	if flow.Id == `` {
+		act = actCodeAdd
+	}
+	if err := requirePermis(ctx, `ApprovalFlowView`, act); err != nil {
+		return fail(err.Error())
+	}
 	if flow.FlowName == `` {
 		return fail(`审批链名称不能为空`)
 	}
