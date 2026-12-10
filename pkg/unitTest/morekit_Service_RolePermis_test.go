@@ -4,9 +4,12 @@ package unitTest
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitencryption"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -89,5 +92,154 @@ func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 	}
 	if second != 0 {
 		t.Fatalf(`回填必须幂等，第二轮实际补了 %d 条`, second)
+	}
+}
+
+/** TestAuthzRejectWithoutIdentity 无身份快照且非系统上下文时，各域受保护写方法必须一律拒绝 by:Leftyer dt:2024-08-06 */
+func TestAuthzRejectWithoutIdentity(t *testing.T) {
+	/** withServiceDB 已清空全局快照，此处不能并行，否则包级快照会互相污染 by:Leftyer dt:2024-08-06 */
+	withServiceDB(t)
+	ctx := context.Background()
+	cases := []struct {
+		name string
+		call func() kitutility.APIResult
+	}{
+		{`AddSysUser`, func() kitutility.APIResult {
+			return morekit.ManSysUserService().AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `deny1`})
+		}},
+		{`BatchRemoveSysUser`, func() kitutility.APIResult { return morekit.ManSysUserService().BatchRemoveSysUser(ctx, []string{`x`}) }},
+		{`AddSysRole`, func() kitutility.APIResult {
+			return morekit.ManSysRoleService().AddSysRole(ctx, kitrepository.SysRoleDto{RoleCode: `deny1`})
+		}},
+		{`AddSysAction`, func() kitutility.APIResult {
+			return morekit.ManSysActionService().AddSysAction(ctx, kitrepository.SysActionDto{ActCode: `DENY`})
+		}},
+		{`AddSysCategory`, func() kitutility.APIResult {
+			return morekit.ManSysCategoryService().AddSysCategory(ctx, kitrepository.SysCategoryDto{Title: `deny`})
+		}},
+		{`AddSysDict`, func() kitutility.APIResult {
+			return morekit.ManSysDictService().AddSysDict(ctx, kitrepository.SysDictDto{Dickey: `deny`, DicVal: `deny`})
+		}},
+		{`AddSysOrg`, func() kitutility.APIResult {
+			return morekit.ManSysOrgService().AddSysOrg(ctx, kitrepository.SysOrgDto{OrgName: `deny`})
+		}},
+		{`BatchAddSysRolePermis`, func() kitutility.APIResult {
+			return morekit.ManSysRolePermisService().BatchAddSysRolePermis(ctx, []kitrepository.SysRolePermisDto{{RoleId: `r`, MenuId: `m`}})
+		}},
+		{`ClearByRole`, func() kitutility.APIResult { return morekit.ManSysRolePermisService().ClearByRole(ctx, `r`) }},
+		{`ReplaceRolePermis`, func() kitutility.APIResult {
+			return morekit.ManSysRolePermisService().ReplaceRolePermis(ctx, `r`, nil)
+		}},
+		{`BindUserOrgRoles`, func() kitutility.APIResult {
+			return morekit.ManSysUserOrgRoleService().BindUserOrgRoles(ctx, `u`, nil, nil)
+		}},
+	}
+	for _, c := range cases {
+		res := c.call()
+		if res.Code == 1 {
+			t.Fatalf(`%s 在无身份时必须拒绝，实际放行`, c.name)
+		}
+		if !strings.Contains(res.Message, `未登录或会话已失效`) {
+			t.Fatalf(`%s 拒绝文案应为未登录，实际 %s`, c.name, res.Message)
+		}
+	}
+}
+
+/** TestAuthzRejectSeedWithoutIdentity 种子重置两个导出入口都必须拒绝无身份调用 by:Leftyer dt:2024-08-06 */
+func TestAuthzRejectSeedWithoutIdentity(t *testing.T) {
+	withServiceDB(t)
+	ctx := context.Background()
+	if _, err := morekit.SeedModuleReset(ctx, kitrepository.DBManager, []string{`moreDict`}); err == nil || !strings.Contains(err.Error(), `未登录或会话已失效`) {
+		t.Fatalf(`SeedModuleReset 应拒绝，实际 %v`, err)
+	}
+	if _, err := morekit.SeedModuleResetWith(ctx, kitrepository.DBManager, []string{`moreDict`}, nil); err == nil || !strings.Contains(err.Error(), `未登录或会话已失效`) {
+		t.Fatalf(`SeedModuleResetWith 应拒绝，实际 %v`, err)
+	}
+}
+
+/** TestAuthzRejectMissingPermis 有身份但权限项不含目标时按缺权拒绝，不能退化成未登录 by:Leftyer dt:2024-08-06 */
+func TestAuthzRejectMissingPermis(t *testing.T) {
+	withServiceDB(t)
+	user := &kitrepository.SysUserQuery{Id: `u-no-permis`, AccountType: 2}
+	ctx := kitrepository.WithCurrentUser(context.Background(), user)
+	res := morekit.ManSysDictService().AddSysDict(ctx, kitrepository.SysDictDto{Dickey: `k1`, DicVal: `v1`})
+	if res.Code == 1 || !strings.Contains(res.Message, `当前账号没有该操作的授权`) {
+		t.Fatalf(`应报缺权，实际 code=%v msg=%s`, res.Code, res.Message)
+	}
+}
+
+/** TestAuthzPassWithMatchedPermis 权限项命中 MenuTag|ActionCode 时放行 by:Leftyer dt:2024-08-06 */
+func TestAuthzPassWithMatchedPermis(t *testing.T) {
+	withServiceDB(t)
+	sysCtx := kitrepository.SystemContext(context.Background())
+	act := &kitrepository.SysAction{ActCode: `ADD`, ActName: `新增`, BitFlag: 1}
+	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(sysCtx, act); err != nil {
+		t.Fatalf(`写入动作失败: %v`, err)
+	}
+	cat := &kitrepository.SysCategory{Title: `字典`, Tag: `DictInfoView`, CategoryType: 1, CategoryStatus: 1}
+	if err := kitrepository.SysCategoryRepo(kitrepository.DBManager).Add(sysCtx, cat); err != nil {
+		t.Fatalf(`写入分类失败: %v`, err)
+	}
+	role := &kitrepository.SysRole{RoleCode: `editor`, RoleName: `编辑`}
+	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(sysCtx, role); err != nil {
+		t.Fatalf(`写入角色失败: %v`, err)
+	}
+	permis := &kitrepository.SysRolePermis{RoleId: role.Id, MenuId: cat.Id, ActionId: act.Id, ResourceType: 1}
+	if err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).Add(sysCtx, permis); err != nil {
+		t.Fatalf(`写入授权失败: %v`, err)
+	}
+	bind := &kitrepository.SysUserOrgRole{UserId: `u-granted`, RoleId: role.Id}
+	if err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).Add(sysCtx, bind); err != nil {
+		t.Fatalf(`写入用户角色失败: %v`, err)
+	}
+	user := &kitrepository.SysUserQuery{Id: `u-granted`, AccountType: 2}
+	ctx := kitrepository.WithCurrentUser(context.Background(), user)
+	if res := morekit.ManSysDictService().AddSysDict(ctx, kitrepository.SysDictDto{Dickey: `k2`, DicVal: `v2`}); res.Code != 1 {
+		t.Fatalf(`命中权限应放行，实际 %s`, res.Message)
+	}
+}
+
+/** TestAuthzPassWithSystemContext 系统上下文标记放行受保护写方法 by:Leftyer dt:2024-08-06 */
+func TestAuthzPassWithSystemContext(t *testing.T) {
+	withServiceDB(t)
+	ctx := kitrepository.SystemContext(context.Background())
+	if res := morekit.ManSysDictService().AddSysDict(ctx, kitrepository.SysDictDto{Dickey: `k3`, DicVal: `v3`}); res.Code != 1 {
+		t.Fatalf(`系统上下文应放行，实际 %s`, res.Message)
+	}
+}
+
+/** TestAuthzRejectRequireRootForNormalUser 破坏性初始化对普通用户只认超级管理员 by:Leftyer dt:2024-08-06 */
+func TestAuthzRejectRequireRootForNormalUser(t *testing.T) {
+	withServiceDB(t)
+	user := &kitrepository.SysUserQuery{Id: `u-normal`, AccountType: 2}
+	ctx := kitrepository.WithCurrentUser(context.Background(), user)
+	if err := morekit.RequireRootOrSystem(ctx); err == nil || !strings.Contains(err.Error(), `仅超级管理员`) {
+		t.Fatalf(`普通用户应被拒，实际 %v`, err)
+	}
+}
+
+/** TestUpPwdKeepsCurrentUserSnapshot 改密后全局快照必须保留，否则桌面端后续写操作全部被拒 by:Leftyer dt:2024-08-06 */
+func TestUpPwdKeepsCurrentUserSnapshot(t *testing.T) {
+	withServiceDB(t)
+	sysCtx := kitrepository.SystemContext(context.Background())
+	hash, err := kitencryption.BcryptHash(`old-pwd-123`)
+	if err != nil {
+		t.Fatalf(`生成口令失败: %v`, err)
+	}
+	user := &kitrepository.SysUser{AccountNo: `pwd-user`, AccountPwd: hash, AccountType: 2}
+	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(sysCtx, user); err != nil {
+		t.Fatalf(`写入用户失败: %v`, err)
+	}
+	kitrepository.SetCurrentUserInfo(&kitrepository.SysUserQuery{Id: user.Id, AccountType: 2})
+	t.Cleanup(func() { kitrepository.SetCurrentUserInfo(nil) })
+	if res := morekit.ManSysService().UpPwd(sysCtx, user.Id, `old-pwd-123`, `new-pwd-456`); res.Code != 1 {
+		t.Fatalf(`改密失败: %s`, res.Message)
+	}
+	if kitrepository.GetCurrentUserInfo() == nil {
+		t.Fatalf(`改密不得清空全局快照`)
+	}
+	res := morekit.ManSysDictService().AddSysDict(context.Background(), kitrepository.SysDictDto{Dickey: `k4`, DicVal: `v4`})
+	if strings.Contains(res.Message, `未登录或会话已失效`) {
+		t.Fatalf(`改密后写操作不应报未登录，实际 %s`, res.Message)
 	}
 }

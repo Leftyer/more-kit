@@ -462,7 +462,7 @@ func RequireRootOrSystem(ctx context.Context) error {
 	return errors.New(`仅超级管理员可重置系统数据`)
 }
 
-/** requirePermis 写操作前置校验：无身份快照一律拒绝，仅系统调用标记与根角色放行 by:Leftyer dt:2024-08-06 */
+/** requirePermis 写操作前置校验：无身份快照一律拒绝，仅系统调用标记放行；其余按 MenuTag|ActionCode 命中判定，root 角色靠权限全量而非此处 bypass by:Leftyer dt:2024-08-06 */
 func requirePermis(ctx context.Context, menuTag, actionCode string) error {
 	u := kitrepository.CurrentUser(ctx)
 	if u == nil || u.Id == `` {

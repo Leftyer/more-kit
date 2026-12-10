@@ -253,10 +253,6 @@ var seedResetTables = map[string][]string{
 
 /** SeedModuleReset 按模块清空并重建种子，可选传 SeedConfig 保留产品名等宿主差异 by:Leftyer dt:2024-08-06 */
 func SeedModuleReset(ctx context.Context, db DBer, modules []string, conf ...SeedConfig) ([]string, error) {
-	/** 重置会清空用户、角色、权限与菜单，调用者必须先过准入 by:Leftyer dt:2024-08-06 */
-	if err := RequireRootOrSystem(ctx); err != nil {
-		return nil, err
-	}
 	cfg := SeedConfig{}
 	if len(conf) > 0 {
 		cfg = conf[0]
@@ -264,8 +260,12 @@ func SeedModuleReset(ctx context.Context, db DBer, modules []string, conf ...See
 	return SeedModuleResetWith(ctx, db, modules, seedSpecs(cfg))
 }
 
-/** SeedModuleResetWith 用宿主合并后的种子表做模块重置，未知模块直接跳过 by:Leftyer dt:2024-08-06 */
+/** SeedModuleResetWith 用宿主合并后的种子表做模块重置，未知模块直接跳过；准入只在此处判定，宿主直调同样受限 by:Leftyer dt:2024-08-06 */
 func SeedModuleResetWith(ctx context.Context, db DBer, modules []string, specs map[string][]string) ([]string, error) {
+	/** 重置会清空用户、角色、权限与菜单，导出函数必须先过准入 by:Leftyer dt:2024-08-06 */
+	if err := RequireRootOrSystem(ctx); err != nil {
+		return nil, err
+	}
 	done := make([]string, 0, len(modules))
 	for _, module := range modules {
 		tables, known := seedResetTables[module]

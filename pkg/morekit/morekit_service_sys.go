@@ -213,8 +213,7 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 	}
 
 	LogInfo(ctx, fmt.Sprintf(`⌈%s⌋修改密码成功`, user.AccountNo), 2, `操作日志`)
-	/** 改密即作废旧会话：清掉服务端身份快照，避免旧登录态继续以原身份鉴权 by:Leftyer dt:2024-08-06 */
-	kitrepository.SetCurrentUserInfo(nil)
+	/** 改密不清全局快照：快照只承载身份与权限项、不参与密码校验，清掉会让桌面端后续写操作全部被拒；作废旧会话由 JWT 版本号负责 by:Leftyer dt:2024-08-06 */
 	return kitutility.APIResult{Code: 1, Message: `密码修改成功`}
 }
 

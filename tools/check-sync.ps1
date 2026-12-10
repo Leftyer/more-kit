@@ -206,6 +206,9 @@ foreach ($sub in @('http', 'shell')) {
     $t = Native { go test ./... -count=1 2>&1 }
     Check "more-kit/$sub go test" ($LASTEXITCODE -eq 0) ($t | Select-Object -Last 3 | Out-String)
 }
+$authzFile = Join-Path $root 'more-kit\pkg\unitTest\morekit_Service_RolePermis_test.go'
+$authzHit = (Test-Path $authzFile) -and [bool](Select-String -Path $authzFile -Pattern 'func TestAuthzRejectWithoutIdentity' -Quiet)
+Check 'more-kit 授权拒绝用例存在' $authzHit '缺少 TestAuthzRejectWithoutIdentity，fail-closed 失去回归保护'
 
 if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan
