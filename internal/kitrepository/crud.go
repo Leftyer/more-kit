@@ -42,6 +42,26 @@ func CurrentUser(ctx context.Context) *SysUserQuery {
 	return currentUserInfo.Load()
 }
 
+/** ctxSystemKey 系统调用标记的上下文键，供建库、种子与单测等无登录态场景显式声明 by:Leftyer dt:2024-08-06 */
+type ctxSystemKey struct{}
+
+/** SystemContext 标记 ctx 为系统调用：授权检查在此标记下放行无登录态，其余情况一律拒绝 by:Leftyer dt:2024-08-06 */
+func SystemContext(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, ctxSystemKey{}, true)
+}
+
+/** IsSystemContext 判定 ctx 是否为系统调用，nil 与未标记一律为 false by:Leftyer dt:2024-08-06 */
+func IsSystemContext(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	v, _ := ctx.Value(ctxSystemKey{}).(bool)
+	return v
+}
+
 /** CurrentOperatorID 审计用操作人 ID；传 ctx 时优先取请求级用户，不传则取全局快照 by:Leftyer dt:2024-08-06 */
 func CurrentOperatorID(ctx ...context.Context) string {
 	if len(ctx) > 0 {

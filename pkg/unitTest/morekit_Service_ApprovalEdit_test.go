@@ -13,7 +13,7 @@ import (
 /** TestEditBizApprovalFlowNodeKeepsKeys 只改节点名称时流程号、节点号必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalFlowNodeKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	svc := morekit.ManBizApprovalFlowNodeService()
 	flowId := kitSeedApprovalFlow(t, ctx, `节点编辑流程`)
 	if res := svc.AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId, NodeName: `发起`, NodeId: `node_1`, NodeType: 1}); res.Code != 1 {
@@ -56,7 +56,7 @@ func kitSeedApprovalFlow(t *testing.T, ctx context.Context, name string) string 
 /** TestEditBizApprovalTaskKeepsKeys 只改任务状态时审批号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalTaskKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	svc := morekit.ManBizApprovalTaskService()
 	if res := svc.AddBizApprovalTask(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: `ap1`, BizId: `biz1`, NodeId: `node_1`, Approvaler: `u1`}); res.Code != 1 {
 		t.Fatalf(`新增待办失败: %v`, res.Message)
@@ -84,7 +84,7 @@ func TestEditBizApprovalTaskKeepsKeys(t *testing.T) {
 /** TestEditBizApprovalRecordKeepsKeys 只改审批意见时业务号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalRecordKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	svc := morekit.ManBizApprovalRecordService()
 	if res := svc.AddBizApprovalRecord(ctx, kitrepository.BizApprovalRecordDto{BizId: `biz1`, NodeId: `node_1`, Approvaler: `u1`, ApprovalStatus: 1}); res.Code != 1 {
 		t.Fatalf(`新增记录失败: %v`, res.Message)
@@ -112,7 +112,7 @@ func TestEditBizApprovalRecordKeepsKeys(t *testing.T) {
 /** TestEditBizApprovalKeepsKeys 只改当前节点时业务号、流程号必须保留并仍可推进 by:Leftyer dt:2024-08-06 */
 func TestEditBizApprovalKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	svc := morekit.ManBizApprovalService()
 	if res := svc.AddBizApproval(ctx, kitrepository.BizApprovalDto{BizId: `biz1`, FlowId: `flow1`, ApprovalType: 1}); res.Code != 1 {
 		t.Fatalf(`新增审批失败: %v`, res.Message)

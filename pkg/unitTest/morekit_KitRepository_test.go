@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS sys_category (
 
 /** execKitRepoSchema 按分号切分建表语句后逐条执行（Go1.21 strings.SplitSeq） by:Leftyer dt:2024-08-06 */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	for stmt := range strings.SplitSeq(schema, `;`) {
 		stmt = strings.TrimSpace(stmt)
 		if stmt == `` {
@@ -135,7 +135,7 @@ func kitSetDtoPage(dto any, index, size int) {
 /** seedKitRepoCRUD 通用全流程增删改查 by:Leftyer dt:2024-08-06 */
 func seedKitRepoCRUD[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[T, DTO], newModel func() *T) (*T, *T) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	m1 := newModel()
 	if err := repo.Add(ctx, m1); err != nil {
@@ -182,7 +182,7 @@ func seedKitRepoCRUD[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[
 /** kitRepoCount 断言 GetCount 的精确结果 by:Leftyer dt:2024-08-06 */
 func kitRepoCount[T any, DTO any](t *testing.T, repo morekit.IBaseRepository[T, DTO], dto DTO, want int64) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	n, err := repo.GetCount(ctx, dto)
 	if err != nil {
 		t.Fatalf(`GetCount err: %v`, err)
@@ -197,7 +197,7 @@ func TestKitRepositorySysDict(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysDict Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysDictRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysDict {
@@ -232,7 +232,7 @@ func TestKitRepositorySysUser(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysUser Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysUserRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysUser {
@@ -264,7 +264,7 @@ func TestKitRepositorySysLog(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysLog Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysLogRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysLog {
@@ -296,7 +296,7 @@ func TestKitRepositorySysRole(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysRole Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysRoleRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysRole {
@@ -328,7 +328,7 @@ func TestKitRepositorySysOrg(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysOrg Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysOrgRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysOrg {
@@ -366,7 +366,7 @@ func TestKitRepositorySysAction(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysAction Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysActionRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysAction {
@@ -401,7 +401,7 @@ func TestKitRepositorySysRolePermis(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysRolePermis Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysRolePermisRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysRolePermis {
@@ -433,7 +433,7 @@ func TestKitRepositorySysUserOrgRole(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysUserOrgRole Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysUserOrgRoleRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysUserOrgRole {
@@ -465,7 +465,7 @@ func TestKitRepositorySysCategory(t *testing.T) {
 	fmt.Println(`========== TestKitRepositorySysCategory Begin ==========`)
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.SysCategoryRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.SysCategory {
@@ -504,7 +504,7 @@ func BenchmarkKitRepositorySysDict(b *testing.B) {
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `kitrepo_bench`, ConnStr: b.TempDir()}
 	db, _ := morekit.DBCore(cfg)
 	defer func() { _ = db.Close() }()
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	if err := execKitRepoSchema(db, kitRepoSysSchema); err != nil {
 		b.Fatalf(`%v`, err)
 	}

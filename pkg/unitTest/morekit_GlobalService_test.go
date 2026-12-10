@@ -13,7 +13,7 @@ import (
 /** TestGetSysUserDtoMapByIdsEmpty 空列表返回空映射，重复与空串先去重再用 by:Leftyer dt:2024-08-06 */
 func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
 	user := &kitrepository.SysUser{AccountNo: `u_dedup`, IsActive: 1, AccountType: 2}
 	if err := repo.Add(ctx, user); err != nil {
@@ -45,7 +45,7 @@ func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 /** TestLogPersistFailureIsLogged 日志落库失败不阻断调用方，且不再静默吞掉 by:Leftyer dt:2024-08-06 */
 func TestLogPersistFailureIsLogged(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	if _, err := kitrepository.DBManager.Exec(ctx, `DROP TABLE sys_log`); err != nil {
 		t.Fatalf(`删表失败: %v`, err)

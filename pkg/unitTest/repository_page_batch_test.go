@@ -14,7 +14,7 @@ import (
 /** kitSeedManyUser 直插 n 个用户，绕开逐条反射新增，保证大表用例跑得快 by:Leftyer dt:2024-08-06 */
 func kitSeedManyUser(t *testing.T, db morekit.DBer, n int) []string {
 	t.Helper()
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	ids := make([]string, n)
 	for i := range n {
 		ids[i] = fmt.Sprintf(`U%05d`, i)
@@ -27,7 +27,7 @@ func kitSeedManyUser(t *testing.T, db morekit.DBer, n int) []string {
 
 /** TestKitRepositoryGetPageSizeCap 前端传超大 pageSize 时按 500 截断，Total 仍为真实总数 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryGetPageSizeCap(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
 	kitSeedManyUser(t, db, 520)
 	repo := kitrepository.SysUserRepo(db)
@@ -48,7 +48,7 @@ func TestKitRepositoryGetPageSizeCap(t *testing.T) {
 
 /** TestKitRepositoryGetPageSmallSize 前端明确要小页时按请求执行，只有非正数才回落默认 8 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryGetPageSmallSize(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
 	kitSeedManyUser(t, db, 20)
 	repo := kitrepository.SysUserRepo(db)
@@ -74,7 +74,7 @@ func TestKitRepositoryGetPageSmallSize(t *testing.T) {
 
 /** TestKitRepositoryGetPageBeyondLast 页码越过末页时 Total 仍给真实总数，不能被算成 0 把前端分页带跑偏 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryGetPageBeyondLast(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
 	kitSeedManyUser(t, db, 5)
 	repo := kitrepository.SysUserRepo(db)
@@ -95,7 +95,7 @@ func TestKitRepositoryGetPageBeyondLast(t *testing.T) {
 
 /** TestKitRepositoryBatchRemoveChunk 一次软删除 1200 条不能因 SQLite 变量上限报错，且全部生效 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBatchRemoveChunk(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
 	ids := kitSeedManyUser(t, db, 1200)
 	repo := kitrepository.SysUserRepo(db)
@@ -108,7 +108,7 @@ func TestKitRepositoryBatchRemoveChunk(t *testing.T) {
 
 /** TestKitRepositoryBatchRemoveEmptyID 列表中途有空 id 时整体拒绝，不能删掉前面已经拼好的部分 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryBatchRemoveEmptyID(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
 	ids := kitSeedManyUser(t, db, 3)
 	repo := kitrepository.SysUserRepo(db)

@@ -32,7 +32,7 @@ func kitDynRow(t *testing.T, ctx context.Context, tag string) map[string]any {
 /** TestEditCategoryDataIgnoresReservedColumns 宿主整行回传时 id/ctime/isdeleted 不能进 SET 子句 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataIgnoresReservedColumns(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedDynTable(t, ctx, `t_dyn_reserved`, 1)
 	row := kitDynRow(t, ctx, `t_dyn_reserved`)
 	originId, originCTime := fmt.Sprint(row[`id`]), fmt.Sprint(row[`ctime`])
@@ -60,7 +60,7 @@ func TestEditCategoryDataIgnoresReservedColumns(t *testing.T) {
 /** TestAddCategoryDataKeepsCallerMap 新增不能往调用方的 map 里塞 id/ctime 等审计列 by:Leftyer dt:2024-08-06 */
 func TestAddCategoryDataKeepsCallerMap(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{`t_dyn_keep`: {{Key: `name`, Title: `名称`, Type: `string`}}})
 	input := map[string]any{`name`: `原始`}
 	if res := kitrepository.AddCategoryData(ctx, `t_dyn_keep`, input, ``); res.Code != 1 {

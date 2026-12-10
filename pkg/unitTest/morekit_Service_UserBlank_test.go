@@ -12,7 +12,7 @@ import (
 
 /** TestAddSysUserRejectsBlankAccount 全空格账号/手机号必须被拒 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserRejectsBlankAccount(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysUserService()
 	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `   `, Phone: `13800000000`, AccountPwd: `x`, AccountType: 2}); res.Code != 0 || res.Message != `账号不能为空` {
@@ -25,7 +25,7 @@ func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 
 /** TestAddSysUserTrimsAccount 账号首尾空白被去掉后落库，且能按去空白后的账号查到 by:Leftyer dt:2024-08-06 */
 func TestAddSysUserTrimsAccount(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	res := morekit.ManSysUserService().AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `  trim01  `, Phone: ` 13800000000 `, AccountPwd: `x`, AccountType: 2})
 	if res.Code != 1 {
@@ -42,7 +42,7 @@ func TestAddSysUserTrimsAccount(t *testing.T) {
 
 /** TestEditSysUserKeepsRootAccountType 保留账号不允许改 accounttype，否则降级后就能被删 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserKeepsRootAccountType(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	root := &kitrepository.SysUser{AccountNo: `root01`, Phone: `13800000001`, AccountPwd: `x`, AccountType: 1}
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(ctx, root); err != nil {
@@ -61,7 +61,7 @@ func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 
 /** TestBatchRemoveSysUserRejectsMissing 批量删除混进不存在的 id 必须报错，不能报“成功” by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysUserRejectsMissing(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	user := kitSeedUser(t, `batch01`)
 	res := morekit.ManSysUserService().BatchRemoveSysUser(ctx, []string{user.Id, `not-exist-id`})

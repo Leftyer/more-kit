@@ -14,7 +14,7 @@ import (
 /** TestKitRepositoryScanRowsIndependent 两行结果必须各自独立，后一行不能覆盖前一行 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryScanRowsIndependent(t *testing.T) {
 	db := useTempDB(t, `scanrows`, kitschema.SQLForTable(`sys_user`)...)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	for i, account := range []string{`first`, `second`} {
 		if _, err := db.Exec(ctx, `INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ($1, $2, $3, 0, NULL, $4, $5, 'hash', NULL, 1, 3, NULL)`, `u`+strconv.Itoa(i), `2024-08-06 10:00:0`+strconv.Itoa(i), `2024-08-06 10:00:00`, account, `1380000000`+strconv.Itoa(i)); err != nil {
 			t.Fatalf(`插入 %s 失败: %v`, account, err)

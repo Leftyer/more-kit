@@ -24,7 +24,7 @@ func kitSeedLoginUser(t *testing.T, accountNo string) (*kitrepository.SysUser, s
 	user := kitSeedUser(t, accountNo)
 	user.AccountPwd = hash
 	user.IsActive = 1
-	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Edit(context.Background(), user); err != nil {
+	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Edit(kitrepository.SystemContext(context.Background()), user); err != nil {
 		t.Fatalf(`写密码失败: %v`, err)
 	}
 	return user, `pass-1234`
@@ -32,7 +32,7 @@ func kitSeedLoginUser(t *testing.T, accountNo string) (*kitrepository.SysUser, s
 
 /** TestLoginTrimsAccountNo 账号带首尾空格仍能登录，纯空格按空账号拒绝 by:Leftyer dt:2024-08-06 */
 func TestLoginTrimsAccountNo(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	_, pwd := kitSeedLoginUser(t, `login-trim`)
 	res := morekit.ManSysService().LoginAsync(ctx, kitrepository.SysUserQuery{AccountNo: `  login-trim  `, AccountPwd: pwd})
@@ -47,7 +47,7 @@ func TestLoginTrimsAccountNo(t *testing.T) {
 
 /** TestUpPwdRejectsBlankPassword 全空格新密码会被拒绝，避免改完自己都登不进 by:Leftyer dt:2024-08-06 */
 func TestUpPwdRejectsBlankPassword(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	user, pwd := kitSeedLoginUser(t, `pwd-blank`)
 	res := morekit.ManSysService().UpPwd(ctx, user.Id, pwd, `   `)
@@ -58,7 +58,7 @@ func TestUpPwdRejectsBlankPassword(t *testing.T) {
 
 /** TestUpAvatarNoTempLeft 头像落盘后目录里不能残留临时文件，且内容与入参一致 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarNoTempLeft(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	withAvatarCache(t)
 	user := kitSeedUser(t, `avatar-atomic`)

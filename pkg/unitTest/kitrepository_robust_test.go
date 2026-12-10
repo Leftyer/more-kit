@@ -19,7 +19,7 @@ func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 	kitrepository.SetDBManager(db)
 	t.Cleanup(func() { kitrepository.SetDBManager(previous) })
 	for _, stmt := range ddl {
-		if err := kitdb.ExecSQL(context.Background(), db, `test`, stmt); err != nil {
+		if err := kitdb.ExecSQL(kitrepository.SystemContext(context.Background()), db, `test`, stmt); err != nil {
 			t.Fatalf(`建表失败: %v`, err)
 		}
 	}
@@ -29,7 +29,7 @@ func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 /** TestKitRepositoryRejectsIllegalKeywordColumn 列定义里的非法列名不能拼进 SQL，更不能变成恒真条件 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryRejectsIllegalKeywordColumn(t *testing.T) {
 	db := useTempDB(t, `catrobust`, `CREATE TABLE cat_a (id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER DEFAULT 0,remark TEXT, workspace TEXT, name TEXT);`)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	if _, err := db.Exec(ctx, `INSERT INTO cat_a (id, ctime, utime, isdeleted, workspace, name) VALUES ($1, $2, $3, 0, '', 'abc')`, `r1`, `2024-08-06 10:00:00`, `2024-08-06 10:00:00`); err != nil {
 		t.Fatalf(`插入测试数据失败: %v`, err)
 	}
@@ -53,7 +53,7 @@ func TestKitRepositoryRejectsIllegalKeywordColumn(t *testing.T) {
 /** TestKitRepositoryEnrichKeepsPartial 组织/角色表缺失时，用户信息仍要补上，不能整体放弃 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryEnrichKeepsPartial(t *testing.T) {
 	db := useTempDB(t, `enrichrobust`, kitschema.SQLForTable(`sys_user`)...)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	if _, err := db.Exec(ctx, `INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ($1, $2, $3, 0, '', $4, $5, $6, '', 1, 3, '')`, `u1`, `2024-08-06 10:00:00`, `2024-08-06 10:00:00`, `leftyer`, `13800000000`, `hash`); err != nil {
 		t.Fatalf(`插入用户失败: %v`, err)
 	}

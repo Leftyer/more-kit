@@ -12,7 +12,7 @@ import (
 /** TestRemoveCategoryDataAffectsRow 单行删除必须真的把 isdeleted 置 1 并刷新 utime by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedDynTable(t, ctx, `t_dyn_rm`, 2)
 	id := kitDynFirstID(t, ctx, `t_dyn_rm`)
 	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_rm`, []string{id}, ``); res.Code != 1 {
@@ -37,7 +37,7 @@ func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 /** TestRemoveCategoryDataScopedByWorkspace 带工区时不能越过工区删别的数据 by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataScopedByWorkspace(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedDynTable(t, ctx, `t_dyn_ws`, 1)
 	id := kitDynFirstID(t, ctx, `t_dyn_ws`)
 	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_ws`, []string{id}, `other-ws`); res.Code == 1 {

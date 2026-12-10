@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -24,7 +25,7 @@ func openSchemaDB(t *testing.T) morekit.DBer {
 
 /** TestDBInitSchema 验证系统表幂等建表、版本 UPSERT 与单表重置 by:Leftyer dt:2024-08-06 */
 func TestDBInitSchema(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
 
 	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
@@ -78,7 +79,7 @@ func openVersionDB(t *testing.T) morekit.DBer {
 
 /** TestDBEnsureSchemaVersionStampsEmptyDB 空库首次启动写入当前结构版本，重复调用保持幂等 by:Leftyer dt:2024-08-06 */
 func TestDBEnsureSchemaVersionStampsEmptyDB(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := openVersionDB(t)
 	for range 2 {
 		if err := morekit.DBInitSysSchema(ctx, db); err != nil {
@@ -99,7 +100,7 @@ func TestDBEnsureSchemaVersionStampsEmptyDB(t *testing.T) {
 
 /** TestDBEnsureSchemaVersionRejectsMismatch 库内版本与程序不一致必须拒绝启动，不做自动迁移 by:Leftyer dt:2024-08-06 */
 func TestDBEnsureSchemaVersionRejectsMismatch(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := openVersionDB(t)
 	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
 		t.Fatalf(`建表失败: %v`, err)

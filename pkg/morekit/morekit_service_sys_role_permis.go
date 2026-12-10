@@ -5,6 +5,7 @@ package morekit
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -32,7 +33,7 @@ func checkRolePermisGrantable(ctx context.Context, roleId string) error {
 	query.Id = roleId
 	role, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetSingle(ctx, query)
 	if err != nil {
-		return nil
+		return fmt.Errorf(`校验角色是否可授权失败: %w`, err)
 	}
 	if _, ok := protectedRoleCodes[strings.ToLower(strings.TrimSpace(role.RoleCode))]; ok {
 		return errors.New(`该角色为系统保留角色，无权修改其权限`)
@@ -258,6 +259,62 @@ func (s *SysRolePermisService) BatchRemoveSysRolePermis(ctx context.Context, ids
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), ids, `角色权限记录`)
 }
 
+/** ReplaceRolePermis 单事务重写角色权限矩阵：校验可授权后删旧插新，任一步失败整体回滚 by:Leftyer dt:2024-08-06 */
+func (s *SysRolePermisService) ReplaceRolePermis(ctx context.Context, roleId string, dtos []kitrepository.SysRolePermisDto) kitutility.APIResult {
+	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
+	if roleId == `` {
+		return fail(`角色ID不能为空`)
+	}
+	if err := checkRolePermisGrantable(ctx, roleId); err != nil {
+		return fail(err.Error())
+	}
+	/** 入参只认目标角色，避免一次请求顺带改到别的角色；同键重复直接去重 by:Leftyer dt:2024-08-06 */
+	entities := make([]*kitrepository.SysRolePermis, 0, len(dtos))
+	seen := make(map[string]struct{}, len(dtos))
+	for _, d := range dtos {
+		if d.RoleId != roleId {
+			return fail(`存在不归属该角色的授权记录`)
+		}
+		if d.ActionId == `` && d.MenuId == `` && d.ResourceType != resourceTypeData {
+			return fail(`存在操作ID与菜单ID同时为空的记录`)
+		}
+		key := d.MenuId + `|` + d.ActionId + `|` + strconv.Itoa(d.ResourceType)
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		entities = append(entities, kitmapper.MapperSingle[kitrepository.SysRolePermisDto, *kitrepository.SysRolePermis](d))
+	}
+	err := kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
+		txRepo := kitrepository.SysRolePermisRepo(tx)
+		old, listErr := txRepo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: roleId})
+		if listErr != nil {
+			return fmt.Errorf(`读取原权限失败: %w`, listErr)
+		}
+		if len(old) > 0 {
+			ids := make([]string, 0, len(old))
+			for _, rp := range old {
+				ids = append(ids, rp.Id)
+			}
+			if err := txRepo.BatchRemove(ctx, ids); err != nil {
+				return fmt.Errorf(`清空原权限失败: %w`, err)
+			}
+		}
+		for _, e := range entities {
+			if err := txRepo.Add(ctx, e); err != nil {
+				return fmt.Errorf(`写入新权限失败: %w`, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fail(`保存权限失败：` + err.Error())
+	}
+	return kitutility.APIResult{Code: 1, Message: `保存成功，共 ` + strconv.Itoa(len(entities)) + ` 条`}
+}
+
 /** resTypeMenu: 资源类型-菜单，与前端 RESOURCE_TYPE.MENU 同值；按钮=2、数据=6 由前端写入，此处只用菜单 by:Leftyer dt:2024-08-06 */
 const resTypeMenu = 1
 
@@ -390,10 +447,29 @@ func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 	return items, nil
 }
 
-/** requirePermis 写操作前置校验：未登录环境（单测/初始化）与非根角色按授权表判定，根角色放行 by:Leftyer dt:2024-08-06 */
-func requirePermis(ctx context.Context, menuTag, actionCode string) error {
-	if kitrepository.CurrentUser(ctx) == nil {
+/** RequireRootOrSystem 破坏性初始化操作的准入判定：系统调用或超级管理员放行，其余一律拒绝 by:Leftyer dt:2024-08-06 */
+func RequireRootOrSystem(ctx context.Context) error {
+	u := kitrepository.CurrentUser(ctx)
+	if u == nil || u.Id == `` {
+		if kitrepository.IsSystemContext(ctx) {
+			return nil
+		}
+		return errors.New(`未登录或会话已失效，请重新登录`)
+	}
+	if isRootUser(u.AccountType, u.Id) {
 		return nil
+	}
+	return errors.New(`仅超级管理员可重置系统数据`)
+}
+
+/** requirePermis 写操作前置校验：无身份快照一律拒绝，仅系统调用标记与根角色放行 by:Leftyer dt:2024-08-06 */
+func requirePermis(ctx context.Context, menuTag, actionCode string) error {
+	u := kitrepository.CurrentUser(ctx)
+	if u == nil || u.Id == `` {
+		if kitrepository.IsSystemContext(ctx) {
+			return nil
+		}
+		return errors.New(`未登录或会话已失效，请重新登录`)
 	}
 	items, err := currentPermisItems(ctx)
 	if err != nil {

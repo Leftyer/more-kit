@@ -3,9 +3,13 @@
 package unitTest
 
 import (
+	"context"
 	"encoding/gob"
 	"os"
 	"path/filepath"
+	"testing"
+
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
 /** tmp 统一使用系统临时目录，避免硬编码盘符路径 by:Leftyer dt:2024-08-06 */
@@ -25,4 +29,14 @@ type CfgRe struct {
 /** init 注册 gob 用例的最小配置载体 by:Leftyer dt:2024-08-06 */
 func init() {
 	gob.Register(CfgRe{})
+}
+
+/** seedRole 造一条真实角色并返回 ID：角色权限服务会校验角色是否存在，用例不能再用假 ID by:Leftyer dt:2024-08-06 */
+func seedRole(t *testing.T, ctx context.Context, code, name string) string {
+	t.Helper()
+	role := &kitrepository.SysRole{RoleCode: code, RoleName: name}
+	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(ctx, role); err != nil {
+		t.Fatalf(`写入角色 %s 失败: %v`, code, err)
+	}
+	return role.Id
 }

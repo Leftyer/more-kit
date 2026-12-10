@@ -253,6 +253,10 @@ var seedResetTables = map[string][]string{
 
 /** SeedModuleReset 按模块清空并重建种子，可选传 SeedConfig 保留产品名等宿主差异 by:Leftyer dt:2024-08-06 */
 func SeedModuleReset(ctx context.Context, db DBer, modules []string, conf ...SeedConfig) ([]string, error) {
+	/** 重置会清空用户、角色、权限与菜单，调用者必须先过准入 by:Leftyer dt:2024-08-06 */
+	if err := RequireRootOrSystem(ctx); err != nil {
+		return nil, err
+	}
 	cfg := SeedConfig{}
 	if len(conf) > 0 {
 		cfg = conf[0]

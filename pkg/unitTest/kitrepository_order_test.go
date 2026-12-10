@@ -29,7 +29,7 @@ type repoOrderDto struct {
 /** TestKitRepositoryOrderBy 默认倒序、显式升序、多列，以及注入一律退回默认 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryOrderBy(t *testing.T) {
 	db := useTempDB(t, `orderby`, `CREATE TABLE t_order (id TEXT PRIMARY KEY, ctime TEXT NOT NULL, sortorder INTEGER NOT NULL, isdeleted INTEGER NOT NULL DEFAULT 0);`)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	for _, row := range [][3]any{{`r1`, `2024-08-06 00:00:01`, 1}, {`r2`, `2024-08-06 00:00:02`, 2}, {`r3`, `2024-08-06 00:00:03`, 3}} {
 		if _, err := db.Exec(ctx, `INSERT INTO t_order (id, ctime, sortorder, isdeleted) VALUES ($1, $2, $3, 0)`, row[0], row[1], row[2]); err != nil {
 			t.Fatalf(`插入失败: %v`, err)

@@ -13,7 +13,7 @@ import (
 
 /** TestEditSysUserRejectsDuplicatedAccount 改账号撞到别人要拒绝，否则两条同账号记录只有一条能登录 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	kitSeedUser(t, `leftyer`)
 	other := kitSeedUser(t, `other`)
@@ -26,7 +26,7 @@ func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
 
 /** TestEditSysUserAcceptsOwnAccount 账号名保持自身原值不算重名，其余字段照常落库 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserAcceptsOwnAccount(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	user := kitSeedUser(t, `leftyer`)
 
@@ -45,10 +45,11 @@ func TestEditSysUserAcceptsOwnAccount(t *testing.T) {
 
 /** TestAddSysRolePermisRejectsDuplicate 同角色同菜单同操作只能一条，重复插会让权限计数翻倍 by:Leftyer dt:2024-08-06 */
 func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
+	roleId := seedRole(t, ctx, `role1`, `角色1`)
 	svc := morekit.ManSysRolePermisService()
-	dto := kitrepository.SysRolePermisDto{RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}
+	dto := kitrepository.SysRolePermisDto{RoleId: roleId, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}
 	if res := svc.AddSysRolePermis(ctx, dto); res.Code != 1 {
 		t.Fatalf(`首次新增失败: %s`, res.Message)
 	}
@@ -56,7 +57,7 @@ func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 	if res.Code != 0 || !strings.Contains(res.Message, `不能重复添加`) {
 		t.Fatalf(`期望拒绝重复授权，实得 code=%v msg=%s`, res.Code, res.Message)
 	}
-	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: `role1`})
+	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: roleId})
 	if err != nil {
 		t.Fatalf(`查询失败: %v`, err)
 	}
@@ -67,23 +68,24 @@ func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 
 /** TestBatchAddSysRolePermisDedups 批内重复与库内已有都要跳过，只写真正新增的条数 by:Leftyer dt:2024-08-06 */
 func TestBatchAddSysRolePermisDedups(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
+	roleId := seedRole(t, ctx, `role1`, `角色1`)
 	svc := morekit.ManSysRolePermisService()
 	if res := svc.AddSysRolePermis(ctx, kitrepository.SysRolePermisDto{
-		RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1,
+		RoleId: roleId, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1,
 	}); res.Code != 1 {
 		t.Fatalf(`预置授权失败: %s`, res.Message)
 	}
 	res := svc.BatchAddSysRolePermis(ctx, []kitrepository.SysRolePermisDto{
-		{RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}, /** 库内已有 */
-		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 新增 */
-		{RoleId: `role1`, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 批内重复 */
+		{RoleId: roleId, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}, /** 库内已有 */
+		{RoleId: roleId, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 新增 */
+		{RoleId: roleId, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 批内重复 */
 	})
 	if res.Code != 1 || !strings.Contains(res.Message, `共 1 条`) {
 		t.Fatalf(`期望仅新增 1 条，实得 code=%v msg=%s`, res.Code, res.Message)
 	}
-	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: `role1`})
+	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: roleId})
 	if err != nil {
 		t.Fatalf(`查询失败: %v`, err)
 	}

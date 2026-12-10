@@ -25,7 +25,7 @@ func withServiceDB(t *testing.T) {
 
 /** TestEditSysLogKeepsUnsetFields 补录只带标题时，原描述/操作人/级别/分类必须原样保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysLogKeepsUnsetFields(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysLogRepo(kitrepository.DBManager)
 	log := &kitrepository.SysLog{LogTitle: `原始标题`, LogDescription: `原始描述`, Operator: `u001`, LogLevel: 2, LogType: 3}
@@ -49,7 +49,7 @@ func TestEditSysLogKeepsUnsetFields(t *testing.T) {
 
 /** TestRemoveSysUserProtectsRootByAccountType 根账号保护按表内 accounttype 判定 数据库重建后 UUID 变化，白名单不再命中，删除必须仍被拒绝 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysUserProtectsRootByAccountType(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
 	root := &kitrepository.SysUser{AccountNo: `root_dynamic`, IsActive: 1, AccountType: 1}

@@ -14,7 +14,7 @@ import (
 func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepository.SysDict {
 	t.Helper()
 	dict := &kitrepository.SysDict{Dickey: dickey, DicVal: dicVal, DicType: dicType, SortOrder: 1}
-	if err := kitrepository.SysDictRepo(kitrepository.DBManager).Add(context.Background(), dict); err != nil {
+	if err := kitrepository.SysDictRepo(kitrepository.DBManager).Add(kitrepository.SystemContext(context.Background()), dict); err != nil {
 		t.Fatalf(`造字典失败: %v`, err)
 	}
 	return dict
@@ -22,7 +22,7 @@ func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepositor
 
 /** TestAddSysDictTrimsKey 键带首尾空格落库去空白，纯空格键与纯空格值都拒绝 by:Leftyer dt:2024-08-06 */
 func TestAddSysDictTrimsKey(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysDictService()
 
@@ -45,7 +45,7 @@ func TestAddSysDictTrimsKey(t *testing.T) {
 
 /** TestRemoveSysDictReserve 保留键单删被拒、批删自动跳过，普通键照常删 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysDictReserve(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysDictService()
 
@@ -78,7 +78,7 @@ func TestRemoveSysDictReserve(t *testing.T) {
 
 /** TestEditSysDictReserveKey 保留键禁止改名但允许改值，普通键改名照常 by:Leftyer dt:2024-08-06 */
 func TestEditSysDictReserveKey(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysDictService()
 

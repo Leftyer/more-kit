@@ -10,12 +10,13 @@ import (
 	"time"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
 /** TestKitDBTransactMetaSingleConn 单连接池下事务内查表结构必须走事务连接，不能被自己阻塞 by:Leftyer dt:2024-08-06 */
 func TestKitDBTransactMetaSingleConn(t *testing.T) {
 	db := openTempDB(t, `txmeta`, 1)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(kitrepository.SystemContext(context.Background()), 10*time.Second)
 	t.Cleanup(cancel)
 	if err := kitdb.ExecAll(ctx, db, `test`, `CREATE TABLE t1 (id TEXT PRIMARY KEY, name TEXT);`); err != nil {
 		t.Fatalf(`建表失败: %v`, err)
@@ -51,7 +52,7 @@ func TestKitDBTransactMetaSingleConn(t *testing.T) {
 /** TestKitDBTransactRollback 回调返回错误必须整体回滚，连接保持可用 by:Leftyer dt:2024-08-06 */
 func TestKitDBTransactRollback(t *testing.T) {
 	db := openTempDB(t, `txrollback`, 0)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	if err := kitdb.ExecAll(ctx, db, `test`, `CREATE TABLE t2 (id TEXT PRIMARY KEY);`); err != nil {
 		t.Fatalf(`建表失败: %v`, err)
 	}

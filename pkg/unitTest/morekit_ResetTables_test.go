@@ -13,7 +13,7 @@ import (
 
 /** TestResetTablesRollsBack 种子语句写坏时，前面已执行的 DELETE 必须一起回滚 by:Leftyer dt:2024-08-06 */
 func TestResetTablesRollsBack(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
 	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
 		t.Fatalf(`建表失败: %v`, err)
@@ -42,7 +42,7 @@ func TestResetTablesRollsBack(t *testing.T) {
 /** TestResetTablesRejectsBadName 非法表名在任何写操作前就被拒 by:Leftyer dt:2024-08-06 */
 func TestResetTablesRejectsBadName(t *testing.T) {
 	db := openSchemaDB(t)
-	done, err := morekit.DBResetTables(context.Background(), db, []string{`sys_dict; DROP TABLE sys_user`}, nil)
+	done, err := morekit.DBResetTables(kitrepository.SystemContext(context.Background()), db, []string{`sys_dict; DROP TABLE sys_user`}, nil)
 	if err == nil || !strings.Contains(err.Error(), `无效的表名`) {
 		t.Fatalf(`非法表名应被拒绝: done=%v err=%v`, done, err)
 	}
@@ -53,7 +53,7 @@ func TestResetTablesRejectsBadName(t *testing.T) {
 
 /** TestResetTablesMultiTableNoFalseDone 两表批次里第二张表种子写坏时，返回的已完成列表必须为空 by:Leftyer dt:2024-08-06 */
 func TestResetTablesMultiTableNoFalseDone(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
 	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
 		t.Fatalf(`建表失败: %v`, err)
@@ -85,7 +85,7 @@ func TestRepositorySetLoggerNil(t *testing.T) {
 	repo := kitrepository.BaseRepo[kitrepository.SysUser](db, `no_such_table`, func(dto kitrepository.SysUserDto, sb *strings.Builder) ([]any, error) { return nil, nil })
 	morekit.RepositorySetLogger(nil)
 	defer morekit.RepositorySetLogger(func(format string, args ...any) {})
-	if _, err := repo.GetSingle(context.Background(), kitrepository.SysUserDto{}); err == nil {
+	if _, err := repo.GetSingle(kitrepository.SystemContext(context.Background()), kitrepository.SysUserDto{}); err == nil {
 		t.Fatal(`查不存在的表应报错`)
 	}
 }
@@ -93,10 +93,10 @@ func TestRepositorySetLoggerNil(t *testing.T) {
 /** TestDBUpVersionRejectsEmpty 空版本写库会把库里 CurrtVersion 冲成空串，必须直接拒绝 by:Leftyer dt:2024-08-06 */
 func TestDBUpVersionRejectsEmpty(t *testing.T) {
 	db := openSchemaDB(t)
-	if err := morekit.DBUpVersion(context.Background(), db, ``); err == nil {
+	if err := morekit.DBUpVersion(kitrepository.SystemContext(context.Background()), db, ``); err == nil {
 		t.Fatal(`空版本应报错`)
 	}
-	if err := morekit.DBUpVersion(context.Background(), db, `0.4.35`); err != nil {
+	if err := morekit.DBUpVersion(kitrepository.SystemContext(context.Background()), db, `0.4.35`); err != nil {
 		t.Fatalf(`写版本失败: %v`, err)
 	}
 }

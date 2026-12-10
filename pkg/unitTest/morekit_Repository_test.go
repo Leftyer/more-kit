@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -56,7 +57,7 @@ func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestD
 	t.Cleanup(func() { _ = db.Close() })
 
 	createSQL := `CREATE TABLE IF NOT EXISTS repo_test (id TEXT PRIMARY KEY,ctime TEXT,utime TEXT,isdeleted INTEGER,remark TEXT,name TEXT)`
-	if _, err := db.Exec(context.Background(), createSQL); err != nil {
+	if _, err := db.Exec(kitrepository.SystemContext(context.Background()), createSQL); err != nil {
 		t.Fatalf(`create table fail: %v`, err)
 	}
 	return morekit.BaseRepo[repoTestEntity](db, `repo_test`, buildRepoTestWhere)
@@ -66,7 +67,7 @@ func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestD
 func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository Begin ==========`)
 	repo := newRepoTest(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	/** 新增 */
 	m1 := &repoTestEntity{Name: `张三`}
@@ -167,7 +168,7 @@ func BenchmarkRepository(b *testing.B) {
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `repo_bench`, ConnStr: b.TempDir()}
 	db, _ := morekit.DBCore(cfg)
 	defer func() { _ = db.Close() }()
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	_, _ = db.Exec(ctx, `CREATE TABLE IF NOT EXISTS repo_test (id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT, name TEXT)`)
 	repo := morekit.BaseRepo[repoTestEntity](db, `repo_test`, buildRepoTestWhere)
 	b.ResetTimer()

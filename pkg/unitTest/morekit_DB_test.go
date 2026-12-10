@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -98,7 +99,7 @@ func TestUnitPgsql(t *testing.T) {
 		t.Fatalf(`DBCore init fail: %v`, err)
 	}
 	defer func() { _ = db.Close() }()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(kitrepository.SystemContext(context.Background()), 2*time.Second)
 	defer cancel()
 	if err := db.Raw().(*pgxpool.Pool).Ping(ctx); err != nil {
 		t.Fatalf(`DBCore ping fail: %v`, err)
@@ -118,7 +119,7 @@ func BenchmarkPgsql(b *testing.B) {
 	b.ResetTimer()
 	for b.Loop() {
 		db, _ := morekit.DBCore(cfg)
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		ctx, cancel := context.WithTimeout(kitrepository.SystemContext(context.Background()), 2*time.Second)
 		_ = db.Raw().(*pgxpool.Pool).Ping(ctx)
 		cancel()
 		_ = db.Close()
@@ -152,13 +153,13 @@ func newExecTestDB(t *testing.T) morekit.DBer {
 /** TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 by:Leftyer dt:2024-08-06 */
 func TestDBExecSQL(t *testing.T) {
 	db := newExecTestDB(t)
-	if err := morekit.DBExecSQL(context.Background(), db, `InitDBDataConfig`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`); err != nil {
+	if err := morekit.DBExecSQL(kitrepository.SystemContext(context.Background()), db, `InitDBDataConfig`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`); err != nil {
 		t.Fatalf(`单条初始化语句执行失败：%v`, err)
 	}
 	var logs []string
 	morekit.DBSetLogger(func(format string, args ...any) { logs = append(logs, fmt.Sprintf(format, args...)) })
 	t.Cleanup(func() { morekit.DBSetLogger(nil) })
-	if err := morekit.DBExecSQL(context.Background(), db, `InitDBDataConfig`, `INSERT INTO missing_table VALUES (1);`); err == nil {
+	if err := morekit.DBExecSQL(kitrepository.SystemContext(context.Background()), db, `InitDBDataConfig`, `INSERT INTO missing_table VALUES (1);`); err == nil {
 		t.Fatal(`失败 SQL 应返回 error`)
 	}
 	if len(logs) != 1 || !strings.HasPrefix(logs[0], `[InitDBDataConfig][ERROR] : `) {
@@ -169,7 +170,7 @@ func TestDBExecSQL(t *testing.T) {
 /** TestDBExecAll 验证顺序执行及中途失败后不执行后续语句 by:Leftyer dt:2024-08-06 */
 func TestDBExecAll(t *testing.T) {
 	db := newExecTestDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	err := morekit.DBExecAll(ctx, db, `InitDBData`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`, `INSERT INTO exec_item (id) VALUES ('first');`, `INSERT INTO exec_item (id) VALUES ('second');`)
 	if err != nil {
 		t.Fatalf(`顺序执行初始化语句失败：%v`, err)

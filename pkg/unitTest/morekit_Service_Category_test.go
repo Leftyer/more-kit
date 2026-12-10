@@ -14,7 +14,7 @@ import (
 func kitSeedCategory(t *testing.T, title, parentId string, cateType int) *kitrepository.SysCategory {
 	t.Helper()
 	cate := &kitrepository.SysCategory{Title: title, Icon: `icon`, Tag: title, CategoryType: cateType, CategoryStatus: 1, ParentId: parentId}
-	if err := kitrepository.SysCategoryRepo(kitrepository.DBManager).Add(context.Background(), cate); err != nil {
+	if err := kitrepository.SysCategoryRepo(kitrepository.DBManager).Add(kitrepository.SystemContext(context.Background()), cate); err != nil {
 		t.Fatalf(`写入分类失败: %v`, err)
 	}
 	return cate
@@ -22,7 +22,7 @@ func kitSeedCategory(t *testing.T, title, parentId string, cateType int) *kitrep
 
 /** TestEditSysCategoryRejectsDanglingParent 父级不存在时必须报错；旧实现吞掉 NotFound 静默放行 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	cate := kitSeedCategory(t, `菜单A`, ``, 3)
 	dto := kitrepository.SysCategoryDto{Title: `菜单A`, Icon: `icon`, Tag: `菜单A`, CategoryType: 3}
@@ -35,7 +35,7 @@ func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
 
 /** TestEditSysCategoryBreaksOnDirtyRing 表里已有环时上溯必须按步数上限退出，不能挂住请求 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	a := &kitrepository.SysCategory{Title: `环A`, Icon: `icon`, Tag: `环A`, CategoryType: 3, CategoryStatus: 1}
 	b := &kitrepository.SysCategory{Title: `环B`, Icon: `icon`, Tag: `环B`, CategoryType: 3, CategoryStatus: 1}
@@ -64,7 +64,7 @@ func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 
 /** TestRemoveSysCategoryClearsRolePermis 删除菜单节点后不能留孤儿授权 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	cate := kitSeedCategory(t, `待删菜单`, ``, 3)
 	other := kitSeedCategory(t, `保留菜单`, ``, 3)
@@ -92,7 +92,7 @@ func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 
 /** TestSyncCurrentUserInfoRejectsMissingUser 用户不存在时不得伪造空快照返回成功 by:Leftyer dt:2024-08-06 */
 func TestSyncCurrentUserInfoRejectsMissingUser(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	res := morekit.ManGlobalService().SyncCurrentUserInfo(ctx, kitrepository.SysUserQuery{Id: `ghost`})
 	if res.Code != 0 {

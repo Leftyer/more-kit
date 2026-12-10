@@ -14,7 +14,7 @@ import (
 /** TestAddNodeRejectsMismatchedApproverType 审批方式为组织却只配人员，必须被拒，否则 ResolveApprovers 解析为空 by:Leftyer dt:2024-08-06 */
 func TestAddNodeRejectsMismatchedApproverType(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	flowId := kitSeedApprovalFlow(t, ctx, `审批方式校验链`)
 	res := morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId, NodeName: `部门审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 1, UserIds: `u1`})
 	if res.Code == 1 {
@@ -28,7 +28,7 @@ func TestAddNodeRejectsMismatchedApproverType(t *testing.T) {
 /** TestEditNodeRejectsApproveWithoutApprover 发起节点改成审批节点、又没配任何审批人时必须被拒 by:Leftyer dt:2024-08-06 */
 func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	flowId := kitSeedApprovalFlow(t, ctx, `节点改类型链`)
 	svc := morekit.ManBizApprovalFlowNodeService()
 	if res := svc.AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId, NodeName: `发起`, NodeId: `node_1`, NodeType: 1}); res.Code != 1 {
@@ -47,7 +47,7 @@ func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 /** TestAddNodeRejectsUnknownFlow 挂在不存在的审批链上写节点必须被拒，避免产生永远解析不到的孤儿节点 by:Leftyer dt:2024-08-06 */
 func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 	withBizServiceDB(t)
-	res := morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(context.Background(), kitrepository.BizApprovalFlowNodeDto{FlowId: `no-such-flow`, NodeName: `部门审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 2, UserIds: `u1`})
+	res := morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(kitrepository.SystemContext(context.Background()), kitrepository.BizApprovalFlowNodeDto{FlowId: `no-such-flow`, NodeName: `部门审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 2, UserIds: `u1`})
 	if res.Code == 1 {
 		t.Fatal(`审批链不存在时应拒绝新增节点`)
 	}
@@ -59,7 +59,7 @@ func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 /** TestEditNodeClearsStaleSideIds 审批方式由混合改成人员后，组织侧残留 id 必须被清掉，否则组织成员仍会被算成审批人 by:Leftyer dt:2024-08-06 */
 func TestEditNodeClearsStaleSideIds(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	flowId := kitSeedApprovalFlow(t, ctx, `审批方式归一链`)
 	svc := morekit.ManBizApprovalFlowNodeService()
 	if res := svc.AddBizApprovalFlowNode(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: flowId, NodeName: `主管审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 3, OrgIds: `org1`, UserIds: `u1`}); res.Code != 1 {
@@ -104,7 +104,7 @@ func kitWithApproval(t *testing.T) {
 
 /** TestLoadApprovalSwitchKeepsShare 热重载只改审批位，宿主已开的共享位不能被抹成 false by:Leftyer dt:2024-08-06 */
 func TestLoadApprovalSwitchKeepsShare(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := withBizServiceDB(t)
 	prevShare, prevApproval := morekit.EnableShare, morekit.ApprovalEnabled()
 	t.Cleanup(func() { morekit.SetFeatureFlags(prevShare, prevApproval) })
@@ -155,7 +155,7 @@ func kitTaskIdOf(t *testing.T, ctx context.Context, approvalId, approver string)
 /** TestApprovalFlowSubmitApprovePass 两级审批全链路：提交生成待办→一级通过流转→二级通过整体通过 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowSubmitApprovePass(t *testing.T) {
 	kitWithApproval(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedTwoStepFlow(t, ctx, `两级审批链`, `uA`, `uB`)
 	kitAsUser(t, `uS`)
 	res := morekit.ManBizApprovalService().SubmitBizApproval(ctx, `biz-pass`, 1)
@@ -213,7 +213,7 @@ func TestApprovalFlowSubmitApprovePass(t *testing.T) {
 /** TestApprovalFlowRejectEndsInstance 一级驳回即终结实例，二级待办不得再生成 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowRejectEndsInstance(t *testing.T) {
 	kitWithApproval(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedTwoStepFlow(t, ctx, `驳回终结链`, `uA`, `uB`)
 	kitAsUser(t, `uS`)
 	res := morekit.ManBizApprovalService().SubmitBizApproval(ctx, `biz-reject`, 1)
@@ -249,7 +249,7 @@ func TestApprovalFlowRejectEndsInstance(t *testing.T) {
 /** TestApprovalFlowWithdrawPermission 越权撤回被拒，本人撤回后实例置撤销且待办全关 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowWithdrawPermission(t *testing.T) {
 	kitWithApproval(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedTwoStepFlow(t, ctx, `撤回权限链`, `uA`, `uB`)
 	kitAsUser(t, `uS`)
 	res := morekit.ManBizApprovalService().SubmitBizApproval(ctx, `biz-withdraw`, 1)
@@ -288,7 +288,7 @@ func TestApprovalFlowBlockedWhenSwitchOff(t *testing.T) {
 	prev := morekit.ApprovalEnabled()
 	morekit.SetFeatureFlags(morekit.EnableShare, false)
 	t.Cleanup(func() { morekit.SetFeatureFlags(morekit.EnableShare, prev) })
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	svc := morekit.ManBizApprovalService()
 	if res := svc.SubmitBizApproval(ctx, `biz-off`, 1); res.Code == 1 || !strings.Contains(res.Message, `未启用`) {
 		t.Fatalf(`开关关闭提交应被挡回，实际 %v %s`, res.Code, res.Message)
@@ -301,7 +301,7 @@ func TestApprovalFlowBlockedWhenSwitchOff(t *testing.T) {
 /** TestSaveFlowRejectsMixedNodeWithoutBothSides 整链保存时混合节点缺一侧也要在事务内被拒 by:Leftyer dt:2024-08-06 */
 func TestSaveFlowRejectsMixedNodeWithoutBothSides(t *testing.T) {
 	withBizServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	res := morekit.ManBizApprovalFlowService().SaveApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{FlowName: `混合缺侧链`, OrgId: `org1`, BizType: 1, FlowType: 1}, []kitrepository.BizApprovalFlowNodeDto{{NodeName: `部门审批`, NodeType: 2, ApproverType: 3, OrgIds: `org1`}})
 	if res.Code == 1 {
 		t.Fatal(`混合审批方式只配组织，应被拒绝`)

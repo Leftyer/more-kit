@@ -13,7 +13,7 @@ import (
 /** kitBindRows 取某用户当前全部绑定，返回 "org|role" 集合 by:Leftyer dt:2024-08-06 */
 func kitBindRows(t *testing.T, userId string) map[string]bool {
 	t.Helper()
-	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(context.Background(), kitrepository.SysUserOrgRoleDto{UserId: userId})
+	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(kitrepository.SystemContext(context.Background()), kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil {
 		t.Fatalf(`查询绑定失败: %v`, err)
 	}
@@ -26,7 +26,7 @@ func kitBindRows(t *testing.T, userId string) map[string]bool {
 
 /** TestEditSysUserOrgRoleKeepsUnsetFields 只改 orgId 时 userId/roleId 必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysUserOrgRoleKeepsUnsetFields(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)
 	uor := &kitrepository.SysUserOrgRole{UserId: `u1`, OrgId: `o1`, RoleId: `r1`}
@@ -48,7 +48,7 @@ func TestEditSysUserOrgRoleKeepsUnsetFields(t *testing.T) {
 
 /** TestBindUserOrgRolesReplacesAndDedupes 重绑按笛卡尔积替换旧行，重复入参不得插重 by:Leftyer dt:2024-08-06 */
 func TestBindUserOrgRolesReplacesAndDedupes(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysUserOrgRoleService()
 	if res := svc.BindUserOrgRoles(ctx, `u1`, []string{`o1`, `o2`}, []string{`r1`}); res.Code != 1 {
@@ -74,7 +74,7 @@ func TestBindUserOrgRolesReplacesAndDedupes(t *testing.T) {
 
 /** TestBatchAddSysUserOrgRoleSkipsDuplicates 批量新增批内去重，且与已有绑定比对不重复插 by:Leftyer dt:2024-08-06 */
 func TestBatchAddSysUserOrgRoleSkipsDuplicates(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysUserOrgRoleService()
 	dtos := []kitrepository.SysUserOrgRoleDto{
@@ -98,7 +98,7 @@ func TestBatchAddSysUserOrgRoleSkipsDuplicates(t *testing.T) {
 
 /** TestClearByUserRemovesAll 一次清空该用户全部绑定，不碰他人 by:Leftyer dt:2024-08-06 */
 func TestClearByUserRemovesAll(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysUserOrgRoleService()
 	repo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)

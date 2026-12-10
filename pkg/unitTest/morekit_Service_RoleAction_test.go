@@ -12,7 +12,7 @@ import (
 
 /** TestRemoveSysRoleProtectsByRoleCode 保留角色按 rolecode 判定，换机器后 UUID 变了也要拦住 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysRoleProtectsByRoleCode(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
 	admin := &kitrepository.SysRole{RoleCode: `admin`, RoleName: `管理员`, SortOrder: 1}
@@ -32,7 +32,7 @@ func TestRemoveSysRoleProtectsByRoleCode(t *testing.T) {
 
 /** TestBatchRemoveSysRoleKeepsArgIntact 批量删除剔除保留角色时不改写入参 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysRoleKeepsArgIntact(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
 	root := &kitrepository.SysRole{RoleCode: `root`, RoleName: `超管`, SortOrder: 1}
@@ -56,7 +56,7 @@ func TestBatchRemoveSysRoleKeepsArgIntact(t *testing.T) {
 
 /** TestRemoveSysRoleClearsAssets 删角色要一并清掉它的授权行与用户绑定 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysRoleClearsAssets(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	role := &kitrepository.SysRole{RoleCode: `temp`, RoleName: `临时`, SortOrder: 1}
 	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(ctx, role); err != nil {
@@ -83,7 +83,7 @@ func TestRemoveSysRoleClearsAssets(t *testing.T) {
 
 /** TestRemoveSysActionClearsPermis 删操作后授权位不能留着悬空 actionid by:Leftyer dt:2024-08-06 */
 func TestRemoveSysActionClearsPermis(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	act := &kitrepository.SysAction{ActCode: `EDIT`, ActName: `编辑`, ResourceType: 1, BitFlag: 2}
 	keep := &kitrepository.SysAction{ActCode: `VIEW`, ActName: `查看`, ResourceType: 1, BitFlag: 1}
@@ -112,7 +112,7 @@ func TestRemoveSysActionClearsPermis(t *testing.T) {
 
 /** TestAddSysRoleSortOrderAppends 新角色排序号顺延到末尾 by:Leftyer dt:2024-08-06 */
 func TestAddSysRoleSortOrderAppends(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
 	seeded := &kitrepository.SysRole{RoleCode: `first`, RoleName: `第一`, SortOrder: 7}

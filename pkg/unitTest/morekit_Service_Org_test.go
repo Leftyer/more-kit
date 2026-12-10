@@ -14,7 +14,7 @@ import (
 func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 	t.Helper()
 	org := &kitrepository.SysOrg{OrgCode: code, OrgName: code + `名`, ParentId: parentId, SortOrder: 1}
-	if err := kitrepository.SysOrgRepo(kitrepository.DBManager).Add(context.Background(), org); err != nil {
+	if err := kitrepository.SysOrgRepo(kitrepository.DBManager).Add(kitrepository.SystemContext(context.Background()), org); err != nil {
 		t.Fatalf(`写入组织失败: %v`, err)
 	}
 	return org
@@ -22,7 +22,7 @@ func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 
 /** TestEditSysOrgRejectsDanglingParent 父级不存在时必须报错 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsDanglingParent(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	org := kitSeedOrg(t, `ORG-A`, ``)
 	dto := kitrepository.SysOrgDto{OrgCode: `ORG-A`, OrgName: `ORG-A名`, SortOrder: 1}
@@ -34,7 +34,7 @@ func TestEditSysOrgRejectsDanglingParent(t *testing.T) {
 
 /** TestEditSysOrgRejectsCycle 父级选到自己的子孙必须拒绝 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsCycle(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	root := kitSeedOrg(t, `ROOT`, ``)
 	child := kitSeedOrg(t, `CHILD`, root.Id)
@@ -47,7 +47,7 @@ func TestEditSysOrgRejectsCycle(t *testing.T) {
 
 /** TestRemoveSysOrgClearsUserBinds 删组织后用户绑定必须一起清掉，不能留着指向已删组织 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	org := kitSeedOrg(t, `ORG-X`, ``)
 	keep := kitSeedOrg(t, `ORG-Y`, ``)
@@ -74,7 +74,7 @@ func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
 
 /** TestBatchRemoveSysOrgChecksChildrenOnce 批量删除一次查子节点，命中任一子节点整批拒绝 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysOrgChecksChildrenOnce(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	root := kitSeedOrg(t, `B-ROOT`, ``)
 	kitSeedOrg(t, `B-CHILD`, root.Id)

@@ -64,7 +64,7 @@ func TestKitRepositoryBizApproval(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApproval Begin ==========`)
 	db := newKitRepoBizDB(t)
 	repo := kitrepository.BizApprovalRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApproval {
@@ -99,7 +99,7 @@ func TestKitRepositoryBizApprovalFlow(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlow Begin ==========`)
 	db := newKitRepoBizDB(t)
 	repo := kitrepository.BizApprovalFlowRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalFlow {
@@ -131,7 +131,7 @@ func TestKitRepositoryBizApprovalFlowNode(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalFlowNode Begin ==========`)
 	db := newKitRepoBizDB(t)
 	repo := kitrepository.BizApprovalFlowNodeRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalFlowNode {
@@ -166,7 +166,7 @@ func TestKitRepositoryBizApprovalRecord(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalRecord Begin ==========`)
 	db := newKitRepoBizDB(t)
 	repo := kitrepository.BizApprovalRecordRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalRecord {
@@ -201,7 +201,7 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 	fmt.Println(`========== TestKitRepositoryBizApprovalTask Begin ==========`)
 	db := newKitRepoBizDB(t)
 	repo := kitrepository.BizApprovalTaskRepo(db)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 
 	seq := 0
 	one, two := seedKitRepoCRUD(t, repo, func() *kitrepository.BizApprovalTask {
@@ -247,7 +247,7 @@ func withBizServiceDB(t *testing.T) morekit.DBer {
 /** seedApproverFixture 建两个用户、一条组织关系与一个审批节点，返回用户 id by:Leftyer dt:2024-08-06 */
 func seedApproverFixture(t *testing.T, db morekit.DBer, approverType int, orgIds, userIds string) (string, string) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	userRepo := kitrepository.SysUserRepo(db)
 	inOrg := &kitrepository.SysUser{AccountNo: `in_org`, IsActive: 1, AccountType: 2}
 	explicit := &kitrepository.SysUser{AccountNo: `explicit`, IsActive: 1, AccountType: 2}
@@ -277,7 +277,7 @@ func seedApproverFixture(t *testing.T, db morekit.DBer, approverType int, orgIds
 /** resolveApproverIds 调 ResolveApprovers 并取出补齐后的审批人 id 集合 by:Leftyer dt:2024-08-06 */
 func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutility.APIResult) {
 	t.Helper()
-	res := morekit.ManBizApprovalFlowService().ResolveApprovers(context.Background(), flowId)
+	res := morekit.ManBizApprovalFlowService().ResolveApprovers(kitrepository.SystemContext(context.Background()), flowId)
 	got := make(map[string]bool)
 	users, ok := res.Data.([]kitrepository.SysUserDto)
 	if !ok {
@@ -324,7 +324,7 @@ func TestResolveApproversMixedType(t *testing.T) {
 func TestResolveApproversOrgQueryErrorSurfaces(t *testing.T) {
 	db := withBizServiceDB(t)
 	seedApproverFixture(t, db, 1, `$ORG`, ``)
-	if _, err := db.Exec(context.Background(), `DROP TABLE sys_user_org_role`); err != nil {
+	if _, err := db.Exec(kitrepository.SystemContext(context.Background()), `DROP TABLE sys_user_org_role`); err != nil {
 		t.Fatalf(`删表失败: %v`, err)
 	}
 	_, res := resolveApproverIds(t, `flow1`)

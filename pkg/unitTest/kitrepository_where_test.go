@@ -39,7 +39,7 @@ func TestKitRepositoryWhereCore(t *testing.T) {
 /** TestKitRepositoryWhereUser 账号精确命中，IgnoreRoot 必须把超管挡在外面 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryWhereUser(t *testing.T) {
 	db := useTempDB(t, `whereuser`, kitschema.SQLForTable(`sys_user`)...)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	for i, u := range []struct {
 		account, phone string
 		accountType    int
@@ -64,7 +64,7 @@ func TestKitRepositoryWhereUser(t *testing.T) {
 /** TestKitRepositoryWhereLogKeyword 日志关键字走操作人子查询，标题与账号都要能命中 by:Leftyer dt:2024-08-06 */
 func TestKitRepositoryWhereLogKeyword(t *testing.T) {
 	db := useTempDB(t, `wherelog`, slices.Concat(kitschema.SQLForTable(`sys_user`), kitschema.SQLForTable(`sys_log`))...)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	if _, err := db.Exec(ctx, `INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('u-op', $1, $1, 0, '', 'opuser', '13800000009', 'hash', '', 1, 3, '')`, `2024-08-06 10:00:00`); err != nil {
 		t.Fatalf(`插入操作人失败: %v`, err)
 	}

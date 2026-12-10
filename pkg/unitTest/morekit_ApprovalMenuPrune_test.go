@@ -6,12 +6,13 @@ import (
 	"context"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestPruneApprovalMenusRemovesRows 开关从开改成关后，库里残留的审批菜单与角色授权都要被清掉 by:Leftyer dt:2024-08-06 */
 func TestPruneApprovalMenusRemovesRows(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
 	if err := morekit.DBInitSysSchema(ctx, db); err != nil {
 		t.Fatalf(`建表失败: %v`, err)

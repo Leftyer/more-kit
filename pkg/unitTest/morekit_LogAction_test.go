@@ -14,7 +14,7 @@ import (
 /** TestAddSysLogClipsTitle 直调 AddSysLog 传 50 字标题，落库必须只留 32 字 by:Leftyer dt:2024-08-06 */
 func TestAddSysLogClipsTitle(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	long := strings.Repeat(`审计`, 25)
 	if res := morekit.ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: long, LogLevel: 2, LogType: 1, LogDescription: `正文`}); res.Code != 1 {
 		t.Fatalf(`新增日志失败: %s`, res.Message)
@@ -31,7 +31,7 @@ func TestAddSysLogClipsTitle(t *testing.T) {
 /** TestEditSysLogClipsTitle 补录长标题同样截断，不能把整条编辑写失败 by:Leftyer dt:2024-08-06 */
 func TestEditSysLogClipsTitle(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	svc := morekit.ManSysLogService()
 	if res := svc.AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: `原标题`, LogLevel: 1, LogType: 1}); res.Code != 1 {
 		t.Fatalf(`新增日志失败: %s`, res.Message)
@@ -55,7 +55,7 @@ func TestEditSysLogClipsTitle(t *testing.T) {
 /** TestAddSysActionRejectsBitOverflow 同组已有 1<<30 的位时，新操作不能再乘 2 递推 by:Leftyer dt:2024-08-06 */
 func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysAction{ActCode: `top`, ActName: `顶位`, ResourceType: 1, GroupType: 1, BitFlag: 1 << 30, SortOrder: 1}); err != nil {
 		t.Fatalf(`造顶位操作失败: %v`, err)
 	}
@@ -71,7 +71,7 @@ func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 /** TestEditSysActionRejectsBadBit 宿主直传越界权限位必须被拒，不能让矩阵里出现负位 by:Leftyer dt:2024-08-06 */
 func TestEditSysActionRejectsBadBit(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 	act := &kitrepository.SysAction{ActCode: `view`, ActName: `查看`, ResourceType: 1, GroupType: 1, BitFlag: 1, SortOrder: 1}
 	if err := repo.Add(ctx, act); err != nil {

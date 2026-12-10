@@ -235,6 +235,10 @@ func (s *SysUserOrgRoleService) BatchRemoveSysUserOrgRole(ctx context.Context, i
 
 /** BindUserOrgRoles 重新绑定：先清旧绑定再按笛卡尔积插入，两库共用一套 $N 占位符与一个事务 by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId string, orgIds []string, roleIds []string) kitutility.APIResult {
+	/** 重绑定等于改写他人组织与角色，必须与同组写方法一样过授权 by:Leftyer dt:2024-08-06 */
+	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
+		return fail(err.Error())
+	}
 	if userId == `` {
 		return fail(`用户ID不能为空`)
 	}

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -27,7 +28,7 @@ func TestLLMResolverRejectsDuplicateRole(t *testing.T) {
 		{Name: `first`, Roles: []string{`planner`}},
 		{Name: `second`, Roles: []string{`planner`}},
 	}
-	_, err := morekit.LLMNewResolver(context.Background(), models)
+	_, err := morekit.LLMNewResolver(kitrepository.SystemContext(context.Background()), models)
 	if err == nil || !strings.Contains(err.Error(), `角色 "planner" 重复配置`) {
 		t.Fatalf(`重复角色错误不符合约定：%v`, err)
 	}
@@ -35,7 +36,7 @@ func TestLLMResolverRejectsDuplicateRole(t *testing.T) {
 
 /** TestLLMResolverRequiresConfiguredRole 验证未配置角色不会回落到其他模型 by:Leftyer dt:2024-08-06 */
 func TestLLMResolverRequiresConfiguredRole(t *testing.T) {
-	resolver, err := morekit.LLMNewResolver(context.Background(), nil)
+	resolver, err := morekit.LLMNewResolver(kitrepository.SystemContext(context.Background()), nil)
 	if err != nil {
 		t.Fatalf(`空路由装配失败：%v`, err)
 	}
@@ -58,7 +59,7 @@ func TestLLMFrameFields(t *testing.T) {
 func TestLLMChatStreamRejectsFormatWithTools(t *testing.T) {
 	for _, provider := range []string{llmProviderOllama, `deepseek`} {
 		t.Run(provider, func(t *testing.T) {
-			err := morekit.LLMChatStream(context.Background(), provider, `http://127.0.0.1:1`, ``, `model`, nil, []morekit.LLMTool{{Type: `function`}}, map[string]any{`type`: `json_object`}, nil, ``, nil)
+			err := morekit.LLMChatStream(kitrepository.SystemContext(context.Background()), provider, `http://127.0.0.1:1`, ``, `model`, nil, []morekit.LLMTool{{Type: `function`}}, map[string]any{`type`: `json_object`}, nil, ``, nil)
 			if err == nil || err.Error() != `llm: format 与 tools 互斥` {
 				t.Fatalf(`互斥参数错误不符合约定：%v`, err)
 			}
@@ -77,7 +78,7 @@ func TestLLMChatOllama(t *testing.T) {
 		_, _ = fmt.Fprintln(w, `{"message":{"role":"assistant","content":"世界"},"done":true,`+`"done_reason":"stop","prompt_eval_count":7,"eval_count":2}`)
 	}))
 	defer server.Close()
-	result, err := morekit.LLMChat(context.Background(), llmProviderOllama, server.URL, ``, `qwen`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `打招呼`}}, nil, nil, `5s`)
+	result, err := morekit.LLMChat(kitrepository.SystemContext(context.Background()), llmProviderOllama, server.URL, ``, `qwen`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `打招呼`}}, nil, nil, `5s`)
 	if err != nil {
 		t.Fatalf(`Ollama 对话失败：%v`, err)
 	}
@@ -103,7 +104,7 @@ func TestLLMChatOpenAI(t *testing.T) {
 		_, _ = fmt.Fprintln(w, `data: [DONE]`)
 	}))
 	defer server.Close()
-	result, err := morekit.LLMChat(context.Background(), `deepseek`, server.URL, `secret`, `model`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `打招呼`}}, nil, nil, ``)
+	result, err := morekit.LLMChat(kitrepository.SystemContext(context.Background()), `deepseek`, server.URL, `secret`, `model`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `打招呼`}}, nil, nil, ``)
 	if err != nil {
 		t.Fatalf(`OpenAI 对话失败：%v`, err)
 	}
@@ -122,7 +123,7 @@ func TestLLMChatOpenAIReasoningContent(t *testing.T) {
 		_, _ = fmt.Fprintln(w, `data: [DONE]`)
 	}))
 	defer server.Close()
-	result, err := morekit.LLMChat(context.Background(), `deepseek`, server.URL, ``, `reasoner`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `规划`}}, nil, nil, ``)
+	result, err := morekit.LLMChat(kitrepository.SystemContext(context.Background()), `deepseek`, server.URL, ``, `reasoner`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `规划`}}, nil, nil, ``)
 	if err != nil {
 		t.Fatalf(`思考型模型对话失败：%v`, err)
 	}
@@ -152,7 +153,7 @@ func TestLLMChatStreamToolCalls(t *testing.T) {
 			}))
 			defer server.Close()
 			var calls []morekit.LLMToolCall
-			err := morekit.LLMChatStream(context.Background(), provider, server.URL, ``, `model`, nil, nil, nil, nil, ``, func(frame morekit.LLMFrame) error {
+			err := morekit.LLMChatStream(kitrepository.SystemContext(context.Background()), provider, server.URL, ``, `model`, nil, nil, nil, nil, ``, func(frame morekit.LLMFrame) error {
 				if frame.Type == `tool_call` {
 					call, ok := frame.Data.(morekit.LLMToolCall)
 					if !ok {
@@ -178,7 +179,7 @@ func TestLLMChatEstimatesUsage(t *testing.T) {
 		_, _ = fmt.Fprintln(w, `{"message":{"content":"好"},"done":true,"done_reason":"stop"}`)
 	}))
 	defer server.Close()
-	result, err := morekit.LLMChat(context.Background(), llmProviderOllama, server.URL, ``, `model`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `你好`}}, nil, nil, ``)
+	result, err := morekit.LLMChat(kitrepository.SystemContext(context.Background()), llmProviderOllama, server.URL, ``, `model`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `你好`}}, nil, nil, ``)
 	if err != nil {
 		t.Fatalf(`估算场景对话失败：%v`, err)
 	}
@@ -210,7 +211,7 @@ func TestLLMChatOpenAIDisableThinking(t *testing.T) {
 		_, _ = fmt.Fprintln(w, `data: [DONE]`)
 	}))
 	defer server.Close()
-	result, err := morekit.LLMChat(context.Background(), `deepseek`, server.URL, ``, `model`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `规划`}}, nil, map[string]any{`reasoning_effort`: `off`}, ``)
+	result, err := morekit.LLMChat(kitrepository.SystemContext(context.Background()), `deepseek`, server.URL, ``, `model`, []morekit.LLMMessage{{Role: llmRoleUser, Content: `规划`}}, nil, map[string]any{`reasoning_effort`: `off`}, ``)
 	if err != nil {
 		t.Fatalf(`关闭思考对话失败：%v`, err)
 	}

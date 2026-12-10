@@ -25,7 +25,7 @@ func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 /** TestGetCategoryDataPageSizeCapped 宿主传超大 pageSize 时按 500 封顶，不把整表拉进内存 by:Leftyer dt:2024-08-06 */
 func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedDynTable(t, ctx, `t_dyn_page`, 505)
 	res := kitrepository.GetCategoryDataList(ctx, `t_dyn_page`, 1, 100000, ``, ``)
 	if res.Code != 1 {
@@ -47,7 +47,7 @@ func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 /** TestEditCategoryDataMissingRow 编辑不存在的记录必须报错，不能返回假成功 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataMissingRow(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedDynTable(t, ctx, `t_dyn_edit`, 1)
 	res := kitrepository.EditCategoryData(ctx, `t_dyn_edit`, `no-such-id`, map[string]any{`name`: `改`}, ``)
 	if res.Code == 1 {
@@ -61,7 +61,7 @@ func TestEditCategoryDataMissingRow(t *testing.T) {
 /** TestEditCategoryDataRejectsDeletedRow 已软删的行不能再被编辑 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedDynTable(t, ctx, `t_dyn_del`, 1)
 	id := kitDynFirstID(t, ctx, `t_dyn_del`)
 	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_del`, []string{id}, ``); res.Code != 1 {
@@ -75,7 +75,7 @@ func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 /** TestRemoveCategoryDataDedupIDs 多选里带重复 id 时按去重后的行数比可见行数，不能整体报错 by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	kitSeedDynTable(t, ctx, `t_dyn_dup`, 1)
 	id := kitDynFirstID(t, ctx, `t_dyn_dup`)
 	if res := kitrepository.RemoveCategoryData(ctx, `t_dyn_dup`, []string{id, id}, ``); res.Code != 1 {

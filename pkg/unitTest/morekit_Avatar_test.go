@@ -42,7 +42,7 @@ func TestGetAvatar(t *testing.T) {
 	}
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
-			result := service.GetAvatar(context.Background(), item.in)
+			result := service.GetAvatar(kitrepository.SystemContext(context.Background()), item.in)
 			if result.Code != item.code {
 				t.Fatalf(`GetAvatar(%q) code=%v, want %v, message=%s`, item.in, result.Code, item.code, result.Message)
 			}
@@ -61,7 +61,7 @@ func TestUpAvatarRejectExt(t *testing.T) {
 	prepareAvatarDir(t)
 	service := morekit.ManSysService()
 	for _, ext := range []string{`.sh`, `.png/../../evil`, ``} {
-		if result := service.UpAvatar(context.Background(), `u1`, []byte(`x`), ext); result.Code != 0 {
+		if result := service.UpAvatar(kitrepository.SystemContext(context.Background()), `u1`, []byte(`x`), ext); result.Code != 0 {
 			t.Fatalf(`扩展名 %q 应被拒绝，实际 code=%v`, ext, result.Code)
 		}
 	}
@@ -79,7 +79,7 @@ func withAvatarCache(t *testing.T) string {
 
 /** TestUpAvatarRejectsTraversal userId 带路径分隔符时必须在落盘前被拒，文件不能写到缓存目录外 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarRejectsTraversal(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	cache := withAvatarCache(t)
 	for _, id := range []string{`../escape`, `a\b`, `a/b`, `..`} {
@@ -94,7 +94,7 @@ func TestUpAvatarRejectsTraversal(t *testing.T) {
 
 /** TestUpAvatarUnknownUserNoFile 用户不存在时不能先落盘，避免留下孤儿头像文件 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarUnknownUserNoFile(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	cache := withAvatarCache(t)
 	if res := morekit.ManSysService().UpAvatar(ctx, `nouser01`, []byte(`png`), `png`); res.Code == 1 {
@@ -107,7 +107,7 @@ func TestUpAvatarUnknownUserNoFile(t *testing.T) {
 
 /** TestUpAvatarSizeBoundary 以 morekit.AvatarMaxBytes 为唯一档位：等值放行，多 1 字节拒绝 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarSizeBoundary(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	withAvatarCache(t)
 	user := kitSeedUser(t, `avatarsize`)
@@ -121,7 +121,7 @@ func TestUpAvatarSizeBoundary(t *testing.T) {
 
 /** TestUpAvatarWritesForRealUser 正常用户写头像：扩展名补点、文件落盘、user.Avatar 回填 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarWritesForRealUser(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	cache := withAvatarCache(t)
 	user := kitSeedUser(t, `avataruser`)

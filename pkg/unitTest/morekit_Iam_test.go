@@ -18,7 +18,7 @@ func TestUpAvatarRejectsOversize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
 	user := kitSeedUser(t, `avatar-big`)
-	res := morekit.ManSysService().UpAvatar(context.Background(), user.Id, make([]byte, morekit.AvatarMaxBytes+1), `png`)
+	res := morekit.ManSysService().UpAvatar(kitrepository.SystemContext(context.Background()), user.Id, make([]byte, morekit.AvatarMaxBytes+1), `png`)
 	if res.Code == 1 {
 		t.Fatalf(`超过 %d 字节的头像应被拒绝`, morekit.AvatarMaxBytes)
 	}
@@ -31,7 +31,7 @@ func TestUpAvatarRejectsOversize(t *testing.T) {
 func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	user := kitSeedUser(t, `avatar-ok`)
 	res := morekit.ManSysService().UpAvatar(ctx, user.Id, []byte(`png-bytes`), `PNG`)
 	if res.Code != 1 {
@@ -49,7 +49,7 @@ func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 /** TestUpPwdRejectsSamePassword 新旧密码相同直接拒绝，免得白算一次 bcrypt by:Leftyer dt:2024-08-06 */
 func TestUpPwdRejectsSamePassword(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	hash, err := kitencryption.BcryptHash(`pass-1234`)
 	if err != nil {
 		t.Fatalf(`造密码失败: %v`, err)
@@ -71,7 +71,7 @@ func TestUpPwdRejectsSamePassword(t *testing.T) {
 /** TestGetUserOrgListStableOrder 同一份数据多次查询顺序必须一致（orgMap 遍历无序，曾每次刷新都在跳） by:Leftyer dt:2024-08-06 */
 func TestGetUserOrgListStableOrder(t *testing.T) {
 	withServiceDB(t)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	user := kitSeedUser(t, `org-order`)
 	orgs := []*kitrepository.SysOrg{kitSeedOrg(t, `o1`, ``), kitSeedOrg(t, `o2`, ``), kitSeedOrg(t, `o3`, ``)}
 	role := &kitrepository.SysRole{RoleCode: `r1`, RoleName: `角色1`, SortOrder: 1}

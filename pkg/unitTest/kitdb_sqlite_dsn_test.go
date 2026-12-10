@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
+	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 )
 
 /** openTempDB 建一个临时 SQLite 库，无 CGO 时跳过；maxOpen 为 0 用默认连接池 by:Leftyer dt:2024-08-06 */
@@ -25,7 +26,7 @@ func openTempDB(t *testing.T, name string, maxOpen int) kitdb.DBer {
 /** TestKitDBSQLitePragmas WAL 与 busy_timeout 必须生效，否则并发写会立刻 database is locked by:Leftyer dt:2024-08-06 */
 func TestKitDBSQLitePragmas(t *testing.T) {
 	db := openTempDB(t, `dsnpragma`, 0)
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	var mode string
 	if err := db.QueryRow(ctx, `PRAGMA journal_mode`).Scan(&mode); err != nil || !strings.EqualFold(mode, `wal`) {
 		t.Fatalf(`journal_mode 应为 wal，实际 %q %v`, mode, err)

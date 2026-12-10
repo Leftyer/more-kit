@@ -12,7 +12,7 @@ import (
 
 /** TestAddSysOrgRejectsBlank 全空格的组织编码/名称必须被拒，不能落成空白行 by:Leftyer dt:2024-08-06 */
 func TestAddSysOrgRejectsBlank(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	res := morekit.ManSysOrgService().AddSysOrg(ctx, kitrepository.SysOrgDto{OrgCode: `   `, OrgName: `  `, SortOrder: 1})
 	if res.Code != 0 || res.Message != `组织编码不能为空` {
@@ -26,7 +26,7 @@ func TestAddSysOrgRejectsBlank(t *testing.T) {
 
 /** TestEditSysOrgKeepsTrimmed 编辑时首尾空白被去掉后落库 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgKeepsTrimmed(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	org := kitSeedOrg(t, `ORG-T`, ``)
 	dto := kitrepository.SysOrgDto{OrgCode: ` ORG-T `, OrgName: ` 新名 `, SortOrder: 1, Id: org.Id}
@@ -44,7 +44,7 @@ func TestEditSysOrgKeepsTrimmed(t *testing.T) {
 
 /** TestAddSysCategoryRejectsBlank 空白分类名/图标/标识都要拦下 by:Leftyer dt:2024-08-06 */
 func TestAddSysCategoryRejectsBlank(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	cases := []struct {
 		dto kitrepository.SysCategoryDto
@@ -63,7 +63,7 @@ func TestAddSysCategoryRejectsBlank(t *testing.T) {
 
 /** TestGetDescendantOrgIdsEmptyRoot 空根 id 不得返回空串元素，也不得把整棵树当后代 by:Leftyer dt:2024-08-06 */
 func TestGetDescendantOrgIdsEmptyRoot(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	kitSeedOrg(t, `ROOT-1`, ``)
 	ids, err := morekit.GetDescendantOrgIds(ctx, `  `)
@@ -77,7 +77,7 @@ func TestGetDescendantOrgIdsEmptyRoot(t *testing.T) {
 
 /** TestEditSysRoleKeepsRootCode 保留角色不允许改 rolecode，否则改完就能删掉管理员角色 by:Leftyer dt:2024-08-06 */
 func TestEditSysRoleKeepsRootCode(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysRoleRepo(kitrepository.DBManager)
 	role := &kitrepository.SysRole{RoleCode: `super_admin`, RoleName: `超级管理员`, SortOrder: 1}

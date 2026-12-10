@@ -15,7 +15,7 @@ import (
 func kitSeedAction(t *testing.T, code string, resourceType, groupType int, bit int64) *kitrepository.SysAction {
 	t.Helper()
 	act := &kitrepository.SysAction{ActCode: code, ActName: code + `名`, ResourceType: resourceType, GroupType: groupType, BitFlag: bit, SortOrder: 1}
-	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(context.Background(), act); err != nil {
+	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(kitrepository.SystemContext(context.Background()), act); err != nil {
 		t.Fatalf(`写入操作失败: %v`, err)
 	}
 	return act
@@ -23,7 +23,7 @@ func kitSeedAction(t *testing.T, code string, resourceType, groupType int, bit i
 
 /** TestAddSysActionRejectsBlank 空白编码/名称要被拒，带首尾空格的编码去空白后查重 by:Leftyer dt:2024-08-06 */
 func TestAddSysActionRejectsBlank(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysActionService()
 	if res := svc.AddSysAction(ctx, kitrepository.SysActionDto{ActCode: `  `, ActName: `新增`, ResourceType: 1, GroupType: 1}); res.Code != 0 || res.Message != `操作编码不能为空` {
@@ -37,7 +37,7 @@ func TestAddSysActionRejectsBlank(t *testing.T) {
 
 /** TestEditSysActionRejectsBitConflict 同资源同分组内权限位撞车必须拒绝，否则勾一个等于勾两个 by:Leftyer dt:2024-08-06 */
 func TestEditSysActionRejectsBitConflict(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	first := kitSeedAction(t, `view`, 1, 1, 1)
 	second := kitSeedAction(t, `edit`, 1, 1, 2)
@@ -59,7 +59,7 @@ func TestEditSysActionRejectsBitConflict(t *testing.T) {
 
 /** TestGetSysActionGroupedEmptyIsArray 无数据时返回空数组而不是 null，宿主直接 map 不会抛错 by:Leftyer dt:2024-08-06 */
 func TestGetSysActionGroupedEmptyIsArray(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	res := morekit.ManSysActionService().GetSysActionGrouped(ctx, kitrepository.SysActionQuery{})
 	if res.Code != 1 {

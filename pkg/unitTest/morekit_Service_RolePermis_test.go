@@ -12,7 +12,7 @@ import (
 
 /** TestEditSysRolePermisKeepsUnsetFields 权限矩阵只回传一格时，roleid/menuid 必须保留 by:Leftyer dt:2024-08-06 */
 func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
 	rp := &kitrepository.SysRolePermis{RoleId: `role1`, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1, DataScope: 2, Extensions: `{"a":1}`}
@@ -36,25 +36,26 @@ func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 
 /** TestClearByRoleRemovesAll 按角色清空必须一次清干净，且不碰其他角色 by:Leftyer dt:2024-08-06 */
 func TestClearByRoleRemovesAll(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
-	for i, roleId := range []string{`role1`, `role1`, `role1`, `role2`} {
+	r1, r2 := seedRole(t, ctx, `role1`, `角色1`), seedRole(t, ctx, `role2`, `角色2`)
+	for i, roleId := range []string{r1, r1, r1, r2} {
 		if err := repo.Add(ctx, &kitrepository.SysRolePermis{RoleId: roleId, MenuId: `menu` + string(rune('a'+i)), ResourceType: 1}); err != nil {
 			t.Fatalf(`写入授权失败: %v`, err)
 		}
 	}
-	if res := morekit.ManSysRolePermisService().ClearByRole(ctx, `role1`); res.Code != 1 {
+	if res := morekit.ManSysRolePermisService().ClearByRole(ctx, r1); res.Code != 1 {
 		t.Fatalf(`清空失败: %s`, res.Message)
 	}
-	left, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: `role1`})
+	left, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: r1})
 	if err != nil {
 		t.Fatalf(`查询失败: %v`, err)
 	}
 	if len(left) != 0 {
 		t.Fatalf(`role1 应清空，剩余 %d 条`, len(left))
 	}
-	other, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: `role2`})
+	other, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{RoleId: r2})
 	if err != nil || len(other) != 1 {
 		t.Fatalf(`role2 不得受影响: len=%d err=%v`, len(other), err)
 	}
@@ -62,7 +63,7 @@ func TestClearByRoleRemovesAll(t *testing.T) {
 
 /** TestEnsureRoleMenuGrantsIdempotent 默认授权回填：首轮补菜单、第二轮为零，且行数与菜单数一致 by:Leftyer dt:2024-08-06 */
 func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
-	ctx := context.Background()
+	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	if err := kitrepository.SysActionRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysAction{ActCode: `VIEW`, ActName: `查看`, BitFlag: 1}); err != nil {
 		t.Fatalf(`写入动作失败: %v`, err)
