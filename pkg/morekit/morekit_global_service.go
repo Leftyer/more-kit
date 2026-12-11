@@ -117,7 +117,7 @@ func clipLogTitle(t string) string {
 	return t
 }
 
-/** Log 写审计日志，标题超过 32 字截断（显式标题同规则），最终由 ManSysLogService().AddSysLog 落库 by:Leftyer dt:2024-08-06 */
+/** Log 写审计日志，标题超过 32 字截断（显式标题同规则），最终由 ManSysLogService().addSysLog 落库 by:Leftyer dt:2024-08-06 */
 func Log(ctx context.Context, msg string, logLevel int, logType int, title ...string) {
 	if msg == `` {
 		return

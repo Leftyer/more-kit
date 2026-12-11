@@ -212,6 +212,8 @@ foreach ($src in (Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter
     $cur = ''
     foreach ($line in ((ReadText $src.FullName) -split "`r?`n")) {
         if ($line -match '^func \(s \*\w+\) (\w+)\(') { $cur = $Matches[1]; continue }
+        <# 包级函数（func Log / func RequireRootOrSystem 等）不进服务方法清单，遇包级函数先清归属，避免委托调用被误记到上一个方法 #>
+        if ($line -match '^func \w+\(') { $cur = ''; continue }
         if ($line -match 'requirePermis\(ctx,|requireRootOrSystem\(ctx,') { if ($cur) { $guarded += $cur } }
     }
 }

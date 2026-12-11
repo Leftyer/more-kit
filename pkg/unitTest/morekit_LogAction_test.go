@@ -94,16 +94,26 @@ func TestAddSysLogRejectsExternalWriter(t *testing.T) {
 	if !strings.Contains(res.Message, `服务端内部`) {
 		t.Fatalf(`拒绝文案应点明只允许服务端内部写入，实际 %s`, res.Message)
 	}
+	var n int
+	if err := kitrepository.DBManager.QueryRow(context.Background(), `SELECT COUNT(*) FROM sys_log`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf(`被拒后不应落库: err=%v count=%d`, err, n)
+	}
 }
 
-/** TestLogWritesThroughInternalPath Log 包装须走内部写入，拆出绑定入口后服务端自身记账不能失效 by:Leftyer dt:2024-08-06 */
+/** TestLogWritesThroughInternalPath Log 包装须走内部写入并保留真实操作人：普通业务 ctx 下调导出 AddSysLog 会被拒，改回即红 by:Leftyer dt:2024-08-06 */
 func TestLogWritesThroughInternalPath(t *testing.T) {
 	withServiceDB(t)
-	ctx := kitrepository.SystemContext(context.Background())
+	u := &kitrepository.SysUserQuery{}
+	u.QueryAuditShadow.Id = `u-real-001`
+	kitrepository.SetCurrentUserInfo(u)
+	ctx := context.Background()
 	morekit.Log(ctx, `内部记账`, 1, 1)
 	list, err := kitrepository.SysLogRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysLogDto{LogTitle: `内部记账`})
 	if err != nil || len(list) != 1 {
 		t.Fatalf(`Log 未落库: err=%v len=%d`, err, len(list))
+	}
+	if list[0].Operator != `u-real-001` {
+		t.Fatalf(`操作人应保留业务 ctx 里的真实用户，实际 %q`, list[0].Operator)
 	}
 }
 
