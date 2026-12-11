@@ -238,6 +238,19 @@ if (Test-Path $authGroup) {
     $leak = @($forbidden | Where-Object { $agBody.Contains($_ + '`') })
 } else { $leak = @('缺 more-api\handlers\authGroup.go') }
 Check 'more-api 审批三表直连 CRUD 路由已移除' ($leak.Count -eq 0) ("残留路由：" + ($leak -join ', '))
+$uiTypes = Join-Path $root 'more-ui\src\views\types.ts'
+$uiBody = if (Test-Path $uiTypes) { ReadText $uiTypes } else { '缺 more-ui\src\views\types.ts' }
+Check 'more-ui 视图返回契约复用 transport 类型' ($uiBody -notmatch 'interface ViewApiResult') '仍是自定义 interface，应改为 APIResult 别名'
+$wrapHits = @()
+$asHits = @()
+foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
+    $wrapHits += @(Get-Sources $repo '*.tsx', '*.ts' | Where-Object { $_.FullName -match '\\src\\pages\\' -and (ReadText $_.FullName) -match 'const wrap =' })
+    $asHits += @(Get-Sources $repo '*.tsx', '*.ts' | Where-Object { $_.FullName -match '\\src\\pages\\' -and (ReadText $_.FullName) -match 'as Parameters<typeof' })
+}
+Check '三宿主 pages 不再自建 wrap 包装' ($wrapHits.Count -eq 0) ("残留文件：" + (($wrapHits | ForEach-Object { $_.Name }) -join ', '))
+Check '三宿主 pages 不再按实现签名断言' ($asHits.Count -eq 0) ("残留文件：" + (($asHits | ForEach-Object { $_.Name }) -join ', '))
+$sortHits = @(Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter *.go -File | Where-Object { (ReadText $_.FullName).Contains('sort.Slice') })
+Check 'more-kit 排序统一 slices.SortFunc' ($sortHits.Count -eq 0) ("残留文件：" + (($sortHits | ForEach-Object { $_.Name }) -join ', '))
 
 if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan

@@ -3,10 +3,11 @@
 package morekit
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -388,7 +389,7 @@ func (s *BizApprovalService) GetBizApprovalProgress(ctx context.Context, bizId s
 		if err != nil {
 			return fail(`查询审批节点失败：` + err.Error())
 		}
-		sort.Slice(nodes, func(i, j int) bool { return nodes[i].SortOrder < nodes[j].SortOrder })
+		slices.SortFunc(nodes, func(a, b *kitrepository.BizApprovalFlowNode) int { return cmp.Compare(a.SortOrder, b.SortOrder) })
 	}
 	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{
 		`approval`: approval, `tasks`: tasks, `records`: records, `nodes`: nodes,
@@ -483,7 +484,7 @@ func firstApproveNode(ctx context.Context, db kitdb.DBer, flowId string) (*kitre
 	if err != nil {
 		return nil, nil, fmt.Errorf(`查询审批节点失败: %w`, err)
 	}
-	sort.Slice(nodes, func(i, j int) bool { return nodes[i].SortOrder < nodes[j].SortOrder })
+	slices.SortFunc(nodes, func(a, b *kitrepository.BizApprovalFlowNode) int { return cmp.Compare(a.SortOrder, b.SortOrder) })
 	for _, n := range nodes {
 		if n.NodeType != nodeTypeApprove {
 			continue
@@ -512,7 +513,7 @@ func nextApproveNode(ctx context.Context, db kitdb.DBer, approval *kitrepository
 			break
 		}
 	}
-	sort.Slice(nodes, func(i, j int) bool { return nodes[i].SortOrder < nodes[j].SortOrder })
+	slices.SortFunc(nodes, func(a, b *kitrepository.BizApprovalFlowNode) int { return cmp.Compare(a.SortOrder, b.SortOrder) })
 	for _, n := range nodes {
 		if n.SortOrder <= order || n.NodeType != nodeTypeApprove {
 			continue
