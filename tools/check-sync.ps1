@@ -243,12 +243,15 @@ $uiBody = if (Test-Path $uiTypes) { ReadText $uiTypes } else { '缺 more-ui\src\
 Check 'more-ui 视图返回契约复用 transport 类型' ($uiBody -notmatch 'interface ViewApiResult') '仍是自定义 interface，应改为 APIResult 别名'
 $wrapHits = @()
 $asHits = @()
+$swallowHits = @()
 foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
-    $wrapHits += @(Get-Sources $repo '*.tsx', '*.ts' | Where-Object { $_.FullName -match '\\src\\pages\\' -and (ReadText $_.FullName) -match 'const wrap =' })
-    $asHits += @(Get-Sources $repo '*.tsx', '*.ts' | Where-Object { $_.FullName -match '\\src\\pages\\' -and (ReadText $_.FullName) -match 'as Parameters<typeof' })
+    $wrapHits += @(Get-Sources $repo '*.tsx', '*.ts' | Where-Object { $_.FullName -match '\\src\\' -and (ReadText $_.FullName) -match 'const wrap =' })
+    $asHits += @(Get-Sources $repo '*.tsx', '*.ts' | Where-Object { $_.FullName -match '\\src\\' -and (ReadText $_.FullName) -match 'as Parameters<typeof' })
+    $swallowHits += @(Get-Sources $repo '*.tsx', '*.ts' | Where-Object { (ReadText $_.FullName) -match 'void\s+\w+\([^;]*\);\s*return Promise\.resolve\(\)' })
 }
-Check '三宿主 pages 不再自建 wrap 包装' ($wrapHits.Count -eq 0) ("残留文件：" + (($wrapHits | ForEach-Object { $_.Name }) -join ', '))
-Check '三宿主 pages 不再按实现签名断言' ($asHits.Count -eq 0) ("残留文件：" + (($asHits | ForEach-Object { $_.Name }) -join ', '))
+Check '三宿主 src 不再自建 wrap 包装' ($wrapHits.Count -eq 0) ("残留文件：" + (($wrapHits | ForEach-Object { $_.Name }) -join ', '))
+Check '三宿主 src 不再按实现签名断言' ($asHits.Count -eq 0) ("残留文件：" + (($asHits | ForEach-Object { $_.Name }) -join ', '))
+Check '三宿主 src 不再 void 后返回空 Promise 吞错误' ($swallowHits.Count -eq 0) ("残留文件：" + (($swallowHits | ForEach-Object { $_.Name }) -join ', '))
 $sortHits = @(Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter *.go -File | Where-Object { (ReadText $_.FullName).Contains('sort.Slice') })
 Check 'more-kit 排序统一 slices.SortFunc' ($sortHits.Count -eq 0) ("残留文件：" + (($sortHits | ForEach-Object { $_.Name }) -join ', '))
 
