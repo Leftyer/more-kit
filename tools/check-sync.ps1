@@ -240,6 +240,9 @@ if (Test-Path $authGroup) {
     $leak = @($forbidden | Where-Object { $agBody.Contains($_ + '`') })
 } else { $leak = @('缺 more-api\handlers\authGroup.go') }
 Check 'more-api 审批三表直连 CRUD 路由已移除' ($leak.Count -eq 0) ("残留路由：" + ($leak -join ', '))
+$logLeak = @()
+if (Test-Path $authGroup) { $logLeak = @(@('/AddSysLog', '/UpdateSysLog') | Where-Object { $agBody.Contains($_ + '`') }) } else { $logLeak = @('缺 more-api\handlers\authGroup.go') }
+Check 'more-api 日志增改路由已移除' ($logLeak.Count -eq 0) ("残留路由：" + ($logLeak -join ', '))
 $uiTypes = Join-Path $root 'more-ui\src\views\types.ts'
 $uiBody = if (Test-Path $uiTypes) { ReadText $uiTypes } else { '缺 more-ui\src\views\types.ts' }
 Check 'more-ui 视图返回契约复用 transport 类型' ($uiBody -notmatch 'interface ViewApiResult') '仍是自定义 interface，应改为 APIResult 别名'
