@@ -86,8 +86,16 @@ func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.S
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/** AddSysLog 新增日志，操作人由 kitrepository.CurrentOperatorID(ctx) 自动写入，标题按库表长度截断 by:Leftyer dt:2024-08-06 */
+/** AddSysLog 绑定层唯一写入入口：只接受系统上下文，桌面端经 Wails 绑定伪造审计记录一律拒绝，服务端内部写走 addSysLog by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
+	if !kitrepository.IsSystemContext(ctx) {
+		return fail(`审计日志只允许服务端内部写入`)
+	}
+	return s.addSysLog(ctx, dto)
+}
+
+/** addSysLog 内部写入：操作人由 kitrepository.CurrentOperatorID(ctx) 取真实业务上下文，标题按库表长度截断，非导出方法不进绑定 by:Leftyer dt:2024-08-06 */
+func (s *SysLogService) addSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.LogTitle == `` {
 		return fail(`日志标题不能为空`)
 	}
@@ -100,9 +108,9 @@ func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogD
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
 
-/** EditSysLog 供管理员补录 by:Leftyer dt:2024-08-06 */
+/** EditSysLog 审计内容补录：只允许超级管理员或系统上下文，普通账号即便持有菜单编辑权限也不得改写历史审计文本 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
-	if err := requirePermis(ctx, `LogInfoView`, actCodeEdit); err != nil {
+	if err := requireRootOrSystem(ctx, `仅超级管理员可修改审计日志`); err != nil {
 		return fail(err.Error())
 	}
 	if dto.Id == `` {

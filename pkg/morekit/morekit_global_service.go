@@ -133,8 +133,8 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	if logType == 0 {
 		logType = 1
 	}
-	/** 审计日志落库失败不能再静默，否则"日志丢了"这件事本身查不到 */
-	if res := ManSysLogService().AddSysLog(ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg}); res.Code != 1 {
+	/** 审计日志落库失败不能再静默，否则"日志丢了"这件事本身查不到；内部走 addSysLog 以保留业务上下文里的操作人 */
+	if res := ManSysLogService().addSysLog(ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg}); res.Code != 1 {
 		Logger(`[Log] 审计日志落库失败: %v`, res.Message)
 	}
 }

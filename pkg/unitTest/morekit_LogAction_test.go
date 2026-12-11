@@ -6,6 +6,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
@@ -80,5 +81,61 @@ func TestEditSysActionRejectsBadBit(t *testing.T) {
 	res := morekit.ManSysActionService().EditSysAction(ctx, kitrepository.SysActionDto{Id: act.Id, ActCode: `view`, ActName: `查看`, BitFlag: -4})
 	if res.Code == 1 {
 		t.Fatal(`负权限位应被拒绝`)
+	}
+}
+
+/** TestAddSysLogRejectsExternalWriter 非系统上下文调 AddSysLog 必须被拒，防止桌面端经 Wails 绑定伪造审计记录 by:Leftyer dt:2024-08-06 */
+func TestAddSysLogRejectsExternalWriter(t *testing.T) {
+	withServiceDB(t)
+	res := morekit.ManSysLogService().AddSysLog(context.Background(), kitrepository.SysLogDto{LogTitle: `伪造`, LogLevel: 1, LogType: 1})
+	if res.Code == 1 {
+		t.Fatal(`非系统上下文写审计日志应被拒绝`)
+	}
+	if !strings.Contains(res.Message, `服务端内部`) {
+		t.Fatalf(`拒绝文案应点明只允许服务端内部写入，实际 %s`, res.Message)
+	}
+}
+
+/** TestLogWritesThroughInternalPath Log 包装须走内部写入，拆出绑定入口后服务端自身记账不能失效 by:Leftyer dt:2024-08-06 */
+func TestLogWritesThroughInternalPath(t *testing.T) {
+	withServiceDB(t)
+	ctx := kitrepository.SystemContext(context.Background())
+	morekit.Log(ctx, `内部记账`, 1, 1)
+	list, err := kitrepository.SysLogRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysLogDto{LogTitle: `内部记账`})
+	if err != nil || len(list) != 1 {
+		t.Fatalf(`Log 未落库: err=%v len=%d`, err, len(list))
+	}
+}
+
+/** TestSysLogRemoveRespectsRetainWindow 保留窗口边界：刚满 90 天可删、89 天被跳过、混合批量只删超期并回条数 by:Leftyer dt:2024-08-06 */
+func TestSysLogRemoveRespectsRetainWindow(t *testing.T) {
+	withServiceDB(t)
+	ctx, svc, repo := kitrepository.SystemContext(context.Background()), morekit.ManSysLogService(), kitrepository.SysLogRepo(kitrepository.DBManager)
+	mk := func(title string, days int) *kitrepository.SysLog {
+		log := &kitrepository.SysLog{LogTitle: title, LogLevel: 1, LogType: 1}
+		if err := repo.Add(ctx, log); err != nil {
+			t.Fatalf(`造日志失败: %v`, err)
+		}
+		stamp := time.Now().AddDate(0, 0, -days).Format(`2006-01-02 15:04:05`)
+		if _, err := kitrepository.DBManager.Exec(ctx, `UPDATE sys_log SET ctime = ? WHERE id = ?`, stamp, log.Id); err != nil {
+			t.Fatalf(`改日志写库时间失败: %v`, err)
+		}
+		return log
+	}
+	if res := svc.RemoveSysLog(ctx, mk(`刚满九十天`, morekit.LogRetainDays).Id); res.Code != 1 {
+		t.Fatalf(`刚满 90 天的日志应可删除，实际 %s`, res.Message)
+	}
+	if res := svc.RemoveSysLog(ctx, mk(`八十九天`, morekit.LogRetainDays-1).Id); res.Code == 1 {
+		t.Fatal(`窗口内日志不应被删除`)
+	} else if !strings.Contains(res.Message, `保留策略`) {
+		t.Fatalf(`拒绝文案应点明保留策略，实际 %s`, res.Message)
+	}
+	old, keepA, keepB := mk(`超期`, 120), mk(`近期甲`, 10), mk(`近期乙`, 20)
+	res := svc.BatchRemoveSysLog(ctx, []string{old.Id, keepA.Id, keepB.Id})
+	if res.Code != 1 {
+		t.Fatalf(`混合批量应部分成功，实际 %s`, res.Message)
+	}
+	if !strings.Contains(res.Message, `已删除 1 条`) || !strings.Contains(res.Message, `另有 2 条`) {
+		t.Fatalf(`批量消息应回删 1 条并跳过 2 条，实际 %s`, res.Message)
 	}
 }

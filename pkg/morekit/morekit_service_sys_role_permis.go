@@ -449,6 +449,11 @@ func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 
 /** RequireRootOrSystem 破坏性初始化操作的准入判定：系统调用或超级管理员放行，其余一律拒绝 by:Leftyer dt:2024-08-06 */
 func RequireRootOrSystem(ctx context.Context) error {
+	return requireRootOrSystem(ctx, `仅超级管理员可重置系统数据`)
+}
+
+/** requireRootOrSystem 上述判定的共用实现，denied 为已登录普通账号被拒时的文案 by:Leftyer dt:2024-08-06 */
+func requireRootOrSystem(ctx context.Context, denied string) error {
 	u := kitrepository.CurrentUser(ctx)
 	if u == nil || u.UserId() == `` {
 		if kitrepository.IsSystemContext(ctx) {
@@ -459,7 +464,7 @@ func RequireRootOrSystem(ctx context.Context) error {
 	if isRootUser(u.AccountType, u.UserId()) {
 		return nil
 	}
-	return errors.New(`仅超级管理员可重置系统数据`)
+	return errors.New(denied)
 }
 
 /** requirePermis 写操作前置校验：无身份快照一律拒绝，仅系统调用标记放行；其余按 MenuTag|ActionCode 命中判定，root 角色靠权限全量而非此处 bypass by:Leftyer dt:2024-08-06 */

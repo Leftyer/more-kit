@@ -212,7 +212,7 @@ foreach ($src in (Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter
     $cur = ''
     foreach ($line in ((ReadText $src.FullName) -split "`r?`n")) {
         if ($line -match '^func \(s \*\w+\) (\w+)\(') { $cur = $Matches[1]; continue }
-        if ($line -match 'requirePermis\(ctx,') { if ($cur) { $guarded += $cur } }
+        if ($line -match 'requirePermis\(ctx,|requireRootOrSystem\(ctx,') { if ($cur) { $guarded += $cur } }
     }
 }
 $guarded = @($guarded | Sort-Object -Unique)
@@ -289,6 +289,11 @@ $sysFile = Join-Path $kitMod 'morekit_service_sys.go'
 $permisBody = if (Test-Path $permisFile) { ReadText $permisFile } else { '' }
 $sysBody = if (Test-Path $sysFile) { ReadText $sysFile } else { '' }
 Check '身份判定统一走 UserId()' ($permisBody -notmatch 'u\.Id ==' -and $sysBody -notmatch 'u\.Id ==' -and $sysBody -notmatch 'getUserRelevantInfo\(ctx, u\.Id\)') '授权链路仍有直读影子字段 u.Id'
+$globalFile = Join-Path $kitMod 'morekit_global_service.go'
+$globalBody = if (Test-Path $globalFile) { ReadText $globalFile } else { '' }
+Check '审计日志新增只接受系统上下文' ($logBody -match '(?s)func \(s \*SysLogService\) AddSysLog\(.*?IsSystemContext\(ctx\).*?return s\.addSysLog\(ctx, dto\)') '导出 AddSysLog 未拦非系统上下文，桌面绑定可伪造审计记录'
+Check '审计日志修改仅超管或系统上下文' ($logBody -match '(?s)func \(s \*SysLogService\) EditSysLog\(.*?requireRootOrSystem\(ctx') 'EditSysLog 未加 root 闸门，持菜单权限者可改写历史审计文本'
+Check '服务端记账走内部写入并保留操作人' ($globalBody -match 'ManSysLogService\(\)\.addSysLog\(ctx') 'Log 包装改走导出 AddSysLog 会丢业务上下文里的操作人'
 
 if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan
