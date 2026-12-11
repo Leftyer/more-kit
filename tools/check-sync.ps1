@@ -216,6 +216,8 @@ foreach ($src in (Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter
     }
 }
 $guarded = @($guarded | Sort-Object -Unique)
+$authzBaseline = @('AddBizApprovalFlow', 'AddBizApprovalFlowNode', 'AddSysAction', 'AddSysCategory', 'AddSysDict', 'AddSysOrg', 'AddSysRole', 'AddSysRolePermis', 'AddSysUser', 'AddSysUserOrgRole', 'BatchAddSysRolePermis', 'BatchRemoveBizApprovalFlow', 'BatchRemoveBizApprovalFlowNode', 'BatchRemoveSysAction', 'BatchRemoveSysCategory', 'BatchRemoveSysDict', 'BatchRemoveSysLog', 'BatchRemoveSysOrg', 'BatchRemoveSysRole', 'BatchRemoveSysRolePermis', 'BatchRemoveSysUser', 'BatchRemoveSysUserOrgRole', 'BindUserOrgRoles', 'ClearByRole', 'ClearByUser', 'EditBizApprovalFlow', 'EditBizApprovalFlowNode', 'EditSysAction', 'EditSysCategory', 'EditSysDict', 'EditSysLog', 'EditSysOrg', 'EditSysRole', 'EditSysRolePermis', 'EditSysUser', 'EditSysUserOrgRole', 'RemoveBizApprovalFlow', 'RemoveBizApprovalFlowNode', 'RemoveSysAction', 'RemoveSysCategory', 'RemoveSysDict', 'RemoveSysLog', 'RemoveSysOrg', 'RemoveSysRole', 'RemoveSysRolePermis', 'RemoveSysUser', 'RemoveSysUserOrgRole', 'ReplaceRolePermis', 'SaveApprovalFlow')
+Check '受保护写方法清单与基线一致' (($guarded -join ',') -ceq (($authzBaseline | Sort-Object -Unique) -join ',')) '新增或删除受保护写方法需同步本脚本 $authzBaseline'
 $missing = @()
 if ((Test-Path $authzFile) -and $guarded.Count -gt 0) {
     <# 只在 TestAuthzRejectWithoutIdentity 函数体内找，避免同文件功能性用例把方法名带进来造成误判 #>
@@ -254,6 +256,17 @@ Check '三宿主 src 不再按实现签名断言' ($asHits.Count -eq 0) ("残留
 Check '三宿主 src 不再 void 后返回空 Promise 吞错误' ($swallowHits.Count -eq 0) ("残留文件：" + (($swallowHits | ForEach-Object { $_.Name }) -join ', '))
 $sortHits = @(Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter *.go -File | Where-Object { (ReadText $_.FullName).Contains('sort.Slice') })
 Check 'more-kit 排序统一 slices.SortFunc' ($sortHits.Count -eq 0) ("残留文件：" + (($sortHits | ForEach-Object { $_.Name }) -join ', '))
+$genUi = Join-Path $root 'more-ui\src\kitTypes.generated.ts'
+$genWeb = Join-Path $root 'more-web\frontend\src\types\kitrepository.ts'
+$genUiText = if (Test-Path $genUi) { ReadText $genUi } else { '' }
+$genWebText = if (Test-Path $genWeb) { ReadText $genWeb } else { '' }
+$splitHead = { param($t) $i = $t.IndexOf("`n"); if ($i -lt 0) { @('', '') } else { @($t.Substring(0, $i), $t.Substring($i + 1)) } }
+$uiParts = & $splitHead $genUiText
+$webParts = & $splitHead $genWebText
+Check '两端生成类型正文同源' ($uiParts[1].Length -gt 0 -and $uiParts[1] -ceq $webParts[1]) 'kitTypes.generated.ts 与 kitrepository.ts 正文不一致，重跑 gen-kit-types.ps1'
+Check '生成类型首行各自身份正确' ($uiParts[0] -match 'kitTypes\.generated\.ts' -and $webParts[0] -match 'kitrepository\.ts') '首行文件名与目标不符，检查脚本 header'
+Check '生成类型接口数保持 28' (([regex]::Matches($genUiText, '(?m)^export interface \w+ \{')).Count -eq 28) '接口数变化，检查是否重跑脚本'
+Check '生成物带禁止手改标记' ($genUiText -match '禁止手改' -and $genWebText -match '禁止手改') '禁止手改标记被改'
 
 if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan
