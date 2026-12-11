@@ -69,11 +69,11 @@ func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIRe
 
 /** SyncCurrentUserInfo 刷新当前操作人快照 by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitrepository.SysUserQuery) kitutility.APIResult {
-	if model.Id == `` {
+	if model.UserId() == `` {
 		return kitutility.APIResult{Code: 0, Message: `同步失败`}
 	}
 	/** current 为空只可能是桌面端冷启动：进程内快照尚未建立，此处是唯一恢复点，放行并回写；API 端该路由在 auth 组且入参被 claims 覆盖，current 恒非空 by:Leftyer dt:2024-08-06 */
-	if current := kitrepository.CurrentUser(ctx); current != nil && current.Id != model.Id {
+	if current := kitrepository.CurrentUser(ctx); current != nil && current.UserId() != model.UserId() {
 		return fail(`只能同步当前登录用户的信息`)
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](model)

@@ -5,11 +5,55 @@ package morekit
 import (
 	"context"
 	"errors"
+	"fmt"
+	"time"
 
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
 	"gitee.com/Leftyer/more-kit/internal/kitrepository"
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
+
+/** LogRetainDays 审计日志保留窗口（天）：窗口内的日志拒绝删除，避免掩灭近期证据；整库重置走系统上下文不受此限 by:Leftyer dt:2024-08-06 */
+const LogRetainDays = 90
+
+/** logRemoveGuard 删除审计日志的闸门：仅保留账号或系统调用可删，且只放行超出保留窗口的记录；返回可删 id 与需回给调用方的附加说明 by:Leftyer dt:2024-08-06 */
+func logRemoveGuard(ctx context.Context, ids []string) ([]string, string) {
+	if len(ids) == 0 {
+		return nil, `日志ID不能为空`
+	}
+	system := kitrepository.IsSystemContext(ctx)
+	u := kitrepository.CurrentUser(ctx)
+	if !system && (u == nil || u.UserId() == ``) {
+		return nil, `未登录或会话已失效，请重新登录`
+	}
+	if !system && !isRootUser(u.AccountType, u.UserId()) {
+		return nil, `仅超级管理员可删除审计日志`
+	}
+	rows, err := kitrepository.SysLogRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysLogDto{IdIn: ids})
+	if err != nil {
+		return nil, `查询日志失败：` + err.Error()
+	}
+	if len(rows) == 0 {
+		return nil, `未查询到可删除的日志`
+	}
+	cutoff := time.Now().AddDate(0, 0, -LogRetainDays).Format(`2006-01-02 15:04:05`)
+	allowed, kept := make([]string, 0, len(rows)), 0
+	for _, r := range rows {
+		if r.CTime > cutoff {
+			kept++
+			continue
+		}
+		allowed = append(allowed, r.Id)
+	}
+	if len(allowed) == 0 {
+		return nil, fmt.Sprintf(`最近 %d 天的审计日志受保留策略保护，不允许删除`, LogRetainDays)
+	}
+	note := ``
+	if kept > 0 {
+		note = fmt.Sprintf(`，另有 %d 条处于 %d 天保留期内未删除`, kept, LogRetainDays)
+	}
+	return allowed, note
+}
 
 /** SysLogService 审计日志服务封装 by:Leftyer dt:2024-08-06 */
 type SysLogService struct{}
@@ -96,18 +140,34 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
 
-/** RemoveSysLog 软删除 by:Leftyer dt:2024-08-06 */
+/** RemoveSysLog 软删除：仅保留账号、且仅限超出保留窗口的记录 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) RemoveSysLog(ctx context.Context, id string) kitutility.APIResult {
 	if err := requirePermis(ctx, `LogInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
 	}
-	return kitrepository.CrudRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), id, entitySysLog)
+	allowed, note := logRemoveGuard(ctx, []string{id})
+	if allowed == nil {
+		return fail(note)
+	}
+	res := kitrepository.CrudRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), id, entitySysLog)
+	if res.Code == 1 {
+		res.Message = msgDeleteOK + note
+	}
+	return res
 }
 
-/** BatchRemoveSysLog 批量软删除 by:Leftyer dt:2024-08-06 */
+/** BatchRemoveSysLog 批量软删除：同上闸门，窗口内记录跳过并回明确条数 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) BatchRemoveSysLog(ctx context.Context, ids []string) kitutility.APIResult {
 	if err := requirePermis(ctx, `LogInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
 	}
-	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), ids, entitySysLog)
+	allowed, note := logRemoveGuard(ctx, ids)
+	if allowed == nil {
+		return fail(note)
+	}
+	res := kitrepository.CrudBatchRemove(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), allowed, entitySysLog)
+	if res.Code == 1 {
+		res.Message = fmt.Sprintf(`已删除 %d 条日志`, len(allowed)) + note
+	}
+	return res
 }

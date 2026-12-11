@@ -12,17 +12,18 @@
 
 ## 二、已登记风险
 
-### R1 用户主键存在两套取法
+### R1 用户主键取法已统一（v0.7.16 修复）
 
-- 现状：`requirePermis`、`currentRoleIDs`、`isRoot`、`CurrentOperatorID` 均读取快照影子字段 `u.Id`；业务侧另有 `SysUserDto.UserId()`。
-- 影响：若快照 `u.Id` 与业务主键不再等价，权限判定与审计归属会错配，且不会报错。
-- 处置：待统一为单一取法，以 `UserId()` 为唯一入口；改动涉及登录快照写入与上述读取点，需与升级回填一起发布。
+- 成因：`SysUserQuery` 同时嵌入 `QueryAuditShadow.Id`（浅层影子字段，`db:"-"`）与 `SysUser.BaseEntity.Id`，登录快照经 Mapper 只填前者，`u.Id` 取到的是影子字段，两套取法在代码里并存。
+- 处置：新增 `SysUserQuery.UserId()` 作为唯一取法（影子 Id 优先，为空回退基类 Id）；`SetCurrentUserInfo` 写入时把影子 Id 回填基类 Id，保证仓储查询条件与身份判定读到同一个值；`requirePermis`、`currentRoleIDs`、`RequireRootOrSystem`、`CurrentOperatorID`、`SyncCurrentUserInfo` 全部改走 `UserId()`。
+- 收尾要求：新增代码一律用 `UserId()`，禁止直读 `u.Id`。
 
-### R2 审计日志写入面
+### R2 审计日志写入与删除面（v0.7.16 收窄）
 
 - 已移除：`/AddSysLog`、`/UpdateSysLog` 两条 HTTP 路由。审计日志只由服务端内部 `ManSysLogService().AddSysLog(...)` 写入，前端无调用方，外部不应能增改审计数据。
-- 保留：`/DeleteSysLog`、`/BatchRemoveSysLog`，由 more-web 设置页"清空日志"使用，仍受 `requirePermis` 约束。
-- 残余：删除日志会破坏审计完整性，建议后续改为"保留窗口 + 仅 root 可删"，当前未做。more-empty / more-daily 通过 Wails bindings 直连服务方法，不经 HTTP 路由，同样只受 `requirePermis` 约束。
+- 删除闸门：`RemoveSysLog`、`BatchRemoveSysLog` 经 `logRemoveGuard` 双重限制——仅保留账号（`isRootUser`）或系统上下文可删；只放行超过 `LogRetainDays`（90 天）的记录，窗口内记录跳过并在返回消息中给出条数。
+- 保留：两条删除路由本身，由 more-web 设置页"清空日志"使用，另受 `requirePermis` 约束。more-empty / more-daily 通过 Wails bindings 直连服务方法，不经 HTTP 路由，同样受上述闸门约束。
+- 残余：`LogRetainDays` 为常量而非配置项，调整需重新发版；编辑日志（`EditSysLog`）仍允许有权限者补录，未加 root 限制。
 
 ### R3 前端类型桥接
 

@@ -450,13 +450,13 @@ func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 /** RequireRootOrSystem 破坏性初始化操作的准入判定：系统调用或超级管理员放行，其余一律拒绝 by:Leftyer dt:2024-08-06 */
 func RequireRootOrSystem(ctx context.Context) error {
 	u := kitrepository.CurrentUser(ctx)
-	if u == nil || u.Id == `` {
+	if u == nil || u.UserId() == `` {
 		if kitrepository.IsSystemContext(ctx) {
 			return nil
 		}
 		return errors.New(`未登录或会话已失效，请重新登录`)
 	}
-	if isRootUser(u.AccountType, u.Id) {
+	if isRootUser(u.AccountType, u.UserId()) {
 		return nil
 	}
 	return errors.New(`仅超级管理员可重置系统数据`)
@@ -465,7 +465,7 @@ func RequireRootOrSystem(ctx context.Context) error {
 /** requirePermis 写操作前置校验：无身份快照一律拒绝，仅系统调用标记放行；其余按 MenuTag|ActionCode 命中判定，root 角色靠权限全量而非此处 bypass by:Leftyer dt:2024-08-06 */
 func requirePermis(ctx context.Context, menuTag, actionCode string) error {
 	u := kitrepository.CurrentUser(ctx)
-	if u == nil || u.Id == `` {
+	if u == nil || u.UserId() == `` {
 		if kitrepository.IsSystemContext(ctx) {
 			return nil
 		}

@@ -18,8 +18,13 @@ var currentUserInfo atomic.Pointer[SysUserQuery]
 /** ctxUserKey 请求级当前用户的上下文键，空结构体避免与其它包键冲突 by:Leftyer dt:2024-08-06 */
 type ctxUserKey struct{}
 
-/** SetCurrentUserInfo: 原子替换全局登录快照（桌面端登录/登出唯一写入点） by:Leftyer dt:2024-08-06 */
-func SetCurrentUserInfo(u *SysUserQuery) { currentUserInfo.Store(u) }
+/** SetCurrentUserInfo: 原子替换全局登录快照（桌面端登录/登出唯一写入点）；写入时把影子 Id 回填到基类 Id，保证仓储查询条件与身份判定读到同一个主键 by:Leftyer dt:2024-08-06 */
+func SetCurrentUserInfo(u *SysUserQuery) {
+	if u != nil && u.QueryAuditShadow.Id != `` && u.BaseEntity.Id == `` {
+		u.BaseEntity.Id = u.QueryAuditShadow.Id
+	}
+	currentUserInfo.Store(u)
+}
 
 /** GetCurrentUserInfo: 读取全局登录快照；仅桌面端等价于当前用户，API 端请改用 CurrentUser(ctx) by:Leftyer dt:2024-08-06 */
 func GetCurrentUserInfo() *SysUserQuery { return currentUserInfo.Load() }
@@ -66,11 +71,11 @@ func IsSystemContext(ctx context.Context) bool {
 func CurrentOperatorID(ctx ...context.Context) string {
 	if len(ctx) > 0 {
 		if u := CurrentUser(ctx[0]); u != nil {
-			return u.Id
+			return u.UserId()
 		}
 	}
 	if u := currentUserInfo.Load(); u != nil {
-		return u.Id
+		return u.UserId()
 	}
 	return ``
 }

@@ -53,6 +53,14 @@ type SysUserQuery struct {
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
 }
 
+/** UserId 当前用户主键的唯一取法：本类型同时嵌入 QueryAuditShadow.Id（浅层影子字段）与 SysUser.BaseEntity.Id，登录快照经 Mapper 只填前者，此处统一兜底，权限与审计一律走本方法 by:Leftyer dt:2024-08-06 */
+func (s *SysUserQuery) UserId() string {
+	if s.QueryAuditShadow.Id != `` {
+		return s.QueryAuditShadow.Id
+	}
+	return s.BaseEntity.Id
+}
+
 /** ISysUserRepo 操作人身份仓储接口 by:Leftyer dt:2024-08-06 */
 type ISysUserRepo interface {
 	IBaseRepository[SysUser, SysUserDto]

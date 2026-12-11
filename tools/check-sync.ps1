@@ -270,6 +270,25 @@ Check '两端生成类型正文同源' ($uiParts[1].Length -gt 0 -and $uiParts[1
 Check '生成类型首行各自身份正确' ($uiParts[0] -match 'kitTypes\.generated\.ts' -and $webParts[0] -match 'kitrepository\.ts') '首行文件名与目标不符，检查脚本 header'
 Check '生成类型接口数保持 28' (([regex]::Matches($genUiText, '(?m)^export interface \w+ \{')).Count -eq 28) '接口数变化，检查是否重跑脚本'
 Check '生成物带禁止手改标记' ($genUiText -match '禁止手改' -and $genWebText -match '禁止手改') '禁止手改标记被改'
+$genScript = Join-Path $root 'more-empty\tools\gen-kit-types.ps1'
+if (Test-Path $genScript) {
+    $tmpA = Join-Path ([IO.Path]::GetTempPath()) ('kitgen_ui_' + [guid]::NewGuid().ToString('N') + '.ts')
+    $tmpB = Join-Path ([IO.Path]::GetTempPath()) ('kitgen_web_' + [guid]::NewGuid().ToString('N') + '.ts')
+    & $genScript -Targets @($tmpA, $tmpB) *> $null
+    $regen = if (Test-Path $tmpA) { ReadText $tmpA } else { '' }
+    $regenParts = & $splitHead $regen
+    Check '生成类型由脚本重跑可复现' ($regenParts[1].Length -gt 0 -and $regenParts[1] -ceq $uiParts[1]) '重跑脚本产物与仓库文件不一致，文件可能被手改'
+    foreach ($t in @($tmpA, $tmpB)) { if (Test-Path $t) { [IO.File]::Delete($t) } }
+} else { Check '生成类型由脚本重跑可复现' $false '缺 more-empty\tools\gen-kit-types.ps1' }
+$kitMod = Join-Path $root 'more-kit\pkg\morekit'
+$logSvc = Join-Path $kitMod 'morekit_service_sys_log.go'
+$logBody = if (Test-Path $logSvc) { ReadText $logSvc } else { '' }
+Check '审计日志删除经保留窗口与保留账号闸门' ($logBody -match 'const LogRetainDays = 90' -and $logBody -match 'logRemoveGuard\(ctx, \[\]string\{id\}\)' -and $logBody -match 'logRemoveGuard\(ctx, ids\)') '删除入口未走 logRemoveGuard 或保留窗口被去掉'
+$permisFile = Join-Path $kitMod 'morekit_service_sys_role_permis.go'
+$sysFile = Join-Path $kitMod 'morekit_service_sys.go'
+$permisBody = if (Test-Path $permisFile) { ReadText $permisFile } else { '' }
+$sysBody = if (Test-Path $sysFile) { ReadText $sysFile } else { '' }
+Check '身份判定统一走 UserId()' ($permisBody -notmatch 'u\.Id ==' -and $sysBody -notmatch 'u\.Id ==' -and $sysBody -notmatch 'getUserRelevantInfo\(ctx, u\.Id\)') '授权链路仍有直读影子字段 u.Id'
 
 if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan
