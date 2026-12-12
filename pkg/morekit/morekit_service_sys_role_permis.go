@@ -416,6 +416,10 @@ func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 	}
 	items := make([]PermisItem, 0, len(tagOf)*len(codeOf))
 	roles := currentRoleIDs(ctx)
+	/** 无角色即无授权：空了直接短路，避免 RoleIdIn 空条件退化成全表授权 by:Leftyer dt:2024-08-06 */
+	if len(roles) == 0 {
+		return nil, nil
+	}
 	if isRoot(ctx, roles) {
 		for _, tag := range tagOf {
 			for _, code := range codeOf {

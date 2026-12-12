@@ -77,6 +77,7 @@ $boot = ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_bootstrap.go')
 Check 'EnableApproval 默认 false' ($boot -match '(?m)^\s*EnableApproval bool\s*$') '开关默认值被改动'
 Check '开关字典默认 0' ($seedText -match "'approval_enabled', '0'") '字典默认值不是 0'
 Check 'kit 有 approvalBlocked 门禁' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_biz_approval.go')) -match 'func approvalBlocked') '门禁函数缺失'
+Check 'kit 无角色短路授权' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_sys_role_permis.go')) -match '(?s)if len\(roles\) == 0 \{[\s\S]*?return nil, nil') 'currentPermisItems 空角色未短路，RoleIdIn 会退化成全表授权'
 
 Write-Host "`n[4] 依赖版本一致" -ForegroundColor Cyan
 $kitVersions = @()
