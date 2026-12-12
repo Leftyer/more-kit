@@ -55,7 +55,7 @@ func toUserDto(user *kitrepository.SysUser) kitrepository.SysUserDto {
 	return *dto
 }
 
-/** maskPhone 手机号脱敏：保留前三位与后四位，长度不足七位原样返回 by:Leftyer dt:2026-12-12 */
+/** maskPhone 手机号脱敏：保留前三位与后四位，长度不足七位原样返回 by:Leftyer dt:2024-08-06 */
 func maskPhone(phone string) string {
 	if len(phone) <= 7 {
 		return phone
@@ -63,7 +63,7 @@ func maskPhone(phone string) string {
 	return phone[:3] + `****` + phone[len(phone)-4:]
 }
 
-/** selfOnlyUser 无人员菜单查看权限时的降级视图：只回本人一条，手机号打码 by:Leftyer dt:2026-12-12 */
+/** selfOnlyUser 无人员菜单查看权限时的降级视图：只回本人一条，手机号打码 by:Leftyer dt:2024-08-06 */
 func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
 	u := kitrepository.CurrentUser(ctx)
 	if u == nil || u.UserId() == `` {
@@ -79,7 +79,7 @@ func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
 	return dto, nil
 }
 
-/** allowFullUserRead 人员域读权限：具备 UserInfoView|VIEW 才允许读全量，其余一律降级为本人视图 by:Leftyer dt:2026-12-12 */
+/** allowFullUserRead 人员域读权限：具备 UserInfoView|VIEW 才允许读全量，其余一律降级为本人视图 by:Leftyer dt:2024-08-06 */
 func allowFullUserRead(ctx context.Context) bool { return hasPermis(ctx, `UserInfoView`, actCodeView) }
 
 /** GetSysUserSingle 单条查询：按需忽略根账号过滤，返回前清除口令字段；无读权限只回本人 by:Leftyer dt:2024-08-06 */

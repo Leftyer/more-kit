@@ -330,7 +330,7 @@ func TestUpPwdKeepsCurrentUserSnapshot(t *testing.T) {
 	}
 }
 
-/** TestSystemContextIgnoresGlobalSnapshot 系统上下文只认 ctx，不得继承进程级登录快照；非系统上下文仍保留桌面端兜底 by:Leftyer dt:2026-12-12 */
+/** TestSystemContextIgnoresGlobalSnapshot 系统上下文只认 ctx，不得继承进程级登录快照；非系统上下文仍保留桌面端兜底 by:Leftyer dt:2024-08-06 */
 func TestSystemContextIgnoresGlobalSnapshot(t *testing.T) {
 	prev := kitrepository.GetCurrentUserInfo()
 	kitrepository.SetCurrentUserInfo(&kitrepository.SysUserQuery{Id: `global-user`, AccountNo: `global-user`, AccountType: 1})
@@ -343,7 +343,7 @@ func TestSystemContextIgnoresGlobalSnapshot(t *testing.T) {
 	}
 }
 
-/** TestReadGatesDegradeAndReject 读接口分级：无角色人员列表降级为本人并打码，日志与角色直接拒绝 by:Leftyer dt:2026-12-12 */
+/** TestReadGatesDegradeAndReject 读接口分级：无角色人员列表降级为本人并打码，日志与角色直接拒绝 by:Leftyer dt:2024-08-06 */
 func TestReadGatesDegradeAndReject(t *testing.T) {
 	withServiceDB(t)
 	sysCtx := kitrepository.SystemContext(context.Background())

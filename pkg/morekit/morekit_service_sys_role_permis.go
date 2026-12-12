@@ -507,7 +507,7 @@ func requirePermis(ctx context.Context, menuTag, actionCode string) error {
 	return errors.New(`当前账号没有该操作的授权`)
 }
 
-/** hasPermis 只读判定：系统上下文直接放行，其余按 MenuTag|ActionCode 命中授权项 by:Leftyer dt:2026-12-12 */
+/** hasPermis 只读判定：系统上下文直接放行，其余按 MenuTag|ActionCode 命中授权项 by:Leftyer dt:2024-08-06 */
 func hasPermis(ctx context.Context, menuTag, actionCode string) bool {
 	if kitrepository.IsSystemContext(ctx) {
 		return true
@@ -524,7 +524,7 @@ func hasPermis(ctx context.Context, menuTag, actionCode string) bool {
 	return false
 }
 
-/** requireReadPermis 读接口前置校验：命中直接返回 nil，否则返回与写接口同口径的拒绝文案 by:Leftyer dt:2026-12-12 */
+/** requireReadPermis 读接口前置校验：命中直接返回 nil，否则返回与写接口同口径的拒绝文案 by:Leftyer dt:2024-08-06 */
 func requireReadPermis(ctx context.Context, menuTag, actionCode string) error {
 	if hasPermis(ctx, menuTag, actionCode) {
 		return nil
