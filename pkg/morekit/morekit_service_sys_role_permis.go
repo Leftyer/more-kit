@@ -528,6 +528,20 @@ func requireRootOrSystem(ctx context.Context, denied string) error {
 	return errors.New(denied)
 }
 
+/** permisMatched 授权项匹配：menuTag 为空表示不限菜单 by:Leftyer dt:2024-08-06 */
+func permisMatched(ctx context.Context, menuTag, actionCode string) (bool, error) {
+	items, err := currentPermisItems(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, it := range items {
+		if it.ActionCode == actionCode && (menuTag == `` || it.MenuTag == menuTag) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 /** requirePermis 写操作前置校验：无身份快照一律拒绝，仅系统调用标记放行；其余按 MenuTag|ActionCode 命中判定，root 角色靠权限全量而非此处 bypass by:Leftyer dt:2024-08-06 */
 func requirePermis(ctx context.Context, menuTag, actionCode string) error {
 	u := kitrepository.CurrentUser(ctx)
@@ -537,14 +551,12 @@ func requirePermis(ctx context.Context, menuTag, actionCode string) error {
 		}
 		return errors.New(`未登录或会话已失效，请重新登录`)
 	}
-	items, err := currentPermisItems(ctx)
+	ok, err := permisMatched(ctx, menuTag, actionCode)
 	if err != nil {
 		return err
 	}
-	for _, it := range items {
-		if it.MenuTag == menuTag && it.ActionCode == actionCode {
-			return nil
-		}
+	if ok {
+		return nil
 	}
 	return errors.New(`当前账号没有该操作的授权`)
 }
@@ -554,16 +566,8 @@ func hasPermis(ctx context.Context, menuTag, actionCode string) bool {
 	if kitrepository.IsSystemContext(ctx) {
 		return true
 	}
-	items, err := currentPermisItems(ctx)
-	if err != nil {
-		return false
-	}
-	for _, it := range items {
-		if it.MenuTag == menuTag && it.ActionCode == actionCode {
-			return true
-		}
-	}
-	return false
+	ok, _ := permisMatched(ctx, menuTag, actionCode)
+	return ok
 }
 
 /** requireReadPermis 读接口前置校验：命中直接返回 nil，否则返回与写接口同口径的拒绝文案 by:Leftyer dt:2024-08-06 */
@@ -585,14 +589,12 @@ func RequireActionCode(ctx context.Context, actionCode string) error {
 	if u := kitrepository.CurrentUser(ctx); u == nil || u.UserId() == `` {
 		return errors.New(`未登录或会话已失效，请重新登录`)
 	}
-	items, err := currentPermisItems(ctx)
+	ok, err := permisMatched(ctx, ``, actionCode)
 	if err != nil {
 		return err
 	}
-	for _, it := range items {
-		if it.ActionCode == actionCode {
-			return nil
-		}
+	if ok {
+		return nil
 	}
 	return errors.New(`当前账号没有该操作的授权`)
 }

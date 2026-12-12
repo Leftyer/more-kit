@@ -170,6 +170,19 @@ $webCopies = @(Get-ChildItem $webTypeDir -File -ErrorAction SilentlyContinue | W
 Check 'more-web 不再保留 kit 类型副本' ($webCopies.Count -eq 0) ("残留：" + (($webCopies | ForEach-Object { $_.Name }) -join ', '))
 $webLocalRefs = @(Get-ChildItem (Join-Path $root 'more-web\frontend\src') -Recurse -Include *.ts, *.tsx -File | Where-Object { (ReadText $_.FullName) -match '@/types/(kitrepository|kitexport)' })
 Check 'more-web 类型引用统一走 @leftyer/ui' ($webLocalRefs.Count -eq 0) ("残留：" + (($webLocalRefs | ForEach-Object { $_.Name }) -join ', '))
+$authSrc = ReadText (Join-Path $root 'more-api\handlers\authGroup.go')
+$resRoutes = @()
+foreach ($ep in @('/uploadFile', '/BatchFile', '/Export')) {
+    $pat = [regex]::Escape('`' + $ep + '`')
+    $resRoutes += [pscustomobject]@{ Endpoint = $ep; Line = (($authSrc -split "`r?`n") | Where-Object { $_ -match $pat } | Select-Object -First 1) }
+}
+$ungated = @($resRoutes | Where-Object { -not ($_.Line -match 'actionGate') })
+Check '资源域端点全部在路由层声明动作门禁' ($ungated.Count -eq 0) ("未声明：" + (($ungated | ForEach-Object { $_.Endpoint }) -join ', '))
+$mismatch = @($resRoutes | Where-Object { $_.Endpoint -eq '/uploadFile' -and $_.Line -notmatch 'actionGate\(`UPLOAD`\)' })
+$mismatch += @($resRoutes | Where-Object { $_.Endpoint -ne '/uploadFile' -and $_.Line -notmatch 'actionGate\(`DOWNLOAD`\)' })
+Check '资源域动作码与端点语义对齐' ($mismatch.Count -eq 0) ("错配：" + (($mismatch | ForEach-Object { $_.Endpoint }) -join ', '))
+$upHandler = [regex]::Match((ReadText (Join-Path $root 'more-api\managers\manager.go')), '(?s)func HandleUploadFile\(.*?\n\}')
+Check '上传 handler 不重复动作判定' (-not $upHandler.Value.Contains('RequireActionCode')) 'handler 与路由层双写，移除 handler 内的 RequireActionCode'
 $emptyReadme = ReadText (Join-Path $root 'more-empty\README.md')
 Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
 $selfText = ReadText $PSCommandPath

@@ -64,7 +64,6 @@ var seedActions = []seedAction{
 	{`01a02a8d-7aac-7741-94db-1a9ca78e2f06`, `DELETE`, `删除`, 8, 4},
 	{`01a02a8e-ac62-74c5-a8a1-942cc4f6231f`, `UPLOAD`, `上传`, 16, 5},
 	{`01a02a8f-13db-720b-a896-dbb80e4a7593`, `DOWNLOAD`, `下载`, 32, 6},
-	{`01a02a8f-6d41-7a50-b272-3b8bc168eeac`, `SHARE`, `分享`, 64, 7},
 }
 
 /** seedActionSpecs 生成 sys_action 插入语句 by:Leftyer dt:2024-08-06 */
