@@ -24,30 +24,47 @@ func ManSysUserOrgRoleService() *SysUserOrgRoleService {
 	return &SysUserOrgRoleService{}
 }
 
-/** GetSysUserOrgRoleSingle 单条查询 by:Leftyer dt:2024-08-06 */
+/** GetSysUserOrgRoleSingle 单条查询：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleSingle(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `UserInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`)
 }
 
-/** GetSysUserOrgRoleList 列表查询 by:Leftyer dt:2024-08-06 */
+/** GetSysUserOrgRoleList 列表查询：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleList(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `UserInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudGetList(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`, ``, ``)
 }
 
-/** GetSysUserOrgRoleCount 只查总数 by:Leftyer dt:2024-08-06 */
+/** GetSysUserOrgRoleCount 只查总数：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleCount(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `UserInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`)
 }
 
-/** GetSysUserOrgRolePage 分页查询 by:Leftyer dt:2024-08-06 */
+/** GetSysUserOrgRolePage 分页查询：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRolePage(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `UserInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`)
 }
 
-/** GetSysUserOrgRoleByUser 按用户查绑定 by:Leftyer dt:2024-08-06 */
+/** GetSysUserOrgRoleByUser 按用户查绑定：本人绑定放行，查他人需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByUser(ctx context.Context, userId string) kitutility.APIResult {
 	if userId == `` {
 		return fail(`用户ID不能为空`)
+	}
+	if u := kitrepository.CurrentUser(ctx); u == nil || u.UserId() != userId {
+		if err := requireReadPermis(ctx, `UserInfoView`, actCodeView); err != nil {
+			return fail(err.Error())
+		}
 	}
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(
 		ctx, kitrepository.SysUserOrgRoleDto{UserId: userId, SortField: colCTime, SortType: orderDesc},
@@ -58,8 +75,11 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByUser(ctx context.Context, use
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/** GetSysUserOrgRoleByOrg 按组织查绑定 by:Leftyer dt:2024-08-06 */
+/** GetSysUserOrgRoleByOrg 按组织查绑定：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByOrg(ctx context.Context, orgId string) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `UserInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	if orgId == `` {
 		return fail(`组织ID不能为空`)
 	}
@@ -72,8 +92,11 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByOrg(ctx context.Context, orgI
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/** GetSysUserOrgRoleByRole 按角色查绑定 by:Leftyer dt:2024-08-06 */
+/** GetSysUserOrgRoleByRole 按角色查绑定：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByRole(ctx context.Context, roleId string) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `UserInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	if roleId == `` {
 		return fail(`角色ID不能为空`)
 	}

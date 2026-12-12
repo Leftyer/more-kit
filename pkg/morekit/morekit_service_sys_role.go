@@ -22,8 +22,11 @@ func ManSysRoleService() *SysRoleService {
 	return &SysRoleService{}
 }
 
-/** GetSysRoleSingle 单条查询 by:Leftyer dt:2024-08-06 */
+/** GetSysRoleSingle 单条查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
 	role, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetSingle(ctx, dto)
@@ -36,8 +39,11 @@ func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitreposito
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role)}
 }
 
-/** GetSysRoleList 列表查询 by:Leftyer dt:2024-08-06 */
+/** GetSysRoleList 列表查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleList(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
 	dto.SortField = `sortorder`
@@ -49,8 +55,11 @@ func (s *SysRoleService) GetSysRoleList(ctx context.Context, query kitrepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysRole, kitrepository.SysRoleDto](list)}
 }
 
-/** GetSysRoleCount 只查总数 by:Leftyer dt:2024-08-06 */
+/** GetSysRoleCount 只查总数：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleCount(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
 	total, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetCount(ctx, dto)
@@ -60,8 +69,11 @@ func (s *SysRoleService) GetSysRoleCount(ctx context.Context, query kitrepositor
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
 }
 
-/** GetSysRolePage 分页查询 by:Leftyer dt:2024-08-06 */
+/** GetSysRolePage 分页查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
+	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+		return fail(err.Error())
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
 	dto.IgnoreRoot = true
 	pageRes, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetPage(ctx, dto)

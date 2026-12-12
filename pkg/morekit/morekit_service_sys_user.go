@@ -55,8 +55,42 @@ func toUserDto(user *kitrepository.SysUser) kitrepository.SysUserDto {
 	return *dto
 }
 
-/** GetSysUserSingle 单条查询：按需忽略根账号过滤，返回前清除口令字段 by:Leftyer dt:2024-08-06 */
+/** maskPhone 手机号脱敏：保留前三位与后四位，长度不足七位原样返回 by:Leftyer dt:2026-12-12 */
+func maskPhone(phone string) string {
+	if len(phone) <= 7 {
+		return phone
+	}
+	return phone[:3] + `****` + phone[len(phone)-4:]
+}
+
+/** selfOnlyUser 无人员菜单查看权限时的降级视图：只回本人一条，手机号打码 by:Leftyer dt:2026-12-12 */
+func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
+	u := kitrepository.CurrentUser(ctx)
+	if u == nil || u.UserId() == `` {
+		return kitrepository.SysUserDto{}, errors.New(`未登录或会话已失效，请重新登录`)
+	}
+	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: u.UserId()})
+	if err != nil {
+		return kitrepository.SysUserDto{}, err
+	}
+	kitrepository.CleanSysUserPwd(user)
+	dto := toUserDto(user)
+	dto.Phone = maskPhone(dto.Phone)
+	return dto, nil
+}
+
+/** allowFullUserRead 人员域读权限：具备 UserInfoView|VIEW 才允许读全量，其余一律降级为本人视图 by:Leftyer dt:2026-12-12 */
+func allowFullUserRead(ctx context.Context) bool { return hasPermis(ctx, `UserInfoView`, actCodeView) }
+
+/** GetSysUserSingle 单条查询：按需忽略根账号过滤，返回前清除口令字段；无读权限只回本人 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
+	if !allowFullUserRead(ctx) {
+		dto, err := selfOnlyUser(ctx)
+		if err != nil {
+			return fail(err.Error())
+		}
+		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: dto}
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
 	user, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, dto)
@@ -70,8 +104,15 @@ func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitreposito
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: toUserDto(user)}
 }
 
-/** GetSysUserList 列表查询 by:Leftyer dt:2024-08-06 */
+/** GetSysUserList 列表查询；无读权限只回本人 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) GetSysUserList(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
+	if !allowFullUserRead(ctx) {
+		dto, err := selfOnlyUser(ctx)
+		if err != nil {
+			return fail(err.Error())
+		}
+		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: []kitrepository.SysUserDto{dto}}
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
 	list, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetList(ctx, dto)
@@ -84,8 +125,14 @@ func (s *SysUserService) GetSysUserList(ctx context.Context, query kitrepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: fillProtectedValues(kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](list))}
 }
 
-/** GetSysUserCount 只查总数 by:Leftyer dt:2024-08-06 */
+/** GetSysUserCount 只查总数；无读权限降级为 1（仅本人） by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) GetSysUserCount(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
+	if !allowFullUserRead(ctx) {
+		if _, err := selfOnlyUser(ctx); err != nil {
+			return fail(err.Error())
+		}
+		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: 1}
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
 	total, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetCount(ctx, dto)
@@ -95,8 +142,15 @@ func (s *SysUserService) GetSysUserCount(ctx context.Context, query kitrepositor
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
 }
 
-/** GetSysUserPage 分页查询 by:Leftyer dt:2024-08-06 */
+/** GetSysUserPage 分页查询；无读权限降级为单页单条（仅本人，手机号打码） by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
+	if !allowFullUserRead(ctx) {
+		dto, err := selfOnlyUser(ctx)
+		if err != nil {
+			return fail(err.Error())
+		}
+		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitutility.PageResult[kitrepository.SysUserDto]{List: []*kitrepository.SysUserDto{&dto}, Total: 1}}
+	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
 	pageRes, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetPage(ctx, dto)

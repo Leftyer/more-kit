@@ -342,3 +342,31 @@ func TestSystemContextIgnoresGlobalSnapshot(t *testing.T) {
 		t.Fatalf(`非系统上下文应保留全局兜底，实际 %v`, u)
 	}
 }
+
+/** TestReadGatesDegradeAndReject 读接口分级：无角色人员列表降级为本人并打码，日志与角色直接拒绝 by:Leftyer dt:2026-12-12 */
+func TestReadGatesDegradeAndReject(t *testing.T) {
+	withServiceDB(t)
+	sysCtx := kitrepository.SystemContext(context.Background())
+	user := &kitrepository.SysUser{AccountNo: `gate-user`, Phone: `13800001111`, AccountType: 3}
+	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(sysCtx, user); err != nil {
+		t.Fatalf(`写入用户失败: %v`, err)
+	}
+	me := kitrepository.WithCurrentUser(context.Background(), &kitrepository.SysUserQuery{Id: user.Id, AccountNo: `gate-user`, AccountType: 3})
+	res := morekit.ManSysUserService().GetSysUserList(me, kitrepository.SysUserQuery{})
+	if res.Code != 1 {
+		t.Fatalf(`人员列表降级失败: %s`, res.Message)
+	}
+	list, ok := res.Data.([]kitrepository.SysUserDto)
+	if !ok || len(list) != 1 || list[0].Id != user.Id || list[0].Phone != `138****1111` {
+		t.Fatalf(`降级结果不符合预期: %+v`, res.Data)
+	}
+	if r := morekit.ManSysLogService().GetSysLogPage(me, kitrepository.SysLogQuery{}); r.Code != 0 {
+		t.Fatalf(`日志读应被拒，实际 Code=%v`, r.Code)
+	}
+	if r := morekit.ManSysRoleService().GetSysRoleList(me, kitrepository.SysRoleQuery{}); r.Code != 0 {
+		t.Fatalf(`角色读应被拒，实际 Code=%v`, r.Code)
+	}
+	if r := morekit.ManSysRolePermisService().GetSysRolePermisPage(me, kitrepository.SysRolePermisQuery{}); r.Code != 0 {
+		t.Fatalf(`权限矩阵读应被拒，实际 Code=%v`, r.Code)
+	}
+}
