@@ -37,11 +37,14 @@ func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
 	return context.WithValue(ctx, ctxUserKey{}, u)
 }
 
-/** CurrentUser 读取当前用户：ctx 优先，全局兜底；桌面端不写 ctx，行为与旧版一致 by:Leftyer dt:2024-08-06 */
+/** CurrentUser 读取当前用户：ctx 优先，全局兜底；系统上下文只认 ctx，禁止继承进程级登录快照（匿名准入不得借到他人身份） by:Leftyer dt:2026-12-12 */
 func CurrentUser(ctx context.Context) *SysUserQuery {
 	if ctx != nil {
 		if u, ok := ctx.Value(ctxUserKey{}).(*SysUserQuery); ok && u != nil {
 			return u
+		}
+		if IsSystemContext(ctx) {
+			return nil
 		}
 	}
 	return currentUserInfo.Load()

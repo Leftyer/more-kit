@@ -329,3 +329,16 @@ func TestUpPwdKeepsCurrentUserSnapshot(t *testing.T) {
 		t.Fatalf(`改密后写操作不应报未登录，实际 %s`, res.Message)
 	}
 }
+
+/** TestSystemContextIgnoresGlobalSnapshot 系统上下文只认 ctx，不得继承进程级登录快照；非系统上下文仍保留桌面端兜底 by:Leftyer dt:2026-12-12 */
+func TestSystemContextIgnoresGlobalSnapshot(t *testing.T) {
+	prev := kitrepository.GetCurrentUserInfo()
+	kitrepository.SetCurrentUserInfo(&kitrepository.SysUserQuery{Id: `global-user`, AccountNo: `global-user`, AccountType: 1})
+	t.Cleanup(func() { kitrepository.SetCurrentUserInfo(prev) })
+	if u := kitrepository.CurrentUser(kitrepository.SystemContext(context.Background())); u != nil {
+		t.Fatalf(`系统上下文继承了全局快照: %s`, u.Id)
+	}
+	if u := kitrepository.CurrentUser(context.Background()); u == nil || u.Id != `global-user` {
+		t.Fatalf(`非系统上下文应保留全局兜底，实际 %v`, u)
+	}
+}

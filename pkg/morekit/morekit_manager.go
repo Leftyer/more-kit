@@ -31,8 +31,11 @@ func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
 	return kitrepository.WithCurrentUser(ctx, u)
 }
 
-/** CurrentUser 读取当前用户：ctx 优先，全局兜底；桌面端不写 ctx 时与旧行为一致 by:Leftyer dt:2024-08-06 */
+/** CurrentUser 读取当前用户：ctx 优先，全局兜底；系统上下文只认 ctx by:Leftyer dt:2024-08-06 */
 func CurrentUser(ctx context.Context) *SysUserQuery { return kitrepository.CurrentUser(ctx) }
+
+/** SystemContext 标记 ctx 为系统调用：授权在无登录态下放行，且不继承进程级登录快照；匿名注册等准入必须使用 by:Leftyer dt:2026-12-12 */
+func SystemContext(ctx context.Context) context.Context { return kitrepository.SystemContext(ctx) }
 
 /** ColumnMeta 类型别名再导出，宿主无需直接导入 kitrepository by:Leftyer dt:2024-08-06 */
 type ColumnMeta = kitrepository.ColumnMeta
