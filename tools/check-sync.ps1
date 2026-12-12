@@ -165,11 +165,11 @@ foreach ($repo in @('more-empty', 'more-daily')) {
     }
     Check "$repo 审批开关读取收敛 morekit" ($flagHits.Count -eq 0) ($flagHits -join ', ')
 }
-$webTypes = ReadText (Join-Path $root 'more-web\frontend\src\types\kitrepository.ts')
-$goDtoNames = @(Get-ChildItem (Join-Path $root 'more-kit\internal\kitrepository\*.go') | Where-Object { $_.Name -notmatch '_test' } | ForEach-Object { [regex]::Matches((ReadText $_.FullName), '(?m)^type (\w+) struct') } | ForEach-Object { $_.Groups[1].Value })
-$webDtoNames = @([regex]::Matches($webTypes, '(?m)^export interface (\w+)') | ForEach-Object { $_.Groups[1].Value })
-$dtoGap = @($webDtoNames | Where-Object { $goDtoNames -notcontains $_ })
-Check 'more-web DTO 快照与 more-kit 结构体对齐' ($webDtoNames.Count -gt 0 -and $dtoGap.Count -eq 0) ("$($webDtoNames.Count) 个快照，孤儿：" + ($dtoGap -join ', '))
+$webTypeDir = Join-Path $root 'more-web\frontend\src\types'
+$webCopies = @(Get-ChildItem $webTypeDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -in @('kitrepository.ts', 'kitexport.ts') })
+Check 'more-web 不再保留 kit 类型副本' ($webCopies.Count -eq 0) ("残留：" + (($webCopies | ForEach-Object { $_.Name }) -join ', '))
+$webLocalRefs = @(Get-ChildItem (Join-Path $root 'more-web\frontend\src') -Recurse -Include *.ts, *.tsx -File | Where-Object { (ReadText $_.FullName) -match '@/types/(kitrepository|kitexport)' })
+Check 'more-web 类型引用统一走 @leftyer/ui' ($webLocalRefs.Count -eq 0) ("残留：" + (($webLocalRefs | ForEach-Object { $_.Name }) -join ', '))
 $emptyReadme = ReadText (Join-Path $root 'more-empty\README.md')
 Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
 $selfText = ReadText $PSCommandPath
@@ -280,25 +280,20 @@ Check '三宿主 src 不再 void 后返回空 Promise 吞错误' ($swallowHits.C
 $sortHits = @(Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter *.go -File | Where-Object { (ReadText $_.FullName).Contains('sort.Slice') })
 Check 'more-kit 排序统一 slices.SortFunc' ($sortHits.Count -eq 0) ("残留文件：" + (($sortHits | ForEach-Object { $_.Name }) -join ', '))
 $genUi = Join-Path $root 'more-ui\src\kitTypes.generated.ts'
-$genWeb = Join-Path $root 'more-web\frontend\src\types\kitrepository.ts'
-$genUiText = if (Test-Path $genUi) { ReadText $genUi } else { '' }
-$genWebText = if (Test-Path $genWeb) { ReadText $genWeb } else { '' }
+$genUiText = ReadText $genUi
 $splitHead = { param($t) $i = $t.IndexOf("`n"); if ($i -lt 0) { @('', '') } else { @($t.Substring(0, $i), $t.Substring($i + 1)) } }
 $uiParts = & $splitHead $genUiText
-$webParts = & $splitHead $genWebText
-Check '两端生成类型正文同源' ($uiParts[1].Length -gt 0 -and $uiParts[1] -ceq $webParts[1]) 'kitTypes.generated.ts 与 kitrepository.ts 正文不一致，重跑 gen-kit-types.ps1'
-Check '生成类型首行各自身份正确' ($uiParts[0] -match 'kitTypes\.generated\.ts' -and $webParts[0] -match 'kitrepository\.ts') '首行文件名与目标不符，检查脚本 header'
+Check '生成类型首行标识正确' ($uiParts[0] -match 'kitTypes\.generated\.ts') '首行文件名与目标不符，检查脚本 header'
 Check '生成类型接口数保持 28' (([regex]::Matches($genUiText, '(?m)^export interface \w+ \{')).Count -eq 28) '接口数变化，检查是否重跑脚本'
-Check '生成物带禁止手改标记' ($genUiText -match '禁止手改' -and $genWebText -match '禁止手改') '禁止手改标记被改'
+Check '生成物带禁止手改标记' ($genUiText -match '禁止手改') '禁止手改标记被改'
 $genScript = Join-Path $root 'more-empty\tools\gen-kit-types.ps1'
 if (Test-Path $genScript) {
     $tmpA = Join-Path ([IO.Path]::GetTempPath()) ('kitgen_ui_' + [guid]::NewGuid().ToString('N') + '.ts')
-    $tmpB = Join-Path ([IO.Path]::GetTempPath()) ('kitgen_web_' + [guid]::NewGuid().ToString('N') + '.ts')
-    & $genScript -Targets @($tmpA, $tmpB) *> $null
+    & $genScript -Targets @($tmpA) *> $null
     $regen = if (Test-Path $tmpA) { ReadText $tmpA } else { '' }
     $regenParts = & $splitHead $regen
     Check '生成类型由脚本重跑可复现' ($regenParts[1].Length -gt 0 -and $regenParts[1] -ceq $uiParts[1]) '重跑脚本产物与仓库文件不一致，文件可能被手改'
-    foreach ($t in @($tmpA, $tmpB)) { if (Test-Path $t) { [IO.File]::Delete($t) } }
+    if (Test-Path $tmpA) { [IO.File]::Delete($tmpA) }
 } else { Check '生成类型由脚本重跑可复现' $false '缺 more-empty\tools\gen-kit-types.ps1' }
 $kitMod = Join-Path $root 'more-kit\pkg\morekit'
 $logSvc = Join-Path $kitMod 'morekit_service_sys_log.go'
