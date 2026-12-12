@@ -134,6 +134,7 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     $settingText = ReadText (Join-Path $root "$repo\frontend\src\pages\SettingView\SettingView.tsx")
     Check "$repo pages\SettingView\SettingView.tsx 走共享实现" ($settingText -match '@leftyer/ui' -and $settingText.Length -lt 9000) '该页面又长出本地实现'
     $mergedPages = @{ 'ApprovalView\ApprovalView.tsx' = @('ApprovalFlowView', 'ApprovalTaskView', 'ApprovalRecordView') }
+    if ($repo -eq 'more-empty') { $mergedPages['BizView\BizView.tsx'] = @('DocView', 'LeaveView') }
     if ($repo -eq 'more-daily') { $mergedPages = @{ 'ApprovalView\ApprovalView.tsx' = @('ApprovalFlowView', 'ApprovalTaskView', 'ApprovalRecordView'); 'DailyView\DailyView.tsx' = @('DiaryView', 'ReviewView', 'TodoView', 'NotepadView'); 'CleanView\CleanView.tsx' = @('JunkView', 'LargeFileView') } }
     foreach ($page in $mergedPages.Keys) {
         $pagePath = Join-Path $root "$repo\frontend\src\pages\$page"
