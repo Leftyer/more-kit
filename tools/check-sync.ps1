@@ -107,7 +107,7 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
     $authText = ReadText (Join-Path $root "$repo\frontend\src\store\auth.ts")
     Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
-    $shims = @('components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\ExportPlugin.tsx')
+    $shims = @('components\Layout\HeaderLayout.tsx')
     if ($repo -eq 'more-daily') { $shims = @('components\HeaderLayout.tsx') }
     foreach ($shim in $shims) {
         $shimText = ReadText (Join-Path $root "$repo\frontend\src\$shim")
@@ -119,6 +119,9 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     }
     if ($repo -eq 'more-daily') { Check 'more-daily 类型集中于 utils/util.ts' (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\utils\dailyTypes.ts"))) 'dailyTypes.ts 又出现，类型分裂' }
     if ($repo -eq 'more-daily') { Check 'more-daily 无 adapters 聚合壳' (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\components\adapters.tsx"))) 'adapters.tsx 又出现' }
+    foreach ($shell in @('components\ExportPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\UserInfoPlugin.tsx')) {
+        Check "$repo $shell 无引用壳已删除" (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\$shell"))) '宿主又长出零引用壳'
+    }
     $utilText = ReadText (Join-Path $root "$repo\frontend\src\utils\util.ts")
     $utilOk = $utilText -notmatch 'const CAPTCHA_POOL|export const captchaUtil =|export const exportUtility =|export const EXPORT_FORMAT_OPTIONS =|export const PLACEHOLDER ='
     Check "$repo utils/util.ts 展示层走共享实现" $utilOk 'utils/util.ts 又长出占位符/验证码/导出实现'
