@@ -338,14 +338,13 @@ const resTypeMenu = 1
 /** actCodeView: 查看权限位码，与前端 isViewAction 同口径；回填只授查看，等于“菜单可见且能回显” by:Leftyer dt:2024-08-06 */
 const actCodeView = `VIEW`
 
-/** 操作位码：与 sys_action.actcode 及前端 BUTTON 权限项同值，供写操作前置校验使用 by:Leftyer dt:2024-08-06 */
+/** 操作位码：与 sys_action.actcode 及前端 BUTTON 权限项同值；ADD/EDIT/DELETE/VIEW 供菜单域写读校验，UPLOAD/DOWNLOAD 供资源域（上传、导出）校验 by:Leftyer dt:2024-08-06 */
 const (
 	actCodeAdd      = `ADD`
 	actCodeEdit     = `EDIT`
 	actCodeDelete   = `DELETE`
 	actCodeUpload   = `UPLOAD`
 	actCodeDownload = `DOWNLOAD`
-	actCodeShare    = `SHARE`
 )
 
 /** grantRoleMenus: 给角色补齐默认菜单授权 by:Leftyer dt:2024-08-06 */
@@ -574,6 +573,26 @@ func requireReadPermis(ctx context.Context, menuTag, actionCode string) error {
 	}
 	if kitrepository.CurrentUser(ctx) == nil {
 		return errors.New(`未登录或会话已失效，请重新登录`)
+	}
+	return errors.New(`当前账号没有该操作的授权`)
+}
+
+/** RequireActionCode 资源域动作判定：不绑定具体菜单，任一菜单带该动作码即放行，系统上下文放行 by:Leftyer dt:2024-08-06 */
+func RequireActionCode(ctx context.Context, actionCode string) error {
+	if kitrepository.IsSystemContext(ctx) {
+		return nil
+	}
+	if u := kitrepository.CurrentUser(ctx); u == nil || u.UserId() == `` {
+		return errors.New(`未登录或会话已失效，请重新登录`)
+	}
+	items, err := currentPermisItems(ctx)
+	if err != nil {
+		return err
+	}
+	for _, it := range items {
+		if it.ActionCode == actionCode {
+			return nil
+		}
 	}
 	return errors.New(`当前账号没有该操作的授权`)
 }
