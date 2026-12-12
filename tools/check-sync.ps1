@@ -171,18 +171,26 @@ Check 'more-web 不再保留 kit 类型副本' ($webCopies.Count -eq 0) ("残留
 $webLocalRefs = @(Get-ChildItem (Join-Path $root 'more-web\frontend\src') -Recurse -Include *.ts, *.tsx -File | Where-Object { (ReadText $_.FullName) -match '@/types/(kitrepository|kitexport)' })
 Check 'more-web 类型引用统一走 @leftyer/ui' ($webLocalRefs.Count -eq 0) ("残留：" + (($webLocalRefs | ForEach-Object { $_.Name }) -join ', '))
 $authSrc = ReadText (Join-Path $root 'more-api\handlers\authGroup.go')
-$resRoutes = @()
-foreach ($ep in @('/uploadFile', '/BatchFile', '/Export')) {
-    $pat = [regex]::Escape('`' + $ep + '`')
-    $resRoutes += [pscustomobject]@{ Endpoint = $ep; Line = (($authSrc -split "`r?`n") | Where-Object { $_ -match $pat } | Select-Object -First 1) }
+$resBody = [regex]::Match($authSrc, '(?s)func resourceRoutes\(auth \*gin\.RouterGroup\) \{.*?\n\}').Value
+$resLines = @($resBody -split "`r?`n")
+$ungated = @()
+for ($i = 0; $i -lt $resLines.Count; $i++) {
+    if ($resLines[$i] -notmatch 'auth\.(POST|GET)\(') { continue }
+    $prev = if ($i -gt 0) { $resLines[$i - 1] } else { '' }
+    if ($resLines[$i] -notmatch 'actionGate\(' -and $prev -notmatch '豁免') { $ungated += $resLines[$i].Trim() }
 }
-$ungated = @($resRoutes | Where-Object { -not ($_.Line -match 'actionGate') })
-Check '资源域端点全部在路由层声明动作门禁' ($ungated.Count -eq 0) ("未声明：" + (($ungated | ForEach-Object { $_.Endpoint }) -join ', '))
-$mismatch = @($resRoutes | Where-Object { $_.Endpoint -eq '/uploadFile' -and $_.Line -notmatch 'actionGate\(`UPLOAD`\)' })
-$mismatch += @($resRoutes | Where-Object { $_.Endpoint -ne '/uploadFile' -and $_.Line -notmatch 'actionGate\(`DOWNLOAD`\)' })
-Check '资源域动作码与端点语义对齐' ($mismatch.Count -eq 0) ("错配：" + (($mismatch | ForEach-Object { $_.Endpoint }) -join ', '))
+Check '资源域端点全部声明动作门禁或显式豁免' (($resBody -ne '') -and ($ungated.Count -eq 0)) ("未交代：" + ($ungated -join ' | '))
+$gateMap = [ordered]@{ '/uploadFile' = 'UPLOAD'; '/BatchFile' = 'DOWNLOAD'; '/Export' = 'DOWNLOAD' }
+$mismatch = @()
+foreach ($ep in $gateMap.Keys) {
+    $hit = @($resLines | Where-Object { $_ -match [regex]::Escape('`' + $ep + '`') })
+    $gated = @($hit | Where-Object { $_ -match [regex]::Escape('actionGate(`' + $gateMap[$ep] + '`)') })
+    if ($hit.Count -eq 0 -or $gated.Count -eq 0) { $mismatch += $ep }
+}
+Check '资源域动作码与端点语义对齐' ($mismatch.Count -eq 0) ("错配：" + ($mismatch -join ', '))
 $upHandler = [regex]::Match((ReadText (Join-Path $root 'more-api\managers\manager.go')), '(?s)func HandleUploadFile\(.*?\n\}')
 Check '上传 handler 不重复动作判定' (-not $upHandler.Value.Contains('RequireActionCode')) 'handler 与路由层双写，移除 handler 内的 RequireActionCode'
+Check '导出服务注释声明菜单域边界' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_export.go')) -match '按菜单域收敛') 'ExportService 注释缺失，改为服务端取数时无提示收敛'
 $emptyReadme = ReadText (Join-Path $root 'more-empty\README.md')
 Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
 $selfText = ReadText $PSCommandPath

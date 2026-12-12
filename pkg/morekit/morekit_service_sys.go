@@ -272,7 +272,7 @@ var avatarMimes = map[string]string{
 	`.jpg`: `image/jpeg`, `.jpeg`: `image/jpeg`, `.png`: `image/png`, `.gif`: `image/gif`, `.webp`: `image/webp`,
 }
 
-/** GetAvatar 同时接受 '/Avatar/x.png' 与 'x.png'；只取文件名，防目录穿越 by:Leftyer dt:2024-08-06 */
+/** GetAvatar 同时接受 '/Avatar/x.png' 与 'x.png'；只取文件名防目录穿越，读前校验用户存在 by:Leftyer dt:2024-08-06 */
 func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.APIResult {
 	if filename == `` || strings.Contains(filename, `..`) {
 		return fail(`非法文件名`)
@@ -280,6 +280,10 @@ func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.
 	name := filepath.Base(strings.TrimPrefix(filename, `/Avatar/`))
 	if name == `` || name == `.` {
 		return fail(`非法文件名`)
+	}
+	/** 文件名即 userId.ext，用户不存在直接拒绝，杜绝按文件名探测任意 UUID by:Leftyer dt:2024-08-06 */
+	if _, err := kitrepository.SysUserRepo(kitrepository.DBManager).GetSingle(ctx, kitrepository.SysUserDto{Id: strings.TrimSuffix(name, filepath.Ext(name))}); err != nil {
+		return fail(`头像不存在`)
 	}
 	data, err := os.ReadFile(filepath.Join(CachePath, `Avatar`, name))
 	if err != nil {

@@ -26,23 +26,34 @@ func prepareAvatarDir(t *testing.T) {
 	morekit.CachePath = dir
 }
 
-/** TestGetAvatar 库内路径与纯文件名可用，越界与空名被拒 by:Leftyer dt:2024-08-06 */
+/** TestGetAvatar 库内路径与纯文件名可用，越界、空名与不存在用户被拒 by:Leftyer dt:2024-08-06 */
 func TestGetAvatar(t *testing.T) {
-	prepareAvatarDir(t)
+	ctx := kitrepository.SystemContext(context.Background())
+	withServiceDB(t)
+	user := kitSeedUser(t, `avatarread`)
+	cache := withAvatarCache(t)
+	dir := filepath.Join(cache, `Avatar`)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf(`创建头像目录失败: %v`, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, user.Id+`.png`), []byte(`png-bytes`), 0o644); err != nil {
+		t.Fatalf(`写入测试头像失败: %v`, err)
+	}
 	service := morekit.ManSysService()
 	cases := []struct {
 		name string
 		in   string
 		code float64
 	}{
-		{`库内路径`, `/Avatar/u1.png`, 1},
-		{`纯文件名`, `u1.png`, 1},
-		{`上级穿越`, `/Avatar/../../u1.png`, 0},
+		{`库内路径`, `/Avatar/` + user.Id + `.png`, 1},
+		{`纯文件名`, user.Id + `.png`, 1},
+		{`上级穿越`, `/Avatar/../../` + user.Id + `.png`, 0},
 		{`空文件名`, ``, 0},
+		{`用户不存在`, `/Avatar/01a02a00-0000-7000-8000-000000000000.png`, 0},
 	}
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
-			result := service.GetAvatar(kitrepository.SystemContext(context.Background()), item.in)
+			result := service.GetAvatar(ctx, item.in)
 			if result.Code != item.code {
 				t.Fatalf(`GetAvatar(%q) code=%v, want %v, message=%s`, item.in, result.Code, item.code, result.Message)
 			}
