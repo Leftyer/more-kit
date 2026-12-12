@@ -133,24 +133,19 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo main.tsx 先注册传输再初始化认证" ($mainText -match "import '\./utils/api';") 'main.tsx 缺少 api 副作用导入，刷新会退登录'
     $settingText = ReadText (Join-Path $root "$repo\frontend\src\pages\SettingView\SettingView.tsx")
     Check "$repo pages\SettingView\SettingView.tsx 走共享实现" ($settingText -match '@leftyer/ui' -and $settingText.Length -lt 9000) '该页面又长出本地实现'
+    $mergedPages = @{ 'ApprovalView\ApprovalView.tsx' = @('ApprovalFlowView', 'ApprovalTaskView', 'ApprovalRecordView') }
+    if ($repo -eq 'more-daily') { $mergedPages = @{ 'ApprovalView\ApprovalView.tsx' = @('ApprovalFlowView', 'ApprovalTaskView', 'ApprovalRecordView'); 'DailyView\DailyView.tsx' = @('DiaryView', 'ReviewView', 'TodoView', 'NotepadView'); 'CleanView\CleanView.tsx' = @('JunkView', 'LargeFileView') } }
+    foreach ($page in $mergedPages.Keys) {
+        $pagePath = Join-Path $root "$repo\frontend\src\pages\$page"
+        $pageText = ReadText $pagePath
+        $siblings = @(Get-ChildItem -LiteralPath (Split-Path $pagePath -Parent) -File -Filter *.tsx)
+        $pageOk = $siblings.Count -eq 1 -and $pageText -notmatch 'createAuthStore|localforage'
+        foreach ($name in $mergedPages[$page]) { $pageOk = $pageOk -and ($pageText -match "export function $name\b") }
+        Check "$repo pages\$page 单文件多导出" $pageOk '目录又散成多文件或页面自带认证实现'
+    }
     if ($repo -eq 'more-daily') {
-        $mergedPages = @{ 'ApprovalView\ApprovalView.tsx' = @('ApprovalFlowView', 'ApprovalTaskView', 'ApprovalRecordView'); 'DailyView\DailyView.tsx' = @('DiaryView', 'ReviewView', 'TodoView', 'NotepadView'); 'CleanView\CleanView.tsx' = @('JunkView', 'LargeFileView') }
-        foreach ($page in $mergedPages.Keys) {
-            $pagePath = Join-Path $root "$repo\frontend\src\pages\$page"
-            $pageText = ReadText $pagePath
-            $siblings = @(Get-ChildItem -LiteralPath (Split-Path $pagePath -Parent) -File -Filter *.tsx)
-            $pageOk = $siblings.Count -eq 1 -and $pageText -notmatch 'createAuthStore|localforage'
-            foreach ($name in $mergedPages[$page]) { $pageOk = $pageOk -and ($pageText -match "export function $name\b") }
-            Check "$repo pages\$page 单文件多导出" $pageOk '目录又散成多文件或页面自带认证实现'
-        }
         $pluginBad = @(Get-ChildItem -LiteralPath (Join-Path $root "$repo\frontend\src\components") -File -Filter *.tsx | Where-Object { $_.Name -ne 'appViewStyle.tsx' -and $_.Name -ne 'HeaderLayout.tsx' -and $_.Name -notlike '*Plugin.tsx' })
         Check 'more-daily components 除样式与布局外均带 Plugin 后缀' ($pluginBad.Count -eq 0) (($pluginBad | ForEach-Object { $_.Name }) -join ', ')
-    } else {
-        foreach ($view in @('ApprovalView\ApprovalFlowView.tsx', 'ApprovalView\ApprovalTaskView.tsx', 'ApprovalView\ApprovalRecordView.tsx')) {
-            $viewText = ReadText (Join-Path $root "$repo\frontend\src\pages\$view")
-            $viewOk = $viewText -match '@leftyer/ui' -and $viewText.Length -lt 2200
-            Check "$repo $view 走共享实现" $viewOk '该页面又长出本地实现'
-        }
     }
 }
 Check '三端 @leftyer/ui 声明一致' (($uiSpecs | Sort-Object -Unique).Count -eq 1) ($uiSpecs -join ', ')
