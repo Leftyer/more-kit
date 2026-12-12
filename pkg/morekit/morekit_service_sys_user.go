@@ -82,9 +82,24 @@ func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
 /** allowFullUserRead 人员域读权限：具备 UserInfoView|VIEW 才允许读全量，其余一律降级为本人视图 by:Leftyer dt:2024-08-06 */
 func allowFullUserRead(ctx context.Context) bool { return hasPermis(ctx, `UserInfoView`, actCodeView) }
 
-/** GetSysUserSingle 单条查询：按需忽略根账号过滤，返回前清除口令字段；无读权限只回本人 by:Leftyer dt:2024-08-06 */
+/** denyOtherUser 降级态禁止按他人主键或账号名取单条：直接拒绝而非静默替换成本人，避免前端张冠李戴 by:Leftyer dt:2024-08-06 */
+func denyOtherUser(ctx context.Context, query kitrepository.SysUserQuery) error {
+	u := kitrepository.CurrentUser(ctx)
+	if u == nil || u.UserId() == `` {
+		return errors.New(`未登录或会话已失效，请重新登录`)
+	}
+	if id := query.UserId(); id != `` && id != u.UserId() || query.AccountNo != `` && query.AccountNo != u.AccountNo {
+		return errors.New(`无权限查看他人账号信息`)
+	}
+	return nil
+}
+
+/** GetSysUserSingle 单条查询：按需忽略根账号过滤，返回前清除口令字段；无读权限只回本人，且拒绝点名查他人 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	if !allowFullUserRead(ctx) {
+		if err := denyOtherUser(ctx, query); err != nil {
+			return fail(err.Error())
+		}
 		dto, err := selfOnlyUser(ctx)
 		if err != nil {
 			return fail(err.Error())
@@ -163,8 +178,11 @@ func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitutility.PageResult[kitrepository.SysUserDto]{List: fillProtectedUsers(kitmapper.MapperBatch[*kitrepository.SysUser, *kitrepository.SysUserDto](pageRes.List)), Total: pageRes.Total}}
 }
 
-/** AddSysUser 新增账号：落库前先做 Bcrypt 哈希 by:Leftyer dt:2024-08-06 */
+/** AddSysUser 新增账号：落库前先做 Bcrypt 哈希；系统上下文调用留痕，供审计追溯免登录写入 by:Leftyer dt:2024-08-06 */
 func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
+	if kitrepository.IsSystemContext(ctx) {
+		Logger(`[sysctx] AddSysUser 以系统上下文执行，跳过登录态授权校验`)
+	}
 	if err := requirePermis(ctx, `UserInfoView`, actCodeAdd); err != nil {
 		return fail(err.Error())
 	}

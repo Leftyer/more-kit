@@ -76,6 +76,7 @@ func (s *SysCategoryService) GetSysCategoryPage(ctx context.Context, query kitre
 
 /** AddSysCategory 新增分类：校验父级存在 + 标识与类型组合唯一 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeAdd); err != nil {
 		return fail(err.Error())
 	}
@@ -123,6 +124,7 @@ func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitreposito
 
 /** EditSysCategory 编辑分类：防循环引用，改标识时排除自身重查唯一 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitrepository.SysCategoryDto) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
 	}
@@ -207,6 +209,7 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 
 /** RemoveSysCategory 删除分类：先按 ParentId 探查子节点，删完清掉指向它的角色授权 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
 	}
@@ -233,6 +236,7 @@ func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) k
 
 /** BatchRemoveSysCategory 批量删除：一次 IN 查子节点，删完整批清掉角色授权 by:Leftyer dt:2024-08-06 */
 func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []string) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `MenuInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
 	}

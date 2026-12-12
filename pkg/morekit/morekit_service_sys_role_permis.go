@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
 	"gitee.com/Leftyer/more-kit/internal/kitmapper"
@@ -408,15 +410,44 @@ type PermisItem struct {
 	ActionCode string `json:"actionCode"`
 }
 
-/** currentPermisItems 组装授权项全集：根角色按全部菜单×全部操作位展开，其余按角色授权表翻译成 tag|code by:Leftyer dt:2024-08-06 */
-func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
+/** permisDictTTL 菜单与操作位字典的缓存时长：字典低频变更，写入口显式失效兜底 by:Leftyer dt:2024-08-06 */
+const permisDictTTL = 60 * time.Second
+
+/** permisDictSnapshot 字典快照：dbKey 区分库句柄，stamp 判过期，map 发布后只读 by:Leftyer dt:2024-08-06 */
+type permisDictSnapshot struct {
+	dbKey         string
+	stamp         time.Time
+	tagOf, codeOf map[string]string
+}
+
+var (
+	permisDictMu   sync.Mutex
+	permisDictSnap permisDictSnapshot
+)
+
+/** InvalidatePermisDict 菜单或操作位变更后调用，立即作废字典快照，避免 60s 内用旧 tag/code 判权限 by:Leftyer dt:2024-08-06 */
+func InvalidatePermisDict() {
+	permisDictMu.Lock()
+	permisDictSnap = permisDictSnapshot{}
+	permisDictMu.Unlock()
+}
+
+/** loadPermisDict 读菜单与操作位字典：命中快照直接复用，否则回源两表并刷新 by:Leftyer dt:2024-08-06 */
+func loadPermisDict(ctx context.Context) (map[string]string, map[string]string, error) {
+	dbKey := fmt.Sprintf(`%p`, kitrepository.DBManager.Raw())
+	permisDictMu.Lock()
+	if snap := permisDictSnap; snap.dbKey == dbKey && time.Since(snap.stamp) < permisDictTTL {
+		permisDictMu.Unlock()
+		return snap.tagOf, snap.codeOf, nil
+	}
+	permisDictMu.Unlock()
 	cats, err := kitrepository.SysCategoryRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysCategoryDto{})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	acts, err := kitrepository.SysActionRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysActionDto{})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	tagOf, codeOf := make(map[string]string, len(cats)), make(map[string]string, len(acts))
 	for _, c := range cats {
@@ -428,6 +459,18 @@ func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
 		if a.ActCode != `` {
 			codeOf[a.Id] = a.ActCode
 		}
+	}
+	permisDictMu.Lock()
+	permisDictSnap = permisDictSnapshot{dbKey: dbKey, stamp: time.Now(), tagOf: tagOf, codeOf: codeOf}
+	permisDictMu.Unlock()
+	return tagOf, codeOf, nil
+}
+
+/** currentPermisItems 组装授权项全集：根角色按全部菜单×全部操作位展开，其余按角色授权表翻译成 tag|code by:Leftyer dt:2024-08-06 */
+func currentPermisItems(ctx context.Context) ([]PermisItem, error) {
+	tagOf, codeOf, err := loadPermisDict(ctx)
+	if err != nil {
+		return nil, err
 	}
 	items := make([]PermisItem, 0, len(tagOf)*len(codeOf))
 	roles := currentRoleIDs(ctx)

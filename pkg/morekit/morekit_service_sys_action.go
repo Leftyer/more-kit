@@ -74,6 +74,7 @@ const maxActionBit = 1 << 30
 
 /** AddSysAction 新增操作： 唯一性范围是（操作编码, 资源类型, 分组类型） 权限位按同组最大值乘 2 递推，排序号顺延；位运算留在服务层，不进仓储 用内置 max 计算排序号 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeAdd); err != nil {
 		return fail(err.Error())
 	}
@@ -116,6 +117,7 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 
 /** EditSysAction 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
 	}
@@ -186,6 +188,7 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 
 /** RemoveSysAction 软删除，删完清掉引用该操作的授权位 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
 	}
@@ -201,6 +204,7 @@ func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitut
 
 /** BatchRemoveSysAction 批量软删除，删完整批清掉引用这些操作的授权位 by:Leftyer dt:2024-08-06 */
 func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []string) kitutility.APIResult {
+	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
 	}
