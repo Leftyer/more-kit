@@ -107,7 +107,9 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     Check "$repo 已注册 MoreTransport" ($apiText -match 'configureTransport\(\{') 'api.ts 未调用 configureTransport'
     $authText = ReadText (Join-Path $root "$repo\frontend\src\store\auth.ts")
     Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
-    foreach ($shim in @('components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\ExportPlugin.tsx')) {
+    $shims = @('components\Layout\HeaderLayout.tsx', 'components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\ExportPlugin.tsx')
+    if ($repo -eq 'more-daily') { $shims = @('components\HeaderLayout.tsx', 'components\adapters.tsx') }
+    foreach ($shim in $shims) {
         $shimText = ReadText (Join-Path $root "$repo\frontend\src\$shim")
         $ok = $shimText -match '@leftyer/ui' -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
         Check "$repo $shim 走共享实现" $ok '该文件又长出本地实现'
@@ -115,6 +117,7 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     foreach ($gone in @('components\TabBarPlugin.tsx', 'components\ActivityBarPlugin.tsx', 'components\Layout\KitViewLayout.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\CaptchaPlugin.tsx')) {
         Check "$repo $gone 已下沉 more-ui" (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\$gone"))) '宿主又长出本地副本'
     }
+    if ($repo -eq 'more-daily') { Check 'more-daily 类型集中于 utils/util.ts' (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\utils\dailyTypes.ts"))) 'dailyTypes.ts 又出现，类型分裂' }
     $utilText = ReadText (Join-Path $root "$repo\frontend\src\utils\util.ts")
     $utilOk = $utilText -notmatch 'const CAPTCHA_POOL|export const captchaUtil =|export const exportUtility =|export const EXPORT_FORMAT_OPTIONS =|export const PLACEHOLDER ='
     Check "$repo utils/util.ts 展示层走共享实现" $utilOk 'utils/util.ts 又长出占位符/验证码/导出实现'
