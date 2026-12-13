@@ -187,13 +187,16 @@ $resDecl = @($routeDecls | Where-Object { $_.Func -eq 'resourceRoutes' })
 $exemptMap = [ordered]@{ '/ExportFormats' = '仅元数据'; '/UpAvatar' = '自助写'; '/GetAvatar' = '展示型低敏读取' }
 $ungated = @($resDecl | Where-Object { ($_.Line -notmatch 'actionGate\(') -and (-not $exemptMap.Contains($_.Endpoint)) })
 Check '资源域端点全部声明动作门禁或显式豁免' (($resDecl.Count -ge 6) -and ($ungated.Count -eq 0)) ("端点 " + $resDecl.Count + " 条；未交代：" + (($ungated | ForEach-Object { $_.Endpoint }) -join ', '))
+$gateExpect = [ordered]@{ '/uploadFile' = 'UPLOAD'; '/BatchFile' = 'DOWNLOAD'; '/Export' = 'DOWNLOAD' }
+$gated = @($resDecl | Where-Object { $_.Line -match 'actionGate\(' })
 $semantic = @()
-foreach ($d in @($resDecl | Where-Object { $_.Line -match 'actionGate\(' })) {
+foreach ($d in $gated) {
+    if (-not $gateExpect.Contains($d.Endpoint)) { $semantic += ($d.Endpoint + '(挂门禁但未登记期望码)'); continue }
     $code = [regex]::Match($d.Line, 'actionGate\(`([A-Z]+)`\)').Groups[1].Value
-    $expect = if ($d.Endpoint -match '(?i)(upload|import)') { 'UPLOAD' } else { 'DOWNLOAD' }
-    if ($code -ne $expect) { $semantic += ($d.Endpoint + '(' + $code + '≠' + $expect + ')') }
+    if ($code -ne $gateExpect[$d.Endpoint]) { $semantic += ($d.Endpoint + '(' + $code + '≠' + $gateExpect[$d.Endpoint] + ')') }
 }
-Check '资源域动作码与端点语义对齐' ($semantic.Count -eq 0) ("错配：" + ($semantic -join ', '))
+foreach ($k in $gateExpect.Keys) { if (@($gated | Where-Object { $_.Endpoint -eq $k }).Count -eq 0) { $semantic += ($k + '(已登记但未挂门禁)') } }
+Check '资源域动作码与登记一致' ($semantic.Count -eq 0) ("错配：" + ($semantic -join ', '))
 $staleExempt = @()
 foreach ($k in $exemptMap.Keys) { if (@($resDecl | Where-Object { $_.Endpoint -eq $k }).Count -eq 0) { $staleExempt += $k } }
 $both = @($resDecl | Where-Object { $exemptMap.Contains($_.Endpoint) -and ($_.Line -match 'actionGate\(') } | ForEach-Object { $_.Endpoint })
@@ -201,6 +204,9 @@ Check '豁免清单与资源域端点一致' (($staleExempt.Count -eq 0) -and ($
 $resKw = '(?i)(upload|download|export|import|avatar|file|template|attachment|blob|pack|zip|render|pdf|word|excel|media|video|audio|img)'
 $stray = @($routeDecls | Where-Object { ($_.Func -ne 'resourceRoutes') -and ($_.Endpoint -match $resKw) })
 Check '资源域语义端点不得写在 resourceRoutes 之外' ($stray.Count -eq 0) (($stray | ForEach-Object { $_.Func + ':' + $_.Endpoint }) -join ', ')
+$knownFamily = '^/(Single|Get|Page|Count|Add|Update|Edit|Delete|BatchRemove|BatchAdd|Clear|Replace|Role|User|Bind|Submit|Approve|Withdraw|My|Biz|Save|Resolve|Check|Reset)'
+$odd = @($routeDecls | Where-Object { ($_.Func -ne 'resourceRoutes') -and ($_.Endpoint -notmatch $knownFamily) })
+Check 'resourceRoutes 之外端点均属已登记命名族' ($odd.Count -eq 0) (($odd | ForEach-Object { $_.Func + ':' + $_.Endpoint }) -join ', ')
 $authBody = [regex]::Match($authSrc, '(?s)func AuthRouter\(apiGroup \*gin\.RouterGroup\) \{.*?\n\}').Value
 Check 'resourceRoutes 已在 AuthRouter 注册' (($authBody -ne '') -and ($authBody -match '(?m)^\s*resourceRoutes\(auth\)')) 'AuthRouter 未调用 resourceRoutes 或函数体识别失败'
 $upHandler = [regex]::Match((ReadText (Join-Path $root 'more-api\managers\manager.go')), '(?s)func HandleUploadFile\(.*?\n\}')
