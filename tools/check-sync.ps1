@@ -178,14 +178,14 @@ for ($i = 0; $i -lt $authLines.Count; $i++) {
     $line = $authLines[$i]
     if ($line -match '^func\s+(\w+)\s*\(') { $funcName = $Matches[1]; continue }
     $ep = ''
-    if ($line -match 'auth\.(?:POST|GET)\(`(/[A-Za-z0-9_]+)`') { $ep = $Matches[1] }
-    elseif ($line -match 'managers\.Reg\w*\(auth,\s*`(/[A-Za-z0-9_]+)`') { $ep = $Matches[1] }
+    if ($line -match 'auth\.\w+\(`(/[A-Za-z0-9_\-:.]+)`') { $ep = $Matches[1] }
+    elseif ($line -match 'managers\.Reg\w*\(auth,\s*`(/[A-Za-z0-9_\-:.]+)`') { $ep = $Matches[1] }
     if ($ep -eq '') { continue }
-    $prev = if ($i -gt 0) { $authLines[$i - 1] } else { '' }
-    $routeDecls += [pscustomobject]@{ Func = $funcName; Endpoint = $ep; Line = $line.Trim(); Prev = $prev }
+    $routeDecls += [pscustomobject]@{ Func = $funcName; Endpoint = $ep; Line = $line.Trim() }
 }
 $resDecl = @($routeDecls | Where-Object { $_.Func -eq 'resourceRoutes' })
-$ungated = @($resDecl | Where-Object { $_.Line -notmatch 'actionGate\(' -and $_.Prev -notmatch '豁免' })
+$exemptMap = [ordered]@{ '/ExportFormats' = '仅元数据'; '/UpAvatar' = '自助写'; '/GetAvatar' = '展示型低敏读取' }
+$ungated = @($resDecl | Where-Object { ($_.Line -notmatch 'actionGate\(') -and (-not $exemptMap.Contains($_.Endpoint)) })
 Check '资源域端点全部声明动作门禁或显式豁免' (($resDecl.Count -ge 6) -and ($ungated.Count -eq 0)) ("端点 " + $resDecl.Count + " 条；未交代：" + (($ungated | ForEach-Object { $_.Endpoint }) -join ', '))
 $semantic = @()
 foreach ($d in @($resDecl | Where-Object { $_.Line -match 'actionGate\(' })) {
@@ -194,9 +194,15 @@ foreach ($d in @($resDecl | Where-Object { $_.Line -match 'actionGate\(' })) {
     if ($code -ne $expect) { $semantic += ($d.Endpoint + '(' + $code + '≠' + $expect + ')') }
 }
 Check '资源域动作码与端点语义对齐' ($semantic.Count -eq 0) ("错配：" + ($semantic -join ', '))
-$stray = @($routeDecls | Where-Object { $_.Func -ne 'resourceRoutes' -and $_.Endpoint -match '(?i)(upload|download|export|import|avatar|file|template|attachment|blob)' })
+$staleExempt = @()
+foreach ($k in $exemptMap.Keys) { if (@($resDecl | Where-Object { $_.Endpoint -eq $k }).Count -eq 0) { $staleExempt += $k } }
+$both = @($resDecl | Where-Object { $exemptMap.Contains($_.Endpoint) -and ($_.Line -match 'actionGate\(') } | ForEach-Object { $_.Endpoint })
+Check '豁免清单与资源域端点一致' (($staleExempt.Count -eq 0) -and ($both.Count -eq 0)) ("清单多余：" + ($staleExempt -join ', ') + "；豁免又挂门禁：" + ($both -join ', '))
+$resKw = '(?i)(upload|download|export|import|avatar|file|template|attachment|blob|pack|zip|render|pdf|word|excel|media|video|audio|img)'
+$stray = @($routeDecls | Where-Object { ($_.Func -ne 'resourceRoutes') -and ($_.Endpoint -match $resKw) })
 Check '资源域语义端点不得写在 resourceRoutes 之外' ($stray.Count -eq 0) (($stray | ForEach-Object { $_.Func + ':' + $_.Endpoint }) -join ', ')
-Check 'resourceRoutes 已在 AuthRouter 注册' ($authSrc -match '(?m)^\s*resourceRoutes\(auth\)') 'AuthRouter 未调用 resourceRoutes，端点不会生效'
+$authBody = [regex]::Match($authSrc, '(?s)func AuthRouter\(apiGroup \*gin\.RouterGroup\) \{.*?\n\}').Value
+Check 'resourceRoutes 已在 AuthRouter 注册' (($authBody -ne '') -and ($authBody -match '(?m)^\s*resourceRoutes\(auth\)')) 'AuthRouter 未调用 resourceRoutes 或函数体识别失败'
 $upHandler = [regex]::Match((ReadText (Join-Path $root 'more-api\managers\manager.go')), '(?s)func HandleUploadFile\(.*?\n\}')
 Check '上传 handler 不重复动作判定' (-not $upHandler.Value.Contains('RequireActionCode')) 'handler 与路由层双写，移除 handler 内的 RequireActionCode'
 Check '导出服务注释声明菜单域边界' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_export.go')) -match '按菜单域收敛') 'ExportService 注释缺失，改为服务端取数时无提示收敛'
