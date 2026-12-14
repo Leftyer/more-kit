@@ -1,18 +1,21 @@
 ﻿<#
-check-sync.ps1 防漂移总闸：五仓关键不变量 + 门禁一遍过
+check-sync.ps1 防漂移总闸：五宿主关键不变量 + 十一库薄壳契约 + 门禁一遍过
 脚本放在 more-kit/tools 下，工作区根目录即其上一级
-用法：pwsh -File more-kit\tools\check-sync.ps1 [-SkipFront] [-SkipTest]
-
+用法：pwsh -File more-kit\tools\check-sync.ps1 [-SkipFront] [-SkipTest] [-IncludeLibs]
+  -IncludeLibs 额外对 L3 门户与 L2 十库跑 Go 与前端门禁（较慢，发布前跑一遍）
 约定：读取文件一律走 ReadText，禁止裸 Get-Content。
 原因是 Windows PowerShell 5.1 的 Get-Content -Raw 在无 BOM 的 UTF-8 文件上按 ANSI 解码，
 中文会变乱码，JSON 解析与中文正则随之失败；ReadText 用 .NET 显式 UTF-8，两个版本行为一致。
 #>
 
-param([switch]$SkipFront, [switch]$SkipTest)
+param([switch]$SkipFront, [switch]$SkipTest, [switch]$IncludeLibs)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $repos = @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-daily')
+<# L2 子库十仓 + L3 门户，薄壳契约同源；more-stocker 为独立实验仓，契约未对齐，默认排除，勿在未完成对齐前并入 #>
+$libRepos = @('more-tool', 'more-book', 'more-coder', 'more-language', 'more-project', 'more-education', 'more-confucianism', 'more-business', 'more-Artint', 'more-resource')
+$portalRepos = @('more') + $libRepos
 $script:bad = 0
 
 function Check($name, $ok, $detail) {
@@ -49,12 +52,24 @@ if ((ReadText $probeReadme) -notmatch '发布顺序') {
     exit 1
 }
 
-Write-Host "`n[1] 硬编码日期哨兵（2024-08-06 之外的新日期不得出现）" -ForegroundColor Cyan
-foreach ($repo in $repos) {
+Write-Host "`n[1] 硬编码日期哨兵（2024-08-06 之外的新日期不得出现；署名 dt: 属注释元数据，豁免）" -ForegroundColor Cyan
+foreach ($repo in @($repos) + $portalRepos) {
+    if (-not (Test-Path -LiteralPath (Join-Path $root $repo))) { Check "$repo 仓库存在" $false '目录缺失'; continue }
     $hits = @()
     foreach ($f in Get-Sources $repo @('*.go', '*.ts', '*.tsx')) {
-        $m = Select-String -LiteralPath $f.FullName -Pattern '20(25|26)-\d{2}-\d{2}' -AllMatches -Encoding UTF8 -ErrorAction SilentlyContinue
-        if ($m) { $hits += ($f.FullName.Replace($root + '\', '') + ':' + $m[0].LineNumber) }
+        $m = Select-String -LiteralPath $f.FullName -Pattern '20(25|26)-\d{2}-\d{2}' -Encoding UTF8 -ErrorAction SilentlyContinue
+        <# 三类豁免都是有据可依的数据而非手写代码日期：
+           1) 署名注释 dt:YYYY-MM-DD 记录作者改动时间；
+           2) 种子 SQL 的 ctime/utime 固定时间戳（单引号包裹的完整时间字面量），随种子数据入库；
+           3) 前端示例内容里的 date 字段，属演示数据。 #>
+        $real = @($m | Where-Object {
+            $l = $_.Line
+            if ($l -match 'dt:\s*20\d{2}-\d{2}-\d{2}') { return $false }
+            if ($l -match "'20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'") { return $false }
+            if ($l -match "date:\s*'20\d{2}-\d{2}-\d{2}'") { return $false }
+            return $true
+        })
+        if ($real.Count -gt 0) { $hits += ($f.FullName.Replace($root + '\', '') + ':' + $real[0].LineNumber) }
     }
     Check "$repo 无 2025/2026 硬编码日期" ($hits.Count -eq 0) ($hits -join ', ')
 }
@@ -218,6 +233,47 @@ Check '门禁脚本读取统一走 ReadText' ($selfText -notmatch 'Get-Content\s
 Check 'more-api .gitignore 忽略 bin' ((ReadText (Join-Path $root 'more-api\.gitignore')) -match '(?m)^bin/?\r?$') '缺少 bin/'
 $uiPkg = ReadText (Join-Path $root 'more-ui\package.json') | ConvertFrom-Json
 Check 'more-ui 声明 node >=22' ($uiPkg.engines.node -eq '>=22') "实际声明：$($uiPkg.engines.node)"
+
+Write-Host "`n[4c] 十一库薄壳契约（登记 / 入口 / 依赖 / 下沉）" -ForegroundColor Cyan
+$uiVersion = $uiPkg.version
+foreach ($repo in $portalRepos) {
+    $kn = Join-Path $root "$repo\knowledge.json"
+    if (-not (Test-Path -LiteralPath $kn)) { Check "$repo knowledge.json 存在" $false '缺 knowledge.json，门户注册表取不到该库'; continue }
+    $kv = ReadText $kn | ConvertFrom-Json
+    $kvKeys = @('name', 'title', 'uniqueId', 'routePrefix', 'dbFile', 'devPort', 'go', 'portal', 'order')
+    $kvMiss = @($kvKeys | Where-Object { -not ($kv.PSObject.Properties.Name -contains $_) })
+    Check "$repo knowledge.json 字段齐全" ($kvMiss.Count -eq 0) ("缺项：" + ($kvMiss -join ', '))
+    Check "$repo uniqueId 前缀 leftyer." ([string]$kv.uniqueId -match '^leftyer\.') "实际：$($kv.uniqueId)"
+    <# 门户是应用而非可被引用的 Go module，其 go.mod module 名即应用名 more；knowledge.json.go 记录的是仓库地址，故只对子库校验 #>
+    if ($kv.portal -ne $true) {
+        $mod = [regex]::Match((ReadText (Join-Path $root "$repo\go.mod")), '(?m)^module\s+(\S+)').Groups[1].Value
+        Check "$repo go module 与登记一致" ($mod -ceq [string]$kv.go) "module=$mod 登记=$($kv.go)"
+    }
+    Check "$repo main.go 走 moreshell.Run" ((ReadText (Join-Path $root "$repo\main.go")) -match 'moreshell\.Run') '入口未统一到 moreshell'
+    $pj = ReadText (Join-Path $root "$repo\frontend\package.json") | ConvertFrom-Json
+    Check "$repo @leftyer/ui 声明为 latest" ($pj.dependencies.'@leftyer/ui' -eq 'latest') "实际：$($pj.dependencies.'@leftyer/ui')"
+    Check "$repo @swc/core 固定 1.15.47" ($pj.devDependencies.'@swc/core' -eq '1.15.47') "实际：$($pj.devDependencies.'@swc/core')"
+    $lockVer = [regex]::Match((ReadText (Join-Path $root "$repo\frontend\package-lock.json")), 'ui-([0-9.]+)\.tgz').Groups[1].Value
+    Check "$repo lock 的 @leftyer/ui 与 more-ui 同版" ($lockVer -eq $uiVersion) "lock=$lockVer more-ui=$uiVersion"
+}
+foreach ($repo in $libRepos) {
+    foreach ($gone in @('components\ExportPlugin.tsx', 'components\TabWidgetsPlugin.tsx')) {
+        Check "$repo $gone 已下沉 more-ui" (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\$gone"))) '子库又长出本地副本'
+    }
+    $homePath = Join-Path $root "$repo\frontend\src\pages\Home.tsx"
+    $homeText = if (Test-Path -LiteralPath $homePath) { ReadText $homePath } else { '' }
+    $homeOk = ($homeText -match 'TabLabel') -and ($homeText -notmatch 'components/TabWidgetsPlugin')
+    Check "$repo Home.tsx 页签件取 @leftyer/ui" $homeOk '页签标签仍引用本地实现'
+    $authPath = Join-Path $root "$repo\frontend\src\store\auth.ts"
+    Check "$repo 认证走共享实现" ((Test-Path -LiteralPath $authPath) -and ((ReadText $authPath) -match 'createAuthStore')) 'store/auth.ts 缺失或仍自带实现'
+    <# 七页注册表固定落在 pages/SettingView/index.tsx：页面实现全部来自 @leftyer/ui，本地只做 props 接线，行数上限 40 #>
+    $settingPath = Join-Path $root "$repo\frontend\src\pages\SettingView\index.tsx"
+    $settingText = if (Test-Path -LiteralPath $settingPath) { ReadText $settingPath } else { '' }
+    $settingLines = if ($settingText) { @($settingText -split "`r?`n").Count } else { 999 }
+    Check "$repo 七页注册表仅注入位" ($settingText -match '@leftyer/ui' -and $settingLines -le 40) "行数 $settingLines 或未引用共享实现"
+    $apiPath = Join-Path $root "$repo\frontend\src\utils\api.ts"
+    Check "$repo utils/api.ts 为唯一后端出口" ((Test-Path -LiteralPath $apiPath) -and ((ReadText $apiPath) -match 'configureTransport\(')) '缺 configureTransport 注册'
+}
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
 if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
 $webMod = ReadText (Join-Path $root 'more-web\go.mod')
@@ -240,12 +296,14 @@ foreach ($repo in @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-dail
 }
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
+<# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
+$goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
 $env:GOPROXY = 'https://goproxy.cn,direct'
 $env:GOSUMDB = 'off'
 $env:CGO_ENABLED = '1'
 $env:PATH = 'C:\msys64\ucrt64\bin;' + $env:PATH
 foreach ($goBin in @('C:\Program Files\Go\bin', "$env:LOCALAPPDATA\Programs\Go\bin")) { if ((Test-Path (Join-Path $goBin 'go.exe')) -and -not (Get-Command go -ErrorAction SilentlyContinue)) { $env:PATH = $goBin + ';' + $env:PATH } }
-foreach ($repo in $repos) {
+foreach ($repo in $goTargets) {
     Set-Location (Join-Path $root $repo)
     $fmt = (Native { gofmt -l . } | Where-Object { $_ -notmatch 'node_modules|vendor|frontend' })
     Check "$repo gofmt 干净" ($fmt.Count -eq 0) ($fmt -join ', ')
@@ -353,6 +411,7 @@ Check '服务端记账走内部写入并保留操作人' ($globalBody -match 'Ma
 
 if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan
+    <# 子库 lint 依赖各自 eslint 配置，未统一前只跑 tsc 与 vite build #>
     foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
         Set-Location (Join-Path $root "$repo\frontend")
         $tsc = Native { npx tsc --noEmit 2>&1 }
@@ -361,6 +420,15 @@ if (-not $SkipFront) {
         Check "$repo eslint" ($LASTEXITCODE -eq 0) ($lint | Select-Object -Last 3 | Out-String)
         $vite = Native { npx vite build 2>&1 }
         Check "$repo vite build" ($LASTEXITCODE -eq 0) ($vite | Select-String -Pattern 'error' | Select-Object -First 3 | Out-String)
+    }
+    if ($IncludeLibs) {
+        foreach ($repo in $portalRepos) {
+            Set-Location (Join-Path $root "$repo\frontend")
+            $tsc = Native { npx tsc --noEmit 2>&1 }
+            Check "$repo tsc" ($LASTEXITCODE -eq 0) ($tsc | Select-Object -First 3 | Out-String)
+            $vite = Native { npx vite build 2>&1 }
+            Check "$repo vite build" ($LASTEXITCODE -eq 0) ($vite | Select-String -Pattern 'error' | Select-Object -First 3 | Out-String)
+        }
     }
 }
 
