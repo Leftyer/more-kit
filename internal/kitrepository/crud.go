@@ -83,7 +83,7 @@ func CurrentOperatorID(ctx ...context.Context) string {
 	return ``
 }
 
-/** ========================== 泛型 CRUD 引擎 ========================== */
+/** ========================== 泛型 CRUD 引擎 ========================== by:Leftyer dt:2024-08-06 */
 
 /** CrudGetSingle 单条查询：T 为实体、D 为 DTO、Q 为查询条件 post 钩子是 EnrichInfo/补齐字段的注入点，由 SysUserOrgRole 等调用方使用 by:Leftyer dt:2024-08-06 */
 func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {

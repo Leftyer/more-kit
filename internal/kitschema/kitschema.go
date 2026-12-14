@@ -14,9 +14,9 @@ import (
 var designerSQL string
 
 const (
-	/** ScopeSys 系统表前缀 sys_ */
+	/** ScopeSys 系统表前缀 sys_ by:Leftyer dt:2024-08-06 */
 	ScopeSys = `sys`
-	/** ScopeBiz 审批表前缀 biz_ */
+	/** ScopeBiz 审批表前缀 biz_ by:Leftyer dt:2024-08-06 */
 	ScopeBiz = `biz`
 )
 

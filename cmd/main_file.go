@@ -44,8 +44,13 @@ func runFolder(fs *flag.FlagSet) {
 			fmt.Println(`folder exist: need -s path`)
 			os.Exit(1)
 		}
-		yes := morekit.FolderIsExist(*src, *clr)
-		fmt.Println(`folder exist:`, yes)
+		if *clr == 1 {
+			if err := morekit.FolderClear(*src); err != nil {
+				fmt.Println(`folder exist -clr err:`, err)
+				os.Exit(1)
+			}
+		}
+		fmt.Println(`folder exist:`, morekit.DirExists(*src))
 
 	case `clear`:
 		if *src == `` {
@@ -102,7 +107,7 @@ func runFile(fs *flag.FlagSet) {
 			fmt.Println(`file exist: need -s path`)
 			os.Exit(1)
 		}
-		fmt.Println(`file exist:`, morekit.FileIsExist(*src))
+		fmt.Println(`file exist:`, morekit.PathExists(*src))
 	case fileOpRead:
 		if *src == `` {
 			fmt.Println(`file read: need -s path`)

@@ -209,12 +209,12 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 	fmt.Println(`[`+label, `] Add#2 ok id=`+modelId(m2))
 
 	var dto D
-	if total, err := repo.GetCount(ctx, dto); err != nil {
+	total, err := repo.GetCount(ctx, dto)
+	if err != nil {
 		fmt.Println(`[`+label, `] GetCount err:`, err)
 		return
-	} else {
-		fmt.Println(`[`+label, `] GetCount=`+strconv.Itoa(int(total)))
 	}
+	fmt.Println(`[`+label, `] GetCount=`+strconv.Itoa(int(total)))
 
 	setDtoId(&dto, modelId(m1))
 	one, err := repo.GetSingle(ctx, dto)
@@ -225,21 +225,21 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 	fmt.Println(`[`+label, `] GetSingle ok id=`+modelId(one))
 
 	var listDto D
-	if list, err := repo.GetList(ctx, listDto); err != nil {
+	list, err := repo.GetList(ctx, listDto)
+	if err != nil {
 		fmt.Println(`[`+label, `] GetList err:`, err)
 		return
-	} else {
-		fmt.Println(`[`+label, `] GetList count=`+strconv.Itoa(int(len(list))))
 	}
+	fmt.Println(`[`+label, `] GetList count=`+strconv.Itoa(int(len(list))))
 
 	var pageDto D
 	setDtoPage(&pageDto, 1, 10)
-	if page, err := repo.GetPage(ctx, pageDto); err != nil {
+	page, err := repo.GetPage(ctx, pageDto)
+	if err != nil {
 		fmt.Println(`[`+label, `] GetPage err:`, err)
 		return
-	} else {
-		fmt.Println(`[`+label, `] GetPage total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(int(len(page.List))))
 	}
+	fmt.Println(`[`+label, `] GetPage total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(int(len(page.List))))
 
 	if err := repo.Edit(ctx, one); err != nil {
 		fmt.Println(`[`+label, `] Edit err:`, err)

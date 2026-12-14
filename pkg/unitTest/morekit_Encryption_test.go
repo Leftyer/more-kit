@@ -1,4 +1,4 @@
-/** morekit_Encryption_test.go 摘要、对称/非对称加密与口令散列用例 by:Leftyer dt:2024-08-06 */
+/** morekit_Encryption_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -620,11 +620,11 @@ func TestEncBcryptLongPassword(t *testing.T) {
 	if morekit.EncBcryptVerify(long+`x`, hash) {
 		t.Fatal(`错误口令不得通过`)
 	}
-	/** 只保留前 80 字节的前缀也必须判否，证明没有被截断成前 72 字节 */
+	/** 只保留前 80 字节的前缀也必须判否，证明没有被截断成前 72 字节 by:Leftyer dt:2024-08-06 */
 	if morekit.EncBcryptVerify(long[:80], hash) {
 		t.Fatal(`超长口令的前缀不得通过校验`)
 	}
-	/** 72 字节边界仍然原样进 bcrypt，与历史哈希保持同一算法 */
+	/** 72 字节边界仍然原样进 bcrypt，与历史哈希保持同一算法 by:Leftyer dt:2024-08-06 */
 	boundary := strings.Repeat(`a`, 72)
 	bHash, err := morekit.EncBcryptHash(boundary)
 	if err != nil || !morekit.EncBcryptVerify(boundary, bHash) {

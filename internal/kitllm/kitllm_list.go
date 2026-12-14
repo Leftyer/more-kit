@@ -12,9 +12,9 @@ import (
 )
 
 var (
-	/** 云端 /v1/models 列表请求，10s 超时 */
+	/** 云端 /v1/models 列表请求，10s 超时 by:Leftyer dt:2024-08-06 */
 	showClient = &http.Client{Timeout: 10 * time.Second}
-	/** Ollama /api/tags 列表请求，5s 超时 */
+	/** Ollama /api/tags 列表请求，5s 超时 by:Leftyer dt:2024-08-06 */
 	tagsClient = &http.Client{Timeout: 5 * time.Second}
 )
 

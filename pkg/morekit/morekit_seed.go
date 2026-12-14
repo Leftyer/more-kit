@@ -38,9 +38,9 @@ const (
 
 	seedTime = `2024-08-06 10:00:00`
 
-	/** seedPwdAdmin 统一口令 admin 的 bcrypt 摘要，与 README、.env.example 口径一致 */
+	/** seedPwdAdmin 统一口令 admin 的 bcrypt 摘要，与 README、.env.example 口径一致 by:Leftyer dt:2024-08-06 */
 	seedPwdAdmin = `$2a$10$wpfBlj4xbSN6mtD/U8hHv.8U2st5D/yPMNWG3sNWFS.Fk5I.BF8Ae`
-	/** seedPwdRoot 超管保留账号口令，仅内网可用 */
+	/** seedPwdRoot 超管保留账号口令，仅内网可用 by:Leftyer dt:2024-08-06 */
 	seedPwdRoot = `$2a$12$qm4aO58.FQJxT1bpB.ARFOF4wAM9BybA7qSmQOJ9tR3p1JCqQcjJa`
 )
 

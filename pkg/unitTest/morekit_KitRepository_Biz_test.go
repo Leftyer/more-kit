@@ -1,4 +1,4 @@
-/** morekit_KitRepository_Biz_test.go 业务审批仓储与审批人解析用例 by:Leftyer dt:2024-08-06 */
+/** morekit_KitRepository_Biz_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 

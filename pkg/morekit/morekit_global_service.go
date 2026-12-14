@@ -111,10 +111,8 @@ const logTitleMax = 32
 
 /** clipLogTitle 标题按字符（不是字节）截到库表长度，PG 的 varchar(32) 超长会让整条日志写库失败 by:Leftyer dt:2024-08-06 */
 func clipLogTitle(t string) string {
-	if runes := []rune(t); len(runes) > logTitleMax {
-		return string(runes[:logTitleMax])
-	}
-	return t
+	r := []rune(t)
+	return string(r[:min(len(r), logTitleMax)])
 }
 
 /** Log 写审计日志，标题超过 32 字截断（显式标题同规则），最终由 ManSysLogService().addSysLog 落库 by:Leftyer dt:2024-08-06 */
@@ -133,7 +131,7 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	if logType == 0 {
 		logType = 1
 	}
-	/** 审计日志落库失败不能再静默，否则"日志丢了"这件事本身查不到；内部走 addSysLog 以保留业务上下文里的操作人 */
+	/** 审计日志落库失败不能再静默，否则"日志丢了"这件事本身查不到；内部走 addSysLog 以保留业务上下文里的操作人 by:Leftyer dt:2024-08-06 */
 	if res := ManSysLogService().addSysLog(ctx, kitrepository.SysLogDto{LogTitle: t, LogLevel: logLevel, LogType: logType, LogDescription: msg}); res.Code != 1 {
 		Logger(`[Log] 审计日志落库失败: %v`, res.Message)
 	}
@@ -168,9 +166,7 @@ func (s *GlobalService) GetList(ctx context.Context, tag string, page, pageSize 
 	if pageSize <= 0 {
 		pageSize = 20
 	}
-	if pageSize > maxPageSize {
-		pageSize = maxPageSize
-	}
+	pageSize = min(pageSize, maxPageSize)
 	return kitrepository.GetCategoryDataList(ctx, tag, page, pageSize, keyword, workspace)
 }
 

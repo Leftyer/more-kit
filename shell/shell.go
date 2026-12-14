@@ -11,29 +11,29 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-/** Options 桌面壳装配参数 */
+/** Options 桌面壳装配参数 by:Leftyer dt:2024-08-06 */
 type Options struct {
-	/** 应用名 */
+	/** 应用名 by:Leftyer dt:2024-08-06 */
 	Name string
-	/** 应用描述 */
+	/** 应用描述 by:Leftyer dt:2024-08-06 */
 	Description string
-	/** 单实例标识 */
+	/** 单实例标识 by:Leftyer dt:2024-08-06 */
 	UniqueID string
-	/** 前端静态资源 */
+	/** 前端静态资源 by:Leftyer dt:2024-08-06 */
 	Assets embed.FS
-	/** 服务清单 */
+	/** 服务清单 by:Leftyer dt:2024-08-06 */
 	Services func() []application.Service
-	/** 装配主窗口并注册窗口服务 */
+	/** 装配主窗口并注册窗口服务 by:Leftyer dt:2024-08-06 */
 	Mount func(app *application.App) *application.WebviewWindow
-	/** 建窗前的初始化，失败直接退出 */
+	/** 建窗前的初始化，失败直接退出 by:Leftyer dt:2024-08-06 */
 	BeforeRun func() error
-	/** 退出清理，只执行一次 */
+	/** 退出清理，只执行一次 by:Leftyer dt:2024-08-06 */
 	BeforeExit func()
-	/** 日志输出 */
+	/** 日志输出 by:Leftyer dt:2024-08-06 */
 	Logf func(format string, args ...any)
 }
 
-/** Run 装配并运行桌面应用，返回即进程应退出 */
+/** Run 装配并运行桌面应用，返回即进程应退出 by:Leftyer dt:2024-08-06 */
 func Run(opts Options) error {
 	if opts.Mount == nil {
 		return errors.New(`缺少主窗口装配函数`)
@@ -47,7 +47,7 @@ func Run(opts Options) error {
 			return fmt.Errorf(`初始化失败: %w`, err)
 		}
 	}
-	/** 主窗口：单实例回调要读 */
+	/** 主窗口：单实例回调要读 by:Leftyer dt:2024-08-06 */
 	var mainWin *application.WebviewWindow
 	var exited atomic.Bool
 	exit := func() {
@@ -82,7 +82,7 @@ func Run(opts Options) error {
 	return nil
 }
 
-/** focus 把窗口提到前台 */
+/** focus 把窗口提到前台 by:Leftyer dt:2024-08-06 */
 func focus(win *application.WebviewWindow) {
 	if win == nil {
 		return
@@ -92,7 +92,7 @@ func focus(win *application.WebviewWindow) {
 	win.Focus()
 }
 
-/** OpenBox 创建无边框居中主窗口 */
+/** OpenBox 创建无边框居中主窗口 by:Leftyer dt:2024-08-06 */
 func OpenBox(app *application.App, url string, width int, height int) *application.WebviewWindow {
 	return app.Window.NewWithOptions(application.WebviewWindowOptions{URL: url, Frameless: true, InitialPosition: application.WindowCentered, Width: width, Height: height})
 }

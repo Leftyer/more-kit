@@ -20,7 +20,7 @@ func runUtility(fs *flag.FlagSet) {
 
 	switch *cmd {
 
-	/**-------------------- Tool Begin --------------------*/
+	/**-------------------- Tool Begin -------------------- by:Leftyer dt:2024-08-06 */
 	case `appdata-path`:
 		if *appName == `` {
 			fmt.Println(`utility appdata-path: need -n appName`)
@@ -32,7 +32,7 @@ func runUtility(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println(`appdata-path →`, path)
-	/**-------------------- Tool End --------------------*/
+	/**-------------------- Tool End -------------------- by:Leftyer dt:2024-08-06 */
 
 	default:
 		fmt.Println(`utility: need -c <cmd>

@@ -7,7 +7,7 @@ import (
 	"github.com/shirou/gopsutil/v3/host"
 )
 
-/**---------------  设备信息 ---------------*/
+/**---------------  设备信息 --------------- by:Leftyer dt:2024-08-06 */
 
 /** Device-GetInfo by:Leftyer dt:2024-08-06 */
 func DeviceGetInfo() *host.InfoStat {

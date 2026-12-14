@@ -1,11 +1,14 @@
-/** morekit_AppData_test.go 应用名目录校验、nil 值 SQL 转义与快照占位符兼容的用例 by:Leftyer dt:2024-08-06 */
+/** morekit_AppData_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitutility"
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -57,5 +60,118 @@ func TestSnapshotPostgresPlaceholder(t *testing.T) {
 	}
 	if missing, err := store.Load(`nope`); err != nil || missing != nil {
 		t.Fatalf(`缺失键应返回 nil,nil 实际 %q,%v`, missing, err)
+	}
+}
+
+/** TestPathAndDirExists 路径判定必须区分文件、目录、不存在与空串 by:Leftyer dt:2024-08-06 */
+func TestPathAndDirExists(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, `a.txt`)
+	if err := os.WriteFile(file, []byte(`x`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		path      string
+		wantPath  bool
+		wantIsDir bool
+	}{
+		{file, true, false},
+		{root, true, true},
+		{filepath.Join(root, `missing`), false, false},
+		{``, false, false},
+		{`   `, false, false},
+	}
+	for _, c := range cases {
+		if got := morekit.PathExists(c.path); got != c.wantPath {
+			t.Fatalf(`PathExists(%q)=%t want %t`, c.path, got, c.wantPath)
+		}
+		if got := morekit.DirExists(c.path); got != c.wantIsDir {
+			t.Fatalf(`DirExists(%q)=%t want %t`, c.path, got, c.wantIsDir)
+		}
+	}
+	ghost := filepath.Join(root, `ghost`)
+	if morekit.DirExists(ghost) {
+		t.Fatalf(`DirExists(%q) 不应为 true`, ghost)
+	}
+	if _, err := os.Stat(ghost); !os.IsNotExist(err) {
+		t.Fatalf(`DirExists 不应创建目录: %v`, err)
+	}
+}
+
+/** TestExpandEnvPath %VAR% 与 $VAR 都要展开，未定义变量保持原样 by:Leftyer dt:2024-08-06 */
+func TestExpandEnvPath(t *testing.T) {
+	t.Setenv(`MOREKIT_TEST_ONE`, `alpha`)
+	t.Setenv(`MOREKIT_TEST_TWO`, `beta`)
+	cases := []struct{ raw, want string }{
+		{`%MOREKIT_TEST_ONE%/x`, `alpha/x`},
+		{`$MOREKIT_TEST_ONE/x`, `alpha/x`},
+		{`${MOREKIT_TEST_TWO}/y`, `beta/y`},
+		{`%MOREKIT_TEST_ONE%/%MOREKIT_TEST_TWO%`, `alpha/beta`},
+		{`%MOREKIT_TEST_ONE%$MOREKIT_TEST_TWO`, `alphabeta`},
+		{`/plain/path`, `/plain/path`},
+		{``, ``},
+		{`%MOREKIT_TEST_UNDEFINED%/x`, `%MOREKIT_TEST_UNDEFINED%/x`},
+	}
+	for _, c := range cases {
+		if got := morekit.ExpandEnvPath(c.raw); got != c.want {
+			t.Fatalf(`ExpandEnvPath(%q)=%q want %q`, c.raw, got, c.want)
+		}
+	}
+}
+
+/** TestMB 字节转 MB 向下取整 by:Leftyer dt:2024-08-06 */
+func TestMB(t *testing.T) {
+	cases := []struct {
+		bytes uint64
+		want  int64
+	}{
+		{0, 0},
+		{1024*1024 - 1, 0},
+		{1024 * 1024, 1},
+		{3 * 1024 * 1024, 3},
+		{16 * 1024 * 1024 * 1024, 16384},
+	}
+	for _, c := range cases {
+		if got := morekit.MB(c.bytes); got != c.want {
+			t.Fatalf(`MB(%d)=%d want %d`, c.bytes, got, c.want)
+		}
+	}
+}
+
+/** TestCompareVersionToleratesPrefixAndSuffix 带 v 前缀与 -beta 后缀的版本号不能比错 by:Leftyer dt:2024-08-06 */
+func TestCompareVersionToleratesPrefixAndSuffix(t *testing.T) {
+	cases := []struct {
+		cur, latest string
+		want        int
+	}{
+		{`v0.4.29`, `0.4.30`, -1},
+		{`V0.4.30`, `v0.4.29`, 1},
+		{`0.4.29-beta`, `0.4.29`, 0},
+		{`1.10.0`, `1.9.9`, 1},
+		{`0.4`, `0.4.1`, -1},
+		{``, `0.1`, -1},
+	}
+	for _, c := range cases {
+		if got := morekit.VersionCompare(c.cur, c.latest); got != c.want {
+			t.Fatalf(`CompareVersion(%q,%q)=%d want %d`, c.cur, c.latest, got, c.want)
+		}
+	}
+}
+
+/** TestAppDataPathIsAbsolute 配置目录必须是绝对路径且已创建 by:Leftyer dt:2024-08-06 */
+func TestAppDataPathIsAbsolute(t *testing.T) {
+	if _, err := kitutility.AppDataPath(``); err == nil {
+		t.Fatalf(`空应用名应报错`)
+	}
+	dir, err := kitutility.AppDataPath(`morekit-unit-test`)
+	if err != nil {
+		t.Fatalf(`解析配置目录失败: %v`, err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	if !filepath.IsAbs(dir) {
+		t.Fatalf(`配置目录必须是绝对路径，实际: %q`, dir)
+	}
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		t.Fatalf(`配置目录未创建: %v`, err)
 	}
 }

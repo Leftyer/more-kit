@@ -117,7 +117,7 @@ func (s *BizApprovalService) EditBizApproval(ctx context.Context, dto kitreposit
 		dto.Operator = oldApproval.Operator
 	}
 
-	/** 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 */
+	/** 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 by:Leftyer dt:2024-08-06 */
 	list, err := repo.GetList(ctx, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId})
 	if err != nil {
 		return fail(`校验list失败：` + err.Error())

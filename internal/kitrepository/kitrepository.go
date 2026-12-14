@@ -23,7 +23,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 通用列名与列类型：SQL 拼接、列过滤、前端渲染组件都按这组值判断 */
+/** 通用列名与列类型：SQL 拼接、列过滤、前端渲染组件都按这组值判断 by:Leftyer dt:2024-08-06 */
 const (
 	colCTime      = `ctime`
 	colUTime      = `utime`
@@ -31,10 +31,10 @@ const (
 	colTypeString = `string`
 )
 
-/** 单条查询的统一成功文案，与 pkg/morekit 的 msgQueryOK 保持同一措辞 */
+/** 单条查询的统一成功文案，与 pkg/morekit 的 msgQueryOK 保持同一措辞 by:Leftyer dt:2024-08-06 */
 const msgQueryOK = `查询成功`
 
-/** 审计时间字段的统一格式，动态表与业务表共用 */
+/** 审计时间字段的统一格式，动态表与业务表共用 by:Leftyer dt:2024-08-06 */
 const timeLayout = `2006-01-02 15:04:05`
 
 /** 全局库句柄单例，由宿主注入，仓储层内部从不自行构造 by:Leftyer dt:2024-08-06 */
@@ -185,7 +185,7 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	}
 	query += getOrderBySql(dto)
 	idx, size := getPaginationParams(dto)
-	/** 页码至少 1；pageSize 仅在非正时取默认 8，超出上限才截断，其余按请求原样执行 */
+	/** 页码至少 1；pageSize 仅在非正时取默认 8，超出上限才截断，其余按请求原样执行 by:Leftyer dt:2024-08-06 */
 	if idx < 1 {
 		idx = 1
 	}
@@ -217,7 +217,7 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	if err := rows.Err(); err != nil {
 		return res, err
 	}
-	/** 页码越过末页时无行可带总数，补一次 COUNT，避免前端拿 Total=0 把页码算错 */
+	/** 页码越过末页时无行可带总数，补一次 COUNT，避免前端拿 Total=0 把页码算错 by:Leftyer dt:2024-08-06 */
 	if res.Total == 0 && len(res.List) == 0 {
 		if total, countErr := b.GetCount(ctx, dto); countErr != nil {
 			Logger(`[GetPage][ERROR] : %v`, countErr)
@@ -327,13 +327,13 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	return ensureAffected(res, b.table, id, `删除`)
 }
 
-/** batchRemoveChunk 单条 IN 的 id 上限；SQLite 默认只允许 999 个绑定变量，留出 utime 的位置 */
+/** batchRemoveChunk 单条 IN 的 id 上限；SQLite 默认只允许 999 个绑定变量，留出 utime 的位置 by:Leftyer dt:2024-08-06 */
 const batchRemoveChunk = 400
 
-/** maxPageSize 通用分页单页上限，防前端传超大 pageSize 一次拉全表 */
+/** maxPageSize 通用分页单页上限，防前端传超大 pageSize 一次拉全表 by:Leftyer dt:2024-08-06 */
 const maxPageSize = 500
 
-/** defaultPageSize 分页缺省每页条数 */
+/** defaultPageSize 分页缺省每页条数 by:Leftyer dt:2024-08-06 */
 const defaultPageSize = 8
 
 /** BatchRemove 按 id 列表批量软删除，空列表直接拒绝；超过 SQLite 变量上限时分片执行 by:Leftyer dt:2024-08-06 */
@@ -344,7 +344,7 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	if len(ids) == 0 {
 		return ErrEmptyList
 	}
-	/** 先把所有 id 校验完，避免前几片已删、后面才因空 id 报错留下半截 */
+	/** 先把所有 id 校验完，避免前几片已删、后面才因空 id 报错留下半截 by:Leftyer dt:2024-08-06 */
 	for i, id := range ids {
 		if id == `` {
 			return fmt.Errorf(`第%d个ID为空`, i+1)
@@ -352,7 +352,7 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	}
 	now := time.Now().Format(timeLayout)
 	var total int64
-	/** 分片必须同事务：中途失败时前面已软的记录要一起回滚，避免留下半截删除 */
+	/** 分片必须同事务：中途失败时前面已软的记录要一起回滚，避免留下半截删除 by:Leftyer dt:2024-08-06 */
 	err := kitdb.Transact(ctx, b.db, func(tx kitdb.DBer) error {
 		for start := 0; start < len(ids); start += batchRemoveChunk {
 			chunk := ids[start:min(start+batchRemoveChunk, len(ids))]
@@ -529,7 +529,7 @@ func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb
 	return w.args
 }
 
-/**##################################### 内部辅助 开始 #####################################*/
+/**##################################### 内部辅助 开始 ##################################### by:Leftyer dt:2024-08-06 */
 
 /** getDefaultSql 默认 FROM..WHERE 骨架，自带软删条件 by:Leftyer dt:2024-08-06 */
 func getDefaultSql(tb string) string { return ` ` + tb + ` AS t WHERE ` + isdeletedWhere }
@@ -758,4 +758,4 @@ func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []an
 	return sets, values, nil
 }
 
-/**##################################### 内部辅助 结束 #####################################*/
+/**##################################### 内部辅助 结束 ##################################### by:Leftyer dt:2024-08-06 */

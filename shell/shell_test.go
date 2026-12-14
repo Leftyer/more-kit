@@ -8,16 +8,16 @@ import (
 	"testing"
 )
 
-/** stubHandler 记录最终落到静态服务的路径 */
+/** stubHandler 记录最终落到静态服务的路径 by:Leftyer dt:2024-08-06 */
 type stubHandler struct{ got string }
 
-/** ServeHTTP 记录路径 */
+/** ServeHTTP 记录路径 by:Leftyer dt:2024-08-06 */
 func (s *stubHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.got = r.URL.Path
 	w.WriteHeader(http.StatusOK)
 }
 
-/** TestShouldFallback 无扩展名才回落 */
+/** TestShouldFallback 无扩展名才回落 by:Leftyer dt:2024-08-06 */
 func TestShouldFallback(t *testing.T) {
 	cases := []struct {
 		path string
@@ -40,7 +40,7 @@ func TestShouldFallback(t *testing.T) {
 	}
 }
 
-/** TestSPAHandler 路由回落与直通 */
+/** TestSPAHandler 路由回落与直通 by:Leftyer dt:2024-08-06 */
 func TestSPAHandler(t *testing.T) {
 	for _, target := range []string{`/orders/42`, `/home`, `/settings/profile`} {
 		stub := &stubHandler{}
@@ -58,7 +58,7 @@ func TestSPAHandler(t *testing.T) {
 	}
 }
 
-/** TestStandardServices 底座服务数量稳定 */
+/** TestStandardServices 底座服务数量稳定 by:Leftyer dt:2024-08-06 */
 func TestStandardServices(t *testing.T) {
 	if got := len(StandardServices()); got != 17 {
 		t.Fatalf(`底座服务应为 17 个，实际 %d`, got)

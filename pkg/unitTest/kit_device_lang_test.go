@@ -1,4 +1,4 @@
-/** kitlang_test.go 各平台安装目录候选与环境变量缺失时的兜底 by:Leftyer dt:2024-08-06 */
+/** kit_device_lang_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -9,8 +9,36 @@ import (
 	"strings"
 	"testing"
 
+	"gitee.com/Leftyer/more-kit/internal/kitdevice"
 	"gitee.com/Leftyer/more-kit/internal/kitlang"
 )
+
+/** TestKitDeviceListNoDup IP / MAC 列表不得含重复项 by:Leftyer dt:2024-08-06 */
+func TestKitDeviceListNoDup(t *testing.T) {
+	for _, list := range [][]string{kitdevice.GetIPList(), kitdevice.GetMACList()} {
+		seen := make(map[string]struct{}, len(list))
+		for _, v := range list {
+			if _, ok := seen[v]; ok {
+				t.Fatalf(`存在重复项: %s`, v)
+			}
+			seen[v] = struct{}{}
+		}
+	}
+}
+
+/** TestKitDeviceIDStable 同一台机器多次取标识必须一致 by:Leftyer dt:2024-08-06 */
+func TestKitDeviceIDStable(t *testing.T) {
+	first := kitdevice.GetDeviceId()
+	if first == `` {
+		t.Skip(`本机 HostID 与 MAC 均不可得`)
+	}
+	if second := kitdevice.GetDeviceId(); second != first {
+		t.Fatalf(`设备标识不稳定: %s != %s`, first, second)
+	}
+	if kitdevice.GetDeviceName() == `` && kitdevice.GetDeviceInfo() == nil {
+		t.Fatal(`有标识时 GetDeviceInfo 不应返回 nil`)
+	}
+}
 
 /** TestKitLangGoInstallCandidates 候选路径不得含空串或残缺根，且都以 bin/go(.exe) 结尾 by:Leftyer dt:2024-08-06 */
 func TestKitLangGoInstallCandidates(t *testing.T) {

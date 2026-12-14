@@ -14,7 +14,7 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
-/** defaultBodyLimit 非上传类 JSON 请求体上限 1MB，够全量配置下发，也挡住构造超大 body 打满内存 */
+/** defaultBodyLimit 非上传类 JSON 请求体上限 1MB，够全量配置下发，也挡住构造超大 body 打满内存 by:Leftyer dt:2024-08-06 */
 const defaultBodyLimit int64 = 1 << 20
 
 /** EngineConfig 引擎装配参数，空值走默认 by:Leftyer dt:2024-08-06 */
@@ -28,7 +28,7 @@ type EngineConfig struct {
 	SwaggerPath    string
 	SPADir         string
 	IndexPath      string
-	/** BodyLimit 非 multipart 请求体上限，<=0 走 1MB 默认；multipart 由各上传路由自带 MaxBytesReader 单独收紧 */
+	/** BodyLimit 非 multipart 请求体上限，<=0 走 1MB 默认；multipart 由各上传路由自带 MaxBytesReader 单独收紧 by:Leftyer dt:2024-08-06 */
 	BodyLimit int64
 }
 
@@ -60,7 +60,7 @@ func BodyLimit(max int64) gin.HandlerFunc {
 		max = defaultBodyLimit
 	}
 	return func(c *gin.Context) {
-		/** multipart 交给上传路由自己的 MaxBytesReader，这里放过，否则 15GB 附件路径会被一刀切 */
+		/** multipart 交给上传路由自己的 MaxBytesReader，这里放过，否则 15GB 附件路径会被一刀切 by:Leftyer dt:2024-08-06 */
 		if c.Request.Body != nil && !strings.HasPrefix(c.GetHeader(`Content-Type`), `multipart/form-data`) {
 			if c.Request.ContentLength > max {
 				c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{`code`: http.StatusRequestEntityTooLarge, `msg`: `请求体过大`, `data`: nil})

@@ -1,4 +1,4 @@
-/** morekit_File_test.go 文件目录、JSON/Gob 读写、上传与文本修改用例 by:Leftyer dt:2024-08-06 */
+/** morekit_File_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -15,7 +15,7 @@ import (
 	"gitee.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 文件用例的工作目录名与 bench 标记 */
+/** 文件用例的工作目录名与 bench 标记 by:Leftyer dt:2024-08-06 */
 const (
 	fileBenchDir = `bench`
 	fileNewDir   = `new`
@@ -26,23 +26,23 @@ func init() {
 	_ = os.MkdirAll(tmp, 0o755)
 }
 
-/** TestUnit-FolderIsExist by:Leftyer dt:2024-08-06 */
-func TestFolderIsExist(t *testing.T) {
-	fmt.Println(`========== TestFolderIsExist Begin ==========`)
+/** TestUnit-DirExists by:Leftyer dt:2024-08-06 */
+func TestDirExists(t *testing.T) {
+	fmt.Println(`========== TestDirExists Begin ==========`)
 	fmt.Println(`FolderPath:=>`, tmp)
-	fmt.Println(`IsExist:=>`, morekit.FolderIsExist(tmp, 0))
-	fmt.Println(`========== TestFolderIsExist End ==========`)
+	fmt.Println(`IsExist:=>`, morekit.DirExists(tmp))
+	fmt.Println(`========== TestDirExists End ==========`)
 }
 
-/** TestBenchmark-FolderIsExist by:Leftyer dt:2024-08-06 */
-func BenchmarkFolderIsExist(b *testing.B) {
-	fmt.Println(`========== BenchmarkFolderIsExist Begin ==========`)
+/** TestBenchmark-DirExists by:Leftyer dt:2024-08-06 */
+func BenchmarkDirExists(b *testing.B) {
+	fmt.Println(`========== BenchmarkDirExists Begin ==========`)
 	_ = os.MkdirAll(tmp, 0o755)
 	defer func() { _ = os.RemoveAll(tmp) }()
 	for b.Loop() {
-		_ = morekit.FolderIsExist(tmp, 0)
+		_ = morekit.DirExists(tmp)
 	}
-	fmt.Println(`========== BenchmarkFolderIsExist End ==========`)
+	fmt.Println(`========== BenchmarkDirExists End ==========`)
 }
 
 /** TestUnit-FolderCopy by:Leftyer dt:2024-08-06 */
@@ -106,28 +106,28 @@ func BenchmarkFolderClear(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderClear End ==========`)
 }
 
-/** TestUnit-FileIsExist by:Leftyer dt:2024-08-06 */
-func TestFileIsExist(t *testing.T) {
-	fmt.Println(`========== TestFileIsExist Begin ==========`)
+/** TestUnit-PathExists by:Leftyer dt:2024-08-06 */
+func TestPathExists(t *testing.T) {
+	fmt.Println(`========== TestPathExists Begin ==========`)
 	f := filepath.Join(tmp, `test.txt`)
 	_ = os.WriteFile(f, []byte(`x`), 0o644)
 
 	fmt.Println(`FilePath:=>`, f)
-	fmt.Println(`IsExist:=>`, morekit.FileIsExist(f))
-	fmt.Println(`========== TestFileIsExist End ==========`)
+	fmt.Println(`IsExist:=>`, morekit.PathExists(f))
+	fmt.Println(`========== TestPathExists End ==========`)
 }
 
-/** TestBenchmark-FileIsExist by:Leftyer dt:2024-08-06 */
-func BenchmarkFileIsExist(b *testing.B) {
-	fmt.Println(`========== BenchmarkFileIsExist Begin ==========`)
+/** TestBenchmark-PathExists by:Leftyer dt:2024-08-06 */
+func BenchmarkPathExists(b *testing.B) {
+	fmt.Println(`========== BenchmarkPathExists Begin ==========`)
 	f := filepath.Join(tmp, `benchExist.txt`)
 	_ = os.WriteFile(f, []byte(`x`), 0o644)
 	defer func() { _ = os.Remove(f) }()
 
 	for b.Loop() {
-		_ = morekit.FileIsExist(f)
+		_ = morekit.PathExists(f)
 	}
-	fmt.Println(`========== BenchmarkFileIsExist End ==========`)
+	fmt.Println(`========== BenchmarkPathExists End ==========`)
 }
 
 /** TestUnit-FileCopy by:Leftyer dt:2024-08-06 */
@@ -196,7 +196,7 @@ func BenchmarkFileRead(b *testing.B) {
 func TestFileReadLarge(t *testing.T) {
 	fmt.Println(`========== TestFileReadLarge Begin ==========`)
 	f := filepath.Join(tmp, `large_test.txt`)
-	/** 写入测试长文本 */
+	/** 写入测试长文本 by:Leftyer dt:2024-08-06 */
 	_ = os.WriteFile(f, []byte(`测试大文件分块读取内容
 	第一行文本内容
 	第二行测试数据
@@ -515,5 +515,125 @@ func TestFileReadProjectTextFile(t *testing.T) {
 	}
 	if _, _, _, err := morekit.FileReadProjectTextFile(root, `binary.go`, 1024); err == nil {
 		t.Fatal(`包含 NUL 的二进制内容应被拒绝`)
+	}
+}
+
+/** TestSafeFileNameReserved  Windows 设备名与纯点名一律回退 export，正常名保持原样 by:Leftyer dt:2024-08-06 */
+func TestSafeFileNameReserved(t *testing.T) {
+	cases := map[string]string{`CON`: `export`, `con.txt`: `export`, `COM1`: `export`, `LPT9.csv`: `export`, `..`: `export`, `  .  `: `export`, ``: `export`, `报表`: `报表`, `a:b*c?.xlsx`: `a_b_c_.xlsx`, `console.xlsx`: `console.xlsx`}
+	for in, want := range cases {
+		if got := morekit.FileSafeName(in); got != want {
+			t.Fatalf(`FileSafeName(%q)=%q want %q`, in, got, want)
+		}
+	}
+}
+
+/** TestUploadFileRejectsEscape 子目录越界必须在上传前被拒 by:Leftyer dt:2024-08-06 */
+func TestUploadFileRejectsEscape(t *testing.T) {
+	cfg := morekit.FileConfig{UploadRoot: t.TempDir()}
+	for _, sub := range []string{`../escape`, `a/../../b`} {
+		header := newUploadHeader(t, `x.txt`, []byte(`data`))
+		if _, err := morekit.FileUploadWithConfig(cfg, sub, header); err == nil {
+			t.Fatalf(`子目录 %q 应被拒绝`, sub)
+		}
+	}
+	header := newUploadHeader(t, `ok.txt`, []byte(`data`))
+	res, err := morekit.FileUploadWithConfig(cfg, `docs`, header)
+	if err != nil {
+		t.Fatalf(`合法子目录上传失败: %v`, err)
+	}
+	if res.SavePath != `docs/`+res.SavedName && res.SavePath != `docs\`+res.SavedName {
+		t.Fatalf(`SavePath 应与磁盘位置一致: %q`, res.SavePath)
+	}
+}
+
+/** TestUploadSmallFileStreamed UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） by:Leftyer dt:2024-08-06 */
+func TestUploadSmallFileStreamed(t *testing.T) {
+	root := t.TempDir()
+	cfg := morekit.FileConfig{UploadRoot: root, UploadMode: 1}
+	payload := bytes.Repeat([]byte(`more-kit`), 4096)
+	res, err := morekit.FileUploadWithConfig(cfg, `docs`, newUploadHeader(t, `big.bin`, payload))
+	if err != nil {
+		t.Fatalf(`强制小文件上传失败: %v`, err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, `docs`, res.SavedName))
+	if err != nil {
+		t.Fatalf(`读回上传文件失败: %v`, err)
+	}
+	if !bytes.Equal(got, payload) {
+		t.Fatalf(`落盘内容不一致: got %d bytes want %d`, len(got), len(payload))
+	}
+}
+
+/** TestReadProjectTextFileUnlimited maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 by:Leftyer dt:2024-08-06 */
+func TestReadProjectTextFileUnlimited(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, `note.go`)
+	if err := os.WriteFile(path, []byte("package main\n"), 0o644); err != nil {
+		t.Fatalf(`写测试文件失败: %v`, err)
+	}
+	if _, _, _, err := morekit.FileReadProjectTextFile(root, `note.go`, 0); err != nil {
+		t.Fatalf(`不限大小读取失败: %v`, err)
+	}
+	if _, _, _, err := morekit.FileReadProjectTextFile(root, `note.go`, 4); err == nil {
+		t.Fatal(`超限读取应被拒绝`)
+	}
+}
+
+/** newUploadHeader 用内存 multipart 造一个 *multipart.FileHeader by:Leftyer dt:2024-08-06 */
+func newUploadHeader(t *testing.T, name string, data []byte) *multipart.FileHeader {
+	t.Helper()
+	body := new(bytes.Buffer)
+	w := multipart.NewWriter(body)
+	part, err := w.CreateFormFile(`file`, name)
+	if err != nil {
+		t.Fatalf(`构造表单失败: %v`, err)
+	}
+	if _, err := part.Write(data); err != nil {
+		t.Fatalf(`写表单失败: %v`, err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatalf(`关闭表单失败: %v`, err)
+	}
+	req := multipart.NewReader(body, w.Boundary())
+	form, err := req.ReadForm(int64(len(data)) + 1024)
+	if err != nil {
+		t.Fatalf(`解析表单失败: %v`, err)
+	}
+	return form.File[`file`][0]
+}
+
+/** TestSafeFileNameClipsLongName 超长文件名按上限截主体、保留扩展名，避免落盘时整段被文件系统拒掉 by:Leftyer dt:2024-08-06 */
+func TestSafeFileNameClipsLongName(t *testing.T) {
+	long := strings.Repeat(`长`, 300) + `.txt`
+	got := kitfile.SafeFileName(long)
+	if runes := []rune(got); len(runes) > 100 {
+		t.Fatalf(`文件名未截断，长度 %d`, len(runes))
+	}
+	if !strings.HasSuffix(got, `.txt`) {
+		t.Fatalf(`扩展名被截坏: %s`, got[len(got)-8:])
+	}
+}
+
+/** TestSafeFileNameStripsControlChars 控制字符会被 Win32 判非法名，必须整段清掉 by:Leftyer dt:2024-08-06 */
+func TestSafeFileNameStripsControlChars(t *testing.T) {
+	got := kitfile.SafeFileName("报\x00告\x01.txt")
+	if strings.ContainsAny(got, "\x00\x01") {
+		t.Fatalf(`控制字符未清理: %q`, got)
+	}
+	if got != `报告.txt` {
+		t.Fatalf(`清洗结果异常: %q`, got)
+	}
+}
+
+/** TestIsTextFileCoversDocsAndDotfiles 项目里的 README.md 与 .gitignore 都属于可编辑文本 by:Leftyer dt:2024-08-06 */
+func TestIsTextFileCoversDocsAndDotfiles(t *testing.T) {
+	for _, name := range []string{`README.md`, `notes.txt`, `build.ps1`, `.gitignore`, `.npmrc`, `go.mod`} {
+		if !kitfile.IsTextFile(name) {
+			t.Fatalf(`%s 应被识别为文本文件`, name)
+		}
+	}
+	if kitfile.IsTextFile(`app.exe`) {
+		t.Fatal(`app.exe 不应被识别为文本文件`)
 	}
 }

@@ -1,4 +1,4 @@
-/** morekit_KitRepository_test.go 九张系统表的内存 sqlite 增删改查夹具与通用种子函数 by:Leftyer dt:2024-08-06 */
+/** morekit_KitRepository_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 

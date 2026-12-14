@@ -19,18 +19,18 @@ import (
 )
 
 var (
-	/** Ollama 官网库链接，同时匹配 /library/<name> 与 /library/<name>:<tag> */
+	/** Ollama 官网库链接，同时匹配 /library/<name> 与 /library/<name>:<tag> by:Leftyer dt:2024-08-06 */
 	onlineLibraryLink = regexp.MustCompile(`<a href="/library/([^"]+)"`)
-	/** 线上模型库列表请求，10s 超时 */
+	/** 线上模型库列表请求，10s 超时 by:Leftyer dt:2024-08-06 */
 	onlineListClient = &http.Client{Timeout: 10 * time.Second}
-	/** 线上模型 Tag 请求，5s 超时 */
+	/** 线上模型 Tag 请求，5s 超时 by:Leftyer dt:2024-08-06 */
 	onlineTagClient = &http.Client{Timeout: 5 * time.Second}
 )
 
 const (
-	/** 在线列表一页最多展示的基础模型条数，达到该条数即认为还有下一页 */
+	/** 在线列表一页最多展示的基础模型条数，达到该条数即认为还有下一页 by:Leftyer dt:2024-08-06 */
 	onlineModelLimit = 10
-	/** onlineUserAgent 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag */
+	/** onlineUserAgent 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag by:Leftyer dt:2024-08-06 */
 	onlineUserAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64)`
 )
 

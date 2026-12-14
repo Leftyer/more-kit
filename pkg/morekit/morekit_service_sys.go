@@ -76,7 +76,7 @@ func loginLockLeft(key string) (time.Duration, bool) {
 func loginFailHit(key string) time.Duration {
 	loginGuard.Lock()
 	defer loginGuard.Unlock()
-	/** 防止脏账号名把计数器撑爆：超容量直接整表重置，解锁成本等同重启 */
+	/** 防止脏账号名把计数器撑爆：超容量直接整表重置，解锁成本等同重启 by:Leftyer dt:2024-08-06 */
 	if len(loginGuard.fails) >= loginFailLimit*256 {
 		loginGuard.fails = map[string]loginFailRecord{}
 	}
@@ -119,7 +119,7 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	if left, locked := loginLockLeft(key); locked {
 		return fail(loginLockMessage(left))
 	}
-	/** 失败一律返回同一句账号或密码错误，不给撞库者区分账号是否存在的信号；按输入值与用户 id 双维度计数，避免换手机号/工号形态绕过 */
+	/** 失败一律返回同一句账号或密码错误，不给撞库者区分账号是否存在的信号；按输入值与用户 id 双维度计数，避免换手机号/工号形态绕过 by:Leftyer dt:2024-08-06 */
 	deny := func(reason string, keys ...string) kitutility.APIResult {
 		var left time.Duration
 		for _, k := range keys {

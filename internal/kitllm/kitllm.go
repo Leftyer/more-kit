@@ -58,7 +58,7 @@ type ChatResult struct {
 /** ModelEntry 模型条目及其角色、能力和默认补全参数 by:Leftyer dt:2024-08-06 */
 type ModelEntry struct {
 	Name string `yaml:"name"`
-	/** 可选厂商：ollama / deepseek / kimi */
+	/** 可选厂商：ollama / deepseek / kimi by:Leftyer dt:2024-08-06 */
 	Provider                 string            `yaml:"provider"`
 	Model                    string            `yaml:"model"`
 	APIBase                  string            `yaml:"apiBase"`
@@ -74,7 +74,7 @@ type CompletionOptions struct {
 	Temperature   float64 `yaml:"temperature"`
 	ContextLength int     `yaml:"contextLength"`
 	MaxTokens     int     `yaml:"maxTokens"`
-	/** 云端推理强度：low / high / max */
+	/** 云端推理强度：low / high / max by:Leftyer dt:2024-08-06 */
 	ReasoningEffort string `yaml:"reasoningEffort"`
 }
 

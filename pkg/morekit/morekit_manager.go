@@ -43,7 +43,7 @@ type ColumnMeta = kitrepository.ColumnMeta
 /** SetCategoryColumnMap 注入分类表邻接表列定义，供 SysCategory 动态查询；与注册表共用写锁 by:Leftyer dt:2024-08-06 */
 func SetCategoryColumnMap(m map[string][]ColumnMeta) { kitrepository.SetCategoryColumns(m) }
 
-/**---------------  系统域类型导出 ---------------*/
+/**---------------  系统域类型导出 --------------- by:Leftyer dt:2024-08-06 */
 /** IAM 域类型的再导出面。 全部是类型别名（=）而非新结构体，内存布局仍在 kitrepository。 by:Leftyer dt:2024-08-06 */
 type (
 	SysAction           = kitrepository.SysAction

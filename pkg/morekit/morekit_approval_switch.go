@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-/** ApprovalFlagOn 读字典 dicval 判定审批是否开启 */
+/** ApprovalFlagOn 读字典 dicval 判定审批是否开启 by:Leftyer dt:2024-08-06 */
 func ApprovalFlagOn(ctx context.Context, db DBer) bool {
 	if db == nil {
 		return false
@@ -25,13 +25,13 @@ func ApprovalFlagOn(ctx context.Context, db DBer) bool {
 	return false
 }
 
-/** LoadApprovalSwitch 开关注入 more-kit，开启时建表并执行附加种子，最后同步审批菜单 */
+/** LoadApprovalSwitch 开关注入 more-kit，开启时建表并执行附加种子，最后同步审批菜单 by:Leftyer dt:2024-08-06 */
 func LoadApprovalSwitch(ctx context.Context, db DBer, seed ...func(context.Context, DBer) error) error {
 	if db == nil {
 		return errors.New(`数据库未初始化`)
 	}
 	enable := ApprovalFlagOn(ctx, db)
-	/** 只切审批位，共享位沿用宿主启动时的设置，避免热重载把 enableShare 抹成 false */
+	/** 只切审批位，共享位沿用宿主启动时的设置，避免热重载把 enableShare 抹成 false by:Leftyer dt:2024-08-06 */
 	SetFeatureFlags(EnableShare, enable)
 	if enable {
 		if err := DBInitBizSchema(ctx, db); err != nil {

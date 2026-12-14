@@ -109,7 +109,6 @@ foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
     $authText = ReadText (Join-Path $root "$repo\frontend\src\store\auth.ts")
     Check "$repo 认证走共享实现" ($authText -match 'createAuthStore' -and $authText -notmatch 'localforage') 'store/auth.ts 仍自带实现'
     $shims = @('components\Layout\HeaderLayout.tsx')
-    if ($repo -eq 'more-daily') { $shims = @('components\HeaderLayout.tsx') }
     foreach ($shim in $shims) {
         $shimText = ReadText (Join-Path $root "$repo\frontend\src\$shim")
         $ok = $shimText -match '@leftyer/ui' -and ($shimText.Length -lt 2400 -or $shimText -match 'BASE_VIEW_STYLE')
@@ -211,7 +210,7 @@ $authBody = [regex]::Match($authSrc, '(?s)func AuthRouter\(apiGroup \*gin\.Route
 Check 'resourceRoutes 已在 AuthRouter 注册' (($authBody -ne '') -and ($authBody -match '(?m)^\s*resourceRoutes\(auth\)')) 'AuthRouter 未调用 resourceRoutes 或函数体识别失败'
 $upHandler = [regex]::Match((ReadText (Join-Path $root 'more-api\managers\manager.go')), '(?s)func HandleUploadFile\(.*?\n\}')
 Check '上传 handler 不重复动作判定' (-not $upHandler.Value.Contains('RequireActionCode')) 'handler 与路由层双写，移除 handler 内的 RequireActionCode'
-Check '导出服务注释声明菜单域边界' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_export.go')) -match '按菜单域收敛') 'ExportService 注释缺失，改为服务端取数时无提示收敛'
+Check '导出服务注释声明菜单域边界' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_export.go')) -match '按菜单域收敛') 'ExportService 注释缺失，改为服务端取数时无提示收敛'
 $emptyReadme = ReadText (Join-Path $root 'more-empty\README.md')
 Check 'more-empty README 含示例业务删除清单' ($emptyReadme -match '示例业务与删除清单') '示例业务清单缺失，模板使用者不知道要删什么'
 $selfText = ReadText $PSCommandPath
@@ -266,7 +265,7 @@ foreach ($sub in @('http', 'shell')) {
     $t = Native { go test ./... -count=1 2>&1 }
     Check "more-kit/$sub go test" ($LASTEXITCODE -eq 0) ($t | Select-Object -Last 3 | Out-String)
 }
-$authzFile = Join-Path $root 'more-kit\pkg\unitTest\morekit_Service_RolePermis_test.go'
+$authzFile = Join-Path $root 'more-kit\pkg\unitTest\service_role_test.go'
 $guarded = @()
 foreach ($src in (Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter *.go -File)) {
     $cur = ''

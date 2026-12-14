@@ -12,7 +12,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kittextedit"
 )
 
-/**---------------  文件操作 ---------------*/
+/**---------------  文件操作 --------------- by:Leftyer dt:2024-08-06 */
 
 type (
 	/** File-Config by:Leftyer dt:2024-08-06 */
@@ -20,11 +20,6 @@ type (
 	/** File-UploadResult by:Leftyer dt:2024-08-06 */
 	UploadResult = kitfile.UploadResult
 )
-
-/** File-IsExist 已废弃，语义是"路径存在"但不区分文件与目录，请改用 PathExists by:Leftyer dt:2024-08-06 */
-func FileIsExist(path string) bool {
-	return kitfile.PathExists(path)
-}
 
 /** File-Copy by:Leftyer dt:2024-08-06 */
 func FileCopy(src, dst string) error {
@@ -44,11 +39,6 @@ func FileReadLarge(path string) (string, error) {
 /** File-Write by:Leftyer dt:2024-08-06 */
 func FileWrite(filePath string, content string, isAppend bool) error {
 	return kitfile.WriteFile(filePath, content, isAppend)
-}
-
-/** Folder-IsExist 已废弃，它会创建目录并按 isClear 清空内容；只判断存在请用 DirExists by:Leftyer dt:2024-08-06 */
-func FolderIsExist(path string, isClear int) bool {
-	return kitfile.IsFolderExist(path, isClear)
 }
 
 /** PathExists 判断路径是否存在（文件或目录皆可），空串判否 by:Leftyer dt:2024-08-06 */
@@ -116,7 +106,7 @@ func FileReadProjectTextFile(root, target string, maxBytes int64) ([]byte, os.Fi
 	return kitfile.ReadProjectTextFile(root, target, maxBytes)
 }
 
-/** TextEdit 对外暴露结构化文本修改单 */
+/** TextEdit 对外暴露结构化文本修改单 by:Leftyer dt:2024-08-06 */
 type TextEdit = kittextedit.Edit
 
 /** TextEditParse 解析并校验 JSON 修改单 by:Leftyer dt:2024-08-06 */
@@ -134,7 +124,7 @@ func TextEditValidateAtPath(root, path, operation, raw string, maxBytes int64) e
 	return kittextedit.ValidateAtPath(root, path, operation, raw, maxBytes)
 }
 
-/** TextEditFileEdits 多文件修改单中的一个目标文件及其编辑序列 */
+/** TextEditFileEdits 多文件修改单中的一个目标文件及其编辑序列 by:Leftyer dt:2024-08-06 */
 type TextEditFileEdits = kittextedit.FileEdits
 
 /** TextEditParseProject 解析单文件或多文件（{"files":[{"path":...,"edits":[...]}]}）修改单 by:Leftyer dt:2024-08-06 */
@@ -171,7 +161,7 @@ func LangGoInstallCandidates(name string) []string {
 	return kitlang.GoInstallCandidates(name)
 }
 
-/**---------------  JSON 读写 ---------------*/
+/**---------------  JSON 读写 --------------- by:Leftyer dt:2024-08-06 */
 
 /** Json-Read by:Leftyer dt:2024-08-06 */
 func JsonRead[T any](path string) (*T, error) {
@@ -183,7 +173,7 @@ func JsonWrite[T any](path string, obj T) error {
 	return kitfile.WriteJSON(path, obj)
 }
 
-/**---------------  Gob 读写 ---------------*/
+/**---------------  Gob 读写 --------------- by:Leftyer dt:2024-08-06 */
 
 /** Gob-Read by:Leftyer dt:2024-08-06 */
 func GobRead[T any](path string) (*T, error) {

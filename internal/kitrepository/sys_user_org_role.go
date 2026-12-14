@@ -94,7 +94,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		return s
 	}
 
-	/** 用户信息 */
+	/** 用户信息 by:Leftyer dt:2024-08-06 */
 	userMap := make(map[string]SysUserDto)
 	if len(um) > 0 {
 		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
@@ -106,7 +106,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		}
 	}
 
-	/** 组织信息 */
+	/** 组织信息 by:Leftyer dt:2024-08-06 */
 	orgMap := make(map[string]SysOrgDto)
 	if len(om) > 0 {
 		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
@@ -118,7 +118,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		}
 	}
 
-	/** 角色信息 */
+	/** 角色信息 by:Leftyer dt:2024-08-06 */
 	roleMap := make(map[string]SysRoleDto)
 	if len(rm) > 0 {
 		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {

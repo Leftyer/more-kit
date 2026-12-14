@@ -13,35 +13,35 @@ import (
 
 /** BootstrapConfig 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
 type BootstrapConfig struct {
-	/** DBName sqlite 库名，必填 */
+	/** DBName sqlite 库名，必填 by:Leftyer dt:2024-08-06 */
 	DBName string
-	/** CacheDirName AppData 下的缓存子目录名，必填 */
+	/** CacheDirName AppData 下的缓存子目录名，必填 by:Leftyer dt:2024-08-06 */
 	CacheDirName string
-	/** DBPassword sqlite 加密口令 */
+	/** DBPassword sqlite 加密口令 by:Leftyer dt:2024-08-06 */
 	DBPassword string
-	/** Version 当前版本，每次启动写入 sys_dict */
+	/** Version 当前版本，每次启动写入 sys_dict by:Leftyer dt:2024-08-06 */
 	Version string
-	/** IsOnline 在线开关，默认离线 */
+	/** IsOnline 在线开关，默认离线 by:Leftyer dt:2024-08-06 */
 	IsOnline bool
-	/** EnableShare 共享功能开关；零值即关闭，需要共享时宿主必须显式置 true */
+	/** EnableShare 共享功能开关；零值即关闭，需要共享时宿主必须显式置 true by:Leftyer dt:2024-08-06 */
 	EnableShare bool
-	/** EnableApproval 审批功能开关；关闭时宿主不需要审批域 5 张表 */
+	/** EnableApproval 审批功能开关；关闭时宿主不需要审批域 5 张表 by:Leftyer dt:2024-08-06 */
 	EnableApproval bool
-	/** Logger 统一日志出口，同时接管 kitdb/仓储/管理器三处 */
+	/** Logger 统一日志出口，同时接管 kitdb/仓储/管理器三处 by:Leftyer dt:2024-08-06 */
 	Logger func(format string, args ...any)
-	/** BootStateKey 首次初始化标记键，默认 application_bootstrap */
+	/** BootStateKey 首次初始化标记键，默认 application_bootstrap by:Leftyer dt:2024-08-06 */
 	BootStateKey string
-	/** RbacStateKey 菜单授权回填标记键，默认 rbac_menu_grant_v1 */
+	/** RbacStateKey 菜单授权回填标记键，默认 rbac_menu_grant_v1 by:Leftyer dt:2024-08-06 */
 	RbacStateKey string
-	/** InitData 建宿主自有表并写种子；种子失败会阻断启动，nil 表示无宿主表 */
+	/** InitData 建宿主自有表并写种子；种子失败会阻断启动，nil 表示无宿主表 by:Leftyer dt:2024-08-06 */
 	InitData func(ctx context.Context, db DBer) error
 }
 
 /** BootstrapResult 启动产物 by:Leftyer dt:2024-08-06 */
 type BootstrapResult struct {
-	/** DB 已打开的 sqlite 连接 */
+	/** DB 已打开的 sqlite 连接 by:Leftyer dt:2024-08-06 */
 	DB DBer
-	/** CachePath 缓存目录绝对路径 */
+	/** CachePath 缓存目录绝对路径 by:Leftyer dt:2024-08-06 */
 	CachePath string
 }
 

@@ -6,7 +6,7 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitencryption"
 )
 
-/**---------------  加密与摘要 ---------------*/
+/**---------------  加密与摘要 --------------- by:Leftyer dt:2024-08-06 */
 
 /** Encryption-Md5 by:Leftyer dt:2024-08-06 */
 func EncMd5(plaintext string) string {

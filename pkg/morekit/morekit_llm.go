@@ -8,42 +8,42 @@ import (
 	"gitee.com/Leftyer/more-kit/internal/kitllm"
 )
 
-/**---------------  大模型 ---------------*/
+/**---------------  大模型 --------------- by:Leftyer dt:2024-08-06 */
 
 type (
-	/** LLMMessage 跨 Provider 的对话消息 */
+	/** LLMMessage 跨 Provider 的对话消息 by:Leftyer dt:2024-08-06 */
 	LLMMessage = kitllm.Message
-	/** LLMToolCall 模型返回的一次工具调用 */
+	/** LLMToolCall 模型返回的一次工具调用 by:Leftyer dt:2024-08-06 */
 	LLMToolCall = kitllm.ToolCall
-	/** LLMFunctionCall 工具函数名与原始参数 */
+	/** LLMFunctionCall 工具函数名与原始参数 by:Leftyer dt:2024-08-06 */
 	LLMFunctionCall = kitllm.FunctionCall
-	/** LLMTool 可提供给模型的工具声明 */
+	/** LLMTool 可提供给模型的工具声明 by:Leftyer dt:2024-08-06 */
 	LLMTool = kitllm.Tool
-	/** LLMToolFunction 工具函数签名与 JSON Schema */
+	/** LLMToolFunction 工具函数签名与 JSON Schema by:Leftyer dt:2024-08-06 */
 	LLMToolFunction = kitllm.ToolFunction
-	/** LLMTokenUsage 实际或估算的 Token 用量 */
+	/** LLMTokenUsage 实际或估算的 Token 用量 by:Leftyer dt:2024-08-06 */
 	LLMTokenUsage = kitllm.TokenUsage
-	/** LLMChatResult 聚合后的非流式对话结果 */
+	/** LLMChatResult 聚合后的非流式对话结果 by:Leftyer dt:2024-08-06 */
 	LLMChatResult = kitllm.ChatResult
-	/** LLMFrame 不包含宿主任务 ID 的通用流式帧 */
+	/** LLMFrame 不包含宿主任务 ID 的通用流式帧 by:Leftyer dt:2024-08-06 */
 	LLMFrame = kitllm.Frame
-	/** LLMModelEntry 模型路由与默认补全配置 */
+	/** LLMModelEntry 模型路由与默认补全配置 by:Leftyer dt:2024-08-06 */
 	LLMModelEntry = kitllm.ModelEntry
-	/** LLMCompletionOptions 模型默认补全参数 */
+	/** LLMCompletionOptions 模型默认补全参数 by:Leftyer dt:2024-08-06 */
 	LLMCompletionOptions = kitllm.CompletionOptions
-	/** LLMModelCapabilities 模型能力声明 */
+	/** LLMModelCapabilities 模型能力声明 by:Leftyer dt:2024-08-06 */
 	LLMModelCapabilities = kitllm.ModelCapabilities
-	/** LLMResolver 角色到模型的内存路由 */
+	/** LLMResolver 角色到模型的内存路由 by:Leftyer dt:2024-08-06 */
 	LLMResolver = kitllm.Resolver
-	/** LLMResolvedModel 指定角色的完整模型配置 */
+	/** LLMResolvedModel 指定角色的完整模型配置 by:Leftyer dt:2024-08-06 */
 	LLMResolvedModel = kitllm.ResolvedModel
-	/** LLMOllamaStatus Ollama 安装与服务状态 */
+	/** LLMOllamaStatus Ollama 安装与服务状态 by:Leftyer dt:2024-08-06 */
 	LLMOllamaStatus = kitllm.OllamaStatus
-	/** LLMOllamaLoadedModel 已加载模型的内存占用 */
+	/** LLMOllamaLoadedModel 已加载模型的内存占用 by:Leftyer dt:2024-08-06 */
 	LLMOllamaLoadedModel = kitllm.OllamaLoadedModel
-	/** LLMOnlineModelsResult 线上模型库分页结果 */
+	/** LLMOnlineModelsResult 线上模型库分页结果 by:Leftyer dt:2024-08-06 */
 	LLMOnlineModelsResult = kitllm.OnlineModelsResult
-	/** LLMPullProgress 模型拉取原始字节进度回调 */
+	/** LLMPullProgress 模型拉取原始字节进度回调 by:Leftyer dt:2024-08-06 */
 	LLMPullProgress = kitllm.PullProgress
 )
 

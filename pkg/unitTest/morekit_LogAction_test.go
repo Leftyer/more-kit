@@ -1,4 +1,4 @@
-/** morekit_LogAction_test.go 审计标题截断与权限位上限：两条都把坏数据挡在写库之前 by:Leftyer dt:2024-08-06 */
+/** morekit_LogAction_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 

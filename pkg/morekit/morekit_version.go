@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-/** 版本字典行的固定主键与键名 */
+/** 版本字典行的固定主键与键名 by:Leftyer dt:2024-08-06 */
 const (
 	versionDictID  = `01KZZBE993ZS327WF0SNHW1X7A`
 	versionDictKey = `CurrtVersion`

@@ -33,7 +33,7 @@ func AppDataPath(appName string) (string, error) {
 			base = filepath.Join(os.Getenv(`HOME`), `.config`)
 		}
 	}
-	/** 服务账户 / 精简环境里 AppData、HOME 可能为空，此时 Join 出来是相对路径 */
+	/** 服务账户 / 精简环境里 AppData、HOME 可能为空，此时 Join 出来是相对路径 by:Leftyer dt:2024-08-06 */
 	if !filepath.IsAbs(base) {
 		fallback, err := os.UserConfigDir()
 		if err != nil {

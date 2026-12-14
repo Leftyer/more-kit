@@ -8,7 +8,7 @@ import (
 )
 
 type (
-	/** Duration 支持 YAML 时长字符串与纳秒整数 */
+	/** Duration 支持 YAML 时长字符串与纳秒整数 by:Leftyer dt:2024-08-06 */
 	Duration = kityaml.Duration
 
 	/** Entity-APIResult by:Leftyer dt:2024-08-06 */

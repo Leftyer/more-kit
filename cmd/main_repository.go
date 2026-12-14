@@ -81,7 +81,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 
 	repo := morekit.BaseRepo[RepoDemoEntity](db, `repo_demo`, buildRepoDemoWhere)
 
-	/** Add */
+	/** Add by:Leftyer dt:2024-08-06 */
 	m1 := &RepoDemoEntity{Name: `张三`}
 	if err := repo.Add(ctx, m1); err != nil {
 		fmt.Println(`Add err:`, err)
@@ -96,7 +96,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	}
 	fmt.Println(`Add → id=`+m2.Id, `name=`+m2.Name)
 
-	/** GetSingle */
+	/** GetSingle by:Leftyer dt:2024-08-06 */
 	dto := RepoDemoDto{Id: m1.Id}
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
@@ -105,7 +105,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	}
 	fmt.Println(`GetSingle →`, fmt.Sprintf(`%+v`, *one))
 
-	/** GetList */
+	/** GetList by:Leftyer dt:2024-08-06 */
 	list, err := repo.GetList(ctx, RepoDemoDto{NameLike: `张`})
 	if err != nil {
 		fmt.Println(`GetList err:`, err)
@@ -113,7 +113,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	}
 	fmt.Println(`GetList → count=` + strconv.Itoa(int(len(list))))
 
-	/** GetPage */
+	/** GetPage by:Leftyer dt:2024-08-06 */
 	pageDto := RepoDemoDto{Page_Index: 1, Page_Size: 10, SortField: `ctime`, SortType: `asc`}
 	page, err := repo.GetPage(ctx, pageDto)
 	if err != nil {
@@ -122,7 +122,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	}
 	fmt.Println(`GetPage → total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(int(len(page.List))))
 
-	/** Edit */
+	/** Edit by:Leftyer dt:2024-08-06 */
 	m1.Name = `张三(改)`
 	if err := repo.Edit(ctx, m1); err != nil {
 		fmt.Println(`Edit err:`, err)
@@ -130,7 +130,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	}
 	fmt.Println(`Edit → id=`+m1.Id, `name=`+m1.Name)
 
-	/** GetCount */
+	/** GetCount by:Leftyer dt:2024-08-06 */
 	total, err := repo.GetCount(ctx, RepoDemoDto{})
 	if err != nil {
 		fmt.Println(`GetCount err:`, err)
@@ -138,7 +138,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	}
 	fmt.Println(`GetCount →`, total)
 
-	/** Remove */
+	/** Remove by:Leftyer dt:2024-08-06 */
 	if err := repo.Remove(ctx, m2.Id); err != nil {
 		fmt.Println(`Remove err:`, err)
 		return 1
