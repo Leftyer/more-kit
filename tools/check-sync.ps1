@@ -306,6 +306,50 @@ foreach ($repo in @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-dail
     Check "$repo README 写明发布顺序" $rOk '缺少发布顺序段'
 }
 
+Write-Host "`n[4d] 注册表真源对账（knowledge.json ↔ modules.go ↔ 门户页面）" -ForegroundColor Cyan
+<# 11 份 knowledge.json 是路由契约的源，more/domains/modules.go 是它的生成物，门户 pages 目录是真实页面。
+   三者此前无任何交叉校验：knowledge.json 改了不重跑生成器，modules.go 会静默陈旧；routePrefix 写错，
+   门户里就是一条点进去 404 的菜单。此处按页签规则 toPath(pageKey) 反推可达路径集合做对账。 #>
+$pagesDir = Join-Path $root 'more\frontend\src\pages'
+$pageKeys = @()
+if (Test-Path -LiteralPath $pagesDir) {
+    $pageKeys += @(Get-ChildItem $pagesDir -Directory | ForEach-Object { $_.Name })
+    $pageKeys += @(Get-ChildItem $pagesDir -File -Filter *.tsx | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Name) })
+}
+$routeSet = @($pageKeys | ForEach-Object { '/' + ($_ -replace 'View$', '').ToLower() })
+Check '门户 pages 目录可枚举' ($pageKeys.Count -gt 0) "pages 目录为空或缺失：$pagesDir"
+$routerText = ReadText (Join-Path $root 'more\frontend\src\router\index.tsx')
+Check '门户 toPath 页签规则未变' ($routerText -match "replace\(/View\$/,\s*''\)\.toLowerCase\(\)") 'toPath 规则改动后本段对账需同步'
+
+<# modules.go 由 tools/genmodules.go 生成，正则只认生成器产出的单行字面量形态，形态变了即视为生成器被手改 #>
+$regText = ReadText (Join-Path $root 'more\domains\modules.go')
+$regPat = '\{Name: `([^`]*)`, Title: `([^`]*)`, UniqueId: `([^`]*)`, RoutePrefix: `([^`]*)`, DbFile: `([^`]*)`, DevPort: (\d+), Npm: `([^`]*)`, Go: `([^`]*)`, Portal: (true|false), Order: (\d+)\}'
+$regRows = @{}
+foreach ($m in [regex]::Matches($regText, $regPat)) {
+    $regRows[$m.Groups[3].Value] = @{
+        name = $m.Groups[1].Value; title = $m.Groups[2].Value; routePrefix = $m.Groups[4].Value
+        dbFile = $m.Groups[5].Value; devPort = $m.Groups[6].Value; npm = $m.Groups[7].Value
+        go = $m.Groups[8].Value; portal = $m.Groups[9].Value; order = $m.Groups[10].Value
+    }
+}
+Check 'modules.go 模块条数与十一库一致' ($regRows.Count -eq $portalRepos.Count) "注册表 $($regRows.Count) 条，仓库 $($portalRepos.Count) 个，改 knowledge.json 后请重跑 tools/genmodules.go"
+
+foreach ($repo in $portalRepos) {
+    $kv = ReadText (Join-Path $root "$repo\knowledge.json") | ConvertFrom-Json
+    $rp = [string]$kv.routePrefix
+    Check "$repo routePrefix 命中门户真实页面" ($routeSet -contains $rp) "routePrefix=$rp，页面可达集合：$($routeSet -join ',')"
+    $row = $regRows[[string]$kv.uniqueId]
+    if (-not $row) { Check "$repo 已进 modules.go 注册表" $false "uniqueId=$($kv.uniqueId) 未出现在生成物中"; continue }
+    $diff = @()
+    foreach ($f in @('routePrefix', 'dbFile', 'go', 'order')) {
+        $want = [string]$kv.$f
+        if ($f -eq 'go' -and $kv.portal -eq $true) { continue }
+        if ($row[$f] -cne $want) { $diff += "$f 生成物=$($row[$f]) 源=$want" }
+    }
+    if ([string]$kv.devPort -cne $row.devPort) { $diff += "devPort 生成物=$($row.devPort) 源=$($kv.devPort)" }
+    Check "$repo modules.go 与 knowledge.json 同源" ($diff.Count -eq 0) ($diff -join '; ')
+}
+
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
 $goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
