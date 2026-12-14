@@ -284,6 +284,17 @@ foreach ($repo in $libRepos) {
     Check "$repo 组织上下文取 @leftyer/ui" ($appText -match "from '@leftyer/ui'" -and $appText -match 'CurrentOrgProvider' -and $appText -notmatch 'AppState') '组织上下文仍落在壳内'
     $apiText = ReadText $apiPath
     Check "$repo 传输层覆盖顶栏依赖" ($apiText -match 'getDictList' -and $apiText -match 'setWindowSize') '缺 getDictList / setWindowSize 注册'
+    <# 页面级样式已在 more-ui 的 ViewStyle 收口，十库本地文件只允许「展开 + 域内自有键」。
+       142 个共有键一旦在本地重新出现，就是第五份副本；行数上限用于兜住继续追加共有样式的写法。 #>
+    $stylePath = Join-Path $root "$repo\frontend\src\components\appViewStyle.tsx"
+    $styleText = if (Test-Path -LiteralPath $stylePath) { ReadText $stylePath } else { '' }
+    $styleLines = if ($styleText) { @($styleText -split "`r?`n").Count } else { 999 }
+    $revived = @()
+    foreach ($k in @('loginPage', 'homePage', 'header', 'page', 'toolbar', 'tableCard', 'navIcon', 'tooltipRight', 'settingMenu', 'configRoot', 'roleCard', 'exportCard')) {
+        if ($styleText -match "(?m)^\s{4}$($k):") { $revived += $k }
+    }
+    $styleOk = ($styleText -match 'ViewStyle as kitViewStyle') -and ($styleText -match '\.\.\.kitViewStyle') -and ($revived.Count -eq 0) -and ($styleLines -le 230)
+    Check "$repo 共有样式复用 more-ui" $styleOk "展开缺=$(-not ($styleText -match '\.\.\.kitViewStyle')) 复活键=$($revived -join ',') 行数=$styleLines"
 }
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
 if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
