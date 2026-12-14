@@ -361,6 +361,18 @@ foreach ($repo in $portalRepos) {
     Check "$repo modules.go 与 knowledge.json 同源" ($diff.Count -eq 0) ($diff -join '; ')
 }
 
+<# 门户壳层同源：布局与页面级样式必须来自 @leftyer/ui，本地只允许保留门户业务页自有键。
+   本地 KitViewLayout/HeaderLayout 副本一旦重建，就是又一份壳层分叉，页面改版要改十七处。 #>
+$portalSrc = Join-Path $root 'more\frontend\src'
+$portalStylePath = Join-Path $portalSrc 'components\appViewStyle.tsx'
+$portalStyleText = ReadText $portalStylePath
+$portalStyleLines = if ($portalStyleText) { @($portalStyleText -split "`r?`n").Count } else { 9999 }
+Check '门户页面样式展开 more-ui ViewStyle' ($portalStyleText -match 'ViewStyle as kitViewStyle' -and $portalStyleText -match '\.\.\.kitViewStyle') '门户 appViewStyle 未展开共享 ViewStyle，共有键会各自漂移'
+Check '门户页面样式文件行数收敛' ($portalStyleLines -le 600) "门户 appViewStyle 行数=$portalStyleLines，超过 600 说明又长出共有键"
+Check '门户无本地 KitViewLayout 副本' (-not (Test-Path -LiteralPath (Join-Path $portalSrc 'components\Layout\KitViewLayout.tsx'))) 'components/Layout/KitViewLayout.tsx 已下沉到 @leftyer/ui 的 KitShellLayout，勿重建'
+$portalLayoutHits = @(Get-ChildItem -Path (Join-Path $portalSrc 'pages') -Recurse -Include *.tsx | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match "components/Layout/KitViewLayout" })
+Check '门户页面不引用本地布局' ($portalLayoutHits.Count -eq 0) "仍有 $($portalLayoutHits.Count) 个页面引用 components/Layout/KitViewLayout"
+
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
 $goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
