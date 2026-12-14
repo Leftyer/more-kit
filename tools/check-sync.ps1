@@ -273,6 +273,17 @@ foreach ($repo in $libRepos) {
     Check "$repo 七页注册表仅注入位" ($settingText -match '@leftyer/ui' -and $settingLines -le 40) "行数 $settingLines 或未引用共享实现"
     $apiPath = Join-Path $root "$repo\frontend\src\utils\api.ts"
     Check "$repo utils/api.ts 为唯一后端出口" ((Test-Path -LiteralPath $apiPath) -and ((ReadText $apiPath) -match 'configureTransport\(')) '缺 configureTransport 注册'
+    <# 壳内顶栏、布局、个人信息、改密、升级、组织上下文六件已全部下沉 more-ui，本地副本复活即视为回归 #>
+    foreach ($gone in @('components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\Layout\HeaderLayout.tsx', 'components\Layout\KitViewLayout.tsx', 'components\AppStatus\AppState.tsx')) {
+        Check "$repo $gone 已下沉 more-ui" (-not (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\src\$gone"))) '壳内又长出本地副本'
+    }
+    <# 顶栏改为受控件：版本号走数据字典键，窗口尺寸由壳显式下发，恢复初始化在子库不出现 #>
+    $shellOk = ($homeText -match 'KitShellLayout') -and ($homeText -match '<HeaderLayout user=\{headerUser\}') -and ($homeText -match 'versionDictKey') -and ($homeText -match 'windowSize')
+    Check "$repo Home.tsx 布局与顶栏取 @leftyer/ui" $shellOk '仍引用本地布局组件或未按受控契约传参'
+    $appText = ReadText (Join-Path $root "$repo\frontend\src\App.tsx")
+    Check "$repo 组织上下文取 @leftyer/ui" ($appText -match "from '@leftyer/ui'" -and $appText -match 'CurrentOrgProvider' -and $appText -notmatch 'AppState') '组织上下文仍落在壳内'
+    $apiText = ReadText $apiPath
+    Check "$repo 传输层覆盖顶栏依赖" ($apiText -match 'getDictList' -and $apiText -match 'setWindowSize') '缺 getDictList / setWindowSize 注册'
 }
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
 if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
