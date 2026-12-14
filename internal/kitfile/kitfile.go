@@ -89,10 +89,10 @@ func CopyFolder(src, dst string) error {
 	})
 }
 
-/** ClearFolder 清空目录内全部内容后重建空目录 by:Leftyer dt:2024-08-06 */
+/** ClearFolder 清空目录内全部内容后重建空目录，目录不存在时直接创建 by:Leftyer dt:2024-08-06 */
 func ClearFolder(path string) error {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return nil
+		return os.MkdirAll(path, dirPerm)
 	}
 	if err := os.RemoveAll(path); err != nil {
 		return fmt.Errorf(`清空目录 %s: %w`, path, err)

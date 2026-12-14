@@ -87,6 +87,18 @@ func TestFolderClear(t *testing.T) {
 	if err := morekit.FolderClear(target); err != nil {
 		t.Fatal(err)
 	}
+	/** 目录不存在时清空应创建空目录，与旧 IsFolderExist(path,1) 一致 */
+	absent := filepath.Join(tmp, `clearAbsent`)
+	if err := morekit.FolderClear(absent); err != nil {
+		t.Fatal(err)
+	}
+	if !morekit.DirExists(absent) {
+		t.Fatal(`FolderClear 未创建不存在的目录: ` + absent)
+	}
+	entries, err := os.ReadDir(absent)
+	if err != nil || len(entries) != 0 {
+		t.Fatal(`FolderClear 创建目录应为空: `, err, len(entries))
+	}
 	fmt.Println(`Cleared:=>Success`)
 	fmt.Println(`========== TestFolderClear End ==========`)
 }
