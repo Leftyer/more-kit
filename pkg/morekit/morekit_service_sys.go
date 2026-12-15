@@ -156,7 +156,7 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 
 	kitrepository.CleanSysUserPwd(user)
 	result := kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserQuery](user)
-	now := time.Now().Format(`2006-01-02 15:04:05`)
+	now := Now()
 	result.LastLoginTime = now
 	roles, orgs, roleNames, orgNames, err := getUserRelevantInfo(ctx, user.Id)
 	if err != nil {
@@ -843,7 +843,7 @@ func logRemoveGuard(ctx context.Context, ids []string) ([]string, string) {
 	if len(rows) == 0 {
 		return nil, `未查询到可删除的日志`
 	}
-	cutoff := time.Now().AddDate(0, 0, -LogRetainDays).Format(`2006-01-02 15:04:05`)
+	cutoff := time.Now().AddDate(0, 0, -LogRetainDays).Format(TimeLayout)
 	allowed, kept := make([]string, 0, len(rows)), 0
 	for _, r := range rows {
 		if r.CTime > cutoff {

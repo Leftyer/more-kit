@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 	"uuid"
 
 	"gitee.com/Leftyer/more-kit/internal/kitdb"
@@ -693,7 +692,7 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 		return kitutility.APIResult{Code: 1, Message: `绑定成功（无变更）`}
 	}
 
-	now := time.Now().Format(`2006-01-02 15:04:05`)
+	now := Now()
 	err = kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
 		txRepo := kitrepository.SysUserOrgRoleRepo(tx)
 		if len(toRemove) > 0 {

@@ -35,7 +35,7 @@ const (
 const msgQueryOK = `查询成功`
 
 /** 审计时间字段的统一格式，动态表与业务表共用 by:Leftyer dt:2024-08-06 */
-const timeLayout = `2006-01-02 15:04:05`
+const TimeLayout = `2006-01-02 15:04:05`
 
 /** 全局库句柄单例，由宿主注入，仓储层内部从不自行构造 by:Leftyer dt:2024-08-06 */
 var (
@@ -246,7 +246,7 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	if err != nil {
 		return err
 	}
-	now := time.Now().Format(timeLayout)
+	now := time.Now().Format(TimeLayout)
 	if err := b.ensureDB(); err != nil {
 		return err
 	}
@@ -281,7 +281,7 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	if err := b.ensureDB(); err != nil {
 		return err
 	}
-	now := time.Now().Format(timeLayout)
+	now := time.Now().Format(TimeLayout)
 	setField(base, `UTime`, now)
 	sets, values, err := b.expandFieldsForUpdate(model)
 	if err != nil {
@@ -318,7 +318,7 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	if id == `` {
 		return ErrInvalidID
 	}
-	now := time.Now().Format(timeLayout)
+	now := time.Now().Format(TimeLayout)
 	res, err := b.db.Exec(ctx, fmt.Sprintf(`UPDATE %s SET isdeleted = 1, utime = $1 WHERE isdeleted = 0 AND id = $2`, b.table), now, id)
 	if err != nil {
 		Logger(`[Remove][ERROR] : %v`, err)
@@ -350,7 +350,7 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 			return fmt.Errorf(`第%d个ID为空`, i+1)
 		}
 	}
-	now := time.Now().Format(timeLayout)
+	now := time.Now().Format(TimeLayout)
 	var total int64
 	/** 分片必须同事务：中途失败时前面已软的记录要一起回滚，避免留下半截删除 by:Leftyer dt:2024-08-06 */
 	err := kitdb.Transact(ctx, b.db, func(tx kitdb.DBer) error {

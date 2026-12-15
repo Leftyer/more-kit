@@ -6,8 +6,10 @@ import (
 	"bytes"
 	"encoding/gob"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math/rand/v2"
 	"mime/multipart"
 	"os"
@@ -44,7 +46,7 @@ type UploadResult struct {
 /** IsFolderExist 确保目录存在，缺失则创建；isClear=1 时先清空原有内容 by:Leftyer dt:2024-08-06 */
 func IsFolderExist(path string, isClear int) bool {
 	if st, err := os.Stat(path); err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return os.MkdirAll(path, dirPerm) == nil
 		}
 		return false
@@ -91,7 +93,7 @@ func CopyFolder(src, dst string) error {
 
 /** ClearFolder 清空目录内全部内容后重建空目录，目录不存在时直接创建 by:Leftyer dt:2024-08-06 */
 func ClearFolder(path string) error {
-	if _, err := os.Stat(path); os.IsNotExist(err) {
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		return os.MkdirAll(path, dirPerm)
 	}
 	if err := os.RemoveAll(path); err != nil {

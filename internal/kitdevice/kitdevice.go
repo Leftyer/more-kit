@@ -5,7 +5,9 @@ package kitdevice
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -176,7 +178,7 @@ func StartProcess(exePath string, args []string, workDir string) error {
 	if exePath == `` {
 		return fmt.Errorf(`executable path is empty`)
 	}
-	if _, err := os.Stat(exePath); os.IsNotExist(err) {
+	if _, err := os.Stat(exePath); errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf(`executable not found: %s`, exePath)
 	}
 	cmd := exec.Command(exePath, args...)

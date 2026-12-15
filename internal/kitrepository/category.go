@@ -174,7 +174,7 @@ func addCategoryDataWithDB(ctx context.Context, db kitdb.DBer, tag string, data 
 	if err := ensureCategoryTableWithDB(ctx, db, tag, row); err != nil {
 		return kitutility.APIResult{Code: 0, Message: `初始化数据表失败：` + err.Error()}
 	}
-	now := time.Now().Format(timeLayout)
+	now := time.Now().Format(TimeLayout)
 	row[`id`] = uuid.NewV7().String()
 	row[colCTime] = now
 	row[colUTime] = now
@@ -420,7 +420,7 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	if len(data) == 0 {
 		return kitutility.APIResult{Code: 0, Message: `没有可更新的字段`}
 	}
-	now := time.Now().Format(timeLayout)
+	now := time.Now().Format(TimeLayout)
 	fields, values := kitdb.SortedValues(data)
 	sets := make([]string, len(fields))
 	for i, field := range fields {
@@ -472,7 +472,7 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 	}
 	ids = uniq
 
-	now := time.Now().Format(timeLayout)
+	now := time.Now().Format(TimeLayout)
 	values := make([]any, 0, len(ids)+1)
 	placeholders := make([]string, len(ids))
 	for i, id := range ids {

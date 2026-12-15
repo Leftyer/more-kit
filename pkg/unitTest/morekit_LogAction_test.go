@@ -126,7 +126,7 @@ func TestSysLogRemoveRespectsRetainWindow(t *testing.T) {
 		if err := repo.Add(ctx, log); err != nil {
 			t.Fatalf(`造日志失败: %v`, err)
 		}
-		stamp := time.Now().AddDate(0, 0, -days).Format(`2006-01-02 15:04:05`)
+		stamp := time.Now().AddDate(0, 0, -days).Format(morekit.TimeLayout)
 		if _, err := kitrepository.DBManager.Exec(ctx, `UPDATE sys_log SET ctime = ? WHERE id = ?`, stamp, log.Id); err != nil {
 			t.Fatalf(`改日志写库时间失败: %v`, err)
 		}

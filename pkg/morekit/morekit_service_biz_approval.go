@@ -160,7 +160,6 @@ const (
 	approvalActionReject   = 3 /** 拒绝 */
 	approvalActionWithdraw = 4 /** 撤销 */
 
-	approvalTimeLayout = `2006-01-02 15:04:05`
 )
 
 /** approvalBlocked 开关关闭时直接拒绝，避免落到「表不存在」的底层错误 by:Leftyer dt:2024-08-06 */
@@ -400,7 +399,7 @@ func (s *BizApprovalService) GetBizApprovalProgress(ctx context.Context, bizId s
 func advanceApproval(ctx context.Context, approval *kitrepository.BizApproval, task *kitrepository.BizApprovalTask, agree bool, comment, operator string) error {
 	return kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
 		taskRepo := kitrepository.BizApprovalTaskRepo(tx)
-		task.TaskStatus, task.TaskDoneTime, task.Operator = taskStatusDone, time.Now().Format(approvalTimeLayout), operator
+		task.TaskStatus, task.TaskDoneTime, task.Operator = taskStatusDone, time.Now().Format(TimeLayout), operator
 		task.ApprovalStatus = approvalStatusReject
 		if agree {
 			task.ApprovalStatus = approvalStatusPass
@@ -468,7 +467,7 @@ func closeNodeTasks(ctx context.Context, repo kitrepository.IBizApprovalTaskRepo
 	if err != nil {
 		return fmt.Errorf(`查询剩余待办失败: %w`, err)
 	}
-	now := time.Now().Format(approvalTimeLayout)
+	now := time.Now().Format(TimeLayout)
 	for _, t := range list {
 		t.TaskStatus, t.ApprovalStatus, t.TaskDoneTime, t.Operator = taskStatusDone, status, now, operator
 		if err := repo.Edit(ctx, t); err != nil {

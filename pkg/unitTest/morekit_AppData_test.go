@@ -3,6 +3,8 @@
 package unitTest
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,7 +95,7 @@ func TestPathAndDirExists(t *testing.T) {
 	if morekit.DirExists(ghost) {
 		t.Fatalf(`DirExists(%q) 不应为 true`, ghost)
 	}
-	if _, err := os.Stat(ghost); !os.IsNotExist(err) {
+	if _, err := os.Stat(ghost); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf(`DirExists 不应创建目录: %v`, err)
 	}
 }
