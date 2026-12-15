@@ -36,6 +36,26 @@ func MountDefault(app *application.App, url string) *application.WebviewWindow {
 	return OpenBox(app, url, defaultBoxWidth, defaultBoxHeight)
 }
 
+/** OpenFilePath 弹出文件选择框，返回用户选定路径，过滤器按显示名排序保证顺序稳定 by:Leftyer dt:2026-12-15 */
+func OpenFilePath(app *application.App, message string, filter map[string]string, logf func(format string, args ...any)) (string, error) {
+	if app == nil {
+		return ``, errors.New(`应用未初始化`)
+	}
+	dialog := app.Dialog.OpenFile()
+	if message != `` {
+		dialog = dialog.SetTitle(message)
+	}
+	for _, name := range slices.Sorted(maps.Keys(filter)) {
+		dialog = dialog.AddFilter(name, filter[name])
+	}
+	path, err := dialog.AddFilter(`All Files`, `*.*`).PromptForSingleSelection()
+	if err != nil {
+		logOf(logf)(`[FileBox][ERROR] 文件选择取消/失败: %v`, err)
+		return ``, fmt.Errorf(`选择文件失败: %w`, err)
+	}
+	return path, nil
+}
+
 /** SaveFilePath 弹出另存为框，返回用户选定路径 by:Leftyer dt:2024-08-06 */
 func SaveFilePath(app *application.App, message string, filter map[string]string, fileName string, logf func(format string, args ...any)) (string, error) {
 	if app == nil {
@@ -132,6 +152,19 @@ func ResizeCentered(win *application.WebviewWindow, width int, height int, logf 
 	}
 	width, height = min(width, area.Width), min(height, area.Height)
 	win.SetBounds(application.Rect{X: area.X + (area.Width-width)/2, Y: area.Y + (area.Height-height)/2, Width: width, Height: height})
+	return true
+}
+
+/** SetMaximise 最大化或还原主窗口，窗口未初始化返回 false by:Leftyer dt:2026-12-15 */
+func SetMaximise(win *application.WebviewWindow, isMaximise bool) bool {
+	if win == nil {
+		return false
+	}
+	if isMaximise {
+		win.Maximise()
+		return true
+	}
+	win.Restore()
 	return true
 }
 
