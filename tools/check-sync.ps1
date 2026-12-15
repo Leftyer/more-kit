@@ -420,7 +420,8 @@ Write-Host "`n[4e] 页签状态同源（globalState ↔ 门户页面）" -Foregr
 <# 页签状态同源：门户曾私藏一份 globalTabs，与 @leftyer/ui 的 globalState 各养一套，关tab语义会分叉。
    现在只允许共享层持有 Provider，门户全部页面经 @leftyer/ui 取 useGlobalTab。 #>
 Check '门户无本地页签实现' (-not (Test-Path -LiteralPath (Join-Path $portalSrc 'store\globalTabs.tsx'))) 'store/globalTabs.tsx 已下沉到 @leftyer/ui 的 globalState，勿重建'
-$tabHits = @(Get-ChildItem -Path (Join-Path $portalSrc 'pages'), (Join-Path $portalSrc 'hooks'), (Join-Path $portalSrc 'components'), (Join-Path $portalSrc 'store') -Recurse -Include *.ts, *.tsx | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match 'globalTabs' })
+$tabScanDirs = @('pages', 'hooks', 'components', 'store') | ForEach-Object { Join-Path $portalSrc $_ } | Where-Object { Test-Path -LiteralPath $_ }
+$tabHits = @(Get-ChildItem -Path $tabScanDirs -Recurse -Include *.ts, *.tsx | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match 'globalTabs' })
 Check '门户页面不引用本地页签' ($tabHits.Count -eq 0) "仍有 $($tabHits.Count) 个文件引用 globalTabs：$(($tabHits | ForEach-Object { $_.Name }) -join ', ')"
 $kitTabsText = ReadText (Join-Path $root 'more-ui\src\store\globalState.tsx')
 Check '共享层页签齐三方法' ($kitTabsText -match 'closeOtherTabs' -and $kitTabsText -match 'resetTabs' -and $kitTabsText -match 'newBlankTab') 'globalState 缺门户用到的关闭其他/重置/新建空白'
@@ -589,13 +590,12 @@ if (Test-Path $genScript) {
     if (Test-Path $tmpA) { [IO.File]::Delete($tmpA) }
 } else { Check '生成类型由脚本重跑可复现' $false '缺 more-empty\tools\gen-kit-types.ps1' }
 $kitMod = Join-Path $root 'more-kit\pkg\morekit'
-$logSvc = Join-Path $kitMod 'morekit_service_sys.go'
+$logSvc = Join-Path $kitMod 'morekit_service_sys_log.go'
 $logBody = if (Test-Path $logSvc) { ReadText $logSvc } else { '' }
 Check '审计日志删除经保留窗口与保留账号闸门' ($logBody -match 'const LogRetainDays = 90' -and $logBody -match 'logRemoveGuard\(ctx, \[\]string\{id\}\)' -and $logBody -match 'logRemoveGuard\(ctx, ids\)') '删除入口未走 logRemoveGuard 或保留窗口被去掉'
 $permisFile = Join-Path $kitMod 'morekit_service_sys_role.go'
-$sysFile = Join-Path $kitMod 'morekit_service_sys.go'
 $permisBody = if (Test-Path $permisFile) { ReadText $permisFile } else { '' }
-$sysBody = if (Test-Path $sysFile) { ReadText $sysFile } else { '' }
+$sysBody = (Get-ChildItem $kitMod -Filter 'morekit_service_sys*.go' | ForEach-Object { ReadText $_.FullName }) -join "`n"
 Check '身份判定统一走 UserId()' ($permisBody -notmatch 'u\.Id ==' -and $sysBody -notmatch 'u\.Id ==' -and $sysBody -notmatch 'getUserRelevantInfo\(ctx, u\.Id\)') '授权链路仍有直读影子字段 u.Id'
 $globalFile = Join-Path $kitMod 'morekit_global_service.go'
 $globalBody = if (Test-Path $globalFile) { ReadText $globalFile } else { '' }
