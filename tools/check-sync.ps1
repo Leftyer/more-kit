@@ -384,6 +384,28 @@ $rebuilt = @($portalCopies | Where-Object { Test-Path -LiteralPath (Join-Path $p
 Check '门户不重建个人中心与组织上下文副本' ($rebuilt.Count -eq 0) "已下沉到 @leftyer/ui，勿重建：$($rebuilt -join ', ')"
 Check '门户注册共享传输实现' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'configureTransport\(') 'App.tsx 未调用 configureTransport，共享视图取不到后端'
 
+<# 注册表运行期接线：离线对账只能防「改了源忘记重跑生成器」，管不到「注册表登记了但门户取不到」。
+   domains.Modules 必须被 Go 侧真实消费并经 ListModules 暴露，门户启动时比对其与真实页面集合，
+   这条链路是阶段 2 注册表真源目标的运行期一半，缺任何一段都只是一份静态清单。 #>
+$domainGoFiles = @(Get-ChildItem -Path (Join-Path $root 'more\domains') -Recurse -Filter *.go | Where-Object { $_.Name -ne 'modules.go' })
+$registryConsumers = @($domainGoFiles | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match 'domains\.Modules' })
+Check '注册表被 Go 侧真实消费' ($registryConsumers.Count -gt 0) 'domains.Modules 在 domains 包外零消费，注册表仍只是静态数据'
+Check 'ListModules 服务已定义' ((ReadText (Join-Path $root 'more\domains\managers\manager.go')) -match 'func \(s \*DefaultService\) ListModules\(') 'manager.go 缺 ListModules，门户取不到模块级元数据'
+Check '门户启动校验注册表' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'ListModules\(\)') 'App.tsx 未消费 ListModules，模块级元数据没有运行期校验'
+Check '路由元数组可被外部复用' ((ReadText (Join-Path $portalSrc 'router\index.tsx')) -match 'export const routeMetaList') 'routeMetaList 未导出，注册表校验无法比对页面路径'
+Check '注册表绑定已生成' ((ReadText (Join-Path $portalSrc '..\bindings\more\domains\managers\defaultservice.ts')) -match 'export function ListModules\(') 'bindings 缺 ListModules，先跑 wails3 generate bindings -clean -ts'
+
+Write-Host "`n[4e] 页签状态同源（globalState ↔ 门户页面）" -ForegroundColor Cyan
+<# 页签状态同源：门户曾私藏一份 globalTabs，与 @leftyer/ui 的 globalState 各养一套，关tab语义会分叉。
+   现在只允许共享层持有 Provider，门户全部页面经 @leftyer/ui 取 useGlobalTab。 #>
+Check '门户无本地页签实现' (-not (Test-Path -LiteralPath (Join-Path $portalSrc 'store\globalTabs.tsx'))) 'store/globalTabs.tsx 已下沉到 @leftyer/ui 的 globalState，勿重建'
+$tabHits = @(Get-ChildItem -Path (Join-Path $portalSrc 'pages'), (Join-Path $portalSrc 'hooks'), (Join-Path $portalSrc 'components'), (Join-Path $portalSrc 'store') -Recurse -Include *.ts, *.tsx | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match 'globalTabs' })
+Check '门户页面不引用本地页签' ($tabHits.Count -eq 0) "仍有 $($tabHits.Count) 个文件引用 globalTabs：$(($tabHits | ForEach-Object { $_.Name }) -join ', ')"
+$kitTabsText = ReadText (Join-Path $root 'more-ui\src\store\globalState.tsx')
+Check '共享层页签齐三方法' ($kitTabsText -match 'closeOtherTabs' -and $kitTabsText -match 'resetTabs' -and $kitTabsText -match 'newBlankTab') 'globalState 缺门户用到的关闭其他/重置/新建空白'
+Check '门户页签 Provider 来自共享层' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match "import \{[^}]*GlobalTabProvider[^}]*\} from '@leftyer/ui'") 'App.tsx 未从 @leftyer/ui 引入 GlobalTabProvider'
+Check '页签项契约单一定义' (([regex]::Matches((ReadText (Join-Path $root 'more-ui\src\util.ts')), 'export interface GlobalTabItem')).Count -eq 1) 'GlobalTabItem 在共享层重复声明'
+
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
 $goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
