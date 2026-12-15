@@ -478,6 +478,15 @@ $bookRevived = @($bookRetired | Where-Object { $bookSeedText -match ('"' + [rege
 Check 'book 六个废弃页面 tag 未复活' ($bookRevived.Count -eq 0) "种子又写入：$($bookRevived -join ', ')"
 Check 'useModuleNav 死代码未复活' (-not (Test-Path -LiteralPath (Join-Path $portalSrc 'hooks\useModuleNav.tsx'))) 'hooks/useModuleNav.tsx 零消费者，已删除，勿重建'
 
+<# 菜单授权必须一次取齐：loadNavPermis 内唯一一次 getCurrentPermis 调用，
+   由 initAuth 与 Login 成功后共用；禁用「每个模块页各挂一次请求」的旧写法。 #>
+$portalAuthText = ReadText (Join-Path $portalSrc 'store\auth.ts')
+$permisCallCount = ([regex]::Matches($portalAuthText, 'getCurrentPermis\(')).Count
+Check '门户菜单授权单次请求' ($permisCallCount -eq 1) "store/auth.ts 中 getCurrentPermis( 出现 $permisCallCount 次，应只在 loadNavPermis 内 1 次"
+Check '门户菜单授权由 store 下发' ($portalAuthText -match 'loadNavPermis' -and $portalAuthText -match 'setPermis' -and $portalAuthText -notmatch 'useEffect\(\(\) => \{\s*let mounted') 'useNavPermis 应读 store 的 permis，不得自带 useEffect 请求'
+$portalLoginText = ReadText (Join-Path $portalSrc 'pages\Login.tsx')
+Check '登录成功即加载菜单授权' ($portalLoginText -match 'loadNavPermis\(\)') 'Login.tsx 登录成功后未调用 loadNavPermis，登录当次菜单会按默认放行'
+
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
 $goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
