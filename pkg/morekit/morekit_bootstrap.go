@@ -14,8 +14,10 @@ import (
 
 /** BootstrapConfig 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
 type BootstrapConfig struct {
-	/** DBName sqlite 库名，必填 by:Leftyer dt:2024-08-06 */
+	/** DBName 公共库名，必填；填写 PublicDBName 即接入全生态单实例公共库 by:Leftyer dt:2024-08-06 */
 	DBName string
+	/** BizDBName 私有业务库名；为空表示与公共库同库（单库宿主兼容口径） by:Leftyer dt:2026-12-16 */
+	BizDBName string
 	/** CacheDirName AppData 下的缓存子目录名，必填 by:Leftyer dt:2024-08-06 */
 	CacheDirName string
 	/** DBPassword sqlite 加密口令 by:Leftyer dt:2024-08-06 */
@@ -34,17 +36,27 @@ type BootstrapConfig struct {
 	BootStateKey string
 	/** RbacStateKey 菜单授权回填标记键，默认 rbac_menu_grant_v1 by:Leftyer dt:2024-08-06 */
 	RbacStateKey string
-	/** InitData 建宿主自有表并写种子；种子失败会阻断启动，nil 表示无宿主表 by:Leftyer dt:2024-08-06 */
+	/** InitData 建公共库表并写种子；种子失败会阻断启动，nil 表示无公共表 by:Leftyer dt:2024-08-06 */
 	InitData func(ctx context.Context, db DBer) error
+	/** InitBizData 建私有库表并写私有种子，只在私有库执行一次；nil 表示无私有表 by:Leftyer dt:2026-12-16 */
+	InitBizData func(ctx context.Context, db DBer) error
 }
 
 /** BootstrapResult 启动产物 by:Leftyer dt:2024-08-06 */
 type BootstrapResult struct {
-	/** DB 已打开的 sqlite 连接 by:Leftyer dt:2024-08-06 */
+	/** DB 已打开的公共库连接（sys_* 与审批域） by:Leftyer dt:2024-08-06 */
 	DB DBer
+	/** BizDB 已打开的私有业务库连接；与公共库同库时与 DB 指向同一实例 by:Leftyer dt:2026-12-16 */
+	BizDB DBer
 	/** CachePath 缓存目录绝对路径 by:Leftyer dt:2024-08-06 */
 	CachePath string
 }
+
+/** 公共库口径：全生态共用一份 sys_* 与审批表，路径与库名固定，禁止各宿主自定义 by:Leftyer dt:2026-12-16 */
+const (
+	PublicDBName       = `morePublic`
+	PublicCacheDirName = `moreCache`
+)
 
 /** 启动流程里的固定键名与快照表名 by:Leftyer dt:2024-08-06 */
 const (
@@ -66,27 +78,53 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		SetManagerLogger(cfg.Logger)
 		RepositorySetLogger(cfg.Logger)
 	}
+	/** 双库判定：BizDBName 留空或与公共库同名都退化为单库宿主，保持旧口径可用 by:Leftyer dt:2026-12-16 */
+	dual := cfg.BizDBName != `` && cfg.BizDBName != cfg.DBName
+	productKey := cfg.DBName
+	if dual {
+		productKey = cfg.BizDBName
+	}
+	/** 公共库是单实例，初始化标记必须按产品分键，否则先启动的产品会把后来者的种子挡掉 by:Leftyer dt:2026-12-16 */
 	if cfg.BootStateKey == `` {
-		cfg.BootStateKey = bootStateKeyDefault
+		cfg.BootStateKey = bootStateKeyDefault + `_` + productKey
 	}
 	if cfg.RbacStateKey == `` {
-		cfg.RbacStateKey = rbacStateKeyDefault
+		cfg.RbacStateKey = rbacStateKeyDefault + `_` + productKey
 	}
 
 	cachePath, err := AppDataPath(cfg.CacheDirName)
 	if err != nil {
 		return nil, fmt.Errorf(`获取缓存目录失败: %w`, err)
 	}
-	db, err := DBCore(DBConfig{DBType: `sqlite`, DBName: cfg.DBName, ConnStr: cachePath, Password: cfg.DBPassword})
+	publicPath := cachePath
+	if dual {
+		if publicPath, err = AppDataPath(PublicCacheDirName); err != nil {
+			return nil, fmt.Errorf(`获取公共库目录失败: %w`, err)
+		}
+	}
+	db, err := DBCore(DBConfig{DBType: `sqlite`, DBName: cfg.DBName, ConnStr: publicPath, Password: cfg.DBPassword})
 	if err != nil {
 		return nil, fmt.Errorf(`打开数据库失败: %w`, err)
 	}
+	var bizDB DBer
 	ok := false
 	defer func() {
 		if !ok {
 			_ = db.Close()
+			if bizDB != nil {
+				_ = bizDB.Close()
+			}
 		}
 	}()
+	if dual {
+		if bizDB, err = DBCore(DBConfig{DBType: `sqlite`, DBName: cfg.BizDBName, ConnStr: cachePath, Password: cfg.DBPassword}); err != nil {
+			return nil, fmt.Errorf(`打开业务库失败: %w`, err)
+		}
+		/** 旧单库把 sys_* 与业务表混放，首次接入公共库时先整表搬迁，搬不动只记日志不阻断启动 by:Leftyer dt:2026-12-16 */
+		if err := migratePublicTables(context.Background(), bizDB, db); err != nil {
+			logBootstrap(cfg.Logger, `[DB][Bootstrap] 迁移公共表失败: %v`, err)
+		}
+	}
 	store, err := NewSQLiteSnapshotStore(db, snapshotTableName)
 	if err != nil {
 		return nil, fmt.Errorf(`打开快照表失败: %w`, err)
@@ -97,6 +135,13 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 			return cfg.InitData(context.Background(), db)
 		}); err != nil {
 			return nil, fmt.Errorf(`初始化数据失败: %w`, err)
+		}
+	}
+	if bizDB != nil && cfg.InitBizData != nil {
+		if _, err := SnapshotInitOnce(store, cfg.BootStateKey+bizStateSuffix, func() error {
+			return cfg.InitBizData(context.Background(), bizDB)
+		}); err != nil {
+			return nil, fmt.Errorf(`初始化业务数据失败: %w`, err)
 		}
 	}
 	if cfg.Version == `` {
@@ -116,6 +161,11 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	}
 
 	SetDBManager(db)
+	/** 宿主自有表优先取私有库，单库宿主回落到公共库 by:Leftyer dt:2026-12-16 */
+	SetBizDBManager(db)
+	if bizDB != nil {
+		SetBizDBManager(bizDB)
+	}
 	/** 开关打开后补齐审批中心菜单与默认授权：关闭态安装、后续开启也能补上 by:Leftyer dt:2024-08-06 */
 	if cfg.EnableApproval {
 		if err := SeedApprovalMenus(context.Background(), db); err != nil {
@@ -138,13 +188,90 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if err := kitdb.Checkpoint(context.Background(), db); err != nil {
 		logBootstrap(cfg.Logger, `[DB][Bootstrap] WAL 归并失败: %v`, err)
 	}
+	if bizDB != nil {
+		if err := kitdb.Checkpoint(context.Background(), bizDB); err != nil {
+			logBootstrap(cfg.Logger, `[DB][Bootstrap] 业务库 WAL 归并失败: %v`, err)
+		}
+	}
 
 	SetCachePath(cachePath)
 	SetVersion(cfg.Version)
 	SetIsOnline(cfg.IsOnline)
 	SetFeatureFlags(cfg.EnableShare, cfg.EnableApproval)
 	ok = true
-	return &BootstrapResult{DB: db, CachePath: cachePath}, nil
+	result := &BootstrapResult{DB: db, BizDB: db, CachePath: cachePath}
+	if bizDB != nil {
+		result.BizDB = bizDB
+	}
+	return result, nil
+}
+
+/** bizStateSuffix 私有库初始化标记后缀，与公共库标记同表不同键 by:Leftyer dt:2026-12-16 */
+const bizStateSuffix = `_biz`
+
+/** publicTables 公共库承载的表：账号、组织、角色、权限、菜单、操作位、字典、日志与审批链 by:Leftyer dt:2026-12-16 */
+var publicTables = []string{`sys_user`, `sys_org`, `sys_role`, `sys_role_permis`, `sys_action`, `sys_category`, `sys_dict`, `sys_log`, `sys_user_org_role`, `biz_approval`, `biz_approval_flow`, `biz_approval_flow_node`, `biz_approval_task`, `biz_approval_record`}
+
+/** migratePublicTables 把旧单库里的公共表整表搬到公共库，目标表已有数据或源表缺失都跳过 by:Leftyer dt:2026-12-16 */
+func migratePublicTables(ctx context.Context, src DBer, dst DBer) error {
+	if src == nil || dst == nil || src == dst {
+		return nil
+	}
+	for _, tbl := range publicTables {
+		if err := copyMissingTable(ctx, src, dst, tbl); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+/** copyMissingTable 按两表列交集拷贝，目标非空或源表不存在直接返回 by:Leftyer dt:2026-12-16 */
+func copyMissingTable(ctx context.Context, src DBer, dst DBer, tbl string) error {
+	dstCols, err := dst.GetTableColumns(ctx, tbl)
+	if err != nil || len(dstCols) == 0 {
+		return nil
+	}
+	var count int
+	if err := dst.QueryRow(ctx, `SELECT COUNT(*) FROM `+tbl).Scan(&count); err != nil || count > 0 {
+		return nil
+	}
+	srcCols, err := src.GetTableColumns(ctx, tbl)
+	if err != nil || len(srcCols) == 0 {
+		return nil
+	}
+	srcNames := make(map[string]bool, len(srcCols))
+	for _, col := range srcCols {
+		srcNames[strings.ToLower(col.Name)] = true
+	}
+	names := make([]string, 0, len(dstCols))
+	for _, col := range dstCols {
+		if srcNames[strings.ToLower(col.Name)] {
+			names = append(names, col.Name)
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	rows, err := src.Query(ctx, `SELECT `+strings.Join(names, `,`)+` FROM `+tbl)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = rows.Close() }()
+	sqlText := `INSERT INTO ` + tbl + ` (` + strings.Join(names, `,`) + `) VALUES (` + kitdb.Placeholders(len(names)) + `) ON CONFLICT(id) DO NOTHING`
+	for rows.Next() {
+		values := make([]any, len(names))
+		ptrs := make([]any, len(names))
+		for i := range values {
+			ptrs[i] = &values[i]
+		}
+		if err := rows.Scan(ptrs...); err != nil {
+			return nil
+		}
+		if _, err := dst.Exec(ctx, sqlText, values...); err != nil {
+			return nil
+		}
+	}
+	return rows.Err()
 }
 
 /** approvalFlagKey 审批开关的字典键，值 1/true/on/yes 视为开启 by:Leftyer dt:2024-08-06 */
