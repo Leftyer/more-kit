@@ -406,6 +406,35 @@ Check '共享层页签齐三方法' ($kitTabsText -match 'closeOtherTabs' -and $
 Check '门户页签 Provider 来自共享层' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match "import \{[^}]*GlobalTabProvider[^}]*\} from '@leftyer/ui'") 'App.tsx 未从 @leftyer/ui 引入 GlobalTabProvider'
 Check '页签项契约单一定义' (([regex]::Matches((ReadText (Join-Path $root 'more-ui\src\util.ts')), 'export interface GlobalTabItem')).Count -eq 1) 'GlobalTabItem 在共享层重复声明'
 
+Write-Host "`n[4f] 领域包消费（门户 ↔ 11 领域包）" -ForegroundColor Cyan
+<# 领域包消费：门户曾把 10 个模块的实现整份私藏在 pages 下，与领域包各养一套。
+   现在模块页只装配顶栏，实现由 @leftyer/more-<d> 提供，页面目录只允许剩一个装配文件。 #>
+$domainViews = [ordered]@{
+    MoreToolView = 'more-tool'; MoreBookView = 'more-book'; MoreCodeView = 'more-coder'
+    MoreLanguageView = 'more-language'; MoreProjectView = 'more-project'; MoreEducationView = 'more-education'
+    MoreConfucianismView = 'more-confucianism'; MoreBusinessView = 'more-business'
+    MoreArtintView = 'more-artint'; MoreResourceView = 'more-resource'
+}
+$portalPkgText = ReadText (Join-Path $portalSrc '..\package.json')
+$missingPkg = @($domainViews.Values | Where-Object { $portalPkgText -notmatch [regex]::Escape("@leftyer/$_") })
+Check '门户声明 10 个领域包' ($missingPkg.Count -eq 0) "未声明：$($missingPkg -join ', ')"
+foreach ($view in $domainViews.Keys) {
+    $dir = Join-Path $portalSrc "pages\$view"
+    $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue)
+    Check "$view 仅剩装配文件" ($files.Count -eq 1) "目录仍有 $($files.Count) 个文件，领域实现未下沉"
+    $viewFile = Join-Path $dir "$view.tsx"
+    $viewText = if (Test-Path -LiteralPath $viewFile) { [System.IO.File]::ReadAllText($viewFile) } else { '' }
+    Check "$view 消费领域包" ($viewText -match [regex]::Escape("@leftyer/$($domainViews[$view])")) "$view.tsx 未引用 @leftyer/$($domainViews[$view])"
+    Check "$view 注入宿主顶栏" ($viewText -match 'header=\{\s*<HeaderLayout') "$view.tsx 未把门户 HeaderLayout 注入为 header"
+}
+$wsMissing = @()
+foreach ($d in $domainViews.Values) {
+    $idxFile = Join-Path $root "$d\frontend\packages\$d\src\index.ts"
+    $idxText = if (Test-Path -LiteralPath $idxFile) { [System.IO.File]::ReadAllText($idxFile) } else { '' }
+    if ($idxText -notmatch "from '\./Workspace\.js'") { $wsMissing += $d }
+}
+Check '11 包均导出 Workspace 入口' ($wsMissing.Count -eq 0) "缺 Workspace 导出：$($wsMissing -join ', ')"
+
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
 $goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
