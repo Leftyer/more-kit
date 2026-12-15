@@ -236,6 +236,26 @@ Check 'more-ui 声明 node >=22' ($uiPkg.engines.node -eq '>=22') "实际声明�
 
 Write-Host "`n[4c] 十一库薄壳契约（登记 / 入口 / 依赖 / 下沉）" -ForegroundColor Cyan
 $uiVersion = $uiPkg.version
+<# 共享层消费者名单从磁盘推导：凡 frontend/package.json 声明 @leftyer/ui 的仓库即纳入。
+   0.8.20 / 0.8.28 / 0.8.30 三次「三宿主 lock 落后」的根因是手写名单只覆盖 $portalRepos，
+   两套名单并存必漏，故改为推导，今后新增仓库自动纳入，不必再手工补名单 by:Leftyer dt:2026-12-15 #>
+$uiConsumers = @(
+    Get-ChildItem -LiteralPath $root -Directory | Sort-Object Name | ForEach-Object {
+        $pjProbePath = Join-Path $_.FullName 'frontend\package.json'
+        if (Test-Path -LiteralPath $pjProbePath) {
+            $depsProp = (ReadText $pjProbePath | ConvertFrom-Json).PSObject.Properties['dependencies']
+            if ($depsProp -and $depsProp.Value -and ($depsProp.Value.PSObject.Properties.Name -contains '@leftyer/ui')) { $_.Name }
+        }
+    }
+)
+Write-Host "      共享层消费者 $($uiConsumers.Count) 仓：$($uiConsumers -join ', ')" -ForegroundColor DarkGray
+foreach ($repo in $uiConsumers) {
+    $pjUi = ReadText (Join-Path $root "$repo\frontend\package.json") | ConvertFrom-Json
+    Check "$repo @leftyer/ui 声明为 latest" ($pjUi.dependencies.'@leftyer/ui' -eq 'latest') "实际：$($pjUi.dependencies.'@leftyer/ui')"
+    $lockPathUi = Join-Path $root "$repo\frontend\package-lock.json"
+    $lockVerUi = if (Test-Path -LiteralPath $lockPathUi) { [regex]::Match((ReadText $lockPathUi), 'ui-([0-9.]+)\.tgz').Groups[1].Value } else { 'NOLOCK' }
+    Check "$repo lock 的 @leftyer/ui 与 more-ui 同版" ($lockVerUi -eq $uiVersion) "lock=$lockVerUi more-ui=$uiVersion"
+}
 foreach ($repo in $portalRepos) {
     $kn = Join-Path $root "$repo\knowledge.json"
     if (-not (Test-Path -LiteralPath $kn)) { Check "$repo knowledge.json 存在" $false '缺 knowledge.json，门户注册表取不到该库'; continue }
@@ -251,10 +271,7 @@ foreach ($repo in $portalRepos) {
     }
     Check "$repo main.go 走 moreshell.Run" ((ReadText (Join-Path $root "$repo\main.go")) -match 'moreshell\.Run') '入口未统一到 moreshell'
     $pj = ReadText (Join-Path $root "$repo\frontend\package.json") | ConvertFrom-Json
-    Check "$repo @leftyer/ui 声明为 latest" ($pj.dependencies.'@leftyer/ui' -eq 'latest') "实际：$($pj.dependencies.'@leftyer/ui')"
     Check "$repo @swc/core 固定 1.15.47" ($pj.devDependencies.'@swc/core' -eq '1.15.47') "实际：$($pj.devDependencies.'@swc/core')"
-    $lockVer = [regex]::Match((ReadText (Join-Path $root "$repo\frontend\package-lock.json")), 'ui-([0-9.]+)\.tgz').Groups[1].Value
-    Check "$repo lock 的 @leftyer/ui 与 more-ui 同版" ($lockVer -eq $uiVersion) "lock=$lockVer more-ui=$uiVersion"
 }
 foreach ($repo in $libRepos) {
     foreach ($gone in @('components\ExportPlugin.tsx', 'components\TabWidgetsPlugin.tsx')) {
@@ -406,7 +423,7 @@ Check '共享层页签齐三方法' ($kitTabsText -match 'closeOtherTabs' -and $
 Check '门户页签 Provider 来自共享层' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match "import \{[^}]*GlobalTabProvider[^}]*\} from '@leftyer/ui'") 'App.tsx 未从 @leftyer/ui 引入 GlobalTabProvider'
 Check '页签项契约单一定义' (([regex]::Matches((ReadText (Join-Path $root 'more-ui\src\util.ts')), 'export interface GlobalTabItem')).Count -eq 1) 'GlobalTabItem 在共享层重复声明'
 
-Write-Host "`n[4f] 领域包消费（门户 ↔ 11 领域包）" -ForegroundColor Cyan
+Write-Host "`n[4f] 领域包消费（门户 ↔ 10 领域包）" -ForegroundColor Cyan
 <# 领域包消费：门户曾把 10 个模块的实现整份私藏在 pages 下，与领域包各养一套。
    现在模块页只装配顶栏，实现由 @leftyer/more-<d> 提供，页面目录只允许剩一个装配文件。 #>
 $domainViews = [ordered]@{
@@ -433,7 +450,23 @@ foreach ($d in $domainViews.Values) {
     $idxText = if (Test-Path -LiteralPath $idxFile) { [System.IO.File]::ReadAllText($idxFile) } else { '' }
     if ($idxText -notmatch "from '\./Workspace\.js'") { $wsMissing += $d }
 }
-Check '11 包均导出 Workspace 入口' ($wsMissing.Count -eq 0) "缺 Workspace 导出：$($wsMissing -join ', ')"
+Check '10 包均导出 Workspace 入口' ($wsMissing.Count -eq 0) "缺 Workspace 导出：$($wsMissing -join ', ')"
+<# 模块导航静态化后，领域包不再读 sys_category，种子里的模块子项若与包内 tag 不符即为脏数据。
+   book 的种子曾是废弃页面的残留（有声听书/词典翻译/格式转换/书单推荐/导入导出/设置），
+   这里做双向对账：种子 tag 必须能在包内找到，废弃页面 tag 不得复活 by:Leftyer dt:2026-12-15 #>
+$bookSeedText = ReadText (Join-Path $root 'more\domains\repositories\repository_InitDB.go')
+$bookSeedStart = $bookSeedText.IndexOf('func InitDBDataSysCategoryMoreBook(')
+$bookSeedNext = $bookSeedText.IndexOf("`nfunc ", $bookSeedStart + 10)
+$bookSeedSeg = if ($bookSeedNext -gt 0) { $bookSeedText.Substring($bookSeedStart, $bookSeedNext - $bookSeedStart) } else { $bookSeedText.Substring($bookSeedStart) }
+$bookSeedTags = @([regex]::Matches($bookSeedSeg, '"(moreBook[A-Za-z0-9]+)",\s*\d+\}') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+$bookPkgText = ''
+Get-ChildItem (Join-Path $root 'more-book\frontend\packages\more-book\src') -Recurse -Include *.ts, *.tsx -File | ForEach-Object { $bookPkgText += [System.IO.File]::ReadAllText($_.FullName) + "`n" }
+$bookSeedDead = @($bookSeedTags | Where-Object { $bookPkgText -notmatch ('\b' + [regex]::Escape($_) + '\b') })
+Check 'book 种子 tag 均在包内有实现' ($bookSeedTags.Count -gt 0 -and $bookSeedDead.Count -eq 0) "种子 $($bookSeedTags.Count) 条，无实现：$($bookSeedDead -join ', ')"
+$bookRetired = @('moreBookAudiobook', 'moreBookDict', 'moreBookConvert', 'moreBookBooklist', 'moreBookTransfer', 'moreBookSetting')
+$bookRevived = @($bookRetired | Where-Object { $bookSeedText -match ('"' + [regex]::Escape($_) + '"') })
+Check 'book 六个废弃页面 tag 未复活' ($bookRevived.Count -eq 0) "种子又写入：$($bookRevived -join ', ')"
+Check 'useModuleNav 死代码未复活' (-not (Test-Path -LiteralPath (Join-Path $portalSrc 'hooks\useModuleNav.tsx'))) 'hooks/useModuleNav.tsx 零消费者，已删除，勿重建'
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
@@ -445,7 +478,9 @@ $env:PATH = 'C:\msys64\ucrt64\bin;' + $env:PATH
 foreach ($goBin in @('C:\Program Files\Go\bin', "$env:LOCALAPPDATA\Programs\Go\bin")) { if ((Test-Path (Join-Path $goBin 'go.exe')) -and -not (Get-Command go -ErrorAction SilentlyContinue)) { $env:PATH = $goBin + ';' + $env:PATH } }
 foreach ($repo in $goTargets) {
     Set-Location (Join-Path $root $repo)
-    $fmt = (Native { gofmt -l . } | Where-Object { $_ -notmatch 'node_modules|vendor|frontend' })
+    <# build 下是 wails3 生成的 android/ios 平台模板，Windows 检出按 CRLF 落地，
+       gofmt 必然报格式不干净，手改会在下次检出时复原，故与 node_modules/vendor 一并排除 by:Leftyer dt:2026-12-15 #>
+    $fmt = (Native { gofmt -l . } | Where-Object { $_ -notmatch 'node_modules|vendor|frontend' -and $_ -notmatch '^[\\/]?build[\\/]' })
     Check "$repo gofmt 干净" ($fmt.Count -eq 0) ($fmt -join ', ')
     $pkgs = @(Native { go list -f '{{if .GoFiles}}{{.ImportPath}}{{end}}' ./... 2>$null } | Where-Object { $_ -and $_ -notmatch 'node_modules' })
     Check "$repo go 包清单" ($pkgs.Count -gt 0) "包数 $($pkgs.Count)"
