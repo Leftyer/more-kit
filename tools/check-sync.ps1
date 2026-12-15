@@ -435,6 +435,12 @@ $domainViews = [ordered]@{
 $portalPkgText = ReadText (Join-Path $portalSrc '..\package.json')
 $missingPkg = @($domainViews.Values | Where-Object { $portalPkgText -notmatch [regex]::Escape("@leftyer/$_") })
 Check '门户声明 10 个领域包' ($missingPkg.Count -eq 0) "未声明：$($missingPkg -join ', ')"
+<# 领域包已以 npm 公共包形态发布，门户必须按 latest 消费；退回 file: 会让门户悄悄用回本地源码，
+   使「发布版可用」这件事失去验证意义 by:Leftyer dt:2026-12-15 #>
+$pkgFileDeps = @($domainViews.Values | Where-Object { $portalPkgText -match ('"@leftyer/' + [regex]::Escape($_) + '"\s*:\s*"file:') })
+Check '门户领域包不挂本地链接' ($pkgFileDeps.Count -eq 0) "仍为 file: 链接：$($pkgFileDeps -join ', ')"
+$pkgNotLatest = @($domainViews.Values | Where-Object { $portalPkgText -notmatch ('"@leftyer/' + [regex]::Escape($_) + '"\s*:\s*"latest"') })
+Check '门户领域包声明 latest' ($pkgNotLatest.Count -eq 0) "未写 latest：$($pkgNotLatest -join ', ')"
 foreach ($view in $domainViews.Keys) {
     $dir = Join-Path $portalSrc "pages\$view"
     $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue)
