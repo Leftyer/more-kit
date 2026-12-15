@@ -373,6 +373,17 @@ Check '门户无本地 KitViewLayout 副本' (-not (Test-Path -LiteralPath (Join
 $portalLayoutHits = @(Get-ChildItem -Path (Join-Path $portalSrc 'pages') -Recurse -Include *.tsx | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match "components/Layout/KitViewLayout" })
 Check '门户页面不引用本地布局' ($portalLayoutHits.Count -eq 0) "仍有 $($portalLayoutHits.Count) 个页面引用 components/Layout/KitViewLayout"
 
+<# 顶栏与个人中心三件同源：门户只允许保留一个薄适配层转发用户态，布局本体与弹窗实现都在 @leftyer/ui。
+   适配层一旦长回业务逻辑，就是第十七份副本，用户态与窗口控制会重新分叉。 #>
+$portalHeaderPath = Join-Path $portalSrc 'components\Layout\HeaderLayout.tsx'
+$portalHeaderText = ReadText $portalHeaderPath
+$portalHeaderLines = if ($portalHeaderText) { @($portalHeaderText -split "`r?`n").Count } else { 9999 }
+Check '门户顶栏为共享层适配层' ($portalHeaderText -match 'HeaderLayout as KitHeaderLayout' -and $portalHeaderLines -le 45) "行数=$portalHeaderLines，未复用 @leftyer/ui 的 HeaderLayout"
+$portalCopies = @('components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx', 'components\UpgradeVersionPlugin.tsx', 'components\AppStatus\AppStCurrentOrg.tsx')
+$rebuilt = @($portalCopies | Where-Object { Test-Path -LiteralPath (Join-Path $portalSrc $_) })
+Check '门户不重建个人中心与组织上下文副本' ($rebuilt.Count -eq 0) "已下沉到 @leftyer/ui，勿重建：$($rebuilt -join ', ')"
+Check '门户注册共享传输实现' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'configureTransport\(') 'App.tsx 未调用 configureTransport，共享视图取不到后端'
+
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
 $goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
