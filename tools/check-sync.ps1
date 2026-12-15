@@ -271,6 +271,10 @@ foreach ($repo in $portalRepos) {
     }
     Check "$repo main.go 走 moreshell.Run" ((ReadText (Join-Path $root "$repo\main.go")) -match 'moreshell\.Run') '入口未统一到 moreshell'
     $pj = ReadText (Join-Path $root "$repo\frontend\package.json") | ConvertFrom-Json
+    <# swc 1.16.x 起改为「先materialize原生绑定到用户安全缓存目录」再加载，本机进程 SID 与缓存目录所有者不一致，
+       三个默认候选目录与 SWC_NATIVE_BINDING_CACHE 自定义目录全部被判 valid=false（cache directory belongs to another user），
+       1.15.47 把 .node 直接放在包内、无缓存步骤，故锁定于此。升级前须先解决目录所有权，否则 11 个 plugin-react-swc 仓全部构建失败
+       by:Leftyer dt:2026-12-15 #>
     Check "$repo @swc/core 固定 1.15.47" ($pj.devDependencies.'@swc/core' -eq '1.15.47') "实际：$($pj.devDependencies.'@swc/core')"
 }
 foreach ($repo in $libRepos) {
