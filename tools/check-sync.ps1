@@ -516,6 +516,25 @@ foreach ($lib in $seededLibs.Keys) {
 }
 Check '七包均由 hydrate 注入数据' ($noHydrate.Count -eq 0) "缺 hydrate 导出：$($noHydrate -join ', ')"
 Check '七包无残留种子字面量' ($seedLeft.Count -eq 0) "仍有 ≥3 条 id 字面量：$($seedLeft -join ', ')"
+<# 前端不得直连浏览器存储：收藏、历史、笔记、进度、偏好一律按登录账号落私有库，
+   包内只保留内存快照，localStorage/sessionStorage 只允许出现在宿主壳的登录态里。 #>
+$userStateLibs = @('more-tool', 'more-resource', 'more-confucianism', 'more-business', 'more-education', 'more-language', 'more-Artint', 'more-book', 'more-coder')
+$storageUsers = @()
+foreach ($lib in $userStateLibs) {
+    $srcDir = Join-Path $root "$lib\frontend\packages\$lib\src"
+    foreach ($f in (Get-ChildItem -LiteralPath $srcDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in ".ts", ".tsx" })) {
+        if ((ReadText $f.FullName) -match 'localStorage|sessionStorage') { $storageUsers += "$lib/$($f.Name)"; break }
+    }
+}
+Check '九包前端无浏览器存储' ($storageUsers.Count -eq 0) "仍直连 localStorage/sessionStorage：$($storageUsers -join ', ')"
+<# InitConfig 每仓只能有一处定义：两份会让同一进程出现两套 DBManager 与两套建表。 #>
+$initDup = @()
+foreach ($repo in @($repos) + $portalRepos + $libRepos) {
+    $count = 0
+    foreach ($f in (Get-Sources $repo @('*.go'))) { $count += ([regex]::Matches((ReadText $f.FullName), '(?m)^func InitConfig\(')).Count }
+    if ($count -gt 1) { $initDup += "$repo($count)" }
+}
+Check 'InitConfig 每仓单写' ($initDup.Count -eq 0) "重复定义：$($initDup -join ', ')"
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
