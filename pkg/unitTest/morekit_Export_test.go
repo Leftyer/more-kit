@@ -150,9 +150,9 @@ func TestNetworkIsPortActivate(t *testing.T) {
 	fmt.Println(`========== TestNetworkIsPortActivate Begin ==========`)
 	port := 80
 	if !morekit.NetworkIsPortActivate(port) {
-		fmt.Println(`Port`, strconv.Itoa(int(port)), `is not in use.`)
+		fmt.Println(`Port`, strconv.Itoa(port), `is not in use.`)
 	} else {
-		fmt.Println(`Port`, strconv.Itoa(int(port)), `is already in use.`)
+		fmt.Println(`Port`, strconv.Itoa(port), `is already in use.`)
 	}
 	fmt.Println(`========== TestNetworkIsPortActivate End ==========`)
 }

@@ -230,7 +230,7 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 		fmt.Println(`[`+label, `] GetList err:`, err)
 		return
 	}
-	fmt.Println(`[`+label, `] GetList count=`+strconv.Itoa(int(len(list))))
+	fmt.Println(`[`+label, `] GetList count=`+strconv.Itoa(len(list)))
 
 	var pageDto D
 	setDtoPage(&pageDto, 1, 10)
@@ -239,7 +239,7 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 		fmt.Println(`[`+label, `] GetPage err:`, err)
 		return
 	}
-	fmt.Println(`[`+label, `] GetPage total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(int(len(page.List))))
+	fmt.Println(`[`+label, `] GetPage total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(len(page.List)))
 
 	if err := repo.Edit(ctx, one); err != nil {
 		fmt.Println(`[`+label, `] Edit err:`, err)

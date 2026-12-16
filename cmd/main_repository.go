@@ -111,7 +111,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`GetList err:`, err)
 		return 1
 	}
-	fmt.Println(`GetList → count=` + strconv.Itoa(int(len(list))))
+	fmt.Println(`GetList → count=` + strconv.Itoa(len(list)))
 
 	/** GetPage by:Leftyer dt:2024-08-06 */
 	pageDto := RepoDemoDto{Page_Index: 1, Page_Size: 10, SortField: `ctime`, SortType: `asc`}
@@ -120,7 +120,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 		fmt.Println(`GetPage err:`, err)
 		return 1
 	}
-	fmt.Println(`GetPage → total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(int(len(page.List))))
+	fmt.Println(`GetPage → total=`+strconv.Itoa(int(page.Total)), `list=`+strconv.Itoa(len(page.List)))
 
 	/** Edit by:Leftyer dt:2024-08-06 */
 	m1.Name = `张三(改)`

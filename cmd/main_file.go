@@ -145,7 +145,7 @@ func runFile(fs *flag.FlagSet) {
 		fmt.Println(`========== File Upload Config ==========`)
 		fmt.Println(`UploadRoot:`, cfg.UploadRoot)
 		fmt.Println(`SubDir:`, *sub)
-		fmt.Println(`Mode:`, strconv.Itoa(int(cfg.UploadMode)), `(0=auto 1=small 2=large)`)
+		fmt.Println(`Mode:`, strconv.Itoa(cfg.UploadMode), `(0=auto 1=small 2=large)`)
 		fmt.Println(`MaxSize:`, strconv.Itoa(int(cfg.MaxSize)), `bytes`)
 		fmt.Println(`Threshold:`, strconv.Itoa(int(cfg.SmallFileThreshold)), `bytes`)
 		fmt.Println(`=======================================`)
@@ -188,7 +188,7 @@ func runJson(fs *flag.FlagSet) {
 			fmt.Println(`json read err:`, err)
 			os.Exit(1)
 		}
-		fmt.Println(`name=`+v.Name, `age=`+strconv.Itoa(int(v.Age)))
+		fmt.Println(`name=`+v.Name, `age=`+strconv.Itoa(v.Age))
 
 	case fileOpWrite:
 		if *path == `` {
@@ -230,7 +230,7 @@ func runGob(fs *flag.FlagSet) {
 			fmt.Println(`gob read err:`, err)
 			os.Exit(1)
 		}
-		fmt.Println(`name=`+v.Name, `age=`+strconv.Itoa(int(v.Age)))
+		fmt.Println(`name=`+v.Name, `age=`+strconv.Itoa(v.Age))
 
 	case fileOpWrite:
 		if *path == `` {
