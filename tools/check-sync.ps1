@@ -488,6 +488,35 @@ Check '门户菜单授权由 store 下发' ($portalAuthText -match 'loadNavPermi
 $portalLoginText = ReadText (Join-Path $portalSrc 'pages\Login.tsx')
 Check '登录成功即加载菜单授权' ($portalLoginText -match 'loadNavPermis\(\)') 'Login.tsx 登录成功后未调用 loadNavPermis，登录当次菜单会按默认放行'
 
+Write-Host "`n[4g] 公共/私有权属（公共表单一真源 + 目录数据须落库）" -ForegroundColor Cyan
+<# 公共表（sys_* 与审批域 biz_approval*）由 more-kit 的 publicTables 统一建表，
+   子库与领域包再写一份 DDL 就是第二真源，字段漂移后同一份数据会出现两种解释。
+   这里只约束「子库与领域包」，五宿主仍是公共库的合法持有者。 #>
+$publicDdl = @()
+foreach ($repo in $libRepos) {
+    foreach ($f in (Get-Sources $repo @('*.go'))) {
+        if ((ReadText $f.FullName) -match 'CREATE TABLE IF NOT EXISTS\s+`?(sys_|biz_approval)') { $publicDdl += $repo }
+    }
+}
+Check '子库不建公共表' ($publicDdl.Count -eq 0) "越界建公共表：$(($publicDdl | Sort-Object -Unique) -join ', ')"
+<# 目录数据必须落库：已落库的七个领域包，前端只保留内存容器 + hydrate 注入函数，
+   源码里不得再出现「≥3 条带 id 的对象字面量」这种种子形态。 #>
+$seededLibs = @{ 'more-tool' = 'Tool'; 'more-resource' = 'Resource'; 'more-confucianism' = 'Confucianism'; 'more-business' = 'Business'; 'more-education' = 'Education'; 'more-language' = 'Language'; 'more-Artint' = 'Artint' }
+$noHydrate = @(); $seedLeft = @()
+foreach ($lib in $seededLibs.Keys) {
+    $srcDir = Join-Path $root "$lib\frontend\packages\$lib\src"
+    $text = ''
+    foreach ($f in (Get-ChildItem -LiteralPath $srcDir -Recurse -File -Include *.ts, *.tsx -ErrorAction SilentlyContinue)) { $text += (ReadText $f.FullName) + "`n" }
+    if ($text -notmatch 'export (const|function) hydrate[A-Z]\w*') { $noHydrate += $lib }
+    <# 只查承载数据的模块（*Data.ts / *Store.ts / *Catalog.ts / *Seed.ts）：
+       导航登记表（*Registry.ts）里的模块 id 是界面结构，不属于落库数据。 #>
+    foreach ($f in (Get-ChildItem -LiteralPath $srcDir -Recurse -File -Include *Data.ts, *Store.ts, *Catalog.ts, *Seed.ts -ErrorAction SilentlyContinue)) {
+        if (([regex]::Matches((ReadText $f.FullName), "(?m)^\s*\{\s*id:\s*'").Count) -ge 3) { $seedLeft += $lib; break }
+    }
+}
+Check '七包均由 hydrate 注入数据' ($noHydrate.Count -eq 0) "缺 hydrate 导出：$($noHydrate -join ', ')"
+Check '七包无残留种子字面量' ($seedLeft.Count -eq 0) "仍有 ≥3 条 id 字面量：$($seedLeft -join ', ')"
+
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
 $goTargets = if ($IncludeLibs) { @($repos) + $portalRepos } else { $repos }
