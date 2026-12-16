@@ -21,9 +21,9 @@ linters:
       - third_party$
       - builtin$
       - examples$
-      - node_modules$
-      - frontend[\\/]dist$
-      - build[\\/](android|ios)$
+      - node_modules[\\/]
+      - frontend[\\/]dist[\\/]
+      - build[\\/](android|ios)[\\/]
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
@@ -40,5 +40,5 @@ formatters:
       - third_party$
       - builtin$
       - examples$
-      - node_modules$
-      - build[\\/](android|ios)$
+      - node_modules[\\/]
+      - build[\\/](android|ios)[\\/]
