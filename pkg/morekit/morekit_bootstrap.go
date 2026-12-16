@@ -87,7 +87,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		RepositorySetLogger(cfg.Logger)
 	}
 	/** 双库判定：postgresql 以私有连接串是否单独给出为准；sqlite 以库名是否不同为准，
-	   留空或同名都退化为单库宿主，保持旧口径可用 by:Leftyer dt:2026-12-16 */
+	  留空或同名都退化为单库宿主，保持旧口径可用 by:Leftyer dt:2026-12-16 */
 	isPG := cfg.DBType == DBTypePostgreSQL
 	dual := cfg.BizDBName != `` && cfg.BizDBName != cfg.DBName
 	if isPG {
@@ -135,7 +135,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 			return nil, fmt.Errorf(`打开业务库失败: %w`, err)
 		}
 		/** 旧单库把 sys_* 与业务表混放，首次接入公共库时先整表搬迁，搬不动只记日志不阻断启动；
-		   PG 分支没有历史单库形态，跳过搬迁 by:Leftyer dt:2026-12-16 */
+		  PG 分支没有历史单库形态，跳过搬迁 by:Leftyer dt:2026-12-16 */
 		if !isPG {
 			if err := migratePublicTables(context.Background(), bizDB, db); err != nil {
 				logBootstrap(cfg.Logger, `[DB][Bootstrap] 迁移公共表失败: %v`, err)
