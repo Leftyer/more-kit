@@ -161,11 +161,7 @@ func (s *SysDictService) RemoveSysDict(ctx context.Context, id string) kitutilit
 	if isReservedDictKey(dict.Dickey) {
 		return fail(`系统保留字典键「` + dict.Dickey + `」禁止删除`)
 	}
-	res := kitrepository.CrudRemove(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), id, `字典`)
-	if res.Code == 1 {
-		reloadApprovalFlag(ctx, dict.Dickey)
-	}
-	return res
+	return withFlagReload(ctx, kitrepository.CrudRemove(ctx, kitrepository.SysDictRepo(kitrepository.DBManager), id, `字典`), dict.Dickey)
 }
 
 /** BatchRemoveSysDict 批量软删除：先剔掉启动期保留键，剩空列表直接拒 by:Leftyer dt:2024-08-06 */
@@ -192,11 +188,8 @@ func (s *SysDictService) BatchRemoveSysDict(ctx context.Context, ids []string) k
 		return fail(`所选字典项均为系统保留键，禁止删除`)
 	}
 	res := kitrepository.CrudBatchRemove(ctx, repo, keep, `字典`)
-	if res.Code == 1 {
-		reloadApprovalFlag(ctx, approvalFlagKey)
-	}
 	if res.Code == 1 && len(keep) != len(ids) {
 		res.Message = `批量删除成功，系统保留字典键已跳过`
 	}
-	return res
+	return withFlagReload(ctx, res, approvalFlagKey)
 }
