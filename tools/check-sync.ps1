@@ -17,7 +17,7 @@ $repos = @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-daily')
 $libRepos = @('more-tool', 'more-book', 'more-coder', 'more-language', 'more-project', 'more-education', 'more-confucianism', 'more-business', 'more-Artint', 'more-resource')
 $portalRepos = @('more') + $libRepos
 <# 独立产品仓：只跟日期/署名、Go 与前端门禁，不受薄壳契约约束（自建 application.New 引导） #>
-$shellRepos = @('more-stocker')
+$productRepos = @('more-stocker')
 $script:bad = 0
 
 function Check($name, $ok, $detail) {
@@ -55,7 +55,7 @@ if ((ReadText $probeReadme) -notmatch '发布顺序') {
 }
 
 Write-Host "`n[1] 硬编码日期哨兵（2024-08-06 之外的新日期不得出现；署名 dt: 属注释元数据，豁免）" -ForegroundColor Cyan
-foreach ($repo in @($repos) + $portalRepos + $shellRepos) {
+foreach ($repo in @($repos) + $portalRepos + $productRepos) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $repo))) { Check "$repo 仓库存在" $false '目录缺失'; continue }
     $hits = @()
     foreach ($f in Get-Sources $repo @('*.go', '*.ts', '*.tsx')) {
@@ -540,7 +540,7 @@ Check 'InitConfig 每仓单写' ($initDup.Count -eq 0) "重复定义：$($initDu
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
-$goTargets = if ($IncludeLibs) { @($repos) + $portalRepos + $shellRepos } else { @($repos) + $shellRepos }
+$goTargets = if ($IncludeLibs) { @($repos) + $portalRepos + $productRepos } else { @($repos) + $productRepos }
 $env:GOPROXY = 'https://goproxy.cn,direct'
 $env:GOSUMDB = 'off'
 $env:CGO_ENABLED = '1'
@@ -666,7 +666,7 @@ if (-not $SkipFront) {
         Check "$repo vite build" ($LASTEXITCODE -eq 0) ($vite | Select-String -Pattern 'error' | Select-Object -First 3 | Out-String)
     }
     if ($IncludeLibs) {
-        foreach ($repo in @($portalRepos) + $shellRepos) {
+        foreach ($repo in @($portalRepos) + $productRepos) {
             Set-Location (Join-Path $root "$repo\frontend")
             $tsc = Native { npx tsc --noEmit 2>&1 }
             Check "$repo tsc" ($LASTEXITCODE -eq 0) ($tsc | Select-Object -First 3 | Out-String)
