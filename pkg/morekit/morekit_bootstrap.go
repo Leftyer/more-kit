@@ -40,6 +40,12 @@ type BootstrapConfig struct {
 	InitData func(ctx context.Context, db DBer) error
 	/** InitBizData 建私有库表并写私有种子，只在私有库执行一次；nil 表示无私有表 by:Leftyer dt:2026-12-16 */
 	InitBizData func(ctx context.Context, db DBer) error
+	/** DBType 数据库类型：空或 sqlite 走本机 AppData 目录；postgresql 走连接串 by:Leftyer dt:2026-12-16 */
+	DBType string
+	/** PublicConnStr 公共库连接串，DBType=postgresql 时必填 by:Leftyer dt:2026-12-16 */
+	PublicConnStr string
+	/** BizConnStr 私有库连接串，DBType=postgresql 且私有库与公共库分开时填；留空即 PG 单库 by:Leftyer dt:2026-12-16 */
+	BizConnStr string
 }
 
 /** BootstrapResult 启动产物 by:Leftyer dt:2024-08-06 */
@@ -56,6 +62,8 @@ type BootstrapResult struct {
 const (
 	PublicDBName       = `morePublic`
 	PublicCacheDirName = `moreCache`
+	/** PublicDBPassword 公共库 sqlite 加密口令，全生态同一值，与服务端仓 domains.GlobalId 一致 by:Leftyer dt:2026-12-16 */
+	PublicDBPassword = `72e2bb1382cb4136add38afb35a9158e`
 )
 
 /** 启动流程里的固定键名与快照表名 by:Leftyer dt:2024-08-06 */
@@ -78,8 +86,13 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		SetManagerLogger(cfg.Logger)
 		RepositorySetLogger(cfg.Logger)
 	}
-	/** 双库判定：BizDBName 留空或与公共库同名都退化为单库宿主，保持旧口径可用 by:Leftyer dt:2026-12-16 */
+	/** 双库判定：postgresql 以私有连接串是否单独给出为准；sqlite 以库名是否不同为准，
+	   留空或同名都退化为单库宿主，保持旧口径可用 by:Leftyer dt:2026-12-16 */
+	isPG := cfg.DBType == DBTypePostgreSQL
 	dual := cfg.BizDBName != `` && cfg.BizDBName != cfg.DBName
+	if isPG {
+		dual = strings.TrimSpace(cfg.BizConnStr) != ``
+	}
 	productKey := cfg.DBName
 	if dual {
 		productKey = cfg.BizDBName
@@ -96,13 +109,14 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf(`获取缓存目录失败: %w`, err)
 	}
+	/** PG 的公共库在服务端，本机只留缓存目录，不再单独造公共库目录 by:Leftyer dt:2026-12-16 */
 	publicPath := cachePath
-	if dual {
+	if dual && !isPG {
 		if publicPath, err = AppDataPath(PublicCacheDirName); err != nil {
 			return nil, fmt.Errorf(`获取公共库目录失败: %w`, err)
 		}
 	}
-	db, err := DBCore(DBConfig{DBType: `sqlite`, DBName: cfg.DBName, ConnStr: publicPath, Password: cfg.DBPassword})
+	db, err := openBootstrapDB(cfg, isPG, cfg.DBName, cfg.PublicConnStr, publicPath)
 	if err != nil {
 		return nil, fmt.Errorf(`打开数据库失败: %w`, err)
 	}
@@ -117,12 +131,15 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		}
 	}()
 	if dual {
-		if bizDB, err = DBCore(DBConfig{DBType: `sqlite`, DBName: cfg.BizDBName, ConnStr: cachePath, Password: cfg.DBPassword}); err != nil {
+		if bizDB, err = openBootstrapDB(cfg, isPG, cfg.BizDBName, cfg.BizConnStr, cachePath); err != nil {
 			return nil, fmt.Errorf(`打开业务库失败: %w`, err)
 		}
-		/** 旧单库把 sys_* 与业务表混放，首次接入公共库时先整表搬迁，搬不动只记日志不阻断启动 by:Leftyer dt:2026-12-16 */
-		if err := migratePublicTables(context.Background(), bizDB, db); err != nil {
-			logBootstrap(cfg.Logger, `[DB][Bootstrap] 迁移公共表失败: %v`, err)
+		/** 旧单库把 sys_* 与业务表混放，首次接入公共库时先整表搬迁，搬不动只记日志不阻断启动；
+		   PG 分支没有历史单库形态，跳过搬迁 by:Leftyer dt:2026-12-16 */
+		if !isPG {
+			if err := migratePublicTables(context.Background(), bizDB, db); err != nil {
+				logBootstrap(cfg.Logger, `[DB][Bootstrap] 迁移公共表失败: %v`, err)
+			}
 		}
 	}
 	store, err := NewSQLiteSnapshotStore(db, snapshotTableName)
@@ -166,6 +183,10 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if bizDB != nil {
 		SetBizDBManager(bizDB)
 	}
+	/** 在线校验走 postgresql 句柄：PG 模式下公共库即在线的服务端库 by:Leftyer dt:2026-12-16 */
+	if isPG {
+		SetPGDBManager(db)
+	}
 	/** 开关打开后补齐审批中心菜单与默认授权：关闭态安装、后续开启也能补上 by:Leftyer dt:2024-08-06 */
 	if cfg.EnableApproval {
 		if err := SeedApprovalMenus(context.Background(), db); err != nil {
@@ -184,13 +205,15 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		logBootstrap(cfg.Logger, `[DB][Bootstrap] 回填角色菜单授权失败: %v`, err)
 	}
 
-	/** 归并数据 by:Leftyer dt:2024-08-06 */
-	if err := kitdb.Checkpoint(context.Background(), db); err != nil {
-		logBootstrap(cfg.Logger, `[DB][Bootstrap] WAL 归并失败: %v`, err)
-	}
-	if bizDB != nil {
-		if err := kitdb.Checkpoint(context.Background(), bizDB); err != nil {
-			logBootstrap(cfg.Logger, `[DB][Bootstrap] 业务库 WAL 归并失败: %v`, err)
+	/** 归并数据：WAL 是 sqlite 专有动作，PG 由服务端托管 by:Leftyer dt:2024-08-06 */
+	if !isPG {
+		if err := kitdb.Checkpoint(context.Background(), db); err != nil {
+			logBootstrap(cfg.Logger, `[DB][Bootstrap] WAL 归并失败: %v`, err)
+		}
+		if bizDB != nil {
+			if err := kitdb.Checkpoint(context.Background(), bizDB); err != nil {
+				logBootstrap(cfg.Logger, `[DB][Bootstrap] 业务库 WAL 归并失败: %v`, err)
+			}
 		}
 	}
 
@@ -208,6 +231,17 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 
 /** bizStateSuffix 私有库初始化标记后缀，与公共库标记同表不同键 by:Leftyer dt:2026-12-16 */
 const bizStateSuffix = `_biz`
+
+/** openBootstrapDB 按类型开库：postgresql 走连接串，sqlite 走本机目录 + 库名 by:Leftyer dt:2026-12-16 */
+func openBootstrapDB(cfg BootstrapConfig, isPG bool, name, connStr, dir string) (DBer, error) {
+	if !isPG {
+		return DBCore(DBConfig{DBType: DBTypeSQLite, DBName: name, ConnStr: dir, Password: cfg.DBPassword})
+	}
+	if strings.TrimSpace(connStr) == `` {
+		return nil, fmt.Errorf(`postgresql 模式缺少连接串: %s`, name)
+	}
+	return DBCore(DBConfig{DBType: DBTypePostgreSQL, ConnStr: connStr, MaxOpenConn: 20, MaxIdleConn: 10})
+}
 
 /** publicTables 公共库承载的表：账号、组织、角色、权限、菜单、操作位、字典、日志与审批链 by:Leftyer dt:2026-12-16 */
 var publicTables = []string{`sys_user`, `sys_org`, `sys_role`, `sys_role_permis`, `sys_action`, `sys_category`, `sys_dict`, `sys_log`, `sys_user_org_role`, `biz_approval`, `biz_approval_flow`, `biz_approval_flow_node`, `biz_approval_task`, `biz_approval_record`}
