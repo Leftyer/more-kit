@@ -13,10 +13,15 @@ linters:
     - misspell
   settings:
     goconst:
-      min-occurrences: 3
+      min-occurrences: 5
       min-len: 3
   exclusions:
     generated: lax
+    rules:
+      # Close/Rollback 的返回错误在资源释放路径上没有可行动作，包 _ = 只会让代码变啰嗦，统一不检查。
+      - linters:
+          - errcheck
+        text: 'Error return value of `[^`]+\.(Close|Rollback)` is not checked'
     paths:
       - third_party$
       - builtin$

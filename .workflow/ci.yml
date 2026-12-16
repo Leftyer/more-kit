@@ -44,3 +44,12 @@ stages:
         golangVersion: '1.27'
         commands:
           - test -z "$(gofmt -l shell)"
+      - step: build@golang
+        name: lint
+        displayName: 静态检查 golangci-lint
+        dependsOn: sub_shell
+        golangVersion: '1.27'
+        commands:
+          - export GOPROXY=https://goproxy.cn,direct GOSUMDB=off CGO_ENABLED=1
+          - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+          - $(go env GOPATH)/bin/golangci-lint run --config .golangci.yml ./...
