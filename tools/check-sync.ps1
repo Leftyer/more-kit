@@ -1,4 +1,4 @@
-﻿<#
+<#
 check-sync.ps1 防漂移总闸：五宿主关键不变量 + 十一库薄壳契约 + 门禁一遍过
 脚本放在 more-kit/tools 下，工作区根目录即其上一级
 用法：pwsh -File more-kit\tools\check-sync.ps1 [-SkipFront] [-SkipTest] [-IncludeLibs]
@@ -506,11 +506,11 @@ $noHydrate = @(); $seedLeft = @()
 foreach ($lib in $seededLibs.Keys) {
     $srcDir = Join-Path $root "$lib\frontend\packages\$lib\src"
     $text = ''
-    foreach ($f in (Get-ChildItem -LiteralPath $srcDir -Recurse -File -Include *.ts, *.tsx -ErrorAction SilentlyContinue)) { $text += (ReadText $f.FullName) + "`n" }
+    foreach ($f in (Get-ChildItem -LiteralPath $srcDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in ".ts", ".tsx" })) { $text += (ReadText $f.FullName) + "`n" }
     if ($text -notmatch 'export (const|function) hydrate[A-Z]\w*') { $noHydrate += $lib }
     <# 只查承载数据的模块（*Data.ts / *Store.ts / *Catalog.ts / *Seed.ts）：
        导航登记表（*Registry.ts）里的模块 id 是界面结构，不属于落库数据。 #>
-    foreach ($f in (Get-ChildItem -LiteralPath $srcDir -Recurse -File -Include *Data.ts, *Store.ts, *Catalog.ts, *Seed.ts -ErrorAction SilentlyContinue)) {
+    foreach ($f in (Get-ChildItem -LiteralPath $srcDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "(Data|Store|Catalog|Seed)\.ts$" })) {
         if (([regex]::Matches((ReadText $f.FullName), "(?m)^\s*\{\s*id:\s*'").Count) -ge 3) { $seedLeft += $lib; break }
     }
 }
