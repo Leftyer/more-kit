@@ -20,8 +20,8 @@ type ctxUserKey struct{}
 
 /** SetCurrentUserInfo: 原子替换全局登录快照（桌面端登录/登出唯一写入点）；写入时把影子 Id 回填到基类 Id，保证仓储查询条件与身份判定读到同一个主键 by:Leftyer dt:2024-08-06 */
 func SetCurrentUserInfo(u *SysUserQuery) {
-	if u != nil && u.QueryAuditShadow.Id != `` && u.BaseEntity.Id == `` {
-		u.BaseEntity.Id = u.QueryAuditShadow.Id
+	if u != nil && u.Id != `` && u.BaseEntity.Id == `` {
+		u.BaseEntity.Id = u.Id
 	}
 	currentUserInfo.Store(u)
 }

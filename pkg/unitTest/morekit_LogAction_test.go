@@ -104,7 +104,7 @@ func TestAddSysLogRejectsExternalWriter(t *testing.T) {
 func TestLogWritesThroughInternalPath(t *testing.T) {
 	withServiceDB(t)
 	u := &kitrepository.SysUserQuery{}
-	u.QueryAuditShadow.Id = `u-real-001`
+	u.Id = `u-real-001`
 	kitrepository.SetCurrentUserInfo(u)
 	ctx := context.Background()
 	morekit.Log(ctx, `内部记账`, 1, 1)

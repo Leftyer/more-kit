@@ -1,4 +1,6 @@
 version: "2"
+# 行长不进门禁：单行结构体字面量、命令与调用不换行是本仓既定风格，lll 120 会逼着换行，与紧凑写法冲突。
+# ST1005 排除：错误文案面向中文用户，首字母大小写规则不适用；QF1008 排除：嵌入字段的显式选择器更易读。
 linters:
   enable:
     - staticcheck
@@ -8,20 +10,20 @@ linters:
     - unconvert
     - unparam
     - ineffassign
-    - lll
     - misspell
   settings:
     goconst:
       min-occurrences: 3
       min-len: 3
-    lll:
-      line-length: 120
   exclusions:
     generated: lax
     paths:
       - third_party$
       - builtin$
       - examples$
+      - node_modules$
+      - frontend[\\/]dist$
+      - build[\\/](android|ios)$
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
@@ -38,3 +40,5 @@ formatters:
       - third_party$
       - builtin$
       - examples$
+      - node_modules$
+      - build[\\/](android|ios)$
