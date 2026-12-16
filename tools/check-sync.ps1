@@ -1,4 +1,4 @@
-<#
+﻿<#
 check-sync.ps1 防漂移总闸：五宿主关键不变量 + 十一库薄壳契约 + 门禁一遍过
 脚本放在 more-kit/tools 下，工作区根目录即其上一级
 用法：pwsh -File more-kit\tools\check-sync.ps1 [-SkipFront] [-SkipTest] [-IncludeLibs]
