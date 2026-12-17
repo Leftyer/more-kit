@@ -29,7 +29,7 @@ func ManSysRoleService() *SysRoleService {
 
 /** GetSysRoleSingle 单条查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
@@ -46,7 +46,7 @@ func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitreposito
 
 /** GetSysRoleList 列表查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleList(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
@@ -62,7 +62,7 @@ func (s *SysRoleService) GetSysRoleList(ctx context.Context, query kitrepository
 
 /** GetSysRoleCount 只查总数：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRoleCount(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
@@ -76,7 +76,7 @@ func (s *SysRoleService) GetSysRoleCount(ctx context.Context, query kitrepositor
 
 /** GetSysRolePage 分页查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository.SysRoleQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysRoleQuery, kitrepository.SysRoleDto](query)
@@ -331,7 +331,7 @@ func ManSysRolePermisService() *SysRolePermisService {
 
 /** GetSysRolePermisSingle 单条查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) GetSysRolePermisSingle(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`)
@@ -339,7 +339,7 @@ func (s *SysRolePermisService) GetSysRolePermisSingle(ctx context.Context, query
 
 /** GetSysRolePermisList 列表查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) GetSysRolePermisList(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetList(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`, ``, ``)
@@ -347,7 +347,7 @@ func (s *SysRolePermisService) GetSysRolePermisList(ctx context.Context, query k
 
 /** GetSysRolePermisCount 只查总数：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) GetSysRolePermisCount(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`)
@@ -355,7 +355,7 @@ func (s *SysRolePermisService) GetSysRolePermisCount(ctx context.Context, query 
 
 /** GetSysRolePermisPage 分页查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) GetSysRolePermisPage(ctx context.Context, query kitrepository.SysRolePermisQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), query, `角色权限记录`)
@@ -363,7 +363,7 @@ func (s *SysRolePermisService) GetSysRolePermisPage(ctx context.Context, query k
 
 /** GetSysRolePermisByRole 按角色聚合授权，排序字面量 resourcetype,ctime；需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) GetSysRolePermisByRole(ctx context.Context, roleId string) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `RoleInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `RoleInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	if roleId == `` {
@@ -852,8 +852,8 @@ func hasPermis(ctx context.Context, menuTag, actionCode string) bool {
 }
 
 /** requireReadPermis 读接口前置校验：命中直接返回 nil，否则返回与写接口同口径的拒绝文案 by:Leftyer dt:2024-08-06 */
-func requireReadPermis(ctx context.Context, menuTag, actionCode string) error {
-	if hasPermis(ctx, menuTag, actionCode) {
+func requireReadPermis(ctx context.Context, menuTag string) error {
+	if hasPermis(ctx, menuTag, actCodeView) {
 		return nil
 	}
 	if kitrepository.CurrentUser(ctx) == nil {

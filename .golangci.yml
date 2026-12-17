@@ -22,6 +22,13 @@ linters:
       - linters:
           - errcheck
         text: 'Error return value of `[^`]+\.(Close|Rollback)` is not checked'
+      # 测试用例里的重复字面量是刻意的边界数据，抽常量反而掩盖用例意图；测试 helper 的恒定参数同理。
+      # 生产代码仍由 goconst / gocritic / unparam 全量检查。
+      - linters:
+          - goconst
+          - gocritic
+          - unparam
+        path: 'pkg[\\/]unitTest[\\/]'
     paths:
       - third_party$
       - builtin$

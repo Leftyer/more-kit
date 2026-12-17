@@ -65,7 +65,7 @@ func ManSysLogService() *SysLogService {
 
 /** GetSysLogSingle 单条查询，查完由 SysLogEnrichInfo 补操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `LogInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,
@@ -74,7 +74,7 @@ func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository
 
 /** GetSysLogList 全量列表，附操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `LogInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetList(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog, ``, ``,
@@ -83,7 +83,7 @@ func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.S
 
 /** GetSysLogCount 只查总数；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogCount(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `LogInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog)
@@ -91,7 +91,7 @@ func (s *SysLogService) GetSysLogCount(ctx context.Context, query kitrepository.
 
 /** GetSysLogPage 分页列表，附操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
-	if err := requireReadPermis(ctx, `LogInfoView`, actCodeView); err != nil {
+	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,

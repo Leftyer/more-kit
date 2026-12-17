@@ -123,7 +123,7 @@ func buildMapperPlan(src, dst reflect.Type) mapperPlanEntry {
 	if src.Kind() != reflect.Struct || dst.Kind() != reflect.Struct {
 		return mapperPlanEntry{}
 	}
-	pairs, ok := collectMapperPairs(src, dst, nil, nil)
+	pairs, ok := collectMapperPairs(src, dst, nil)
 	if !ok || len(pairs) == 0 {
 		return mapperPlanEntry{}
 	}
@@ -131,13 +131,13 @@ func buildMapperPlan(src, dst reflect.Type) mapperPlanEntry {
 }
 
 /** collectMapperPairs 递归展开目标端内嵌结构体，为每个叶子字段找出源端同名同型字段 by:Leftyer dt:2024-08-06 */
-func collectMapperPairs(src, dst reflect.Type, srcPrefix, dstPrefix []int) ([]mapperPair, bool) {
+func collectMapperPairs(src, dst reflect.Type, dstPrefix []int) ([]mapperPair, bool) {
 	pairs := make([]mapperPair, 0, dst.NumField())
 	for i := range dst.NumField() {
 		field := dst.Field(i)
 		dstPath := appendPath(dstPrefix, i)
 		if field.Anonymous && field.Type.Kind() == reflect.Struct {
-			sub, ok := collectMapperPairs(src, field.Type, srcPrefix, dstPath)
+			sub, ok := collectMapperPairs(src, field.Type, dstPath)
 			if !ok {
 				return nil, false
 			}
