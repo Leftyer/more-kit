@@ -7,8 +7,8 @@ import (
 	"errors"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestEditBizApprovalFlowNodeKeepsKeys 只改节点名称时流程号、节点号必须保留 by:Leftyer dt:2024-08-06 */

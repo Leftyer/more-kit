@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** kitRepo: 所有 kitRepository 实例共用的通用 CRUD 方法 by:Leftyer dt:2024-08-06 */

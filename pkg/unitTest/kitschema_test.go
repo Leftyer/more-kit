@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/Leftyer/more-kit/internal/kitschema"
-	"gitee.com/Leftyer/more-kit/internal/kityaml"
+	"github.com/Leftyer/more-kit/internal/kitschema"
+	"github.com/Leftyer/more-kit/internal/kityaml"
 	"go.yaml.in/yaml/v3"
 )
 

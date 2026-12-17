@@ -11,8 +11,8 @@ import (
 	"slices"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** 断言 GOOS 时用的平台名 by:Leftyer dt:2024-08-06 */

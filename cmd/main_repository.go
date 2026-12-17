@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** 演示实体嵌入 基本实体 by:Leftyer dt:2024-08-06 */

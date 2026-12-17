@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"time"
 
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
-	"gitee.com/Leftyer/more-kit/internal/kityaml"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kityaml"
 )
 
 type (

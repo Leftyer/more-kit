@@ -7,10 +7,10 @@ import (
 	"mime/multipart"
 	"os"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdevice"
-	"gitee.com/Leftyer/more-kit/internal/kitfile"
-	"gitee.com/Leftyer/more-kit/internal/kitlang"
-	"gitee.com/Leftyer/more-kit/internal/kittextedit"
+	"github.com/Leftyer/more-kit/internal/kitdevice"
+	"github.com/Leftyer/more-kit/internal/kitfile"
+	"github.com/Leftyer/more-kit/internal/kitlang"
+	"github.com/Leftyer/more-kit/internal/kittextedit"
 	"github.com/shirou/gopsutil/v3/host"
 )
 

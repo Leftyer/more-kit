@@ -5,8 +5,8 @@ package kitrepository
 import (
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** SysDict 表实体：单条字典项，按 dicType 分桶的键值对 by:Leftyer dt:2024-08-06 */

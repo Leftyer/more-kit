@@ -14,8 +14,8 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"gitee.com/Leftyer/more-kit/internal/kitencryption"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitencryption"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestUnit-DecodeText by:Leftyer dt:2024-08-06 */

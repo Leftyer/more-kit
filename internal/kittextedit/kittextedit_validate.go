@@ -5,7 +5,7 @@ package kittextedit
 import (
 	"fmt"
 
-	"gitee.com/Leftyer/more-kit/internal/kitfile"
+	"github.com/Leftyer/more-kit/internal/kitfile"
 )
 
 /** ValidateAtPath 核对操作协议、真实文件和唯一锚点；path 为空时只校验修改单 by:Leftyer dt:2024-08-06 */

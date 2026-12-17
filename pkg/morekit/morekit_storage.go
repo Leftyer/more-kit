@@ -6,9 +6,9 @@ import (
 	"context"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/internal/kitsnapshot"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitsnapshot"
 )
 
 /** 数据库类型常量 by:Leftyer dt:2024-08-06 */

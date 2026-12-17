@@ -6,9 +6,9 @@ import (
 	"context"
 	"errors"
 
-	"gitee.com/Leftyer/more-kit/internal/kitmapper"
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** GlobalService 无状态的全局操作封装，由 ManGlobalService 构造 by:Leftyer dt:2024-08-06 */

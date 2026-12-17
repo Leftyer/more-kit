@@ -6,9 +6,9 @@ import (
 	"context"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/internal/kitmapper"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** SysUserOrgRole 表实体：一条绑定把单个用户、单个组织、单个角色绑在一起 by:Leftyer dt:2024-08-06 */

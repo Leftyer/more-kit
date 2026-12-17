@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
 )
 
 /** tmp 统一使用系统临时目录，避免硬编码盘符路径 by:Leftyer dt:2024-08-06 */

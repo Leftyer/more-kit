@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

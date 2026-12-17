@@ -10,7 +10,7 @@ import (
 	"strings"
 	"text/template"
 
-	"gitee.com/Leftyer/more-kit/internal/kitfile"
+	"github.com/Leftyer/more-kit/internal/kitfile"
 )
 
 /** TmplConfig 模板配置（模板文件路径） by:Leftyer dt:2024-08-06 */

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** 命令行映射演示的示例实体 by:Leftyer dt:2024-08-06 */

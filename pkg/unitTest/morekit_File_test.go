@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitfile"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitfile"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** 文件用例的工作目录名与 bench 标记 by:Leftyer dt:2024-08-06 */

@@ -1,4 +1,4 @@
-module gitee.com/Leftyer/more-kit/http
+module github.com/Leftyer/more-kit/http
 
 go 1.27
 

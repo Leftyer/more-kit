@@ -5,8 +5,8 @@ package kitrepository
 import (
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** SysAction 表实体：权限动作码，按资源分组、按位权组合 by:Leftyer dt:2024-08-06 */

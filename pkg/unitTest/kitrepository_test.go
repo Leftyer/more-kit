@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/internal/kitschema"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitschema"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** repoBadBase 缺 Id 的非标准基础字段，模拟宿主实体写错字段名 by:Leftyer dt:2024-08-06 */

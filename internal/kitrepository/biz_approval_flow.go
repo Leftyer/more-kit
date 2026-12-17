@@ -6,9 +6,9 @@ import (
 	"context"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/internal/kitmapper"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** BizApprovalFlow 表实体：审批流定义 by:Leftyer dt:2024-08-06 */

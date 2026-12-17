@@ -7,9 +7,9 @@ import (
 	"errors"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitmapper"
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** SysDictService 系统字典 KV 服务 by:Leftyer dt:2024-08-06 */

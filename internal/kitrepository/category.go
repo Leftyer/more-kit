@@ -17,9 +17,9 @@ import (
 	"time"
 	"uuid"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdb"
-	"gitee.com/Leftyer/more-kit/internal/kitencoding"
-	"gitee.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitencoding"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 	"github.com/xuri/excelize/v2"
 )
 

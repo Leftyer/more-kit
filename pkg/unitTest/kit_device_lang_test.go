@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitdevice"
-	"gitee.com/Leftyer/more-kit/internal/kitlang"
+	"github.com/Leftyer/more-kit/internal/kitdevice"
+	"github.com/Leftyer/more-kit/internal/kitlang"
 )
 
 /** TestKitDeviceListNoDup IP / MAC 列表不得含重复项 by:Leftyer dt:2024-08-06 */

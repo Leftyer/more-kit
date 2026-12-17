@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"strings"
 
-	"gitee.com/Leftyer/more-kit/internal/kitfile"
+	"github.com/Leftyer/more-kit/internal/kitfile"
 )
 
 /** FindGoCommand 按 PATH、显式 GOROOT、平台常见目录顺序定位 Go，禁止读取编译期 GOROOT by:Leftyer dt:2024-08-06 */

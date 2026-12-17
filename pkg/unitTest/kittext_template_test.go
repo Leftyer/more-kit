@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kittemplate"
-	"gitee.com/Leftyer/more-kit/internal/kittextedit"
+	"github.com/Leftyer/more-kit/internal/kittemplate"
+	"github.com/Leftyer/more-kit/internal/kittextedit"
 )
 
 /** projTwo 两个文件各改一处的标准修改单 by:Leftyer dt:2024-08-06 */

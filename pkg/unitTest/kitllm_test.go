@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/Leftyer/more-kit/internal/kitllm"
-	"gitee.com/Leftyer/more-kit/internal/kitrepository"
-	"gitee.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitllm"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestKitLLMListModelsErrorFrame Ollama 出错也回 200，错误在 body 的 error 字段，必须报错 by:Leftyer dt:2024-08-06 */
