@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 	excelize "github.com/xuri/excelize/v2"
 )
 

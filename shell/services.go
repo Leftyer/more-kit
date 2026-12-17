@@ -3,7 +3,7 @@
 package moreshell
 
 import (
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 

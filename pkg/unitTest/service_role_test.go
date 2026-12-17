@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Leftyer/more-kit/internal/kitencryption"
-	"github.com/Leftyer/more-kit/internal/kitrepository"
-	"github.com/Leftyer/more-kit/internal/kitutility"
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/internal/kitencryption"
+	"github.com/LeftyerPro/more-kit/internal/kitrepository"
+	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** TestRemoveSysRoleProtectsByRoleCode 保留角色按 rolecode 判定，换机器后 UUID 变了也要拦住 by:Leftyer dt:2024-08-06 */

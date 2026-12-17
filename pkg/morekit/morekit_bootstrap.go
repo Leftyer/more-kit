@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/LeftyerPro/more-kit/internal/kitdb"
+	"github.com/LeftyerPro/more-kit/internal/kitrepository"
 )
 
 /** BootstrapConfig 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */

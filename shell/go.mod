@@ -1,9 +1,9 @@
-module github.com/Leftyer/more-kit/shell
+module github.com/LeftyerPro/more-kit/shell
 
 go 1.27
 
 require (
-	github.com/Leftyer/more-kit v0.7.32
+	github.com/LeftyerPro/more-kit v0.7.32
 	github.com/wailsapp/wails/v3 v3.1.0
 )
 

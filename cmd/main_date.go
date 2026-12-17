@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** 日期 by:Leftyer dt:2024-08-06 */

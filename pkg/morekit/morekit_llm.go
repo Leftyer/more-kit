@@ -5,7 +5,7 @@ package morekit
 import (
 	"context"
 
-	"github.com/Leftyer/more-kit/internal/kitllm"
+	"github.com/LeftyerPro/more-kit/internal/kitllm"
 )
 
 /**---------------  大模型 --------------- by:Leftyer dt:2024-08-06 */

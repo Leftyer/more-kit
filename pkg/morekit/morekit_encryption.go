@@ -3,7 +3,7 @@
 package morekit
 
 import (
-	"github.com/Leftyer/more-kit/internal/kitencryption"
+	"github.com/LeftyerPro/more-kit/internal/kitencryption"
 )
 
 /**---------------  加密与摘要 --------------- by:Leftyer dt:2024-08-06 */

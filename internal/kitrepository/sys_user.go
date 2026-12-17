@@ -5,8 +5,8 @@ package kitrepository
 import (
 	"strings"
 
-	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/LeftyerPro/more-kit/internal/kitdb"
+	"github.com/LeftyerPro/more-kit/internal/kitutility"
 )
 
 /** SysUser 表实体：落库用户行，AccountPwd 不进 JSON，严禁打印明文口令 by:Leftyer dt:2024-08-06 */

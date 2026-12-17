@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 	"go.yaml.in/yaml/v3"
 )
 

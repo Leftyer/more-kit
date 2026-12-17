@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Leftyer/more-kit/internal/kitencryption"
-	"github.com/Leftyer/more-kit/internal/kitrepository"
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/internal/kitencryption"
+	"github.com/LeftyerPro/more-kit/internal/kitrepository"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** TestEditSysUserRejectsDuplicatedAccount 改账号撞到别人要拒绝，否则两条同账号记录只有一条能登录 by:Leftyer dt:2024-08-06 */

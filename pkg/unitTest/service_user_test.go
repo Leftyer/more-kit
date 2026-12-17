@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Leftyer/more-kit/internal/kitencryption"
-	"github.com/Leftyer/more-kit/internal/kitrepository"
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/internal/kitencryption"
+	"github.com/LeftyerPro/more-kit/internal/kitrepository"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** kitSeedUser 写入一个账号并返回实体 by:Leftyer dt:2024-08-06 */

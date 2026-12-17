@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** 加解密用例的固定素材：明文、口令、AES 密钥、DES 密钥、RSA 主题 by:Leftyer dt:2024-08-06 */

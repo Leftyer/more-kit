@@ -6,9 +6,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitmapper"
-	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/LeftyerPro/more-kit/internal/kitdb"
+	"github.com/LeftyerPro/more-kit/internal/kitmapper"
+	"github.com/LeftyerPro/more-kit/internal/kitutility"
 )
 
 /** SysLog 表实体：落库的审计日志行，操作人存原始用户 id 字符串 by:Leftyer dt:2024-08-06 */

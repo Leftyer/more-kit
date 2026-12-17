@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** 设备信息 by:Leftyer dt:2024-08-06 */

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Leftyer/more-kit/internal/kitrepository"
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/internal/kitrepository"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** kitSeedDynTable 建一张动态表并写入 n 行，返回表名 by:Leftyer dt:2024-08-06 */

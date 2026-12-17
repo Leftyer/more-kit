@@ -10,8 +10,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/Leftyer/more-kit/internal/kitrepository"
-	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/LeftyerPro/more-kit/internal/kitrepository"
+	"github.com/LeftyerPro/more-kit/internal/kitutility"
 )
 
 /** SetDBManager 注入 sqlite 版 DBManager（单例接线） by:Leftyer dt:2024-08-06 */

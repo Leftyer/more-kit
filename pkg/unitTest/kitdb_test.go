@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitrepository"
-	"github.com/Leftyer/more-kit/pkg/morekit"
+	"github.com/LeftyerPro/more-kit/internal/kitdb"
+	"github.com/LeftyerPro/more-kit/internal/kitrepository"
+	"github.com/LeftyerPro/more-kit/pkg/morekit"
 )
 
 /** openTempDB 建一个临时 SQLite 库，无 CGO 时跳过；maxOpen 为 0 用默认连接池 by:Leftyer dt:2024-08-06 */

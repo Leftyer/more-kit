@@ -1,4 +1,4 @@
-module github.com/Leftyer/more-kit
+module github.com/LeftyerPro/more-kit
 
 go 1.27
 

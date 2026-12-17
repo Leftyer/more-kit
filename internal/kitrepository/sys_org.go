@@ -5,8 +5,8 @@ package kitrepository
 import (
 	"strings"
 
-	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/LeftyerPro/more-kit/internal/kitdb"
+	"github.com/LeftyerPro/more-kit/internal/kitutility"
 )
 
 /** SysOrg 表实体：层级组织节点，orgcode 为稳定业务键 by:Leftyer dt:2024-08-06 */

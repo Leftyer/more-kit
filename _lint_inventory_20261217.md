@@ -41,7 +41,7 @@
 2. 骨架同源：`main.go` 改走 `moreshell.Run`（`BeforeRun` 初始化配置、`Mount` 建窗并注册窗口服务、`BeforeExit` 释放业务库与公共库连接），删除本地 `assetHandler`/`singleInstance` 手写逻辑。
 3. 实现同源：窗口与文件对话框全部委托 `more-kit/shell`；导出类型改为 `morekit.ExportColumn/ExportRequest/ExportResult/ExportFormatInfo` 别名，删掉本地约 180 行重复的 Excel/CSV/JSON/SQL 构建与写盘代码，导出实跑走 `morekit.ExportFormats/Export/ExportAndSave`。
 4. 其余两条：`buildSQL` 死 error 随重复实现一并消失；`fetchRank` 恒被丢弃的 `int` 返回值、`get` 恒为同一值的 `referer` 形参直接删除。
-5. 依赖补同源：`go.mod` 补 `github.com/Leftyer/more-kit/shell`；其余十五仓早已依赖。
+5. 依赖补同源：`go.mod` 补 `github.com/LeftyerPro/more-kit/shell`；其余十五仓早已依赖。
 6. 前端随之对齐：`wails3 generate bindings` 重生成，bindings 由扁平 `bindings/moreStocker` 变为按包路径 `bindings/moreStocker/domains/managers`，`HeaderLayout.tsx`、`Home.tsx`、`Login.tsx` 三处 import 同步；`Login.tsx` 的 `orgList: null` 按新模型改为 `[]`；`npx tsc --noEmit` 0 错误，`npx vite build` 通过。
 
 ## 四、配置与门禁变更

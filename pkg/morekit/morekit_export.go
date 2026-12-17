@@ -5,7 +5,7 @@ package morekit
 import (
 	"context"
 
-	"github.com/Leftyer/more-kit/internal/kitexport"
+	"github.com/LeftyerPro/more-kit/internal/kitexport"
 )
 
 type (
