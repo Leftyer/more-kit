@@ -1293,6 +1293,6 @@ app.RegisterService(application.NewService(kitwails.ManDefaultBoxService(app, bo
 发布前本地总闸（需各仓同级目录）：
   pwsh -File more-kit\tools\check-sync.ps1 -IncludeLibs
 
-必须带 `-IncludeLibs`：不带时 `$goTargets` 只含 5 宿主 + `more-stocker`（6 仓），`[5b]` 的 lint 实跑、配置同源断言与 Go 门禁都不覆盖门户与十库；带参才覆盖 16 个 Go 仓。前端门禁的 12 项 `safe-delete` 报错是沙箱清空 dist 的批量删除阈值噪音，用 `npx vite build --emptyOutDir false` 等效验证即可，不要为消除它改门禁脚本。
+必须带 `-IncludeLibs`：不带时 `$goTargets` 只含 5 宿主 + `more-stocker`（6 仓），`[5b]` 的 lint 实跑、配置同源断言与 Go 门禁都不覆盖门户与十库；带参才覆盖 16 个 Go 仓。前端门禁的 12 项 `safe-delete` 报错是沙箱清空 dist 的批量删除阈值噪音，用 `npx vite build --emptyOutDir false` 等效验证即可，不要为消除它改门禁脚本。批量替换类改动（模块前缀、命名空间、生成器路径）做完先做两步即时校验再跑总闸：`more-empty\tools\gen-kit-types.ps1` 实跑一次，`check-sync.ps1 -SkipFront -SkipTest` 跑一次静态段——各约半分钟，把「脚本正文被写坏 / 门禁正则漏改」从跑完总闸才发现提前到替换当场发现。
 
-本轮发布验收的实测证据（提交号、门禁摘要、遗留判定）见 `more体系-发布验收证据.md`，与工作报告同目录，随发布批次归档。 by:Leftyer dt:2024-08-06
+本轮发布验收的实测证据（提交号、门禁摘要、遗留判定）见 `more体系-发布验收证据.md`，文件名不带日期，按发布批次归档在 `C:\Users\Administrator\WorkBuddy\<批次时间戳>\`（当前批次 `2026-12-16-17-08-12`），与工作报告同目录。 by:Leftyer dt:2024-08-06
