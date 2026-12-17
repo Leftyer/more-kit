@@ -1290,4 +1290,7 @@ app.RegisterService(application.NewService(kitwails.ManDefaultBoxService(app, bo
 4. `more-ui` 执行 `npm version X.Y.Z` → 推 `vX.Y.Z` tag，GitHub Actions 用 OIDC 直接发 npm。
 5. `more-empty` / `more-daily` 执行 `go get gitee.com/Leftyer/more-kit@vX.Y.Z` 与 `gitee.com/Leftyer/more-kit/shell@vX.Y.Z`，三端再 `npm i @leftyer/ui@latest`。
 
-本地总闸（需六仓同级目录）：`pwsh -File more-kit\tools\check-sync.ps1`。
+发布前本地总闸（需各仓同级目录）：
+  pwsh -File more-kit\tools\check-sync.ps1 -IncludeLibs
+
+必须带 `-IncludeLibs`：不带时 `$goTargets` 只含 5 宿主 + `more-stocker`（6 仓），`[5b]` 的 lint 实跑、配置同源断言与 Go 门禁都不覆盖门户与十库；带参才覆盖 16 个 Go 仓。前端门禁的 12 项 `safe-delete` 报错是沙箱清空 dist 的批量删除阈值噪音，用 `npx vite build --emptyOutDir false` 等效验证即可，不要为消除它改门禁脚本。

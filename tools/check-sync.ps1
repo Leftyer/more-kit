@@ -597,6 +597,8 @@ foreach ($sub in @('http', 'shell')) {
     Check "more-kit/$sub go test" ($LASTEXITCODE -eq 0) ($t | Select-Object -Last 3 | Out-String)
 }
 Write-Host "`n[5b] 静态检查门禁" -ForegroundColor Cyan
+<# 未带 -IncludeLibs 时 lint 只覆盖六仓，显式提示避免被误读为全体系已检 by:Leftyer dt:2024-08-06 #>
+if (-not $IncludeLibs) { Write-Host '  提示：未带 -IncludeLibs，仅校验 6 仓 lint；发布前必须带参跑全量' -ForegroundColor Yellow }
 <# 配置唯一真源是 more-kit；各仓自带配置必须字节一致，防止某仓偷偷放宽。
    golangci-lint 带并行锁，同一时刻只能一个实例，这里严格串行 by:Leftyer dt:2024-08-06 #>
 $lintCfg = Join-Path $root 'more-kit\.golangci.yml'
