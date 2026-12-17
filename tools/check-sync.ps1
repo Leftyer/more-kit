@@ -596,6 +596,25 @@ foreach ($sub in @('http', 'shell')) {
     $t = Native { go test ./... -count=1 2>&1 }
     Check "more-kit/$sub go test" ($LASTEXITCODE -eq 0) ($t | Select-Object -Last 3 | Out-String)
 }
+Write-Host "`n[5b] 静态检查门禁" -ForegroundColor Cyan
+<# 配置唯一真源是 more-kit；各仓自带配置必须字节一致，防止某仓偷偷放宽。
+   golangci-lint 带并行锁，同一时刻只能一个实例，这里严格串行 by:Leftyer dt:2024-08-06 #>
+$lintCfg = Join-Path $root 'more-kit\.golangci.yml'
+$lintExe = Join-Path $env:USERPROFILE 'go\bin\golangci-lint.exe'
+if (-not (Test-Path -LiteralPath $lintExe)) {
+    Check 'golangci-lint 已安装' $false '缺工具：go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0'
+} else {
+    $cfgText = ReadText $lintCfg
+    foreach ($repo in $goTargets) {
+        $lf = Join-Path $root "$repo\.golangci.yml"
+        if (Test-Path -LiteralPath $lf) { Check "$repo .golangci.yml 与 more-kit 同源" ((ReadText $lf) -ceq $cfgText) '配置漂移，请直接复制 more-kit/.golangci.yml' }
+    }
+    foreach ($repo in $goTargets) {
+        Set-Location (Join-Path $root $repo)
+        $lintOut = Native { & $lintExe run --config $lintCfg --timeout 10m ./... 2>&1 }
+        Check "$repo golangci-lint 0 issues" ($LASTEXITCODE -eq 0) ($lintOut | Select-Object -Last 5 | Out-String)
+    }
+}
 $authzFile = Join-Path $root 'more-kit\pkg\unitTest\service_role_test.go'
 $guarded = @()
 foreach ($src in (Get-ChildItem (Join-Path $root 'more-kit\pkg\morekit') -Filter *.go -File)) {
