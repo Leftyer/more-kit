@@ -112,7 +112,7 @@ Write-Host "`n[4] 依赖版本一致" -ForegroundColor Cyan
 $kitVersions = @()
 foreach ($repo in @('more-api', 'more-web', 'more-empty', 'more-daily')) {
     $gomod = ReadText (Join-Path $root "$repo\go.mod")
-    $m = [regex]::Match($gomod, 'github\.com/Leftyer/more-kit v([0-9.]+)')
+    $m = [regex]::Match($gomod, 'github\.com/LeftyerPro/more-kit v([0-9.]+)')
     $kitVersions += "$repo=$($m.Groups[1].Value)"
 }
 Check '四个宿主 more-kit 版本一致' (($kitVersions | ForEach-Object { $_.Split('=')[1] } | Sort-Object -Unique).Count -eq 1) ($kitVersions -join ', ')
@@ -120,8 +120,8 @@ $httpVersions = @()
 $shellVersions = @()
 foreach ($repo in @('more-api', 'more-web', 'more-empty', 'more-daily')) {
     $gomod = ReadText (Join-Path $root "$repo\go.mod")
-    $h = [regex]::Match($gomod, 'github\.com/Leftyer/more-kit/http v([0-9.]+)')
-    $s = [regex]::Match($gomod, 'github\.com/Leftyer/more-kit/shell v([0-9.]+)')
+    $h = [regex]::Match($gomod, 'github\.com/LeftyerPro/more-kit/http v([0-9.]+)')
+    $s = [regex]::Match($gomod, 'github\.com/LeftyerPro/more-kit/shell v([0-9.]+)')
     if ($h.Success) { $httpVersions += "$repo=$($h.Groups[1].Value)" }
     if ($s.Success) { $shellVersions += "$repo=$($s.Groups[1].Value)" }
     Check "$repo 子模块依赖唯一" (($h.Success -xor $s.Success)) '同一宿主混用 http 与 shell，或两者都缺'
@@ -334,7 +334,7 @@ foreach ($repo in $libRepos) {
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
 if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
 $webMod = ReadText (Join-Path $root 'more-web\go.mod')
-$apiVer = [regex]::Match($webMod, 'github\.com/Leftyer/more-api v([0-9.]+)').Groups[1].Value
+$apiVer = [regex]::Match($webMod, 'github\.com/LeftyerPro/more-api v([0-9.]+)').Groups[1].Value
 if ($git) {
     $apiTags = & $git -C (Join-Path $root 'more-api') tag --list "v$apiVer"
     Check 'more-web 钉的 more-api 版本有对应 tag' ([bool]$apiTags) "more-api 缺 tag v$apiVer"
@@ -428,7 +428,7 @@ Check '注册表被 Go 侧真实消费' ($registryConsumers.Count -gt 0) 'domain
 Check 'ListModules 服务已定义' ((ReadText (Join-Path $root 'more\domains\managers\manager.go')) -match 'func \(s \*DefaultService\) ListModules\(') 'manager.go 缺 ListModules，门户取不到模块级元数据'
 Check '门户启动校验注册表' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'ListModules\(\)') 'App.tsx 未消费 ListModules，模块级元数据没有运行期校验'
 Check '路由元数组可被外部复用' ((ReadText (Join-Path $portalSrc 'router\index.tsx')) -match 'export const routeMetaList') 'routeMetaList 未导出，注册表校验无法比对页面路径'
-Check '注册表绑定已生成' ((ReadText (Join-Path $portalSrc '..\bindings\github.com\Leftyer\more\domains\managers\defaultservice.ts')) -match 'export function ListModules\(') 'bindings 缺 ListModules，先跑 wails3 generate bindings -clean -ts'
+Check '注册表绑定已生成' ((ReadText (Join-Path $portalSrc '..\bindings\github.com\LeftyerPro\more\domains\managers\defaultservice.ts')) -match 'export function ListModules\(') 'bindings 缺 ListModules，先跑 wails3 generate bindings -clean -ts'
 
 Write-Host "`n[4e] 页签状态同源（globalState ↔ 门户页面）" -ForegroundColor Cyan
 <# 页签状态同源：门户曾私藏一份 globalTabs，与 @leftyer/ui 的 globalState 各养一套，关tab语义会分叉。
