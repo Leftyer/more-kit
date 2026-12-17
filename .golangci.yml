@@ -15,6 +15,10 @@ linters:
     goconst:
       min-occurrences: 5
       min-len: 3
+    unparam:
+      # 与 unparam 上游默认一致：导出函数的签名由外部契约决定（Wails 服务方法、领域包对外 API），
+      # 「参数没被读到」在这里不是缺陷；未导出函数仍全量检查。
+      check-exported: false
   exclusions:
     generated: lax
     rules:
