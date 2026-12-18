@@ -530,7 +530,7 @@ foreach ($lib in $seededLibs.Keys) {
 }
 Check '七包均由 hydrate 注入数据' ($noHydrate.Count -eq 0) "缺 hydrate 导出：$($noHydrate -join ', ')"
 Check '七包无残留种子字面量' ($seedLeft.Count -eq 0) "仍有 ≥3 条 id 字面量：$($seedLeft -join ', ')"
-<# 前端不得直连浏览器存储：收藏、历史、笔记、进度、偏好一律按登录账号落私有库，
+<# 前端不得直连浏览器存储：收藏、历史、笔记、进度、偏好一律按登录账号落库，
    包内只保留内存快照，localStorage/sessionStorage 只允许出现在宿主壳的登录态里。 #>
 $userStateLibs = @('more-tool', 'more-resource', 'more-confucianism', 'more-business', 'more-education', 'more-language', 'more-artint', 'more-book', 'more-coder')
 $storageUsers = @()
@@ -550,21 +550,21 @@ foreach ($repo in @($repos) + $portalRepos + $libRepos) {
 }
 Check 'InitConfig 每仓单写' ($initDup.Count -eq 0) "重复定义：$($initDup -join ', ')"
 
-<# 独立数据库防回归：每个宿主必须在 InitConfig 里声明自己的 BizDBName。
-   只靠口头铁律时，把某仓改回单库门禁不会报；more-stocker 双库改造曾无任何断言。
-   名单由 $libRepos 推导，新增子库自动纳入；业务库名互不重复，防止两仓共用一套业务表。
+<# 单库防回归：每个宿主只开一个以 ProductName 命名的库，sys_*、审批域与业务表同库。
+   双库一旦回流，container.xml 之外还会多一个业务库文件，此处直接红。
    by:Leftyer dt:2024-08-06 #>
-$bizHosts = @('more', 'more-empty', 'more-daily', 'more-stocker') + $libRepos
-$bizMissing = @()
-$bizNames = @{}
-foreach ($repo in $bizHosts) {
+$singleHosts = @('more', 'more-empty', 'more-daily', 'more-stocker') + $libRepos
+$dualLeft = @()
+foreach ($repo in $singleHosts) {
     $f = Join-Path $root "$repo\domains\repositories\repository.go"
-    $m = if (Test-Path -LiteralPath $f) { [regex]::Match((ReadText $f), 'BizDBName:\s*`([^`]*)`') } else { [regex]::Match('', 'x') }
-    if (-not $m.Success) { $bizMissing += $repo; continue }
-    $name = $m.Groups[1].Value
-    if ($bizNames.ContainsKey($name)) { $bizMissing += "$repo 与 $($bizNames[$name]) 同名 $name" } else { $bizNames[$name] = $repo }
+    $d = Join-Path $root "$repo\domains\domain.go"
+    if (-not (Test-Path -LiteralPath $f)) { $dualLeft += "$repo 无 repository.go"; continue }
+    $src = ReadText $f
+    if ($src -match 'BizDBName') { $dualLeft += "$repo 仍声明 BizDBName" }
+    if ($src -notmatch 'DBName:\s+domains\.ProductName') { $dualLeft += "$repo DBName 未用 ProductName" }
+    if ((Test-Path -LiteralPath $d) -and (ReadText $d) -match 'PublicDB\s+morekit\.DBer') { $dualLeft += "$repo domain.go 仍声明 PublicDB" }
 }
-Check '每个宿主声明独立 BizDBName 且互不重名' ($bizMissing.Count -eq 0) "缺失或重名：$($bizMissing -join ', ')"
+Check '宿主单库且只留 DBManager 句柄' ($dualLeft.Count -eq 0) "双库回流：$($dualLeft -join ', ')"
 
 Write-Host "`n[5] Go 门禁" -ForegroundColor Cyan
 <# 默认只跑五宿主；-IncludeLibs 时把 L3 门户与 L2 十库一起纳入（11 库串行较慢） #>
