@@ -43,10 +43,10 @@ var (
 	PGDBManager kitdb.DBer /** postgresql 句柄 */
 )
 
-/** SetDBManager 注入 sqlite 句柄，应用启动时调用一次 by:Leftyer dt:2024-08-06 */
+/** 注入 sqlite 句柄，应用启动时调用一次 by:Leftyer dt:2024-08-06 */
 func SetDBManager(db kitdb.DBer) { DBManager = db }
 
-/** SetPGDBManager 注入 postgresql 句柄，应用启动时调用一次 by:Leftyer dt:2024-08-06 */
+/** 注入 postgresql 句柄，应用启动时调用一次 by:Leftyer dt:2024-08-06 */
 func SetPGDBManager(db kitdb.DBer) { PGDBManager = db }
 
 /** 软删过滤条件常量 by:Leftyer dt:2024-08-06 */
@@ -61,7 +61,7 @@ var (
 	ErrDBUnavailable  = errors.New(`数据库未初始化`)
 )
 
-/** ensureDB 仓储的库句柄由宿主启动时注入，未注入时所有方法都要早退，不能等到调用空接口才 panic by:Leftyer dt:2024-08-06 */
+/** 仓储的库句柄由宿主启动时注入，未注入时所有方法都要早退，不能等到调用空接口才 panic by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) ensureDB() error {
 	if b.db == nil {
 		Logger(`[BaseRepository][ERROR] : 数据库未初始化，表 %s 的操作已拒绝`, b.table)
@@ -70,10 +70,10 @@ func (b *BaseRepository[T, DTO]) ensureDB() error {
 	return nil
 }
 
-/** Logger 仓储层日志函数，默认 log.Printf，可由调用方替换 by:Leftyer dt:2024-08-06 */
+/** 仓储层日志函数，默认 log.Printf，可由调用方替换 by:Leftyer dt:2024-08-06 */
 var Logger = log.Printf
 
-/** IBaseRepository 泛型增删改查契约（T 为实体，DTO 为查询模型） by:Leftyer dt:2024-08-06 */
+/** 泛型增删改查契约（T 为实体，DTO 为查询模型） by:Leftyer dt:2024-08-06 */
 type IBaseRepository[T any, DTO any] interface {
 	GetSingle(ctx context.Context, dto DTO) (*T, error)
 	GetList(ctx context.Context, dto DTO) ([]*T, error)
@@ -86,22 +86,22 @@ type IBaseRepository[T any, DTO any] interface {
 	BatchRemove(ctx context.Context, ids []string) error
 }
 
-/** BaseRepository 基础仓储：持有库句柄、表名与条件构建函数 by:Leftyer dt:2024-08-06 */
+/** 基础仓储：持有库句柄、表名与条件构建函数 by:Leftyer dt:2024-08-06 */
 type BaseRepository[T any, DTO any] struct {
 	db           kitdb.DBer
 	table        string
 	whereBuilder WhereBuilder[DTO]
 }
 
-/** WhereBuilder 由调用方实现，负责把 DTO 拼成 WHERE 条件与占位参数 by:Leftyer dt:2024-08-06 */
+/** 由调用方实现，负责把 DTO 拼成 WHERE 条件与占位参数 by:Leftyer dt:2024-08-06 */
 type WhereBuilder[DTO any] func(dto DTO, sb *strings.Builder) ([]any, error)
 
-/** BaseRepo 构造指定类型的仓储 by:Leftyer dt:2024-08-06 */
+/** 构造指定类型的仓储 by:Leftyer dt:2024-08-06 */
 func BaseRepo[T any, DTO any](db kitdb.DBer, tableName string, builder WhereBuilder[DTO]) *BaseRepository[T, DTO] {
 	return &BaseRepository[T, DTO]{db: db, table: tableName, whereBuilder: builder}
 }
 
-/** buildQuery 拼 SELECT 语句并收集 WHERE 参数 by:Leftyer dt:2024-08-06 */
+/** 拼 SELECT 语句并收集 WHERE 参数 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) buildQuery(dto DTO, selectSQL string) (string, []any, error) {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, selectSQL, getDefaultSql(b.table))
@@ -109,7 +109,7 @@ func (b *BaseRepository[T, DTO]) buildQuery(dto DTO, selectSQL string) (string, 
 	return sb.String(), args, err
 }
 
-/** selectQuery 统一 ensureDB 与拼 SELECT，失败按调用方 tag 打点后原样返回 by:Leftyer dt:2024-08-06 */
+/** 统一 ensureDB 与拼 SELECT，失败按调用方 tag 打点后原样返回 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) selectQuery(dto DTO, selectSQL, tag string) (string, []any, error) {
 	if err := b.ensureDB(); err != nil {
 		return ``, nil, err
@@ -121,7 +121,7 @@ func (b *BaseRepository[T, DTO]) selectQuery(dto DTO, selectSQL, tag string) (st
 	return query, args, err
 }
 
-/** GetSingle 按条件查一条，无结果返回 ErrRecordNotFound by:Leftyer dt:2024-08-06 */
+/** 按条件查一条，无结果返回 ErrRecordNotFound by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, error) {
 	query, args, err := b.selectQuery(dto, `SELECT * FROM %s `, `GetSingle`)
 	if err != nil {
@@ -139,7 +139,7 @@ func (b *BaseRepository[T, DTO]) GetSingle(ctx context.Context, dto DTO) (*T, er
 	return &model, nil
 }
 
-/** GetCount 统计符合条件的总行数 by:Leftyer dt:2024-08-06 */
+/** 统计符合条件的总行数 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, error) {
 	query, args, err := b.selectQuery(dto, `SELECT COUNT(1) FROM %s `, `GetCount`)
 	if err != nil {
@@ -149,7 +149,7 @@ func (b *BaseRepository[T, DTO]) GetCount(ctx context.Context, dto DTO) (int64, 
 	return total, b.db.QueryRow(ctx, query, args...).Scan(&total)
 }
 
-/** GetList 列表查询，按 DTO 追加 ORDER BY 与可选 LIMIT/OFFSET by:Leftyer dt:2024-08-06 */
+/** 列表查询，按 DTO 追加 ORDER BY 与可选 LIMIT/OFFSET by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, error) {
 	query, args, err := b.selectQuery(dto, `SELECT * FROM %s `, `GetList`)
 	if err != nil {
@@ -177,7 +177,7 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 	return list, rows.Err()
 }
 
-/** GetPage 分页查询，用 COUNT(*) OVER() 一次取总数，默认第 1 页每页 8 条 by:Leftyer dt:2024-08-06 */
+/** 分页查询，用 COUNT(*) OVER() 一次取总数，默认第 1 页每页 8 条 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutility.PageResult[T], error) {
 	query, args, err := b.selectQuery(dto, `SELECT *, COUNT(*) OVER() AS total FROM %s `, `GetPage`)
 	if err != nil {
@@ -228,7 +228,7 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	return res, nil
 }
 
-/** baseOf 校验实体非空、可解引用且内嵌 BaseEntity，返回基类字段值 by:Leftyer dt:2024-08-06 */
+/** 校验实体非空、可解引用且内嵌 BaseEntity，返回基类字段值 by:Leftyer dt:2024-08-06 */
 func baseOf[T any](model *T) (reflect.Value, error) {
 	if model == nil {
 		return reflect.Value{}, fmt.Errorf(`model 不能为空`)
@@ -240,7 +240,7 @@ func baseOf[T any](model *T) (reflect.Value, error) {
 	return baseEntity(rv)
 }
 
-/** Add 新增实体，反射补齐 Id（v7）、CTime、UTime、IsDeleted by:Leftyer dt:2024-08-06 */
+/** 新增实体，反射补齐 Id（v7）、CTime、UTime、IsDeleted by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	base, err := baseOf(model)
 	if err != nil {
@@ -268,7 +268,7 @@ func (b *BaseRepository[T, DTO]) Add(ctx context.Context, model *T) error {
 	return nil
 }
 
-/** Edit 更新实体，刷新 UTime，Id 为空直接拒绝 by:Leftyer dt:2024-08-06 */
+/** 更新实体，刷新 UTime，Id 为空直接拒绝 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	base, err := baseOf(model)
 	if err != nil {
@@ -297,7 +297,7 @@ func (b *BaseRepository[T, DTO]) Edit(ctx context.Context, model *T) error {
 	return ensureAffected(result, b.table, id, `更新`)
 }
 
-/** ensureAffected 校验写操作命中行数，0 行按记录不存在返回 by:Leftyer dt:2024-08-06 */
+/** 校验写操作命中行数，0 行按记录不存在返回 by:Leftyer dt:2024-08-06 */
 func ensureAffected(res kitdb.DBResult, table, id, action string) error {
 	rows, err := res.RowsAffected()
 	if err != nil {
@@ -310,7 +310,7 @@ func ensureAffected(res kitdb.DBResult, table, id, action string) error {
 	return nil
 }
 
-/** Remove 按 id 软删除单条 by:Leftyer dt:2024-08-06 */
+/** 按 id 软删除单条 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	if err := b.ensureDB(); err != nil {
 		return err
@@ -327,16 +327,16 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 	return ensureAffected(res, b.table, id, `删除`)
 }
 
-/** batchRemoveChunk 单条 IN 的 id 上限；SQLite 默认只允许 999 个绑定变量，留出 utime 的位置 by:Leftyer dt:2024-08-06 */
+/** 单条 IN 的 id 上限；SQLite 默认只允许 999 个绑定变量，留出 utime 的位置 by:Leftyer dt:2024-08-06 */
 const batchRemoveChunk = 400
 
-/** maxPageSize 通用分页单页上限，防前端传超大 pageSize 一次拉全表 by:Leftyer dt:2024-08-06 */
+/** 通用分页单页上限，防前端传超大 pageSize 一次拉全表 by:Leftyer dt:2024-08-06 */
 const maxPageSize = 500
 
-/** defaultPageSize 分页缺省每页条数 by:Leftyer dt:2024-08-06 */
+/** 分页缺省每页条数 by:Leftyer dt:2024-08-06 */
 const defaultPageSize = 8
 
-/** BatchRemove 按 id 列表批量软删除，空列表直接拒绝；超过 SQLite 变量上限时分片执行 by:Leftyer dt:2024-08-06 */
+/** 按 id 列表批量软删除，空列表直接拒绝；超过 SQLite 变量上限时分片执行 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) error {
 	if err := b.ensureDB(); err != nil {
 		return err
@@ -386,7 +386,7 @@ func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) 
 	return nil
 }
 
-/** toAnySlice 把同类型切片转成 []any，供 IN 条件统一绑定 by:Leftyer dt:2024-08-06 */
+/** 把同类型切片转成 []any，供 IN 条件统一绑定 by:Leftyer dt:2024-08-06 */
 func toAnySlice[T any](vs []T) []any {
 	out := make([]any, len(vs))
 	for i, v := range vs {
@@ -395,45 +395,45 @@ func toAnySlice[T any](vs []T) []any {
 	return out
 }
 
-/** Where 累积 WHERE 片段与位置参数，取代各仓储自行维护的 ph/next 闭包 by:Leftyer dt:2024-08-06 */
+/** 累积 WHERE 片段与位置参数，取代各仓储自行维护的 ph/next 闭包 by:Leftyer dt:2024-08-06 */
 type Where struct {
 	sb   *strings.Builder
 	args []any
 }
 
-/** NewWhere 绑定目标 SQL 构造器 by:Leftyer dt:2024-08-06 */
+/** 绑定目标 SQL 构造器 by:Leftyer dt:2024-08-06 */
 func NewWhere(sb *strings.Builder) *Where { return &Where{sb: sb} }
 
-/** NewWhereFrom 复用已绑定参数，供 BuildWhere 之后继续追加条件 by:Leftyer dt:2024-08-06 */
+/** 复用已绑定参数，供 BuildWhere 之后继续追加条件 by:Leftyer dt:2024-08-06 */
 func NewWhereFrom(sb *strings.Builder, args []any) *Where { return &Where{sb: sb, args: args} }
 
-/** Arg 追加参数并返回其 $n 占位符，供复合条件原样拼接 by:Leftyer dt:2024-08-06 */
+/** 追加参数并返回其 $n 占位符，供复合条件原样拼接 by:Leftyer dt:2024-08-06 */
 func (w *Where) Arg(v any) string {
 	w.args = append(w.args, v)
 	return `$` + strconv.Itoa(len(w.args))
 }
 
-/** Raw 原样写入 SQL 片段 by:Leftyer dt:2024-08-06 */
+/** 原样写入 SQL 片段 by:Leftyer dt:2024-08-06 */
 func (w *Where) Raw(sql string) *Where {
 	w.sb.WriteString(sql)
 	return w
 }
 
-/** write 顺序写入片段，避免拼接产生中间字符串 by:Leftyer dt:2024-08-06 */
+/** 顺序写入片段，避免拼接产生中间字符串 by:Leftyer dt:2024-08-06 */
 func (w *Where) write(parts ...string) {
 	for _, p := range parts {
 		w.sb.WriteString(p)
 	}
 }
 
-/** Eq 追加 AND t.col = $n，空值照常绑定 by:Leftyer dt:2024-08-06 */
+/** 追加 AND t.col = $n，空值照常绑定 by:Leftyer dt:2024-08-06 */
 func (w *Where) Eq(col string, v any) *Where {
 	w.write(` AND t.`, col, ` = `)
 	w.sb.WriteString(w.Arg(v))
 	return w
 }
 
-/** Str 同 Eq，空串视为不参与过滤 by:Leftyer dt:2024-08-06 */
+/** 同 Eq，空串视为不参与过滤 by:Leftyer dt:2024-08-06 */
 func (w *Where) Str(col, v string) *Where {
 	if v == `` {
 		return w
@@ -441,7 +441,7 @@ func (w *Where) Str(col, v string) *Where {
 	return w.Eq(col, v)
 }
 
-/** Int 同 Eq，非正数视为不参与过滤（DTO 约定 0 表示不过滤） by:Leftyer dt:2024-08-06 */
+/** 同 Eq，非正数视为不参与过滤（DTO 约定 0 表示不过滤） by:Leftyer dt:2024-08-06 */
 func (w *Where) Int(col string, v int) *Where {
 	if v <= 0 {
 		return w
@@ -449,7 +449,7 @@ func (w *Where) Int(col string, v int) *Where {
 	return w.Eq(col, v)
 }
 
-/** Int64 同 Int，覆盖 int64 字段 by:Leftyer dt:2024-08-06 */
+/** 同 Int，覆盖 int64 字段 by:Leftyer dt:2024-08-06 */
 func (w *Where) Int64(col string, v int64) *Where {
 	if v <= 0 {
 		return w
@@ -457,17 +457,17 @@ func (w *Where) Int64(col string, v int64) *Where {
 	return w.Eq(col, v)
 }
 
-/** In 追加 AND t.col IN ($n,...)，空列表跳过 by:Leftyer dt:2024-08-06 */
+/** 追加 AND t.col IN ($n,...)，空列表跳过 by:Leftyer dt:2024-08-06 */
 func (w *Where) In(col string, vs []string) *Where {
 	return w.InAny(col, toAnySlice(vs))
 }
 
-/** Ints 同 In，覆盖 []int 字段 by:Leftyer dt:2024-08-06 */
+/** 同 In，覆盖 []int 字段 by:Leftyer dt:2024-08-06 */
 func (w *Where) Ints(col string, vs []int) *Where {
 	return w.InAny(col, toAnySlice(vs))
 }
 
-/** InAny 追加 AND t.col IN ($n,...)，空列表跳过 by:Leftyer dt:2024-08-06 */
+/** 追加 AND t.col IN ($n,...)，空列表跳过 by:Leftyer dt:2024-08-06 */
 func (w *Where) InAny(col string, vs []any) *Where {
 	if len(vs) == 0 {
 		return w
@@ -480,7 +480,7 @@ func (w *Where) InAny(col string, vs []any) *Where {
 	return w
 }
 
-/** Like 追加 AND t.col LIKE $n，自动补 % by:Leftyer dt:2024-08-06 */
+/** 追加 AND t.col LIKE $n，自动补 % by:Leftyer dt:2024-08-06 */
 func (w *Where) Like(col, v string) *Where {
 	if v == `` {
 		return w
@@ -489,7 +489,7 @@ func (w *Where) Like(col, v string) *Where {
 	return w
 }
 
-/** OrLike 供 Group 内使用，追加 OR t.col LIKE $n by:Leftyer dt:2024-08-06 */
+/** 供 Group 内使用，追加 OR t.col LIKE $n by:Leftyer dt:2024-08-06 */
 func (w *Where) OrLike(col, v string) *Where {
 	if v == `` {
 		return w
@@ -498,7 +498,7 @@ func (w *Where) OrLike(col, v string) *Where {
 	return w
 }
 
-/** Group 以 (1=0 ... ) 承载多字段模糊 OR；组内无条件时不写入任何片段 by:Leftyer dt:2024-08-06 */
+/** 以 (1=0 ... ) 承载多字段模糊 OR；组内无条件时不写入任何片段 by:Leftyer dt:2024-08-06 */
 func (w *Where) Group(fn func(g *Where)) *Where {
 	inner := &Where{sb: &strings.Builder{}, args: w.args}
 	fn(inner)
@@ -510,7 +510,7 @@ func (w *Where) Group(fn func(g *Where)) *Where {
 	return w
 }
 
-/** Between 追加 AND t.col BETWEEN $n AND $n，单端为空时退化为 >= 或 <= by:Leftyer dt:2024-08-06 */
+/** 追加 AND t.col BETWEEN $n AND $n，单端为空时退化为 >= 或 <= by:Leftyer dt:2024-08-06 */
 func (w *Where) Between(col, from, to string) *Where {
 	switch {
 	case from != `` && to != ``:
@@ -523,7 +523,7 @@ func (w *Where) Between(col, from, to string) *Where {
 	return w
 }
 
-/** BuildWhere 拼公共条件：id / idIn / ctime 区间，返回占位参数 by:Leftyer dt:2024-08-06 */
+/** 拼公共条件：id / idIn / ctime 区间，返回占位参数 by:Leftyer dt:2024-08-06 */
 func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb *strings.Builder) []any {
 	w := NewWhere(sb).Str(`id`, id).In(`id`, idIn).Between(`ctime`, beginCTime, endCTime)
 	return w.args
@@ -531,13 +531,13 @@ func BuildWhere(id string, idIn []string, beginCTime string, endCTime string, sb
 
 /**##################################### 内部辅助 开始 ##################################### by:Leftyer dt:2024-08-06 */
 
-/** getDefaultSql 默认 FROM..WHERE 骨架，自带软删条件 by:Leftyer dt:2024-08-06 */
+/** 默认 FROM..WHERE 骨架，自带软删条件 by:Leftyer dt:2024-08-06 */
 func getDefaultSql(tb string) string { return ` ` + tb + ` AS t WHERE ` + isdeletedWhere }
 
-/** sortFieldRegex 仅允许合法列标识符，防止 ORDER BY 注入 by:Leftyer dt:2024-08-06 */
+/** 仅允许合法列标识符，防止 ORDER BY 注入 by:Leftyer dt:2024-08-06 */
 var sortFieldRegex = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
-/** getOrderBySql 由 DTO.SortField 与 SortType 生成 ORDER BY；SortField 支持逗号分隔多列，默认 ctime 倒序 by:Leftyer dt:2024-08-06 */
+/** 由 DTO.SortField 与 SortType 生成 ORDER BY；SortField 支持逗号分隔多列，默认 ctime 倒序 by:Leftyer dt:2024-08-06 */
 func getOrderBySql(dto any) string {
 	defaultOrder := ` ORDER BY ctime DESC `
 	rv := indirectValue(reflect.ValueOf(dto))
@@ -570,7 +570,7 @@ func getOrderBySql(dto any) string {
 	return ` ORDER BY ` + strings.Join(parts, `, `) + ` `
 }
 
-/** getPaginationParams 反射取 DTO 的 Page_Index 与 Page_Size by:Leftyer dt:2024-08-06 */
+/** 反射取 DTO 的 Page_Index 与 Page_Size by:Leftyer dt:2024-08-06 */
 func getPaginationParams(dto any) (int, int) {
 	rv := indirectValue(reflect.ValueOf(dto))
 	if rv.Kind() != reflect.Struct {
@@ -583,7 +583,7 @@ func getPaginationParams(dto any) (int, int) {
 	return 0, 0
 }
 
-/** indirectValue 解引用到非指针值；nil 指针返回零值，调用方按 Kind 判断 by:Leftyer dt:2024-08-06 */
+/** 解引用到非指针值；nil 指针返回零值，调用方按 Kind 判断 by:Leftyer dt:2024-08-06 */
 func indirectValue(rv reflect.Value) reflect.Value {
 	for rv.Kind() == reflect.Pointer {
 		if rv.IsNil() {
@@ -594,7 +594,7 @@ func indirectValue(rv reflect.Value) reflect.Value {
 	return rv
 }
 
-/** expandStructAllFields 把带 db 标签的字段摊平成扫描目标 by:Leftyer dt:2024-08-06 */
+/** 把带 db 标签的字段摊平成扫描目标 by:Leftyer dt:2024-08-06 */
 func expandStructAllFields[T any](model *T) []any {
 	fields := dbFields(reflect.TypeFor[T]())
 	rv := reflect.ValueOf(model).Elem()
@@ -612,12 +612,12 @@ func expandStructAllFields[T any](model *T) []any {
 	return dest
 }
 
-/** nullStringSlot 把 NULL / []byte / string 都收进字符串字段，避免可空列打断整表扫描 by:Leftyer dt:2024-08-06 */
+/** 把 NULL / []byte / string 都收进字符串字段，避免可空列打断整表扫描 by:Leftyer dt:2024-08-06 */
 type nullStringSlot struct {
 	dst reflect.Value
 }
 
-/** Scan 实现 sql.Scanner；NULL 落为空串，与仓储层"空值即空串"的既有约定一致 by:Leftyer dt:2024-08-06 */
+/** 实现 sql.Scanner；NULL 落为空串，与仓储层"空值即空串"的既有约定一致 by:Leftyer dt:2024-08-06 */
 func (s *nullStringSlot) Scan(value any) error {
 	switch v := value.(type) {
 	case nil:
@@ -632,16 +632,16 @@ func (s *nullStringSlot) Scan(value any) error {
 	return nil
 }
 
-/** dbField 一个带 db 标签的字段：列名 + 索引路径 by:Leftyer dt:2024-08-06 */
+/** 一个带 db 标签的字段：列名 + 索引路径 by:Leftyer dt:2024-08-06 */
 type dbField struct {
 	tag  string
 	path []int
 }
 
-/** dbFieldCache 按类型缓存字段索引路径，避免每行扫描都重新解析结构体标签 by:Leftyer dt:2024-08-06 */
+/** 按类型缓存字段索引路径，避免每行扫描都重新解析结构体标签 by:Leftyer dt:2024-08-06 */
 var dbFieldCache sync.Map
 
-/** dbFields 取类型对应的 db 字段表，首次解析后常驻缓存 by:Leftyer dt:2024-08-06 */
+/** 取类型对应的 db 字段表，首次解析后常驻缓存 by:Leftyer dt:2024-08-06 */
 func dbFields(typ reflect.Type) []dbField {
 	if cached, ok := dbFieldCache.Load(typ); ok {
 		return cached.([]dbField)
@@ -652,7 +652,7 @@ func dbFields(typ reflect.Type) []dbField {
 	return fields
 }
 
-/** collectDBFields 递归展开内嵌结构体，拼出到叶子字段的索引路径 by:Leftyer dt:2024-08-06 */
+/** 递归展开内嵌结构体，拼出到叶子字段的索引路径 by:Leftyer dt:2024-08-06 */
 func collectDBFields(typ reflect.Type, prefix []int, out *[]dbField) {
 	for i := range typ.NumField() {
 		field := typ.Field(i)
@@ -669,14 +669,14 @@ func collectDBFields(typ reflect.Type, prefix []int, out *[]dbField) {
 	}
 }
 
-/** walkDBFields 按 db tag 遍历字段并回调 by:Leftyer dt:2024-08-06 */
+/** 按 db tag 遍历字段并回调 by:Leftyer dt:2024-08-06 */
 func walkDBFields(value reflect.Value, fn func(string, reflect.Value)) {
 	for _, f := range dbFields(value.Type()) {
 		fn(f.tag, value.FieldByIndex(f.path))
 	}
 }
 
-/** setField 反射写 BaseEntity 的导出字段，字段缺失或不可写时跳过 by:Leftyer dt:2024-08-06 */
+/** 反射写 BaseEntity 的导出字段，字段缺失或不可写时跳过 by:Leftyer dt:2024-08-06 */
 func setField(v reflect.Value, name string, val any) {
 	f := v.FieldByName(name)
 	if !f.IsValid() || !f.CanSet() {
@@ -697,7 +697,7 @@ func setField(v reflect.Value, name string, val any) {
 	}
 }
 
-/** baseEntity 取内嵌 BaseEntity 字段，缺失即非法实体 by:Leftyer dt:2024-08-06 */
+/** 取内嵌 BaseEntity 字段，缺失即非法实体 by:Leftyer dt:2024-08-06 */
 func baseEntity(rv reflect.Value) (reflect.Value, error) {
 	base := rv.FieldByName(`BaseEntity`)
 	if !base.IsValid() {
@@ -711,7 +711,7 @@ func baseEntity(rv reflect.Value) (reflect.Value, error) {
 	return base, nil
 }
 
-/** expandFieldsForInsert 收集可插字段：先固定 id/ctime/utime/isdeleted，再按 db 标签取业务字段 by:Leftyer dt:2024-08-06 */
+/** 收集可插字段：先固定 id/ctime/utime/isdeleted，再按 db 标签取业务字段 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []any, error) {
 	rv := reflect.ValueOf(model).Elem()
 	base, err := baseEntity(rv)
@@ -738,7 +738,7 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	return fields, values, nil
 }
 
-/** expandFieldsForUpdate 收集 SET 片段：跳过 id/ctime/isdeleted，utime 由 Edit 刷新 by:Leftyer dt:2024-08-06 */
+/** 收集 SET 片段：跳过 id/ctime/isdeleted，utime 由 Edit 刷新 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []any, error) {
 	rv := reflect.ValueOf(model).Elem()
 	if _, err := baseEntity(rv); err != nil {

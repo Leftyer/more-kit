@@ -12,49 +12,49 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitrepository"
 )
 
-/** BootstrapConfig 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
+/** 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
 type BootstrapConfig struct {
-	/** DBName 公共库名，必填；填写 PublicDBName 即接入全生态单实例公共库 by:Leftyer dt:2024-08-06 */
+	/** 公共库名，必填；填写 PublicDBName 即接入全生态单实例公共库 by:Leftyer dt:2024-08-06 */
 	DBName string
-	/** BizDBName 私有业务库名；为空表示与公共库同库（单库宿主兼容口径） by:Leftyer dt:2026-12-16 */
+	/** 私有业务库名；为空表示与公共库同库（单库宿主兼容口径） by:Leftyer dt:2026-12-16 */
 	BizDBName string
-	/** CacheDirName AppData 下的缓存子目录名，必填 by:Leftyer dt:2024-08-06 */
+	/** AppData 下的缓存子目录名，必填 by:Leftyer dt:2024-08-06 */
 	CacheDirName string
-	/** DBPassword sqlite 加密口令 by:Leftyer dt:2024-08-06 */
+	/** sqlite 加密口令 by:Leftyer dt:2024-08-06 */
 	DBPassword string
-	/** Version 当前版本，每次启动写入 sys_dict by:Leftyer dt:2024-08-06 */
+	/** 当前版本，每次启动写入 sys_dict by:Leftyer dt:2024-08-06 */
 	Version string
-	/** IsOnline 在线开关，默认离线 by:Leftyer dt:2024-08-06 */
+	/** 在线开关，默认离线 by:Leftyer dt:2024-08-06 */
 	IsOnline bool
-	/** EnableShare 共享功能开关；零值即关闭，需要共享时宿主必须显式置 true by:Leftyer dt:2024-08-06 */
+	/** 共享功能开关；零值即关闭，需要共享时宿主必须显式置 true by:Leftyer dt:2024-08-06 */
 	EnableShare bool
-	/** EnableApproval 审批功能开关；关闭时宿主不需要审批域 5 张表 by:Leftyer dt:2024-08-06 */
+	/** 审批功能开关；关闭时宿主不需要审批域 5 张表 by:Leftyer dt:2024-08-06 */
 	EnableApproval bool
-	/** Logger 统一日志出口，同时接管 kitdb/仓储/管理器三处 by:Leftyer dt:2024-08-06 */
+	/** 统一日志出口，同时接管 kitdb/仓储/管理器三处 by:Leftyer dt:2024-08-06 */
 	Logger func(format string, args ...any)
-	/** BootStateKey 首次初始化标记键，默认 application_bootstrap by:Leftyer dt:2024-08-06 */
+	/** 首次初始化标记键，默认 application_bootstrap by:Leftyer dt:2024-08-06 */
 	BootStateKey string
-	/** RbacStateKey 菜单授权回填标记键，默认 rbac_menu_grant_v1 by:Leftyer dt:2024-08-06 */
+	/** 菜单授权回填标记键，默认 rbac_menu_grant_v1 by:Leftyer dt:2024-08-06 */
 	RbacStateKey string
-	/** InitData 建公共库表并写种子；种子失败会阻断启动，nil 表示无公共表 by:Leftyer dt:2024-08-06 */
+	/** 建公共库表并写种子；种子失败会阻断启动，nil 表示无公共表 by:Leftyer dt:2024-08-06 */
 	InitData func(ctx context.Context, db DBer) error
-	/** InitBizData 建私有库表并写私有种子，只在私有库执行一次；nil 表示无私有表 by:Leftyer dt:2026-12-16 */
+	/** 建私有库表并写私有种子，只在私有库执行一次；nil 表示无私有表 by:Leftyer dt:2026-12-16 */
 	InitBizData func(ctx context.Context, db DBer) error
-	/** DBType 数据库类型：空或 sqlite 走本机 AppData 目录；postgresql 走连接串 by:Leftyer dt:2026-12-16 */
+	/** 数据库类型：空或 sqlite 走本机 AppData 目录；postgresql 走连接串 by:Leftyer dt:2026-12-16 */
 	DBType string
-	/** PublicConnStr 公共库连接串，DBType=postgresql 时必填 by:Leftyer dt:2026-12-16 */
+	/** 公共库连接串，DBType=postgresql 时必填 by:Leftyer dt:2026-12-16 */
 	PublicConnStr string
-	/** BizConnStr 私有库连接串，DBType=postgresql 且私有库与公共库分开时填；留空即 PG 单库 by:Leftyer dt:2026-12-16 */
+	/** 私有库连接串，DBType=postgresql 且私有库与公共库分开时填；留空即 PG 单库 by:Leftyer dt:2026-12-16 */
 	BizConnStr string
 }
 
-/** BootstrapResult 启动产物 by:Leftyer dt:2024-08-06 */
+/** 启动产物 by:Leftyer dt:2024-08-06 */
 type BootstrapResult struct {
-	/** DB 已打开的公共库连接（sys_* 与审批域） by:Leftyer dt:2024-08-06 */
+	/** 已打开的公共库连接（sys_* 与审批域） by:Leftyer dt:2024-08-06 */
 	DB DBer
-	/** BizDB 已打开的私有业务库连接；与公共库同库时与 DB 指向同一实例 by:Leftyer dt:2026-12-16 */
+	/** 已打开的私有业务库连接；与公共库同库时与 DB 指向同一实例 by:Leftyer dt:2026-12-16 */
 	BizDB DBer
-	/** CachePath 缓存目录绝对路径 by:Leftyer dt:2024-08-06 */
+	/** 缓存目录绝对路径 by:Leftyer dt:2024-08-06 */
 	CachePath string
 }
 
@@ -62,7 +62,7 @@ type BootstrapResult struct {
 const (
 	PublicDBName       = `morePublic`
 	PublicCacheDirName = `moreCache`
-	/** PublicDBPassword 公共库 sqlite 加密口令，全生态同一值，与服务端仓 domains.GlobalId 一致 by:Leftyer dt:2026-12-16 */
+	/** 公共库 sqlite 加密口令，全生态同一值，与服务端仓 domains.GlobalId 一致 by:Leftyer dt:2026-12-16 */
 	PublicDBPassword = `72e2bb1382cb4136add38afb35a9158e`
 )
 
@@ -73,7 +73,7 @@ const (
 	snapshotTableName   = `app_state`
 )
 
-/** Bootstrap 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。 by:Leftyer dt:2024-08-06 */
+/** 打开 sqlite、首次写种子、同步版本号、回填 RBAC 授权并注入运行时配置。 by:Leftyer dt:2024-08-06 */
 func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if cfg.DBName == `` {
 		return nil, fmt.Errorf(`数据库名不能为空`)
@@ -229,10 +229,10 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	return result, nil
 }
 
-/** bizStateSuffix 私有库初始化标记后缀，与公共库标记同表不同键 by:Leftyer dt:2026-12-16 */
+/** 私有库初始化标记后缀，与公共库标记同表不同键 by:Leftyer dt:2026-12-16 */
 const bizStateSuffix = `_biz`
 
-/** openBootstrapDB 按类型开库：postgresql 走连接串，sqlite 走本机目录 + 库名 by:Leftyer dt:2026-12-16 */
+/** 按类型开库：postgresql 走连接串，sqlite 走本机目录 + 库名 by:Leftyer dt:2026-12-16 */
 func openBootstrapDB(cfg BootstrapConfig, isPG bool, name, connStr, dir string) (DBer, error) {
 	if !isPG {
 		return DBCore(DBConfig{DBType: DBTypeSQLite, DBName: name, ConnStr: dir, Password: cfg.DBPassword})
@@ -243,10 +243,10 @@ func openBootstrapDB(cfg BootstrapConfig, isPG bool, name, connStr, dir string) 
 	return DBCore(DBConfig{DBType: DBTypePostgreSQL, ConnStr: connStr, MaxOpenConn: 20, MaxIdleConn: 10})
 }
 
-/** publicTables 公共库承载的表：账号、组织、角色、权限、菜单、操作位、字典、日志与审批链 by:Leftyer dt:2026-12-16 */
+/** 公共库承载的表：账号、组织、角色、权限、菜单、操作位、字典、日志与审批链 by:Leftyer dt:2026-12-16 */
 var publicTables = []string{`sys_user`, `sys_org`, `sys_role`, `sys_role_permis`, `sys_action`, `sys_category`, `sys_dict`, `sys_log`, `sys_user_org_role`, `biz_approval`, `biz_approval_flow`, `biz_approval_flow_node`, `biz_approval_task`, `biz_approval_record`}
 
-/** migratePublicTables 把旧单库里的公共表整表搬到公共库，目标表已有数据或源表缺失都跳过 by:Leftyer dt:2026-12-16 */
+/** 把旧单库里的公共表整表搬到公共库，目标表已有数据或源表缺失都跳过 by:Leftyer dt:2026-12-16 */
 func migratePublicTables(ctx context.Context, src DBer, dst DBer) error {
 	if src == nil || dst == nil || src == dst {
 		return nil
@@ -259,7 +259,7 @@ func migratePublicTables(ctx context.Context, src DBer, dst DBer) error {
 	return nil
 }
 
-/** copyMissingTable 按两表列交集拷贝，目标非空或源表不存在直接返回 by:Leftyer dt:2026-12-16 */
+/** 按两表列交集拷贝，目标非空或源表不存在直接返回 by:Leftyer dt:2026-12-16 */
 func copyMissingTable(ctx context.Context, src DBer, dst DBer, tbl string) error {
 	dstCols, err := dst.GetTableColumns(ctx, tbl)
 	if err != nil || len(dstCols) == 0 {
@@ -308,10 +308,10 @@ func copyMissingTable(ctx context.Context, src DBer, dst DBer, tbl string) error
 	return rows.Err()
 }
 
-/** approvalFlagKey 审批开关的字典键，值 1/true/on/yes 视为开启 by:Leftyer dt:2024-08-06 */
+/** 审批开关的字典键，值 1/true/on/yes 视为开启 by:Leftyer dt:2024-08-06 */
 const approvalFlagKey = `approval_enabled`
 
-/** dictFlag 读 sys_dict 布尔开关；未命中（无记录或查询失败）时沿用宿主入参 by:Leftyer dt:2024-08-06 */
+/** 读 sys_dict 布尔开关；未命中（无记录或查询失败）时沿用宿主入参 by:Leftyer dt:2024-08-06 */
 func dictFlag(db DBer, key string) (bool, bool) {
 	dict, err := kitrepository.SysDictRepo(db).GetSingle(context.Background(), kitrepository.SysDictDto{Dickey: key})
 	if err != nil {
@@ -324,7 +324,7 @@ func dictFlag(db DBer, key string) (bool, bool) {
 	return false, true
 }
 
-/** logBootstrap 宿主没注入 Logger 时静默，避免默认 log 把可忽略失败打到 stderr by:Leftyer dt:2024-08-06 */
+/** 宿主没注入 Logger 时静默，避免默认 log 把可忽略失败打到 stderr by:Leftyer dt:2024-08-06 */
 func logBootstrap(fn func(format string, args ...any), format string, args ...any) {
 	if fn != nil {
 		fn(format, args...)
@@ -333,7 +333,7 @@ func logBootstrap(fn func(format string, args ...any), format string, args ...an
 
 /** morekit_approval_switch.go 审批开关装载 by:Leftyer dt:2024-08-06 */
 
-/** ApprovalFlagOn 读字典 dicval 判定审批是否开启 by:Leftyer dt:2024-08-06 */
+/** 读字典 dicval 判定审批是否开启 by:Leftyer dt:2024-08-06 */
 func ApprovalFlagOn(ctx context.Context, db DBer) bool {
 	if db == nil {
 		return false
@@ -349,7 +349,7 @@ func ApprovalFlagOn(ctx context.Context, db DBer) bool {
 	return false
 }
 
-/** LoadApprovalSwitch 开关注入 more-kit，开启时建表并执行附加种子，最后同步审批菜单 by:Leftyer dt:2024-08-06 */
+/** 开关注入 more-kit，开启时建表并执行附加种子，最后同步审批菜单 by:Leftyer dt:2024-08-06 */
 func LoadApprovalSwitch(ctx context.Context, db DBer, seed ...func(context.Context, DBer) error) error {
 	if db == nil {
 		return errors.New(`数据库未初始化`)
@@ -403,25 +403,25 @@ const (
 
 	seedTime = `2024-08-06 10:00:00`
 
-	/** seedPwdAdmin 统一口令 admin 的 bcrypt 摘要，与 README、.env.example 口径一致 by:Leftyer dt:2024-08-06 */
+	/** 统一口令 admin 的 bcrypt 摘要，与 README、.env.example 口径一致 by:Leftyer dt:2024-08-06 */
 	seedPwdAdmin = `$2a$10$wpfBlj4xbSN6mtD/U8hHv.8U2st5D/yPMNWG3sNWFS.Fk5I.BF8Ae`
-	/** seedPwdRoot 超管保留账号口令，仅内网可用 by:Leftyer dt:2024-08-06 */
+	/** 超管保留账号口令，仅内网可用 by:Leftyer dt:2024-08-06 */
 	seedPwdRoot = `$2a$12$qm4aO58.FQJxT1bpB.ARFOF4wAM9BybA7qSmQOJ9tR3p1JCqQcjJa`
 )
 
-/** SeedConfig 宿主种子配置：产品名写字典，审批菜单按需落库 by:Leftyer dt:2024-08-06 */
+/** 宿主种子配置：产品名写字典，审批菜单按需落库 by:Leftyer dt:2024-08-06 */
 type SeedConfig struct {
 	ProductName   string
 	ApprovalMenus bool
 }
 
-/** seedAction 操作位种子：码表、名称、位权与排序，ID 固定供权限矩阵引用 by:Leftyer dt:2024-08-06 */
+/** 操作位种子：码表、名称、位权与排序，ID 固定供权限矩阵引用 by:Leftyer dt:2024-08-06 */
 type seedAction struct {
 	id, code, name string
 	bit, sortOrder int
 }
 
-/** seedActions 七个操作位，顺序即排序 by:Leftyer dt:2024-08-06 */
+/** 七个操作位，顺序即排序 by:Leftyer dt:2024-08-06 */
 var seedActions = []seedAction{
 	{`01a02a8c-473e-7156-8b0e-c5fbf05fae0d`, `VIEW`, `查看`, 1, 1},
 	{`01a02a8c-b596-7fc5-9a85-2aa5698a6ac1`, `ADD`, `新增`, 2, 2},
@@ -431,7 +431,7 @@ var seedActions = []seedAction{
 	{`01a02a8f-13db-720b-a896-dbb80e4a7593`, `DOWNLOAD`, `下载`, 32, 6},
 }
 
-/** seedActionSpecs 生成 sys_action 插入语句 by:Leftyer dt:2024-08-06 */
+/** 生成 sys_action 插入语句 by:Leftyer dt:2024-08-06 */
 func seedActionSpecs() []string {
 	specs := make([]string, 0, len(seedActions))
 	for _, a := range seedActions {
@@ -440,7 +440,7 @@ func seedActionSpecs() []string {
 	return specs
 }
 
-/** seedPermisMenuIDs 管理员默认授权菜单，审批项随开关决定是否参与种子 by:Leftyer dt:2024-08-06 */
+/** 管理员默认授权菜单，审批项随开关决定是否参与种子 by:Leftyer dt:2024-08-06 */
 func seedPermisMenuIDs(approval bool) []string {
 	setting := []string{MenuSettingID, seedMenuUserID, seedMenuRoleID, seedMenuOrgID, seedMenuMenuID, seedMenuActID, seedMenuDictID, seedMenuLogID}
 	if !approval {
@@ -449,7 +449,7 @@ func seedPermisMenuIDs(approval bool) []string {
 	return append(setting, seedMenuApprovalID, seedMenuFlowID, seedMenuTaskID, seedMenuRecordID)
 }
 
-/** seedPermisSpecs 管理员角色默认授予全部按钮权限，超管按 rolecode 判定无需落库 by:Leftyer dt:2024-08-06 */
+/** 管理员角色默认授予全部按钮权限，超管按 rolecode 判定无需落库 by:Leftyer dt:2024-08-06 */
 func seedPermisSpecs(approval bool) []string {
 	menus := seedPermisMenuIDs(approval)
 	specs := make([]string, 0, len(menus)*len(seedActions))
@@ -461,13 +461,13 @@ func seedPermisSpecs(approval bool) []string {
 	return specs
 }
 
-/** seedMenu 菜单种子：标题、图标、前端路由标识、类型、排序与父级 by:Leftyer dt:2024-08-06 */
+/** 菜单种子：标题、图标、前端路由标识、类型、排序与父级 by:Leftyer dt:2024-08-06 */
 type seedMenu struct {
 	id, title, icon, tag, parent string
 	kind, sort                   int
 }
 
-/** seedSettingMenus 设置模块菜单，宿主共用 by:Leftyer dt:2024-08-06 */
+/** 设置模块菜单，宿主共用 by:Leftyer dt:2024-08-06 */
 var seedSettingMenus = []seedMenu{
 	{MenuSettingID, `设置`, `SettingOutlined`, `moreSetting`, ``, 1, 99},
 	{seedMenuUserID, `人员管理`, `UserOutlined`, `UserInfoView`, MenuSettingID, 4, 1},
@@ -479,7 +479,7 @@ var seedSettingMenus = []seedMenu{
 	{seedMenuLogID, `系统日志`, `FileTextOutlined`, `LogInfoView`, MenuSettingID, 4, 7},
 }
 
-/** seedApprovalMenus 审批中心菜单，随 approval_enabled 开关落库 by:Leftyer dt:2024-08-06 */
+/** 审批中心菜单，随 approval_enabled 开关落库 by:Leftyer dt:2024-08-06 */
 var seedApprovalMenus = []seedMenu{
 	{seedMenuApprovalID, `审批中心`, `AuditOutlined`, `moreApproval`, ``, 1, 98},
 	{seedMenuFlowID, `审批链配置`, `PartitionOutlined`, `ApprovalFlowView`, seedMenuApprovalID, 4, 1},
@@ -487,7 +487,7 @@ var seedApprovalMenus = []seedMenu{
 	{seedMenuRecordID, `审批记录`, `HistoryOutlined`, `ApprovalRecordView`, seedMenuApprovalID, 4, 3},
 }
 
-/** seedMenuSpecs 生成 sys_category 插入语句 by:Leftyer dt:2024-08-06 */
+/** 生成 sys_category 插入语句 by:Leftyer dt:2024-08-06 */
 func seedMenuSpecs(menus []seedMenu) []string {
 	specs := make([]string, 0, len(menus))
 	for _, m := range menus {
@@ -496,7 +496,7 @@ func seedMenuSpecs(menus []seedMenu) []string {
 	return specs
 }
 
-/** seedSpecs 系统表种子，键为表名；ON CONFLICT 在 sqlite 与 postgresql 上语义一致 by:Leftyer dt:2024-08-06 */
+/** 系统表种子，键为表名；ON CONFLICT 在 sqlite 与 postgresql 上语义一致 by:Leftyer dt:2024-08-06 */
 func seedSpecs(conf SeedConfig) map[string][]string {
 	dicts := []string{fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '审批功能开关：1 开启 0 关闭，改完即时生效', 'approval_enabled', '0', 1, 0) ON CONFLICT(id) DO NOTHING;`, seedApprovalSwID, seedTime, seedTime), fmt.Sprintf(`UPDATE sys_dict SET remark = '审批功能开关：1 开启 0 关闭，改完即时生效' WHERE id = '%s' AND remark <> '审批功能开关：1 开启 0 关闭，改完即时生效';`, seedApprovalSwID)}
 	if name := strings.TrimSpace(conf.ProductName); name != `` {
@@ -526,7 +526,7 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 	}
 }
 
-/** seedUserSpecs 两个内置账号：超管 leftyer 与管理员 admin by:Leftyer dt:2024-08-06 */
+/** 两个内置账号：超管 leftyer 与管理员 admin by:Leftyer dt:2024-08-06 */
 func seedUserSpecs() []string {
 	return []string{
 		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '超级管理员', 'leftyer', '18811176504', '%s', '', 1, 1, 'N0001') ON CONFLICT(id) DO NOTHING;`, seedUserRootID, seedTime, seedTime, seedPwdRoot),
@@ -534,7 +534,7 @@ func seedUserSpecs() []string {
 	}
 }
 
-/** seedRoleSpecs 两个内置角色：超管与管理员 by:Leftyer dt:2024-08-06 */
+/** 两个内置角色：超管与管理员 by:Leftyer dt:2024-08-06 */
 func seedRoleSpecs() []string {
 	return []string{
 		fmt.Sprintf(`INSERT INTO sys_role (id, ctime, utime, isdeleted, remark, rolecode, rolename, sortorder) VALUES ('%s', '%s', '%s', 0, '超级管理员', 'super_admin', '超级管理员', 0) ON CONFLICT(id) DO NOTHING;`, seedRoleSuperID, seedTime, seedTime),
@@ -542,12 +542,12 @@ func seedRoleSpecs() []string {
 	}
 }
 
-/** seedOrgSpecs 根组织，其它组织由宿主任意扩展 by:Leftyer dt:2024-08-06 */
+/** 根组织，其它组织由宿主任意扩展 by:Leftyer dt:2024-08-06 */
 func seedOrgSpecs() []string {
 	return []string{fmt.Sprintf(`INSERT INTO sys_org (id, ctime, utime, isdeleted, remark, orgcode, orgname, orglevel, parentid, sortorder) VALUES ('%s', '%s', '%s', 0, '系统管理组', 'ROOT', '系统管理组', 0, '', 0) ON CONFLICT(id) DO NOTHING;`, seedOrgRootID, seedTime, seedTime)}
 }
 
-/** seedMemberSpecs 账号与组织角色的绑定 by:Leftyer dt:2024-08-06 */
+/** 账号与组织角色的绑定 by:Leftyer dt:2024-08-06 */
 func seedMemberSpecs() []string {
 	return []string{
 		fmt.Sprintf(`INSERT INTO sys_user_org_role (id, ctime, utime, isdeleted, remark, userid, orgid, roleid) VALUES ('%s', '%s', '%s', 0, '超级管理员绑定', '%s', '%s', '%s') ON CONFLICT(id) DO NOTHING;`, seedMemberRoot, seedTime, seedTime, seedUserRootID, seedOrgRootID, seedRoleSuperID),
@@ -555,7 +555,7 @@ func seedMemberSpecs() []string {
 	}
 }
 
-/** SeedSysData 写宿主系统表种子：逐表执行，失败即整体启动失败 by:Leftyer dt:2024-08-06 */
+/** 写宿主系统表种子：逐表执行，失败即整体启动失败 by:Leftyer dt:2024-08-06 */
 func SeedSysData(ctx context.Context, db DBer, conf SeedConfig) error {
 	specs := seedSpecs(conf)
 	for table, sqls := range specs {
@@ -566,15 +566,15 @@ func SeedSysData(ctx context.Context, db DBer, conf SeedConfig) error {
 	return nil
 }
 
-/** SeedSpecs 导出系统表种子，宿主可与自有种子合并后自行落库 by:Leftyer dt:2024-08-06 */
+/** 导出系统表种子，宿主可与自有种子合并后自行落库 by:Leftyer dt:2024-08-06 */
 func SeedSpecs(conf SeedConfig) map[string][]string { return seedSpecs(conf) }
 
-/** SeedApprovalMenus 落库审批中心菜单，仅在审批开关打开时调用，可重复执行 by:Leftyer dt:2024-08-06 */
+/** 落库审批中心菜单，仅在审批开关打开时调用，可重复执行 by:Leftyer dt:2024-08-06 */
 func SeedApprovalMenus(ctx context.Context, db DBer) error {
 	return DBExecAll(ctx, db, `SeedApprovalMenus`, seedMenuSpecs(seedApprovalMenus)...)
 }
 
-/** PruneApprovalMenus 关闭态清理审批菜单与其角色授权，可重复执行 by:Leftyer dt:2024-08-06 */
+/** 关闭态清理审批菜单与其角色授权，可重复执行 by:Leftyer dt:2024-08-06 */
 func PruneApprovalMenus(ctx context.Context, db DBer) error {
 	ids := make([]string, 0, len(seedApprovalMenus))
 	for _, m := range seedApprovalMenus {
@@ -586,7 +586,7 @@ func PruneApprovalMenus(ctx context.Context, db DBer) error {
 		`DELETE FROM sys_category WHERE id IN (`+list+`);`)
 }
 
-/** SyncApprovalMenus 按当前开关同步审批菜单：开启补齐菜单与授权、关闭清理残留，宿主只调这一处 by:Leftyer dt:2024-08-06 */
+/** 按当前开关同步审批菜单：开启补齐菜单与授权、关闭清理残留，宿主只调这一处 by:Leftyer dt:2024-08-06 */
 func SyncApprovalMenus(ctx context.Context) error {
 	db := kitrepository.DBManager
 	if db == nil {
@@ -604,7 +604,7 @@ func SyncApprovalMenus(ctx context.Context) error {
 	return nil
 }
 
-/** seedResetTables 模块重置映射，键名与设置页模块保持一致 by:Leftyer dt:2024-08-06 */
+/** 模块重置映射，键名与设置页模块保持一致 by:Leftyer dt:2024-08-06 */
 var seedResetTables = map[string][]string{
 	`moreUser`:   {`sys_user`, `sys_user_org_role`},
 	`moreRole`:   {`sys_role`, `sys_role_permis`},
@@ -615,7 +615,7 @@ var seedResetTables = map[string][]string{
 	`moreDict`:   {`sys_dict`},
 }
 
-/** SeedModuleReset 按模块清空并重建种子，可选传 SeedConfig 保留产品名等宿主差异 by:Leftyer dt:2024-08-06 */
+/** 按模块清空并重建种子，可选传 SeedConfig 保留产品名等宿主差异 by:Leftyer dt:2024-08-06 */
 func SeedModuleReset(ctx context.Context, db DBer, modules []string, conf ...SeedConfig) ([]string, error) {
 	cfg := SeedConfig{}
 	if len(conf) > 0 {
@@ -624,7 +624,7 @@ func SeedModuleReset(ctx context.Context, db DBer, modules []string, conf ...See
 	return SeedModuleResetWith(ctx, db, modules, seedSpecs(cfg))
 }
 
-/** SeedModuleResetWith 用宿主合并后的种子表做模块重置，未知模块直接跳过；准入只在此处判定，宿主直调同样受限 by:Leftyer dt:2024-08-06 */
+/** 用宿主合并后的种子表做模块重置，未知模块直接跳过；准入只在此处判定，宿主直调同样受限 by:Leftyer dt:2024-08-06 */
 func SeedModuleResetWith(ctx context.Context, db DBer, modules []string, specs map[string][]string) ([]string, error) {
 	/** 重置会清空用户、角色、权限与菜单，导出函数必须先过准入 by:Leftyer dt:2024-08-06 */
 	if err := RequireRootOrSystem(ctx); err != nil {

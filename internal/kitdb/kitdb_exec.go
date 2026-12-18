@@ -9,12 +9,12 @@ import (
 
 var logger func(format string, args ...any)
 
-/** SetLogger 注入执行失败日志 by:Leftyer dt:2024-08-06 */
+/** 注入执行失败日志 by:Leftyer dt:2024-08-06 */
 func SetLogger(log func(format string, args ...any)) {
 	logger = log
 }
 
-/** ExecSQL 执行单条初始化语句 by:Leftyer dt:2024-08-06 */
+/** 执行单条初始化语句 by:Leftyer dt:2024-08-06 */
 func ExecSQL(ctx context.Context, db DBer, tag string, query string, args ...any) error {
 	if _, err := db.Exec(ctx, query, args...); err != nil {
 		if logger != nil {
@@ -25,7 +25,7 @@ func ExecSQL(ctx context.Context, db DBer, tag string, query string, args ...any
 	return nil
 }
 
-/** ExecAll 顺序执行多条初始化语句 by:Leftyer dt:2024-08-06 */
+/** 顺序执行多条初始化语句 by:Leftyer dt:2024-08-06 */
 func ExecAll(ctx context.Context, db DBer, tag string, queries ...string) error {
 	for i, q := range queries {
 		if err := ExecSQL(ctx, db, tag, q); err != nil {

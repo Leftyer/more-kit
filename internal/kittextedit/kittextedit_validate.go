@@ -8,7 +8,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitfile"
 )
 
-/** ValidateAtPath 核对操作协议、真实文件和唯一锚点；path 为空时只校验修改单 by:Leftyer dt:2024-08-06 */
+/** 核对操作协议、真实文件和唯一锚点；path 为空时只校验修改单 by:Leftyer dt:2024-08-06 */
 func ValidateAtPath(root, path, operation, raw string, maxBytes int64) error {
 	edits, err := Parse(raw)
 	if err != nil {

@@ -12,7 +12,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** TestGetSysUserDtoMapByIdsEmpty 空列表返回空映射，重复与空串先去重再用 by:Leftyer dt:2024-08-06 */
+/** 空列表返回空映射，重复与空串先去重再用 by:Leftyer dt:2024-08-06 */
 func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -44,7 +44,7 @@ func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 	}
 }
 
-/** TestLogPersistFailureIsLogged 日志落库失败不阻断调用方，且不再静默吞掉 by:Leftyer dt:2024-08-06 */
+/** 日志落库失败不阻断调用方，且不再静默吞掉 by:Leftyer dt:2024-08-06 */
 func TestLogPersistFailureIsLogged(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -55,7 +55,7 @@ func TestLogPersistFailureIsLogged(t *testing.T) {
 	morekit.Log(ctx, `落库必然失败的一条`, 2, 1)
 }
 
-/** TestGetSysDictValueRejectsEmptyKey 空键会让 dickey 过滤被跳过，必须直接拒绝而不是返回任意字典行 by:Leftyer dt:2024-08-06 */
+/** 空键会让 dickey 过滤被跳过，必须直接拒绝而不是返回任意字典行 by:Leftyer dt:2024-08-06 */
 func TestGetSysDictValueRejectsEmptyKey(t *testing.T) {
 	withServiceDB(t)
 	_, err := morekit.GetSysDictValue(kitrepository.SystemContext(context.Background()), kitrepository.DBManager, ``)
@@ -64,7 +64,7 @@ func TestGetSysDictValueRejectsEmptyKey(t *testing.T) {
 	}
 }
 
-/** TestGetSysCategoryListByTypeRejectsZero categoryType 为零会把整棵分类树当成某类型返回 by:Leftyer dt:2024-08-06 */
+/** categoryType 为零会把整棵分类树当成某类型返回 by:Leftyer dt:2024-08-06 */
 func TestGetSysCategoryListByTypeRejectsZero(t *testing.T) {
 	withServiceDB(t)
 	list, err := morekit.GetSysCategoryListByType(kitrepository.SystemContext(context.Background()), 0)
@@ -73,7 +73,7 @@ func TestGetSysCategoryListByTypeRejectsZero(t *testing.T) {
 	}
 }
 
-/** TestErrDBUnavailableExported 宿主需要能拿到哨兵做 errors.Is 判定，门面必须转出该变量 by:Leftyer dt:2024-08-06 */
+/** 宿主需要能拿到哨兵做 errors.Is 判定，门面必须转出该变量 by:Leftyer dt:2024-08-06 */
 func TestErrDBUnavailableExported(t *testing.T) {
 	_, err := kitrepository.SysUserRepo(nil).GetCount(kitrepository.SystemContext(context.Background()), kitrepository.SysUserDto{})
 	if !errors.Is(err, morekit.ErrDBUnavailable) {

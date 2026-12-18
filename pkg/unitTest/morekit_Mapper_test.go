@@ -74,13 +74,13 @@ func BenchmarkMapperBatch(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperBatch End ==========`)
 }
 
-/** repoTestEntity 最小测试模型，内嵌 BaseEntity by:Leftyer dt:2024-08-06 */
+/** 最小测试模型，内嵌 BaseEntity by:Leftyer dt:2024-08-06 */
 type repoTestEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-/** repoTestDto 查询模型，NameLike/SortField/SortType 是不落库的投影维度 by:Leftyer dt:2024-08-06 */
+/** 查询模型，NameLike/SortField/SortType 是不落库的投影维度 by:Leftyer dt:2024-08-06 */
 type repoTestDto struct {
 	repoTestEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -88,7 +88,7 @@ type repoTestDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-/** buildRepoTestWhere 构建测试条件 by:Leftyer dt:2024-08-06 */
+/** 构建测试条件 by:Leftyer dt:2024-08-06 */
 func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -108,7 +108,7 @@ func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/** newRepoTest 建临时 sqlite 目录并初始化 repo_test 表，返回指定类型的仓储 by:Leftyer dt:2024-08-06 */
+/** 建临时 sqlite 目录并初始化 repo_test 表，返回指定类型的仓储 by:Leftyer dt:2024-08-06 */
 func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestDto] {
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `repo_test`, ConnStr: t.TempDir()}
 	db, err := morekit.DBCore(cfg)
@@ -125,7 +125,7 @@ func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestD
 	return morekit.BaseRepo[repoTestEntity](db, `repo_test`, buildRepoTestWhere)
 }
 
-/** TestRepository 全生命周期用例 Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2024-08-06 */
+/** 全生命周期用例 Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2024-08-06 */
 func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository Begin ==========`)
 	repo := newRepoTest(t)
@@ -199,7 +199,7 @@ func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository End ==========`)
 }
 
-/** TestBuildWhere 条件构建用例 by:Leftyer dt:2024-08-06 */
+/** 条件构建用例 by:Leftyer dt:2024-08-06 */
 func TestBuildWhere(t *testing.T) {
 	var sb strings.Builder
 	params := morekit.BuildWhere(`id1`, []string{`a`, `b`}, `2024-08-06`, `2024-08-06`, &sb)
@@ -224,7 +224,7 @@ func TestBuildWhere(t *testing.T) {
 	}
 }
 
-/** BenchmarkRepository 仓储基准测试 by:Leftyer dt:2024-08-06 */
+/** 仓储基准测试 by:Leftyer dt:2024-08-06 */
 func BenchmarkRepository(b *testing.B) {
 	fmt.Println(`========== BenchmarkRepository Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `repo_bench`, ConnStr: b.TempDir()}

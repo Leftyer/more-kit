@@ -13,7 +13,7 @@ import (
 )
 
 type (
-	/** Duration 支持 YAML 时长字符串与纳秒整数 by:Leftyer dt:2024-08-06 */
+	/** 支持 YAML 时长字符串与纳秒整数 by:Leftyer dt:2024-08-06 */
 	Duration = kityaml.Duration
 
 	/** Entity-APIResult by:Leftyer dt:2024-08-06 */
@@ -67,13 +67,13 @@ const (
 	versionDictKey = `CurrtVersion`
 )
 
-/** TimeLayout 是 sys_* 与业务表审计时间字段的统一格式，全仓唯一真源，禁止再写字面量 by:Leftyer dt:2026-12-15 */
+/** 是 sys_* 与业务表审计时间字段的统一格式，全仓唯一真源，禁止再写字面量 by:Leftyer dt:2026-12-15 */
 const TimeLayout = kitrepository.TimeLayout
 
-/** Now 返回 TimeLayout 格式的当前时间，替代各处 time.Now().Format 字面量 by:Leftyer dt:2026-12-15 */
+/** 返回 TimeLayout 格式的当前时间，替代各处 time.Now().Format 字面量 by:Leftyer dt:2026-12-15 */
 func Now() string { return time.Now().Format(TimeLayout) }
 
-/** DBUpVersion 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2024-08-06 */
+/** 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2024-08-06 */
 func DBUpVersion(ctx context.Context, db DBer, version string) error {
 	if version == `` {
 		return fmt.Errorf(`当前版本不能为空`)

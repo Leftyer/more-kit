@@ -15,7 +15,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** openTempDB 建一个临时 SQLite 库，无 CGO 时跳过；maxOpen 为 0 用默认连接池 by:Leftyer dt:2024-08-06 */
+/** 建一个临时 SQLite 库，无 CGO 时跳过；maxOpen 为 0 用默认连接池 by:Leftyer dt:2024-08-06 */
 func openTempDB(t *testing.T, name string, maxOpen int) kitdb.DBer {
 	t.Helper()
 	db, err := kitdb.DBCore(kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, ConnStr: t.TempDir(), DBName: name, MaxOpenConn: maxOpen})
@@ -27,7 +27,7 @@ func openTempDB(t *testing.T, name string, maxOpen int) kitdb.DBer {
 	return db
 }
 
-/** TestKitDBSQLitePragmas WAL 与 busy_timeout 必须生效，否则并发写会立刻 database is locked by:Leftyer dt:2024-08-06 */
+/** WAL 与 busy_timeout 必须生效，否则并发写会立刻 database is locked by:Leftyer dt:2024-08-06 */
 func TestKitDBSQLitePragmas(t *testing.T) {
 	db := openTempDB(t, `dsnpragma`, 0)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -41,7 +41,7 @@ func TestKitDBSQLitePragmas(t *testing.T) {
 	}
 }
 
-/** TestKitDBRejectsBadPath 目录含 ? 或 # 会截断 DSN，必须报错而不是连到别的库 by:Leftyer dt:2024-08-06 */
+/** 目录含 ? 或 # 会截断 DSN，必须报错而不是连到别的库 by:Leftyer dt:2024-08-06 */
 func TestKitDBRejectsBadPath(t *testing.T) {
 	for _, dir := range []string{`C:\data?x`, `/tmp/a#b`} {
 		if _, err := kitdb.DBCore(kitdb.DBConfig{DBType: kitdb.DBTypeSQLite, DBName: `more`, ConnStr: dir}); err == nil {
@@ -50,7 +50,7 @@ func TestKitDBRejectsBadPath(t *testing.T) {
 	}
 }
 
-/** TestKitDBTransactMetaSingleConn 单连接池下事务内查表结构必须走事务连接，不能被自己阻塞 by:Leftyer dt:2024-08-06 */
+/** 单连接池下事务内查表结构必须走事务连接，不能被自己阻塞 by:Leftyer dt:2024-08-06 */
 func TestKitDBTransactMetaSingleConn(t *testing.T) {
 	db := openTempDB(t, `txmeta`, 1)
 	ctx, cancel := context.WithTimeout(kitrepository.SystemContext(context.Background()), 10*time.Second)
@@ -86,7 +86,7 @@ func TestKitDBTransactMetaSingleConn(t *testing.T) {
 	}
 }
 
-/** TestKitDBTransactRollback 回调返回错误必须整体回滚，连接保持可用 by:Leftyer dt:2024-08-06 */
+/** 回调返回错误必须整体回滚，连接保持可用 by:Leftyer dt:2024-08-06 */
 func TestKitDBTransactRollback(t *testing.T) {
 	db := openTempDB(t, `txrollback`, 0)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -111,7 +111,7 @@ func TestKitDBTransactRollback(t *testing.T) {
 	}
 }
 
-/** TestDBColumnTypeByValue 整数不得落成 REAL，浮点保留 REAL by:Leftyer dt:2024-08-06 */
+/** 整数不得落成 REAL，浮点保留 REAL by:Leftyer dt:2024-08-06 */
 func TestDBColumnTypeByValue(t *testing.T) {
 	cases := []struct {
 		value any
@@ -133,7 +133,7 @@ func TestDBColumnTypeByValue(t *testing.T) {
 	}
 }
 
-/** TestSQLiteRejectsBadDBName 空库名与带路径分隔符的库名必须在建库前被拒 by:Leftyer dt:2024-08-06 */
+/** 空库名与带路径分隔符的库名必须在建库前被拒 by:Leftyer dt:2024-08-06 */
 func TestSQLiteRejectsBadDBName(t *testing.T) {
 	bad := []string{``, `../escape`, `a\b`, `a/b`, `x.db`}
 	for _, name := range bad {

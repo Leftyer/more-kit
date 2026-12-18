@@ -30,11 +30,11 @@ var (
 const (
 	/** 在线列表一页最多展示的基础模型条数，达到该条数即认为还有下一页 by:Leftyer dt:2024-08-06 */
 	onlineModelLimit = 10
-	/** onlineUserAgent 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag by:Leftyer dt:2024-08-06 */
+	/** 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag by:Leftyer dt:2024-08-06 */
 	onlineUserAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64)`
 )
 
-/** GetOnlineModels 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag by:Leftyer dt:2024-08-06 */
+/** 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag by:Leftyer dt:2024-08-06 */
 func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page int) (*OnlineModelsResult, error) {
 	offline := &OnlineModelsResult{List: []string{}, HasMore: false, Offline: true}
 	if page < 1 {
@@ -146,7 +146,7 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	return &OnlineModelsResult{List: uniqueModels, HasMore: hasMore, Offline: false}, nil
 }
 
-/** PullModel 流式拉取模型，并通过回调上报原始字节进度 by:Leftyer dt:2024-08-06 */
+/** 流式拉取模型，并通过回调上报原始字节进度 by:Leftyer dt:2024-08-06 */
 func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgress) error {
 	jsonBody, _ := json.Marshal(map[string]any{`name`: name, `stream`: true})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fmt.Sprintf(`%s/api/pull`, baseURL), bytes.NewBuffer(jsonBody))
@@ -185,7 +185,7 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 	}
 }
 
-/** DeleteModel 删除本地模型文件 by:Leftyer dt:2024-08-06 */
+/** 删除本地模型文件 by:Leftyer dt:2024-08-06 */
 func DeleteModel(ctx context.Context, baseURL, name string) error {
 	name = strings.TrimSpace(name)
 	if name == `` {

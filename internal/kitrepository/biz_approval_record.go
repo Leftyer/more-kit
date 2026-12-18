@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** BizApprovalRecord 表实体：单条审批动作记录，构成审计流水 by:Leftyer dt:2024-08-06 */
+/** 表实体：单条审批动作记录，构成审计流水 by:Leftyer dt:2024-08-06 */
 type BizApprovalRecord struct {
 	kitutility.BaseEntity
 	BizId           string `db:"biz_id"          json:"bizId"`
@@ -26,7 +26,7 @@ type BizApprovalRecord struct {
 	Operator        string `db:"operator"        json:"operator"`
 }
 
-/** BizApprovalRecordDto 查询模型：过滤条件、LIKE/IN 集合与操作人补齐载荷 by:Leftyer dt:2024-08-06 */
+/** 查询模型：过滤条件、LIKE/IN 集合与操作人补齐载荷 by:Leftyer dt:2024-08-06 */
 type BizApprovalRecordDto struct {
 	BizApprovalRecord
 	BizIdIn             []string   `db:"-" json:"bizIdIn,omitempty"`
@@ -42,7 +42,7 @@ type BizApprovalRecordDto struct {
 	OperatorInfo        SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** BizApprovalRecordQuery 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2024-08-06 */
+/** 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2024-08-06 */
 type BizApprovalRecordQuery struct {
 	BizApprovalRecordDto
 	kitutility.QueryAuditShadow
@@ -54,23 +54,23 @@ type BizApprovalRecordQuery struct {
 	Operator       string `db:"-" json:"operator,omitempty"`
 }
 
-/** IBizApprovalRecordRepo 审批记录仓储接口 by:Leftyer dt:2024-08-06 */
+/** 审批记录仓储接口 by:Leftyer dt:2024-08-06 */
 type IBizApprovalRecordRepo interface {
 	IBaseRepository[BizApprovalRecord, BizApprovalRecordDto]
 }
 
-/** bizApprovalRecordRepo 审批记录仓储实现 by:Leftyer dt:2024-08-06 */
+/** 审批记录仓储实现 by:Leftyer dt:2024-08-06 */
 type bizApprovalRecordRepo struct {
 	*BaseRepository[BizApprovalRecord, BizApprovalRecordDto]
 }
 
-/** BizApprovalRecordRepo 构造审批记录仓储 by:Leftyer dt:2024-08-06 */
+/** 构造审批记录仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalRecordRepo(db kitdb.DBer) IBizApprovalRecordRepo {
 	base := BaseRepo[BizApprovalRecord](db, `biz_approval_record`, buildBizApprovalRecordWhere)
 	return &bizApprovalRecordRepo{BaseRepository: base}
 }
 
-/** buildBizApprovalRecordWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
+/** 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`biz_id`, dto.BizId).In(`biz_id`, dto.BizIdIn).Like(`biz_id`, dto.BizIdLike)
@@ -84,7 +84,7 @@ func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) 
 	return w.args, nil
 }
 
-/** BizApprovalRecordEnrichInfo 经用户仓储补齐审批记录列表的操作人信息 by:Leftyer dt:2024-08-06 */
+/** 经用户仓储补齐审批记录列表的操作人信息 by:Leftyer dt:2024-08-06 */
 func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordDto) {
 	if len(list) == 0 {
 		return

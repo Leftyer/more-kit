@@ -606,7 +606,7 @@ func BenchmarkEncBcryptVerify(b *testing.B) {
 	fmt.Println(`========== BenchmarkEncBcryptVerify End ==========`)
 }
 
-/** TestEncBcryptLongPassword 超过 72 字节的口令也要能注册与校验 旧实现直接把原文交给 bcrypt，24 个汉字以上就报英文原文错误，改密与建号被拦 by:Leftyer dt:2024-08-06 */
+/** 超过 72 字节的口令也要能注册与校验 旧实现直接把原文交给 bcrypt，24 个汉字以上就报英文原文错误，改密与建号被拦 by:Leftyer dt:2024-08-06 */
 func TestEncBcryptLongPassword(t *testing.T) {
 	fmt.Println(`========== TestEncBcryptLongPassword Begin ==========`)
 	long := strings.Repeat(`长口令abc`, 20)
@@ -633,7 +633,7 @@ func TestEncBcryptLongPassword(t *testing.T) {
 	fmt.Println(`========== TestEncBcryptLongPassword End ==========`)
 }
 
-/** TestEncArgon2idRejectsOversizedParams 超大内存参数的哈希串必须直接报错，不能真去申请几 GB by:Leftyer dt:2024-08-06 */
+/** 超大内存参数的哈希串必须直接报错，不能真去申请几 GB by:Leftyer dt:2024-08-06 */
 func TestEncArgon2idRejectsOversizedParams(t *testing.T) {
 	fmt.Println(`========== TestEncArgon2idRejectsOversizedParams Begin ==========`)
 	salt := base64.RawStdEncoding.EncodeToString(make([]byte, 16))
@@ -652,7 +652,7 @@ func TestEncArgon2idRejectsOversizedParams(t *testing.T) {
 	fmt.Println(`========== TestEncArgon2idRejectsOversizedParams End ==========`)
 }
 
-/** TestRsaDecryptAcceptsPKCS8 openssl genpkey 产出的 PKCS8 私钥也要能解 本库自己产的是 PKCS1，只认 PKCS1 会让外部生成的密钥对直接不可用 by:Leftyer dt:2024-08-06 */
+/** openssl genpkey 产出的 PKCS8 私钥也要能解 本库自己产的是 PKCS1，只认 PKCS1 会让外部生成的密钥对直接不可用 by:Leftyer dt:2024-08-06 */
 func TestRsaDecryptAcceptsPKCS8(t *testing.T) {
 	fmt.Println(`========== TestRsaDecryptAcceptsPKCS8 Begin ==========`)
 	pri, pub, err := morekit.EncRsaGenerateKey(2048)

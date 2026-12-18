@@ -23,7 +23,7 @@ const (
 	defaultBoxHeight = 800
 )
 
-/** logOf 空日志兜底 by:Leftyer dt:2024-08-06 */
+/** 空日志兜底 by:Leftyer dt:2024-08-06 */
 func logOf(logf func(format string, args ...any)) func(format string, args ...any) {
 	if logf == nil {
 		return func(string, ...any) {}
@@ -31,12 +31,12 @@ func logOf(logf func(format string, args ...any)) func(format string, args ...an
 	return logf
 }
 
-/** MountDefault 创建默认无边框居中主窗口 by:Leftyer dt:2024-08-06 */
+/** 创建默认无边框居中主窗口 by:Leftyer dt:2024-08-06 */
 func MountDefault(app *application.App, url string) *application.WebviewWindow {
 	return OpenBox(app, url, defaultBoxWidth, defaultBoxHeight)
 }
 
-/** OpenFilePath 弹出文件选择框，返回用户选定路径，过滤器按显示名排序保证顺序稳定 by:Leftyer dt:2026-12-15 */
+/** 弹出文件选择框，返回用户选定路径，过滤器按显示名排序保证顺序稳定 by:Leftyer dt:2026-12-15 */
 func OpenFilePath(app *application.App, message string, filter map[string]string, logf func(format string, args ...any)) (string, error) {
 	if app == nil {
 		return ``, errors.New(`应用未初始化`)
@@ -56,7 +56,7 @@ func OpenFilePath(app *application.App, message string, filter map[string]string
 	return path, nil
 }
 
-/** SaveFilePath 弹出另存为框，返回用户选定路径 by:Leftyer dt:2024-08-06 */
+/** 弹出另存为框，返回用户选定路径 by:Leftyer dt:2024-08-06 */
 func SaveFilePath(app *application.App, message string, filter map[string]string, fileName string, logf func(format string, args ...any)) (string, error) {
 	if app == nil {
 		return ``, errors.New(`应用未初始化`)
@@ -80,7 +80,7 @@ func SaveFilePath(app *application.App, message string, filter map[string]string
 	return path, nil
 }
 
-/** SelectDirectoryPath 只允许选择目录 by:Leftyer dt:2024-08-06 */
+/** 只允许选择目录 by:Leftyer dt:2024-08-06 */
 func SelectDirectoryPath(app *application.App, title string, logf func(format string, args ...any)) (string, error) {
 	if app == nil {
 		return ``, errors.New(`应用未初始化`)
@@ -93,7 +93,7 @@ func SelectDirectoryPath(app *application.App, title string, logf func(format st
 	return path, nil
 }
 
-/** OpenInExplorer 用系统文件管理器打开路径，文件则打开所在目录 by:Leftyer dt:2024-08-06 */
+/** 用系统文件管理器打开路径，文件则打开所在目录 by:Leftyer dt:2024-08-06 */
 func OpenInExplorer(ctx context.Context, path string) error {
 	if strings.TrimSpace(path) == `` {
 		return errors.New(`打开路径不能为空`)
@@ -119,7 +119,7 @@ func OpenInExplorer(ctx context.Context, path string) error {
 	return nil
 }
 
-/** SetWindowTitle 设置窗口标题 by:Leftyer dt:2024-08-06 */
+/** 设置窗口标题 by:Leftyer dt:2024-08-06 */
 func SetWindowTitle(win *application.WebviewWindow, title string) bool {
 	if win == nil {
 		return false
@@ -128,7 +128,7 @@ func SetWindowTitle(win *application.WebviewWindow, title string) bool {
 	return true
 }
 
-/** ResizeCentered 调整窗口尺寸并居中，超出工作区自动夹取 by:Leftyer dt:2024-08-06 */
+/** 调整窗口尺寸并居中，超出工作区自动夹取 by:Leftyer dt:2024-08-06 */
 func ResizeCentered(win *application.WebviewWindow, width int, height int, logf func(format string, args ...any)) bool {
 	if win == nil {
 		return false
@@ -155,7 +155,7 @@ func ResizeCentered(win *application.WebviewWindow, width int, height int, logf 
 	return true
 }
 
-/** SetMaximise 最大化或还原主窗口，窗口未初始化返回 false by:Leftyer dt:2026-12-15 */
+/** 最大化或还原主窗口，窗口未初始化返回 false by:Leftyer dt:2026-12-15 */
 func SetMaximise(win *application.WebviewWindow, isMaximise bool) bool {
 	if win == nil {
 		return false
@@ -168,7 +168,7 @@ func SetMaximise(win *application.WebviewWindow, isMaximise bool) bool {
 	return true
 }
 
-/** ControlWindow 窗口最小化/最大化/关闭 by:Leftyer dt:2024-08-06 */
+/** 窗口最小化/最大化/关闭 by:Leftyer dt:2024-08-06 */
 func ControlWindow(win *application.WebviewWindow, action string, logf func(format string, args ...any)) bool {
 	if win == nil {
 		return false

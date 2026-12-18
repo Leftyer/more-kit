@@ -24,7 +24,7 @@ import (
 /** 字节转 GB 的换算基数 by:Leftyer dt:2024-08-06 */
 const bytesPerGB = 1024 * 1024 * 1024
 
-/** GetDeviceInfo 取主机完整信息 by:Leftyer dt:2024-08-06 */
+/** 取主机完整信息 by:Leftyer dt:2024-08-06 */
 func GetDeviceInfo() *host.InfoStat {
 	if hostInfo, err := host.Info(); err == nil {
 		return hostInfo
@@ -32,7 +32,7 @@ func GetDeviceInfo() *host.InfoStat {
 	return nil
 }
 
-/** GetDeviceId 取设备唯一标识 by:Leftyer dt:2024-08-06 */
+/** 取设备唯一标识 by:Leftyer dt:2024-08-06 */
 func GetDeviceId() string {
 	if info := GetDeviceInfo(); info != nil && info.HostID != `` {
 		return info.HostID
@@ -45,7 +45,7 @@ func GetDeviceId() string {
 	return hex.EncodeToString(sum[:16])
 }
 
-/** GetDeviceName 取主机名 by:Leftyer dt:2024-08-06 */
+/** 取主机名 by:Leftyer dt:2024-08-06 */
 func GetDeviceName() string {
 	info := GetDeviceInfo()
 	if info == nil {
@@ -54,7 +54,7 @@ func GetDeviceName() string {
 	return info.Hostname
 }
 
-/** GetBootTime 取开机时间 by:Leftyer dt:2024-08-06 */
+/** 取开机时间 by:Leftyer dt:2024-08-06 */
 func GetBootTime() time.Time {
 	if t, err := host.BootTime(); err == nil {
 		return time.Unix(int64(t), 0)
@@ -62,7 +62,7 @@ func GetBootTime() time.Time {
 	return time.Time{}
 }
 
-/** GetBIOSUUID 取 BIOS UUID by:Leftyer dt:2024-08-06 */
+/** 取 BIOS UUID by:Leftyer dt:2024-08-06 */
 func GetBIOSUUID() string {
 	info := GetDeviceInfo()
 	if info == nil {
@@ -71,7 +71,7 @@ func GetBIOSUUID() string {
 	return info.HostID
 }
 
-/** GetCPUName 取 CPU 型号 by:Leftyer dt:2024-08-06 */
+/** 取 CPU 型号 by:Leftyer dt:2024-08-06 */
 func GetCPUName() string {
 	if cpus, err := cpu.Info(); err == nil && len(cpus) > 0 {
 		return cpus[0].ModelName
@@ -79,7 +79,7 @@ func GetCPUName() string {
 	return ``
 }
 
-/** GetCPUCores 取物理核心数 by:Leftyer dt:2024-08-06 */
+/** 取物理核心数 by:Leftyer dt:2024-08-06 */
 func GetCPUCores() int {
 	if cnt, err := cpu.Counts(true); err == nil {
 		return cnt
@@ -87,7 +87,7 @@ func GetCPUCores() int {
 	return 0
 }
 
-/** GetMemoryGB 取物理内存（GB） by:Leftyer dt:2024-08-06 */
+/** 取物理内存（GB） by:Leftyer dt:2024-08-06 */
 func GetMemoryGB() float64 {
 	if vm, err := mem.VirtualMemory(); err == nil {
 		return float64(vm.Total) / bytesPerGB
@@ -95,7 +95,7 @@ func GetMemoryGB() float64 {
 	return 0
 }
 
-/** GetDiskTotalGB 取磁盘总容量（GB） by:Leftyer dt:2024-08-06 */
+/** 取磁盘总容量（GB） by:Leftyer dt:2024-08-06 */
 func GetDiskTotalGB() float64 {
 	if d, err := disk.Usage(diskRoot()); err == nil {
 		return float64(d.Total) / bytesPerGB
@@ -103,7 +103,7 @@ func GetDiskTotalGB() float64 {
 	return 0
 }
 
-/** diskRoot Windows 下 "/" 会落到当前工作目录所在盘（程序装在 D 盘就统计 D 盘），这里显式取系统盘 by:Leftyer dt:2024-08-06 */
+/** Windows 下 "/" 会落到当前工作目录所在盘（程序装在 D 盘就统计 D 盘），这里显式取系统盘 by:Leftyer dt:2024-08-06 */
 func diskRoot() string {
 	if root := os.Getenv(`SystemDrive`); root != `` {
 		return root + `\`
@@ -111,7 +111,7 @@ func diskRoot() string {
 	return `/`
 }
 
-/** GetIPList 取本机全部 IPv4 地址；同一地址可能出现在多张网卡上，按首次出现去重 by:Leftyer dt:2024-08-06 */
+/** 取本机全部 IPv4 地址；同一地址可能出现在多张网卡上，按首次出现去重 by:Leftyer dt:2024-08-06 */
 func GetIPList() []string {
 	var ips []string
 	if ifs, err := gopsnet.Interfaces(); err == nil {
@@ -127,7 +127,7 @@ func GetIPList() []string {
 	return uniqueNonEmpty(ips)
 }
 
-/** GetMACList 取本机有效网卡 MAC 地址；虚拟网卡会重复同一地址，去重后顺序稳定 by:Leftyer dt:2024-08-06 */
+/** 取本机有效网卡 MAC 地址；虚拟网卡会重复同一地址，去重后顺序稳定 by:Leftyer dt:2024-08-06 */
 func GetMACList() []string {
 	var macs []string
 	if ifs, err := gopsnet.Interfaces(); err == nil {
@@ -140,7 +140,7 @@ func GetMACList() []string {
 	return uniqueNonEmpty(macs)
 }
 
-/** uniqueNonEmpty 去掉空串并按首次出现顺序去重，设备列表直接下发给前端展示 by:Leftyer dt:2024-08-06 */
+/** 去掉空串并按首次出现顺序去重，设备列表直接下发给前端展示 by:Leftyer dt:2024-08-06 */
 func uniqueNonEmpty(values []string) []string {
 	seen := make(map[string]struct{}, len(values))
 	out := make([]string, 0, len(values))
@@ -157,7 +157,7 @@ func uniqueNonEmpty(values []string) []string {
 	return out
 }
 
-/** GetDefaultIP 取默认出口网卡 IP；完全离线时回退首个非环回 IPv4，避免返回空串 by:Leftyer dt:2024-08-06 */
+/** 取默认出口网卡 IP；完全离线时回退首个非环回 IPv4，避免返回空串 by:Leftyer dt:2024-08-06 */
 func GetDefaultIP() string {
 	conn, err := net.Dial(`udp`, `8.8.8.8:80`)
 	if err != nil {
@@ -173,7 +173,7 @@ func GetDefaultIP() string {
 	return ``
 }
 
-/** StartProcess 启动外部进程并挂到指定工作目录 by:Leftyer dt:2024-08-06 */
+/** 启动外部进程并挂到指定工作目录 by:Leftyer dt:2024-08-06 */
 func StartProcess(exePath string, args []string, workDir string) error {
 	if exePath == `` {
 		return fmt.Errorf(`executable path is empty`)

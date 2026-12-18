@@ -16,7 +16,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** kitRepo: 所有 kitRepository 实例共用的通用 CRUD 方法 by:Leftyer dt:2024-08-06 */
+/** 所有 kitRepository 实例共用的通用 CRUD 方法 by:Leftyer dt:2024-08-06 */
 type kitRepo[T any, D any] interface {
 	Add(ctx context.Context, model *T) error
 	Edit(ctx context.Context, model *T) error
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS biz_approval_task (
 );
 `
 
-/** execKitRepoSchema: 按分号分割 DDL 并逐条执行语句 by:Leftyer dt:2024-08-06 */
+/** 按分号分割 DDL 并逐条执行语句 by:Leftyer dt:2024-08-06 */
 func execKitRepoSchema(db morekit.DBer, schema string) error {
 	ctx := context.Background()
 	for stmt := range strings.SplitSeq(schema, `;`) {
@@ -185,12 +185,12 @@ func kitRepoDemo(fs *flag.FlagSet) int {
 	return 0
 }
 
-/** runKitRepo 只负责把 demo 退出码交给进程 by:Leftyer dt:2024-08-06 */
+/** 只负责把 demo 退出码交给进程 by:Leftyer dt:2024-08-06 */
 func runKitRepo(fs *flag.FlagSet) {
 	os.Exit(kitRepoDemo(fs))
 }
 
-/** demoKitRepo: 运行单个仓库实例的完整 CRUD 生命周期 by:Leftyer dt:2024-08-06 */
+/** 运行单个仓库实例的完整 CRUD 生命周期 by:Leftyer dt:2024-08-06 */
 func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() *T) {
 	ctx := context.Background()
 
@@ -260,7 +260,7 @@ func demoKitRepo[T any, D any](label string, repo kitRepo[T, D], factory func() 
 	fmt.Println(`[`+label, `] BatchRemove ok id=`+modelId(m1))
 }
 
-/** modelId: 从模型指针中获取 BaseEntity.Id by:Leftyer dt:2024-08-06 */
+/** 从模型指针中获取 BaseEntity.Id by:Leftyer dt:2024-08-06 */
 func modelId(model any) string {
 	rv := reflect.ValueOf(model)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -272,7 +272,7 @@ func modelId(model any) string {
 	return ``
 }
 
-/** setDtoId: reflect-set BaseEntity.Id 对于 DTO 指针 by:Leftyer dt:2024-08-06 */
+/** reflect-set BaseEntity.Id 对于 DTO 指针 by:Leftyer dt:2024-08-06 */
 func setDtoId(dto any, id string) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -283,7 +283,7 @@ func setDtoId(dto any, id string) {
 	}
 }
 
-/** setDtoPage: 在 DTO 指针上反映分页字段（Page_Index / Page_Size） by:Leftyer dt:2024-08-06 */
+/** 在 DTO 指针上反映分页字段（Page_Index / Page_Size） by:Leftyer dt:2024-08-06 */
 func setDtoPage(dto any, index, size int) {
 	rv := reflect.ValueOf(dto)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {

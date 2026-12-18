@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** BizApprovalTask 表实体：待办审批任务，即运行时收件箱条目 by:Leftyer dt:2024-08-06 */
+/** 表实体：待办审批任务，即运行时收件箱条目 by:Leftyer dt:2024-08-06 */
 type BizApprovalTask struct {
 	kitutility.BaseEntity
 	ApprovalId     string `db:"approval_id"     json:"approvalId"`
@@ -26,7 +26,7 @@ type BizApprovalTask struct {
 	Operator       string `db:"operator"        json:"operator"`
 }
 
-/** BizApprovalTaskDto 查询模型：过滤条件、办结时间区间、LIKE/IN 集合与操作人补齐载荷 by:Leftyer dt:2024-08-06 */
+/** 查询模型：过滤条件、办结时间区间、LIKE/IN 集合与操作人补齐载荷 by:Leftyer dt:2024-08-06 */
 type BizApprovalTaskDto struct {
 	BizApprovalTask
 	ApprovalIdIn      []string   `db:"-" json:"approvalIdIn,omitempty"`
@@ -44,7 +44,7 @@ type BizApprovalTaskDto struct {
 	OperatorInfo      SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** BizApprovalTaskQuery 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2024-08-06 */
+/** 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2024-08-06 */
 type BizApprovalTaskQuery struct {
 	BizApprovalTaskDto
 	kitutility.QueryAuditShadow
@@ -57,23 +57,23 @@ type BizApprovalTaskQuery struct {
 	Operator       string `db:"-" json:"operator,omitempty"`
 }
 
-/** IBizApprovalTaskRepo 审批待办仓储接口 by:Leftyer dt:2024-08-06 */
+/** 审批待办仓储接口 by:Leftyer dt:2024-08-06 */
 type IBizApprovalTaskRepo interface {
 	IBaseRepository[BizApprovalTask, BizApprovalTaskDto]
 }
 
-/** bizApprovalTaskRepo 审批待办仓储实现 by:Leftyer dt:2024-08-06 */
+/** 审批待办仓储实现 by:Leftyer dt:2024-08-06 */
 type bizApprovalTaskRepo struct {
 	*BaseRepository[BizApprovalTask, BizApprovalTaskDto]
 }
 
-/** BizApprovalTaskRepo 构造审批待办仓储 by:Leftyer dt:2024-08-06 */
+/** 构造审批待办仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalTaskRepo(db kitdb.DBer) IBizApprovalTaskRepo {
 	base := BaseRepo[BizApprovalTask](db, `biz_approval_task`, buildBizApprovalTaskWhere)
 	return &bizApprovalTaskRepo{BaseRepository: base}
 }
 
-/** buildBizApprovalTaskWhere 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
+/** 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalTaskWhere(dto BizApprovalTaskDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`approval_id`, dto.ApprovalId).In(`approval_id`, dto.ApprovalIdIn)
@@ -88,7 +88,7 @@ func buildBizApprovalTaskWhere(dto BizApprovalTaskDto, sb *strings.Builder) ([]a
 	return w.args, nil
 }
 
-/** BizApprovalTaskEnrichInfo 经用户仓储补齐待办列表的操作人信息 by:Leftyer dt:2024-08-06 */
+/** 经用户仓储补齐待办列表的操作人信息 by:Leftyer dt:2024-08-06 */
 func BizApprovalTaskEnrichInfo(ctx context.Context, list []*BizApprovalTaskDto) {
 	if len(list) == 0 {
 		return

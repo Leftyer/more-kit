@@ -36,7 +36,7 @@ func TestUnitSqliteEnc(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqliteEnc End ==========`)
 }
 
-/** skipIfNoCGO sqlite 依赖 CGO，本机未启用时跳过而非失败 by:Leftyer dt:2024-08-06 */
+/** sqlite 依赖 CGO，本机未启用时跳过而非失败 by:Leftyer dt:2024-08-06 */
 func skipIfNoCGO(t *testing.T, err error) {
 	t.Helper()
 	if err != nil && strings.Contains(err.Error(), `requires cgo`) {
@@ -44,7 +44,6 @@ func skipIfNoCGO(t *testing.T, err error) {
 	}
 }
 
-/** BenchmarkSqliteEnc by:Leftyer dt:2024-08-06 */
 func BenchmarkSqliteEnc(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqliteEnc Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `bench_enc`, ConnStr: b.TempDir(), Password: os.Getenv(`MOREKIT_TEST_SQLITE_PWD`)}
@@ -75,7 +74,6 @@ func TestUnitSqlitePlain(t *testing.T) {
 	fmt.Println(`========== TestUnit-SqlitePlain End ==========`)
 }
 
-/** BenchmarkSqlitePlain by:Leftyer dt:2024-08-06 */
 func BenchmarkSqlitePlain(b *testing.B) {
 	fmt.Println(`========== BenchmarkSqlitePlain Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `bench_plain`, ConnStr: b.TempDir()}
@@ -110,7 +108,6 @@ func TestUnitPgsql(t *testing.T) {
 	fmt.Println(`========== TestUnit-Pgsql End ==========`)
 }
 
-/** BenchmarkPgsql by:Leftyer dt:2024-08-06 */
 func BenchmarkPgsql(b *testing.B) {
 	fmt.Println(`========== BenchmarkPgsql Begin ==========`)
 	connStr := os.Getenv(`MOREKIT_TEST_PG_CONN`)
@@ -140,7 +137,7 @@ func TestDBLogSql(t *testing.T) {
 	fmt.Println(`========== TestDBLogSql End ==========`)
 }
 
-/** newExecTestDB 创建独立 SQLite 数据库验证初始化语句执行 by:Leftyer dt:2024-08-06 */
+/** 创建独立 SQLite 数据库验证初始化语句执行 by:Leftyer dt:2024-08-06 */
 func newExecTestDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `exec`, ConnStr: t.TempDir()})
@@ -152,7 +149,7 @@ func newExecTestDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/** TestDBExecSQL 验证单条成功、失败返回值与原格式日志捕获 by:Leftyer dt:2024-08-06 */
+/** 验证单条成功、失败返回值与原格式日志捕获 by:Leftyer dt:2024-08-06 */
 func TestDBExecSQL(t *testing.T) {
 	db := newExecTestDB(t)
 	if err := morekit.DBExecSQL(kitrepository.SystemContext(context.Background()), db, `InitDBDataConfig`, `CREATE TABLE exec_item (id TEXT PRIMARY KEY);`); err != nil {
@@ -169,7 +166,7 @@ func TestDBExecSQL(t *testing.T) {
 	}
 }
 
-/** TestDBExecAll 验证顺序执行及中途失败后不执行后续语句 by:Leftyer dt:2024-08-06 */
+/** 验证顺序执行及中途失败后不执行后续语句 by:Leftyer dt:2024-08-06 */
 func TestDBExecAll(t *testing.T) {
 	db := newExecTestDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -191,7 +188,7 @@ func TestDBExecAll(t *testing.T) {
 	}
 }
 
-/** TestRepositoryRejectsNilDB 未注入库句柄时仓储方法必须返回 ErrDBUnavailable 而不是空接口 panic by:Leftyer dt:2024-08-06 */
+/** 未注入库句柄时仓储方法必须返回 ErrDBUnavailable 而不是空接口 panic by:Leftyer dt:2024-08-06 */
 func TestRepositoryRejectsNilDB(t *testing.T) {
 	repo := kitrepository.SysUserRepo(nil)
 	if _, err := repo.GetSingle(kitrepository.SystemContext(context.Background()), kitrepository.SysUserDto{}); !errors.Is(err, kitrepository.ErrDBUnavailable) {
@@ -208,7 +205,7 @@ func TestRepositoryRejectsNilDB(t *testing.T) {
 	}
 }
 
-/** TestLogWithoutDBAndLogger 库未注入且日志函数被重置为 nil 时，Log 不能 panic by:Leftyer dt:2024-08-06 */
+/** 库未注入且日志函数被重置为 nil 时，Log 不能 panic by:Leftyer dt:2024-08-06 */
 func TestLogWithoutDBAndLogger(t *testing.T) {
 	oldLogger, oldDB := morekit.Logger, kitrepository.DBManager
 	defer func() { morekit.SetManagerLogger(oldLogger); kitrepository.SetDBManager(oldDB) }()
@@ -220,7 +217,7 @@ func TestLogWithoutDBAndLogger(t *testing.T) {
 	morekit.Log(kitrepository.SystemContext(context.Background()), `库未初始化时的审计日志`, 2, 1)
 }
 
-/** TestLogTruncatesExplicitTitle 宿主自传标题超过 32 字时也要截断，避免 PG varchar(32) 写库失败 by:Leftyer dt:2024-08-06 */
+/** 宿主自传标题超过 32 字时也要截断，避免 PG varchar(32) 写库失败 by:Leftyer dt:2024-08-06 */
 func TestLogTruncatesExplicitTitle(t *testing.T) {
 	withServiceDB(t)
 	long := strings.Repeat(`长`, 50)
@@ -234,7 +231,7 @@ func TestLogTruncatesExplicitTitle(t *testing.T) {
 	}
 }
 
-/** openSchemaDB 创建独立 SQLite 测试库 by:Leftyer dt:2024-08-06 */
+/** 创建独立 SQLite 测试库 by:Leftyer dt:2024-08-06 */
 func openSchemaDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `schema_test`, ConnStr: filepath.Join(tmp, `schema`)})
@@ -245,7 +242,7 @@ func openSchemaDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/** TestDBInitSchema 验证系统表幂等建表、版本 UPSERT 与单表重置 by:Leftyer dt:2024-08-06 */
+/** 验证系统表幂等建表、版本 UPSERT 与单表重置 by:Leftyer dt:2024-08-06 */
 func TestDBInitSchema(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
@@ -288,7 +285,7 @@ func TestDBInitSchema(t *testing.T) {
 	}
 }
 
-/** openVersionDB 每个用例独占临时库，避免结构版本串库 by:Leftyer dt:2024-08-06 */
+/** 每个用例独占临时库，避免结构版本串库 by:Leftyer dt:2024-08-06 */
 func openVersionDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db, err := morekit.DBCore(morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `schemav`, ConnStr: t.TempDir()})
@@ -299,7 +296,7 @@ func openVersionDB(t *testing.T) morekit.DBer {
 	return db
 }
 
-/** TestDBEnsureSchemaVersionStampsEmptyDB 空库首次启动写入当前结构版本，重复调用保持幂等 by:Leftyer dt:2024-08-06 */
+/** 空库首次启动写入当前结构版本，重复调用保持幂等 by:Leftyer dt:2024-08-06 */
 func TestDBEnsureSchemaVersionStampsEmptyDB(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := openVersionDB(t)
@@ -320,7 +317,7 @@ func TestDBEnsureSchemaVersionStampsEmptyDB(t *testing.T) {
 	}
 }
 
-/** TestDBEnsureSchemaVersionRejectsMismatch 库内版本与程序不一致必须拒绝启动，不做自动迁移 by:Leftyer dt:2024-08-06 */
+/** 库内版本与程序不一致必须拒绝启动，不做自动迁移 by:Leftyer dt:2024-08-06 */
 func TestDBEnsureSchemaVersionRejectsMismatch(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := openVersionDB(t)
@@ -335,7 +332,7 @@ func TestDBEnsureSchemaVersionRejectsMismatch(t *testing.T) {
 	}
 }
 
-/** TestSnapshotInitOnceJSON 验证一次性初始化与 JSON 快照往返 by:Leftyer dt:2024-08-06 */
+/** 验证一次性初始化与 JSON 快照往返 by:Leftyer dt:2024-08-06 */
 func TestSnapshotInitOnceJSON(t *testing.T) {
 	db := openSchemaDB(t)
 	store, err := morekit.NewSQLiteSnapshotStore(db, `app_state`)

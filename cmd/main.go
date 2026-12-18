@@ -15,13 +15,13 @@ const (
 	cmdNameHelp    = `help`
 )
 
-/** cmdSpec 把 FlagSet 与 handler 绑在一起  by:Leftyer dt:2024-08-06 */
+/** 把 FlagSet 与 handler 绑在一起  by:Leftyer dt:2024-08-06 */
 type cmdSpec struct {
 	fs  *flag.FlagSet
 	run func(*flag.FlagSet)
 }
 
-/** cmds CLI 子命令注册表 by:Leftyer dt:2024-08-06 */
+/** CLI 子命令注册表 by:Leftyer dt:2024-08-06 */
 var cmds = map[string]cmdSpec{
 	`device`:     {flag.NewFlagSet(`device`, flag.ExitOnError), runDevice},
 	`folder`:     {flag.NewFlagSet(`folder`, flag.ExitOnError), runFolder},
@@ -36,18 +36,18 @@ var cmds = map[string]cmdSpec{
 	`kitrepo`:    {flag.NewFlagSet(`kitrepo`, flag.ExitOnError), runKitRepo},
 }
 
-/** init 为 device 与 mapper 子命令注册各自 flag by:Leftyer dt:2024-08-06 */
+/** 为 device 与 mapper 子命令注册各自 flag by:Leftyer dt:2024-08-06 */
 func init() {
 	defineDeviceFlags(cmds[`device`].fs)
 	defineMapperFlags(cmds[`mapper`].fs)
 }
 
-/** main 执行 run 并以返回码退出 by:Leftyer dt:2024-08-06 */
+/** 执行 run 并以返回码退出 by:Leftyer dt:2024-08-06 */
 func main() {
 	os.Exit(run())
 }
 
-/** run 承载子命令分发与退出码，panic 在此转成带堆栈的 stderr 输出与退出码 2 by:Leftyer dt:2024-08-06 */
+/** 承载子命令分发与退出码，panic 在此转成带堆栈的 stderr 输出与退出码 2 by:Leftyer dt:2024-08-06 */
 func run() (code int) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -79,7 +79,7 @@ func run() (code int) {
 	return 0
 }
 
-/** boolFlag:解析布尔标志；如果没有显式的标志，只有 name==def 为真时才成立 by:Leftyer dt:2024-08-06 */
+/** 解析布尔标志；如果没有显式的标志，只有 name==def 为真时才成立 by:Leftyer dt:2024-08-06 */
 func boolFlag(fs *flag.FlagSet, name, def string) bool {
 	f := fs.Lookup(name)
 	if f == nil {

@@ -7,7 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-/** StandardServices 系统底座服务，追加各应用自有服务 by:Leftyer dt:2024-08-06 */
+/** 系统底座服务，追加各应用自有服务 by:Leftyer dt:2024-08-06 */
 func StandardServices(extra ...application.Service) []application.Service {
 	base := []application.Service{
 		application.NewService(morekit.ManExportService()),

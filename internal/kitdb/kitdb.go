@@ -18,7 +18,7 @@ const (
 	DBTypeSQLite     = `sqlite`
 )
 
-/** DBConfig 数据库连接配置 by:Leftyer dt:2024-08-06 */
+/** 数据库连接配置 by:Leftyer dt:2024-08-06 */
 type DBConfig struct {
 	DBType      string /** 数据库类型：postgresql 或 sqlite */
 	ConnStr     string /** 连接串 */
@@ -28,7 +28,7 @@ type DBConfig struct {
 	MaxIdleConn int    /** Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
 }
 
-/** DBer 数据库操作统一接口 by:Leftyer dt:2024-08-06 */
+/** 数据库操作统一接口 by:Leftyer dt:2024-08-06 */
 type DBer interface {
 	Raw() any
 
@@ -42,7 +42,7 @@ type DBer interface {
 	Close() error
 }
 
-/** ColumnInfo 列元信息 by:Leftyer dt:2024-08-06 */
+/** 列元信息 by:Leftyer dt:2024-08-06 */
 type ColumnInfo struct {
 	Name         string
 	DataType     string
@@ -52,12 +52,12 @@ type ColumnInfo struct {
 	Position     int
 }
 
-/** DBResult 写操作结果 by:Leftyer dt:2024-08-06 */
+/** 写操作结果 by:Leftyer dt:2024-08-06 */
 type DBResult interface {
 	RowsAffected() (int64, error)
 }
 
-/** Rows 多行结果集 by:Leftyer dt:2024-08-06 */
+/** 多行结果集 by:Leftyer dt:2024-08-06 */
 type Rows interface {
 	Next() bool
 	Scan(dest ...any) error
@@ -65,12 +65,12 @@ type Rows interface {
 	Err() error
 }
 
-/** Row 单行结果 by:Leftyer dt:2024-08-06 */
+/** 单行结果 by:Leftyer dt:2024-08-06 */
 type Row interface {
 	Scan(dest ...any) error
 }
 
-/** DBCore 按配置开库并返回统一接口 by:Leftyer dt:2024-08-06 */
+/** 按配置开库并返回统一接口 by:Leftyer dt:2024-08-06 */
 func DBCore(cfg DBConfig) (DBer, error) {
 	switch cfg.DBType {
 	case DBTypePostgreSQL:
@@ -82,7 +82,7 @@ func DBCore(cfg DBConfig) (DBer, error) {
 	}
 }
 
-/** sqlArgRegex 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
+/** 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
 var sqlArgRegex = regexp.MustCompile(`\$(\d+)`)
 
 /** DataBase-LogSql by:Leftyer dt:2024-08-06 */
@@ -103,7 +103,7 @@ func LogSql(sql string, args ...any) string {
 	})
 }
 
-/** Placeholders 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */
+/** 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */
 func Placeholders(n int) string {
 	if n <= 0 {
 		return ``

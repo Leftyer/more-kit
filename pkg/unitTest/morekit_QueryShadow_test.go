@@ -13,7 +13,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** TestQueryShadowUnmarshalAndMap: shadow 字段接收 JSON、mapper 拷入 Dto、审计字段同步到 Dto by:Leftyer dt:2024-08-06 */
+/** shadow 字段接收 JSON、mapper 拷入 Dto、审计字段同步到 Dto by:Leftyer dt:2024-08-06 */
 func TestQueryShadowUnmarshalAndMap(t *testing.T) {
 	raw := []byte(`{"id":"n1","title":"菜单","icon":"HomeOutlined","tag":"moreUser","parentId":"p1","categoryType":4,"categoryStatus":1,"sortOrder":3,"categoryTypeIn":[1,4]}`)
 	var q kitrepository.SysCategoryQuery
@@ -28,7 +28,7 @@ func TestQueryShadowUnmarshalAndMap(t *testing.T) {
 	}
 }
 
-/** TestQueryShadowUserAndRole: OrgList/IgnoreRoot/User 模糊字段与 RoleQuery 的拷贝 by:Leftyer dt:2024-08-06 */
+/** OrgList/IgnoreRoot/User 模糊字段与 RoleQuery 的拷贝 by:Leftyer dt:2024-08-06 */
 func TestQueryShadowUserAndRole(t *testing.T) {
 	raw := []byte(`{"accountNo":"admin","IgnoreRoot":true,"orgList":[{"orgCode":"o1"}],"accountLike":"a"}`)
 	var q kitrepository.SysUserQuery
@@ -51,7 +51,7 @@ func TestQueryShadowUserAndRole(t *testing.T) {
 	}
 }
 
-/** TestQueryShadowLogOperatorInfo: 日志查询不再强制 operatorInfo；传入时指针正确落点 by:Leftyer dt:2024-08-06 */
+/** 日志查询不再强制 operatorInfo；传入时指针正确落点 by:Leftyer dt:2024-08-06 */
 func TestQueryShadowLogOperatorInfo(t *testing.T) {
 	var q kitrepository.SysLogQuery
 	if err := json.Unmarshal([]byte(`{"logTitleLike":"登录"}`), &q); err != nil {
@@ -74,7 +74,7 @@ func TestQueryShadowLogOperatorInfo(t *testing.T) {
 	}
 }
 
-/** TestQueryShadowCurrentUserInfo: 登录上下文访问 shadow 字段（原先走嵌入路径）不受影响 by:Leftyer dt:2024-08-06 */
+/** 登录上下文访问 shadow 字段（原先走嵌入路径）不受影响 by:Leftyer dt:2024-08-06 */
 func TestQueryShadowCurrentUserInfo(t *testing.T) {
 	var q kitrepository.SysUserQuery
 	payload := []byte(`{"accountNo":"op","accountPwd":"secret","wkNo":"w1","phone":"138"}`)
@@ -86,7 +86,7 @@ func TestQueryShadowCurrentUserInfo(t *testing.T) {
 	}
 }
 
-/** TestResetTablesRollsBack 种子语句写坏时，前面已执行的 DELETE 必须一起回滚 by:Leftyer dt:2024-08-06 */
+/** 种子语句写坏时，前面已执行的 DELETE 必须一起回滚 by:Leftyer dt:2024-08-06 */
 func TestResetTablesRollsBack(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
@@ -114,7 +114,7 @@ func TestResetTablesRollsBack(t *testing.T) {
 	}
 }
 
-/** TestResetTablesRejectsBadName 非法表名在任何写操作前就被拒 by:Leftyer dt:2024-08-06 */
+/** 非法表名在任何写操作前就被拒 by:Leftyer dt:2024-08-06 */
 func TestResetTablesRejectsBadName(t *testing.T) {
 	db := openSchemaDB(t)
 	done, err := morekit.DBResetTables(kitrepository.SystemContext(context.Background()), db, []string{`sys_dict; DROP TABLE sys_user`}, nil)
@@ -126,7 +126,7 @@ func TestResetTablesRejectsBadName(t *testing.T) {
 	}
 }
 
-/** TestResetTablesMultiTableNoFalseDone 两表批次里第二张表种子写坏时，返回的已完成列表必须为空 by:Leftyer dt:2024-08-06 */
+/** 两表批次里第二张表种子写坏时，返回的已完成列表必须为空 by:Leftyer dt:2024-08-06 */
 func TestResetTablesMultiTableNoFalseDone(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
@@ -154,7 +154,7 @@ func TestResetTablesMultiTableNoFalseDone(t *testing.T) {
 	}
 }
 
-/** TestRepositorySetLoggerNil 宿主传 nil 时保留默认日志函数，错误路径不能空指针 by:Leftyer dt:2024-08-06 */
+/** 宿主传 nil 时保留默认日志函数，错误路径不能空指针 by:Leftyer dt:2024-08-06 */
 func TestRepositorySetLoggerNil(t *testing.T) {
 	db := newKitRepoSysDB(t)
 	repo := kitrepository.BaseRepo[kitrepository.SysUser](db, `no_such_table`, func(dto kitrepository.SysUserDto, sb *strings.Builder) ([]any, error) { return nil, nil })
@@ -165,7 +165,7 @@ func TestRepositorySetLoggerNil(t *testing.T) {
 	}
 }
 
-/** TestDBUpVersionRejectsEmpty 空版本写库会把库里 CurrtVersion 冲成空串，必须直接拒绝 by:Leftyer dt:2024-08-06 */
+/** 空版本写库会把库里 CurrtVersion 冲成空串，必须直接拒绝 by:Leftyer dt:2024-08-06 */
 func TestDBUpVersionRejectsEmpty(t *testing.T) {
 	db := openSchemaDB(t)
 	if err := morekit.DBUpVersion(kitrepository.SystemContext(context.Background()), db, ``); err == nil {
@@ -176,7 +176,7 @@ func TestDBUpVersionRejectsEmpty(t *testing.T) {
 	}
 }
 
-/** TestBootstrapValidatesRequiredFields 缺库名或缓存目录名时直接报错，不落盘 by:Leftyer dt:2024-08-06 */
+/** 缺库名或缓存目录名时直接报错，不落盘 by:Leftyer dt:2024-08-06 */
 func TestBootstrapValidatesRequiredFields(t *testing.T) {
 	if _, err := morekit.Bootstrap(morekit.BootstrapConfig{}); err == nil ||
 		!strings.Contains(err.Error(), `数据库名不能为空`) {

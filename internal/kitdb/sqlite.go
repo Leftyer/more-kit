@@ -20,15 +20,15 @@ import (
 /** 表名白名单 by:Leftyer dt:2024-08-06 */
 var tableNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-/** dbNamePattern 数据库名白名单 by:Leftyer dt:2024-08-06 */
+/** 数据库名白名单 by:Leftyer dt:2024-08-06 */
 var dbNamePattern = regexp.MustCompile(`^[A-Za-z0-9_\-]+$`)
 
-/** sqliteDB SQLite 连接持有者 by:Leftyer dt:2024-08-06 */
+/** SQLite 连接持有者 by:Leftyer dt:2024-08-06 */
 type sqliteDB struct {
 	db *sql.DB
 }
 
-/** buildDsn 拼装连接串 by:Leftyer dt:2024-08-06 */
+/** 拼装连接串 by:Leftyer dt:2024-08-06 */
 func buildDsn(dbPath, dbName, password string) string {
 	dsn := filepath.Join(dbPath, dbName+`.db`)
 	if password != `` {
@@ -38,7 +38,7 @@ func buildDsn(dbPath, dbName, password string) string {
 	return dsn + `?_journal_mode=WAL&_busy_timeout=5000`
 }
 
-/** openSQLite 打开 SQLite 库并按需建目录 by:Leftyer dt:2024-08-06 */
+/** 打开 SQLite 库并按需建目录 by:Leftyer dt:2024-08-06 */
 func openSQLite(cfg DBConfig) (DBer, error) {
 	if cfg.DBName == `` {
 		return nil, fmt.Errorf(`SQLite 数据库名不能为空`)
@@ -97,7 +97,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	return &sqliteDB{db: db}, nil
 }
 
-/** defaultSQLiteDir 只读安装目录下的兜底数据目录 by:Leftyer dt:2024-08-06 */
+/** 只读安装目录下的兜底数据目录 by:Leftyer dt:2024-08-06 */
 func defaultSQLiteDir() string {
 	dir, err := os.UserConfigDir()
 	if err != nil || dir == `` {
@@ -109,7 +109,7 @@ func defaultSQLiteDir() string {
 /** sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Raw() any { return d.db }
 
-/** Checkpoint 把 WAL 归并进主库 by:Leftyer dt:2024-08-06 */
+/** 把 WAL 归并进主库 by:Leftyer dt:2024-08-06 */
 func Checkpoint(ctx context.Context, db DBer) error {
 	var busy, logPages, checked int
 	if err := db.QueryRow(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &logPages, &checked); err != nil {
@@ -129,12 +129,12 @@ func (d *sqliteDB) Close() error {
 	return d.db.Close()
 }
 
-/** sqlQueryer 只读查询能力 by:Leftyer dt:2024-08-06 */
+/** 只读查询能力 by:Leftyer dt:2024-08-06 */
 type sqlQueryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-/** sqliteTableNames 取全部用户表名 by:Leftyer dt:2024-08-06 */
+/** 取全部用户表名 by:Leftyer dt:2024-08-06 */
 func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
 	rows, err := q.QueryContext(ctx, `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
 	if err != nil {
@@ -153,7 +153,7 @@ func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
 	return list, rows.Err()
 }
 
-/** sqliteTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2024-08-06 */
+/** 用 pragma table_info 取列元信息 by:Leftyer dt:2024-08-06 */
 func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]ColumnInfo, error) {
 	if !tableNamePattern.MatchString(tbl) {
 		return nil, fmt.Errorf(`无效的表名 %q`, tbl)

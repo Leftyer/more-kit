@@ -12,10 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-/** pgDB PostgreSQL 连接持有者 by:Leftyer dt:2024-08-06 */
+/** PostgreSQL 连接持有者 by:Leftyer dt:2024-08-06 */
 type pgDB struct{ pool *pgxpool.Pool }
 
-/** openPostgreSQL 建立 PostgreSQL 连接池 by:Leftyer dt:2024-08-06 */
+/** 建立 PostgreSQL 连接池 by:Leftyer dt:2024-08-06 */
 func openPostgreSQL(cfg DBConfig) (DBer, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -47,12 +47,12 @@ func (d *pgDB) Raw() any { return d.pool }
 /** pgDB.Close 关闭连接池 by:Leftyer dt:2024-08-06 */
 func (d *pgDB) Close() error { d.pool.Close(); return nil }
 
-/** pgQueryer 只读查询能力 by:Leftyer dt:2024-08-06 */
+/** 只读查询能力 by:Leftyer dt:2024-08-06 */
 type pgQueryer interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-/** pgTableNames 取 public 下全部表名 by:Leftyer dt:2024-08-06 */
+/** 取 public 下全部表名 by:Leftyer dt:2024-08-06 */
 func pgTableNames(ctx context.Context, q pgQueryer) ([]string, error) {
 	rows, err := q.Query(ctx, `SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`)
 	if err != nil {
@@ -71,7 +71,7 @@ func pgTableNames(ctx context.Context, q pgQueryer) ([]string, error) {
 	return list, rows.Err()
 }
 
-/** pgTableColumns 取指定表的列元信息 by:Leftyer dt:2024-08-06 */
+/** 取指定表的列元信息 by:Leftyer dt:2024-08-06 */
 func pgTableColumns(ctx context.Context, q pgQueryer, tbl string) ([]ColumnInfo, error) {
 	rows, err := q.Query(ctx, `SELECT column_name,data_type,udt_name,is_nullable,column_default,ordinal_position FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tbl)
 	if err != nil {
@@ -104,19 +104,19 @@ func (d *pgDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, e
 	return pgTableColumns(ctx, d.pool, tbl)
 }
 
-/** pgResult 写操作结果包装 by:Leftyer dt:2024-08-06 */
+/** 写操作结果包装 by:Leftyer dt:2024-08-06 */
 type pgResult struct{ cmdTag pgconn.CommandTag }
 
 /** pgResult.RowsAffected 返回影响行数 by:Leftyer dt:2024-08-06 */
 func (r pgResult) RowsAffected() (int64, error) { return r.cmdTag.RowsAffected(), nil }
 
-/** pgRows 多行结果集包装 by:Leftyer dt:2024-08-06 */
+/** 多行结果集包装 by:Leftyer dt:2024-08-06 */
 type pgRows struct{ pgx.Rows }
 
 /** pgRows.Close 关闭结果集 by:Leftyer dt:2024-08-06 */
 func (r pgRows) Close() error { r.Rows.Close(); return nil }
 
-/** pgRow 单行结果包装 by:Leftyer dt:2024-08-06 */
+/** 单行结果包装 by:Leftyer dt:2024-08-06 */
 type pgRow struct{ row pgx.Row }
 
 /** pgRow.RowScan 扫描单行 by:Leftyer dt:2024-08-06 */

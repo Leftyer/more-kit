@@ -14,14 +14,14 @@ const (
 	modeAppend  = `append`
 )
 
-/** Edit 是依据真实文件生成的一次精确替换或末尾追加 by:Leftyer dt:2024-08-06 */
+/** 是依据真实文件生成的一次精确替换或末尾追加 by:Leftyer dt:2024-08-06 */
 type Edit struct {
 	Mode string
 	Old  string
 	New  string
 }
 
-/** ContainsPlaceholder 拒绝规划说明或上游引用被当成真实代码执行 by:Leftyer dt:2024-08-06 */
+/** 拒绝规划说明或上游引用被当成真实代码执行 by:Leftyer dt:2024-08-06 */
 func ContainsPlaceholder(value string) bool {
 	lower := strings.ToLower(strings.TrimSpace(value))
 	for _, marker := range []string{
@@ -35,7 +35,7 @@ func ContainsPlaceholder(value string) bool {
 	return false
 }
 
-/** Parse 只接受完整 JSON 修改单，并区分空字符串删除与缺失 new 字段 by:Leftyer dt:2024-08-06 */
+/** 只接受完整 JSON 修改单，并区分空字符串删除与缺失 new 字段 by:Leftyer dt:2024-08-06 */
 func Parse(raw string) ([]Edit, error) {
 	raw = strings.TrimSpace(raw)
 	if strings.HasPrefix(raw, "```") {

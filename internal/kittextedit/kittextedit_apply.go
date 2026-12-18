@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-/** Apply 在内存中按顺序应用修改，所有锚点通过后才允许写盘 by:Leftyer dt:2024-08-06 */
+/** 在内存中按顺序应用修改，所有锚点通过后才允许写盘 by:Leftyer dt:2024-08-06 */
 func Apply(data []byte, edits []Edit) (string, int, error) {
 	text := string(data)
 	changed := 0

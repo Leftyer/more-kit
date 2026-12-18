@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-/** ListLoadedOllamaModels 查询 Ollama 当前已加载模型及实际内存占用 by:Leftyer dt:2024-08-06 */
+/** 查询 Ollama 当前已加载模型及实际内存占用 by:Leftyer dt:2024-08-06 */
 func ListLoadedOllamaModels(ctx context.Context, baseURL string) ([]OllamaLoadedModel, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, `/`)+`/api/ps`, nil)
 	if err != nil {
@@ -45,7 +45,7 @@ func ListLoadedOllamaModels(ctx context.Context, baseURL string) ([]OllamaLoaded
 	return models, nil
 }
 
-/** UnloadOllamaModel 仅从内存卸载指定模型，不删除本地模型文件 by:Leftyer dt:2024-08-06 */
+/** 仅从内存卸载指定模型，不删除本地模型文件 by:Leftyer dt:2024-08-06 */
 func UnloadOllamaModel(ctx context.Context, baseURL, model string) error {
 	model = strings.TrimSpace(model)
 	if model == `` {
@@ -78,7 +78,7 @@ func UnloadOllamaModel(ctx context.Context, baseURL, model string) error {
 	return nil
 }
 
-/** bytesToMB 字节转换为向上取整的 MB，避免小占用被忽略 by:Leftyer dt:2024-08-06 */
+/** 字节转换为向上取整的 MB，避免小占用被忽略 by:Leftyer dt:2024-08-06 */
 func bytesToMB(value int64) int {
 	if value <= 0 {
 		return 0

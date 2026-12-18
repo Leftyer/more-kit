@@ -14,10 +14,10 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
-/** defaultBodyLimit 非上传类 JSON 请求体上限 1MB，够全量配置下发，也挡住构造超大 body 打满内存 by:Leftyer dt:2024-08-06 */
+/** 非上传类 JSON 请求体上限 1MB，够全量配置下发，也挡住构造超大 body 打满内存 by:Leftyer dt:2024-08-06 */
 const defaultBodyLimit int64 = 1 << 20
 
-/** EngineConfig 引擎装配参数，空值走默认 by:Leftyer dt:2024-08-06 */
+/** 引擎装配参数，空值走默认 by:Leftyer dt:2024-08-06 */
 type EngineConfig struct {
 	GinMode        string
 	CORSOrigins    []string
@@ -28,11 +28,11 @@ type EngineConfig struct {
 	SwaggerPath    string
 	SPADir         string
 	IndexPath      string
-	/** BodyLimit 非 multipart 请求体上限，<=0 走 1MB 默认；multipart 由各上传路由自带 MaxBytesReader 单独收紧 by:Leftyer dt:2024-08-06 */
+	/** 非 multipart 请求体上限，<=0 走 1MB 默认；multipart 由各上传路由自带 MaxBytesReader 单独收紧 by:Leftyer dt:2024-08-06 */
 	BodyLimit int64
 }
 
-/** NewEngine 装配引擎并返回业务路由组，宿主只在其上挂路由 by:Leftyer dt:2024-08-06 */
+/** 装配引擎并返回业务路由组，宿主只在其上挂路由 by:Leftyer dt:2024-08-06 */
 func NewEngine(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup) {
 	gin.SetMode(mode(cfg.GinMode))
 	engine := gin.New()
@@ -54,7 +54,7 @@ func NewEngine(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup) {
 	return engine, api
 }
 
-/** BodyLimit 挡住超大请求体：有 Content-Length 且超限直接 413，没声明的挂 MaxBytesReader 兜住读空 by:Leftyer dt:2024-08-06 */
+/** 挡住超大请求体：有 Content-Length 且超限直接 413，没声明的挂 MaxBytesReader 兜住读空 by:Leftyer dt:2024-08-06 */
 func BodyLimit(max int64) gin.HandlerFunc {
 	if max <= 0 {
 		max = defaultBodyLimit
@@ -72,7 +72,7 @@ func BodyLimit(max int64) gin.HandlerFunc {
 	}
 }
 
-/** mode 未显式指定 gin 模式时读 GIN_MODE，再退回发布模式 by:Leftyer dt:2024-08-06 */
+/** 未显式指定 gin 模式时读 GIN_MODE，再退回发布模式 by:Leftyer dt:2024-08-06 */
 func mode(value string) string {
 	if value != `` {
 		return value
@@ -83,7 +83,7 @@ func mode(value string) string {
 	return gin.ReleaseMode
 }
 
-/** orDefault 空值取默认 by:Leftyer dt:2024-08-06 */
+/** 空值取默认 by:Leftyer dt:2024-08-06 */
 func orDefault(value, fallback string) string {
 	if value == `` {
 		return fallback

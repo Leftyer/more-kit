@@ -21,7 +21,7 @@ const (
 	fileNewDir   = `new`
 )
 
-/** init 创建用例共用的临时目录 by:Leftyer dt:2024-08-06 */
+/** 创建用例共用的临时目录 by:Leftyer dt:2024-08-06 */
 func init() {
 	_ = os.MkdirAll(tmp, 0o755)
 }
@@ -406,7 +406,7 @@ func BenchmarkGobRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobRead End ==========`)
 }
 
-/** newFormFile 构造真实 multipart 表单，返回可用的 FileHeader（手工构造的 FileHeader 没有底层数据无法 Open） by:Leftyer dt:2024-08-06 */
+/** 构造真实 multipart 表单，返回可用的 FileHeader（手工构造的 FileHeader 没有底层数据无法 Open） by:Leftyer dt:2024-08-06 */
 func newFormFile(t testing.TB, field, filename string, content []byte) *multipart.FileHeader {
 	t.Helper()
 	var buf bytes.Buffer
@@ -476,7 +476,7 @@ func TestSafeFileName(t *testing.T) {
 	fmt.Println(`========== TestSafeFileName End ==========`)
 }
 
-/** TestFileAtomicAndProbe 验证原子写入、普通文件存在性和文本类型特判 by:Leftyer dt:2024-08-06 */
+/** 验证原子写入、普通文件存在性和文本类型特判 by:Leftyer dt:2024-08-06 */
 func TestFileAtomicAndProbe(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, `main.go`)
@@ -500,7 +500,7 @@ func TestFileAtomicAndProbe(t *testing.T) {
 	}
 }
 
-/** TestFileReadProjectTextFile 验证正常读取、路径越界、类型、大小与二进制限制 by:Leftyer dt:2024-08-06 */
+/** 验证正常读取、路径越界、类型、大小与二进制限制 by:Leftyer dt:2024-08-06 */
 func TestFileReadProjectTextFile(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, `main.go`)
@@ -530,7 +530,7 @@ func TestFileReadProjectTextFile(t *testing.T) {
 	}
 }
 
-/** TestSafeFileNameReserved  Windows 设备名与纯点名一律回退 export，正常名保持原样 by:Leftyer dt:2024-08-06 */
+/** Windows 设备名与纯点名一律回退 export，正常名保持原样 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameReserved(t *testing.T) {
 	cases := map[string]string{`CON`: `export`, `con.txt`: `export`, `COM1`: `export`, `LPT9.csv`: `export`, `..`: `export`, `  .  `: `export`, ``: `export`, `报表`: `报表`, `a:b*c?.xlsx`: `a_b_c_.xlsx`, `console.xlsx`: `console.xlsx`}
 	for in, want := range cases {
@@ -540,7 +540,7 @@ func TestSafeFileNameReserved(t *testing.T) {
 	}
 }
 
-/** TestUploadFileRejectsEscape 子目录越界必须在上传前被拒 by:Leftyer dt:2024-08-06 */
+/** 子目录越界必须在上传前被拒 by:Leftyer dt:2024-08-06 */
 func TestUploadFileRejectsEscape(t *testing.T) {
 	cfg := morekit.FileConfig{UploadRoot: t.TempDir()}
 	for _, sub := range []string{`../escape`, `a/../../b`} {
@@ -559,7 +559,7 @@ func TestUploadFileRejectsEscape(t *testing.T) {
 	}
 }
 
-/** TestUploadSmallFileStreamed UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） by:Leftyer dt:2024-08-06 */
+/** UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） by:Leftyer dt:2024-08-06 */
 func TestUploadSmallFileStreamed(t *testing.T) {
 	root := t.TempDir()
 	cfg := morekit.FileConfig{UploadRoot: root, UploadMode: 1}
@@ -577,7 +577,7 @@ func TestUploadSmallFileStreamed(t *testing.T) {
 	}
 }
 
-/** TestReadProjectTextFileUnlimited maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 by:Leftyer dt:2024-08-06 */
+/** maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 by:Leftyer dt:2024-08-06 */
 func TestReadProjectTextFileUnlimited(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, `note.go`)
@@ -592,7 +592,7 @@ func TestReadProjectTextFileUnlimited(t *testing.T) {
 	}
 }
 
-/** newUploadHeader 用内存 multipart 造一个 *multipart.FileHeader by:Leftyer dt:2024-08-06 */
+/** 用内存 multipart 造一个 *multipart.FileHeader by:Leftyer dt:2024-08-06 */
 func newUploadHeader(t *testing.T, name string, data []byte) *multipart.FileHeader {
 	t.Helper()
 	body := new(bytes.Buffer)
@@ -615,7 +615,7 @@ func newUploadHeader(t *testing.T, name string, data []byte) *multipart.FileHead
 	return form.File[`file`][0]
 }
 
-/** TestSafeFileNameClipsLongName 超长文件名按上限截主体、保留扩展名，避免落盘时整段被文件系统拒掉 by:Leftyer dt:2024-08-06 */
+/** 超长文件名按上限截主体、保留扩展名，避免落盘时整段被文件系统拒掉 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameClipsLongName(t *testing.T) {
 	long := strings.Repeat(`长`, 300) + `.txt`
 	got := kitfile.SafeFileName(long)
@@ -627,7 +627,7 @@ func TestSafeFileNameClipsLongName(t *testing.T) {
 	}
 }
 
-/** TestSafeFileNameStripsControlChars 控制字符会被 Win32 判非法名，必须整段清掉 by:Leftyer dt:2024-08-06 */
+/** 控制字符会被 Win32 判非法名，必须整段清掉 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameStripsControlChars(t *testing.T) {
 	got := kitfile.SafeFileName("报\x00告\x01.txt")
 	if strings.ContainsAny(got, "\x00\x01") {
@@ -638,7 +638,7 @@ func TestSafeFileNameStripsControlChars(t *testing.T) {
 	}
 }
 
-/** TestIsTextFileCoversDocsAndDotfiles 项目里的 README.md 与 .gitignore 都属于可编辑文本 by:Leftyer dt:2024-08-06 */
+/** 项目里的 README.md 与 .gitignore 都属于可编辑文本 by:Leftyer dt:2024-08-06 */
 func TestIsTextFileCoversDocsAndDotfiles(t *testing.T) {
 	for _, name := range []string{`README.md`, `notes.txt`, `build.ps1`, `.gitignore`, `.npmrc`, `go.mod`} {
 		if !kitfile.IsTextFile(name) {

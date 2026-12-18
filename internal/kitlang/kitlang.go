@@ -13,7 +13,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitfile"
 )
 
-/** FindGoCommand 按 PATH、显式 GOROOT、平台常见目录顺序定位 Go，禁止读取编译期 GOROOT by:Leftyer dt:2024-08-06 */
+/** 按 PATH、显式 GOROOT、平台常见目录顺序定位 Go，禁止读取编译期 GOROOT by:Leftyer dt:2024-08-06 */
 func FindGoCommand() (string, error) {
 	if path, err := exec.LookPath(`go`); err == nil {
 		return path, nil

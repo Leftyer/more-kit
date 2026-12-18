@@ -1,10 +1,30 @@
-<!-- ========================================================= -->
-<!-------------------------- more-kit --------------------------->
-<!-- ========================================================= -->
+<div align="center">
 
- # more-kit
- Less can be more.
+# more-kit
 
+**Go infrastructure for the more family — Less can be more.**
+
+*Device, file, JSON, GOB, encryption, date utilities, generic repository, mapper and the cross-repo sync gate.*
+
+<br>
+
+![go](https://img.shields.io/badge/Go-1.27-00add8)
+![module](https://img.shields.io/badge/module-github.com%2FLeftyer%2Fmore--kit-00add8)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+</div>
+
+---
+
+## 一、这是什么
+
+`more-kit` 是 more 全家的 Go 底座：能被十多个仓库同时依赖的机器码、文件、加密、日期、泛型仓储与跨仓门禁都收在这里，业务一行不进来。
+
+一句话：**more-kit：定位内核底座 ——托塔罗汉（Suvinda）：手托一塔，托住上面所有的楼**。
+
+- **单模块多包**：主模块 `github.com/Leftyer/more-kit`，子模块 `shell` 与 `http` 独立打 tag
+- **零业务**：只放可复用的能力，任何 `more*` 业务概念都不许下沉到这里
+- **可命令行自证**：`morekit` CLI 每个能力域都有对应子命令，改完当场能跑
  ## Install
  ```bash
  go install github.com/Leftyer/more-kit@latest

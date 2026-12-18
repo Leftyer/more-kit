@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** fileUploadUsage 文件上传的调用示例文案 by:Leftyer dt:2024-08-06 */
+/** 文件上传的调用示例文案 by:Leftyer dt:2024-08-06 */
 var fileUploadUsage = `Example usage in code:
 result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)
 if err != nil { log.Fatal(err) }
@@ -75,7 +75,7 @@ const (
 	fileOpWrite = `write`
 )
 
-/** runFile 分发文件与目录子命令并输出结果 by:Leftyer dt:2024-08-06 */
+/** 分发文件与目录子命令并输出结果 by:Leftyer dt:2024-08-06 */
 func runFile(fs *flag.FlagSet) {
 	var (
 		cmd      = fs.String(`c`, ``, `sub-command: copy|exist|read|readlarge|write|upload|buildname`)

@@ -41,7 +41,7 @@ type ollamaChunk struct {
 	EvalCount       int    `json:"eval_count"`
 }
 
-/** chatStreamOllama 解析 Ollama /api/chat NDJSON by:Leftyer dt:2024-08-06 */
+/** 解析 Ollama /api/chat NDJSON by:Leftyer dt:2024-08-06 */
 func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Message, tools []Tool, format any, opts map[string]any, keepAlive string, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)
@@ -138,7 +138,7 @@ type openAIChunk struct {
 	} `json:"error"`
 }
 
-/** chatStreamOpenAI 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 by:Leftyer dt:2024-08-06 */
+/** 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 by:Leftyer dt:2024-08-06 */
 func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messages []Message, tools []Tool, format any, opts map[string]any, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)

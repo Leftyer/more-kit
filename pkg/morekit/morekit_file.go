@@ -43,17 +43,17 @@ func FileWrite(filePath string, content string, isAppend bool) error {
 	return kitfile.WriteFile(filePath, content, isAppend)
 }
 
-/** PathExists 判断路径是否存在（文件或目录皆可），空串判否 by:Leftyer dt:2024-08-06 */
+/** 判断路径是否存在（文件或目录皆可），空串判否 by:Leftyer dt:2024-08-06 */
 func PathExists(path string) bool {
 	return kitfile.PathExists(path)
 }
 
-/** DirExists 判断是否为已存在目录，不创建不清理 by:Leftyer dt:2024-08-06 */
+/** 判断是否为已存在目录，不创建不清理 by:Leftyer dt:2024-08-06 */
 func DirExists(path string) bool {
 	return kitfile.DirExists(path)
 }
 
-/** ExpandEnvPath 展开 %VAR% 与 $VAR 两种写法，未定义变量保持原样 by:Leftyer dt:2024-08-06 */
+/** 展开 %VAR% 与 $VAR 两种写法，未定义变量保持原样 by:Leftyer dt:2024-08-06 */
 func ExpandEnvPath(raw string) string {
 	return kitfile.ExpandEnvPath(raw)
 }
@@ -88,53 +88,53 @@ func FileLogger(logPath string) func(format string, args ...any) {
 	return kitfile.FileLogger(logPath)
 }
 
-/** FileWriteAtomic 原子替换项目文本文件并保留调用方指定权限 by:Leftyer dt:2024-08-06 */
+/** 原子替换项目文本文件并保留调用方指定权限 by:Leftyer dt:2024-08-06 */
 func FileWriteAtomic(path string, data []byte, mode os.FileMode) error {
 	return kitfile.WriteAtomic(path, data, mode)
 }
 
-/** FileExists 判断路径是否为已存在的非目录文件 by:Leftyer dt:2024-08-06 */
+/** 判断路径是否为已存在的非目录文件 by:Leftyer dt:2024-08-06 */
 func FileExists(path string) bool {
 	return kitfile.Exists(path)
 }
 
-/** FileIsTextFile 判断文件名是否属于允许修改的项目文本类型 by:Leftyer dt:2024-08-06 */
+/** 判断文件名是否属于允许修改的项目文本类型 by:Leftyer dt:2024-08-06 */
 func FileIsTextFile(name string) bool {
 	return kitfile.IsTextFile(name)
 }
 
-/** FileReadProjectTextFile 读取项目内文本并执行越界、类型、大小和二进制校验 by:Leftyer dt:2024-08-06 */
+/** 读取项目内文本并执行越界、类型、大小和二进制校验 by:Leftyer dt:2024-08-06 */
 func FileReadProjectTextFile(root, target string, maxBytes int64) ([]byte, os.FileMode, string, error) {
 	return kitfile.ReadProjectTextFile(root, target, maxBytes)
 }
 
-/** TextEdit 对外暴露结构化文本修改单 by:Leftyer dt:2024-08-06 */
+/** 对外暴露结构化文本修改单 by:Leftyer dt:2024-08-06 */
 type TextEdit = kittextedit.Edit
 
-/** TextEditParse 解析并校验 JSON 修改单 by:Leftyer dt:2024-08-06 */
+/** 解析并校验 JSON 修改单 by:Leftyer dt:2024-08-06 */
 func TextEditParse(raw string) ([]TextEdit, error) {
 	return kittextedit.Parse(raw)
 }
 
-/** TextEditApply 在内存中按顺序应用精确替换或幂等追加 by:Leftyer dt:2024-08-06 */
+/** 在内存中按顺序应用精确替换或幂等追加 by:Leftyer dt:2024-08-06 */
 func TextEditApply(data []byte, edits []TextEdit) (string, int, error) {
 	return kittextedit.Apply(data, edits)
 }
 
-/** TextEditValidateAtPath 使用真实项目文件校验修改单是否可执行 by:Leftyer dt:2024-08-06 */
+/** 使用真实项目文件校验修改单是否可执行 by:Leftyer dt:2024-08-06 */
 func TextEditValidateAtPath(root, path, operation, raw string, maxBytes int64) error {
 	return kittextedit.ValidateAtPath(root, path, operation, raw, maxBytes)
 }
 
-/** TextEditFileEdits 多文件修改单中的一个目标文件及其编辑序列 by:Leftyer dt:2024-08-06 */
+/** 多文件修改单中的一个目标文件及其编辑序列 by:Leftyer dt:2024-08-06 */
 type TextEditFileEdits = kittextedit.FileEdits
 
-/** TextEditParseProject 解析单文件或多文件（{"files":[{"path":...,"edits":[...]}]}）修改单 by:Leftyer dt:2024-08-06 */
+/** 解析单文件或多文件（{"files":[{"path":...,"edits":[...]}]}）修改单 by:Leftyer dt:2024-08-06 */
 func TextEditParseProject(raw string) ([]TextEditFileEdits, error) {
 	return kittextedit.ParseProject(raw)
 }
 
-/** TextEditValidateProjectAtPath 试运行修改单：目录目标按多文件逐文件校验 by:Leftyer dt:2024-08-06 */
+/** 试运行修改单：目录目标按多文件逐文件校验 by:Leftyer dt:2024-08-06 */
 func TextEditValidateProjectAtPath(root, raw string, maxBytes int64) error {
 	entries, err := kittextedit.ParseProject(raw)
 	if err != nil {
@@ -143,22 +143,22 @@ func TextEditValidateProjectAtPath(root, raw string, maxBytes int64) error {
 	return kittextedit.ValidateProject(root, entries, maxBytes)
 }
 
-/** TextEditApplyProject 两阶段应用多文件修改单并返回实际变更文件列表 by:Leftyer dt:2024-08-06 */
+/** 两阶段应用多文件修改单并返回实际变更文件列表 by:Leftyer dt:2024-08-06 */
 func TextEditApplyProject(root string, entries []TextEditFileEdits, maxBytes int64) ([]string, error) {
 	return kittextedit.ApplyProject(root, entries, maxBytes)
 }
 
-/** TextEditContainsPlaceholder 判断修改内容是否包含禁止执行的占位说明 by:Leftyer dt:2024-08-06 */
+/** 判断修改内容是否包含禁止执行的占位说明 by:Leftyer dt:2024-08-06 */
 func TextEditContainsPlaceholder(value string) bool {
 	return kittextedit.ContainsPlaceholder(value)
 }
 
-/** LangFindGoCommand 按 PATH、GOROOT 和平台常见目录定位 Go by:Leftyer dt:2024-08-06 */
+/** 按 PATH、GOROOT 和平台常见目录定位 Go by:Leftyer dt:2024-08-06 */
 func LangFindGoCommand() (string, error) {
 	return kitlang.FindGoCommand()
 }
 
-/** LangGoInstallCandidates 返回当前平台的 Go 常见安装路径 by:Leftyer dt:2024-08-06 */
+/** 返回当前平台的 Go 常见安装路径 by:Leftyer dt:2024-08-06 */
 func LangGoInstallCandidates(name string) []string {
 	return kitlang.GoInstallCandidates(name)
 }

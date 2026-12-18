@@ -19,7 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-/** Serve 同步绑定端口后再回调 onReady，并把运行期错误回传调用方 by:Leftyer dt:2024-08-06 */
+/** 同步绑定端口后再回调 onReady，并把运行期错误回传调用方 by:Leftyer dt:2024-08-06 */
 func Serve(server *http.Server, onReady func()) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -46,12 +46,12 @@ func Serve(server *http.Server, onReady func()) error {
 	return server.Shutdown(shutdownCtx)
 }
 
-/** NewServer 按地址与处理器组服务，读头超时默认 10 秒 by:Leftyer dt:2024-08-06 */
+/** 按地址与处理器组服务，读头超时默认 10 秒 by:Leftyer dt:2024-08-06 */
 func NewServer(addr string, handler *gin.Engine) *http.Server {
 	return &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 }
 
-/** OpenBrowser 启动后可选地打开页面，未知平台直接忽略 by:Leftyer dt:2024-08-06 */
+/** 启动后可选地打开页面，未知平台直接忽略 by:Leftyer dt:2024-08-06 */
 func OpenBrowser(url string) {
 	commands := map[string][]string{
 		`darwin`:  {`open`, url},

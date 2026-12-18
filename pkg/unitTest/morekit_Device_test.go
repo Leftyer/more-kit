@@ -294,7 +294,7 @@ func BenchmarkProcessStart(b *testing.B) {
 	fmt.Println(`========== BenchmarkProcessStart End ==========`)
 }
 
-/** memorySnapshotDB 以共享内存 SQLite 验证公共快照接口 by:Leftyer dt:2024-08-06 */
+/** 以共享内存 SQLite 验证公共快照接口 by:Leftyer dt:2024-08-06 */
 type memorySnapshotDB struct {
 	db *sql.DB
 }
@@ -343,7 +343,7 @@ func (m *memorySnapshotDB) QueryRow(ctx context.Context, query string, args ...a
 /** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Close() error { return m.db.Close() }
 
-/** TestSnapshotSQLiteStore 覆盖默认表、缺失键、UPSERT 往返和空快照语义 by:Leftyer dt:2024-08-06 */
+/** 覆盖默认表、缺失键、UPSERT 往返和空快照语义 by:Leftyer dt:2024-08-06 */
 func TestSnapshotSQLiteStore(t *testing.T) {
 	rawDB, err := sql.Open(`sqlite3`, `file:snapshot_test?mode=memory&cache=shared`)
 	if err != nil {

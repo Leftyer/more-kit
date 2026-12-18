@@ -14,7 +14,7 @@ import (
 /** 不参与回落的路径前缀，/@ 为 vite 内部资源 by:Leftyer dt:2024-08-06 */
 var passthroughPrefixes = []string{`/api/`, `/wails/`, `/@`}
 
-/** ShouldFallback 无扩展名且非接口请求时回落到首页 by:Leftyer dt:2024-08-06 */
+/** 无扩展名且非接口请求时回落到首页 by:Leftyer dt:2024-08-06 */
 func ShouldFallback(urlPath string) bool {
 	withSlash := urlPath + `/`
 	for _, prefix := range passthroughPrefixes {
@@ -25,7 +25,7 @@ func ShouldFallback(urlPath string) bool {
 	return path.Ext(urlPath) == ``
 }
 
-/** SPAHandler 给静态服务加前端路由回落，调试与生产一致，避免裸构建打开即 404 by:Leftyer dt:2024-08-06 */
+/** 给静态服务加前端路由回落，调试与生产一致，避免裸构建打开即 404 by:Leftyer dt:2024-08-06 */
 func SPAHandler(server http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ShouldFallback(r.URL.Path) {
@@ -36,7 +36,7 @@ func SPAHandler(server http.Handler) http.Handler {
 	})
 }
 
-/** AssetHandler 用内嵌资源装配 SPA 托管 by:Leftyer dt:2024-08-06 */
+/** 用内嵌资源装配 SPA 托管 by:Leftyer dt:2024-08-06 */
 func AssetHandler(fs embed.FS) http.Handler {
 	return SPAHandler(application.AssetFileServerFS(fs))
 }

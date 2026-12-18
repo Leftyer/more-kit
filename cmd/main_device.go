@@ -84,7 +84,7 @@ func runDevice(fs *flag.FlagSet) {
 	}
 }
 
-/** splitArgs 按空白切分命令行参数串 by:Leftyer dt:2024-08-06 */
+/** 按空白切分命令行参数串 by:Leftyer dt:2024-08-06 */
 func splitArgs(s string) []string {
 	return strings.Fields(s)
 }

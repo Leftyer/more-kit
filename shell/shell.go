@@ -11,7 +11,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-/** Options 桌面壳装配参数 by:Leftyer dt:2024-08-06 */
+/** 桌面壳装配参数 by:Leftyer dt:2024-08-06 */
 type Options struct {
 	/** 应用名 by:Leftyer dt:2024-08-06 */
 	Name string
@@ -33,7 +33,7 @@ type Options struct {
 	Logf func(format string, args ...any)
 }
 
-/** Run 装配并运行桌面应用，返回即进程应退出 by:Leftyer dt:2024-08-06 */
+/** 装配并运行桌面应用，返回即进程应退出 by:Leftyer dt:2024-08-06 */
 func Run(opts Options) error {
 	if opts.Mount == nil {
 		return errors.New(`缺少主窗口装配函数`)
@@ -82,7 +82,7 @@ func Run(opts Options) error {
 	return nil
 }
 
-/** focus 把窗口提到前台 by:Leftyer dt:2024-08-06 */
+/** 把窗口提到前台 by:Leftyer dt:2024-08-06 */
 func focus(win *application.WebviewWindow) {
 	if win == nil {
 		return
@@ -92,7 +92,7 @@ func focus(win *application.WebviewWindow) {
 	win.Focus()
 }
 
-/** OpenBox 创建无边框居中主窗口 by:Leftyer dt:2024-08-06 */
+/** 创建无边框居中主窗口 by:Leftyer dt:2024-08-06 */
 func OpenBox(app *application.App, url string, width int, height int) *application.WebviewWindow {
 	return app.Window.NewWithOptions(application.WebviewWindowOptions{URL: url, Frameless: true, InitialPosition: application.WindowCentered, Width: width, Height: height})
 }

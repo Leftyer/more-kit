@@ -38,7 +38,7 @@ var (
 	errCipherMisaligned = errors.New(`cipherText not block aligned`)
 )
 
-/** Md5Str 计算 MD5 十六进制 by:Leftyer dt:2024-08-06 */
+/** 计算 MD5 十六进制 by:Leftyer dt:2024-08-06 */
 func Md5Str(str string) string {
 	if str == `` {
 		return ``
@@ -47,7 +47,7 @@ func Md5Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** Sha1Str SHA1 by:Leftyer dt:2024-08-06 */
+/** SHA1 by:Leftyer dt:2024-08-06 */
 func Sha1Str(str string) string {
 	if str == `` {
 		return ``
@@ -56,7 +56,7 @@ func Sha1Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** Sha256Str SHA256 by:Leftyer dt:2024-08-06 */
+/** SHA256 by:Leftyer dt:2024-08-06 */
 func Sha256Str(str string) string {
 	if str == `` {
 		return ``
@@ -65,7 +65,7 @@ func Sha256Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** Sha512Str SHA512 by:Leftyer dt:2024-08-06 */
+/** SHA512 by:Leftyer dt:2024-08-06 */
 func Sha512Str(str string) string {
 	if str == `` {
 		return ``
@@ -74,17 +74,17 @@ func Sha512Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** HmacSha256Str HMAC-SHA256 by:Leftyer dt:2024-08-06 */
+/** HMAC-SHA256 by:Leftyer dt:2024-08-06 */
 func HmacSha256Str(str, key string) string {
 	return hmacHex(sha256.New, str, key)
 }
 
-/** HmacSha512Str HMAC-SHA512 by:Leftyer dt:2024-08-06 */
+/** HMAC-SHA512 by:Leftyer dt:2024-08-06 */
 func HmacSha512Str(str, key string) string {
 	return hmacHex(sha512.New, str, key)
 }
 
-/** hmacHex 按传入哈希函数算 HMAC 并返回十六进制 by:Leftyer dt:2024-08-06 */
+/** 按传入哈希函数算 HMAC 并返回十六进制 by:Leftyer dt:2024-08-06 */
 func hmacHex(newHash func() hash.Hash, str, key string) string {
 	if str == `` || key == `` {
 		return ``
@@ -94,7 +94,7 @@ func hmacHex(newHash func() hash.Hash, str, key string) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-/** AesGcmEncrypt AES-GCM 加密 by:Leftyer dt:2024-08-06 */
+/** AES-GCM 加密 by:Leftyer dt:2024-08-06 */
 func AesGcmEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
@@ -115,7 +115,7 @@ func AesGcmEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(cipherText), nil
 }
 
-/** AesGcmDecrypt AES-GCM 解密 by:Leftyer dt:2024-08-06 */
+/** AES-GCM 解密 by:Leftyer dt:2024-08-06 */
 func AesGcmDecrypt(cipherText, key string) (string, error) {
 	if cipherText == `` || key == `` {
 		return ``, errEmptyInput
@@ -144,7 +144,7 @@ func AesGcmDecrypt(cipherText, key string) (string, error) {
 	return string(plainText), nil
 }
 
-/** AesCbcEncrypt AES-CBC 加密 by:Leftyer dt:2024-08-06 */
+/** AES-CBC 加密 by:Leftyer dt:2024-08-06 */
 func AesCbcEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
@@ -167,7 +167,7 @@ func AesCbcEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(append(iv, padText...)), nil
 }
 
-/** AesCbcDecrypt AES-CBC 解密 by:Leftyer dt:2024-08-06 */
+/** AES-CBC 解密 by:Leftyer dt:2024-08-06 */
 func AesCbcDecrypt(cipherText, key string) (string, error) {
 	if cipherText == `` || key == `` {
 		return ``, errEmptyInput
@@ -197,7 +197,7 @@ func AesCbcDecrypt(cipherText, key string) (string, error) {
 	return string(plain), nil
 }
 
-/** stripPKCS7 校验并移除 PKCS7 填充 by:Leftyer dt:2024-08-06 */
+/** 校验并移除 PKCS7 填充 by:Leftyer dt:2024-08-06 */
 func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, errors.New(`invalid CBC padding`)
@@ -214,7 +214,7 @@ func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
 	return data[:len(data)-padding], nil
 }
 
-/** DesEncrypt DES 加密，仅限对接老系统 by:Leftyer dt:2024-08-06 */
+/** DES 加密，仅限对接老系统 by:Leftyer dt:2024-08-06 */
 func DesEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
@@ -237,7 +237,7 @@ func DesEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(append(iv, padText...)), nil
 }
 
-/** DesDecrypt DES 解密 by:Leftyer dt:2024-08-06 */
+/** DES 解密 by:Leftyer dt:2024-08-06 */
 func DesDecrypt(cipherText, key string) (string, error) {
 	if cipherText == `` || key == `` {
 		return ``, errEmptyInput
@@ -267,7 +267,7 @@ func DesDecrypt(cipherText, key string) (string, error) {
 	return string(plain), nil
 }
 
-/** Base64Encode 标准 Base64 编码 by:Leftyer dt:2024-08-06 */
+/** 标准 Base64 编码 by:Leftyer dt:2024-08-06 */
 func Base64Encode(str string) string {
 	if str == `` {
 		return ``
@@ -275,7 +275,7 @@ func Base64Encode(str string) string {
 	return base64.StdEncoding.EncodeToString([]byte(str))
 }
 
-/** Base64Decode 标准 Base64 解码 by:Leftyer dt:2024-08-06 */
+/** 标准 Base64 解码 by:Leftyer dt:2024-08-06 */
 func Base64Decode(str string) (string, error) {
 	if str == `` {
 		return ``, nil
@@ -284,7 +284,7 @@ func Base64Decode(str string) (string, error) {
 	return string(data), err
 }
 
-/** Base64URLEncode URL 安全 Base64 编码 by:Leftyer dt:2024-08-06 */
+/** URL 安全 Base64 编码 by:Leftyer dt:2024-08-06 */
 func Base64URLEncode(str string) string {
 	if str == `` {
 		return ``
@@ -292,7 +292,7 @@ func Base64URLEncode(str string) string {
 	return base64.URLEncoding.EncodeToString([]byte(str))
 }
 
-/** Base64URLDecode URL 安全 Base64 解码 by:Leftyer dt:2024-08-06 */
+/** URL 安全 Base64 解码 by:Leftyer dt:2024-08-06 */
 func Base64URLDecode(str string) (string, error) {
 	if str == `` {
 		return ``, nil
@@ -301,7 +301,7 @@ func Base64URLDecode(str string) (string, error) {
 	return string(data), err
 }
 
-/** RsaGenerateKey 生成 RSA 密钥对（PEM） by:Leftyer dt:2024-08-06 */
+/** 生成 RSA 密钥对（PEM） by:Leftyer dt:2024-08-06 */
 func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 	if bits <= 0 {
 		bits = 2048
@@ -322,7 +322,7 @@ func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 	return priKey, pubKey, nil
 }
 
-/** parseRsaPublicKey 兼容 PKIX(SPKI) 与 PKCS1 两种公钥 PEM by:Leftyer dt:2024-08-06 */
+/** 兼容 PKIX(SPKI) 与 PKCS1 两种公钥 PEM by:Leftyer dt:2024-08-06 */
 func parseRsaPublicKey(der []byte) (*rsa.PublicKey, error) {
 	parsed, err := x509.ParsePKIXPublicKey(der)
 	if err == nil {
@@ -339,7 +339,7 @@ func parseRsaPublicKey(der []byte) (*rsa.PublicKey, error) {
 	return key, nil
 }
 
-/** parseRsaPrivateKey 兼容 PKCS1 与 PKCS8 by:Leftyer dt:2024-08-06 */
+/** 兼容 PKCS1 与 PKCS8 by:Leftyer dt:2024-08-06 */
 func parseRsaPrivateKey(der []byte) (*rsa.PrivateKey, error) {
 	if key, err := x509.ParsePKCS1PrivateKey(der); err == nil {
 		return key, nil
@@ -355,7 +355,7 @@ func parseRsaPrivateKey(der []byte) (*rsa.PrivateKey, error) {
 	return key, nil
 }
 
-/** RsaEncrypt RSA-OAEP（SHA256）加密 by:Leftyer dt:2024-08-06 */
+/** RSA-OAEP（SHA256）加密 by:Leftyer dt:2024-08-06 */
 func RsaEncrypt(plainText, pubKey string) (string, error) {
 	if plainText == `` || pubKey == `` {
 		return ``, errEmptyInput
@@ -375,7 +375,7 @@ func RsaEncrypt(plainText, pubKey string) (string, error) {
 	return base64.StdEncoding.EncodeToString(cipherData), nil
 }
 
-/** RsaDecrypt RSA-OAEP（SHA256）解密 by:Leftyer dt:2024-08-06 */
+/** RSA-OAEP（SHA256）解密 by:Leftyer dt:2024-08-06 */
 func RsaDecrypt(cipherText, priKey string) (string, error) {
 	if cipherText == `` || priKey == `` {
 		return ``, errEmptyInput
@@ -399,7 +399,7 @@ func RsaDecrypt(cipherText, priKey string) (string, error) {
 	return string(plainData), nil
 }
 
-/** RsaSign RSA-PKCS1v15（SHA256）签名 by:Leftyer dt:2024-08-06 */
+/** RSA-PKCS1v15（SHA256）签名 by:Leftyer dt:2024-08-06 */
 func RsaSign(data, priKey string) (string, error) {
 	if data == `` || priKey == `` {
 		return ``, errEmptyInput
@@ -421,7 +421,7 @@ func RsaSign(data, priKey string) (string, error) {
 	return base64.StdEncoding.EncodeToString(signData), nil
 }
 
-/** RsaVerify RSA-PKCS1v15（SHA256）验签 by:Leftyer dt:2024-08-06 */
+/** RSA-PKCS1v15（SHA256）验签 by:Leftyer dt:2024-08-06 */
 func RsaVerify(data, sign, pubKey string) error {
 	if data == `` || sign == `` || pubKey == `` {
 		return errEmptyInput
@@ -443,12 +443,12 @@ func RsaVerify(data, sign, pubKey string) error {
 	return rsa.VerifyPKCS1v15(pub, crypto.SHA256, h.Sum(nil), signData)
 }
 
-/** UrlEncode URL 转义，用于查询串与表单编码 by:Leftyer dt:2024-08-06 */
+/** URL 转义，用于查询串与表单编码 by:Leftyer dt:2024-08-06 */
 func UrlEncode(str string) string {
 	return url.QueryEscape(str)
 }
 
-/** UrlDecode URL 反转义 by:Leftyer dt:2024-08-06 */
+/** URL 反转义 by:Leftyer dt:2024-08-06 */
 func UrlDecode(str string) (string, error) {
 	return url.QueryUnescape(str)
 }
@@ -462,7 +462,7 @@ const (
 	argon2MaxParallel = 32
 )
 
-/** Argon2idHash 口令哈希 by:Leftyer dt:2024-08-06 */
+/** 口令哈希 by:Leftyer dt:2024-08-06 */
 func Argon2idHash(password string) (string, error) {
 	if password == `` {
 		return ``, errors.New(`empty password`)
@@ -477,7 +477,7 @@ func Argon2idHash(password string) (string, error) {
 	return fmt.Sprintf(`$argon2id$v=19$m=65536,t=3,p=4$%s$%s`, b64Salt, b64Hash), nil
 }
 
-/** Argon2idVerify 校验口令与 Argon2id 哈希是否匹配 by:Leftyer dt:2024-08-06 */
+/** 校验口令与 Argon2id 哈希是否匹配 by:Leftyer dt:2024-08-06 */
 func Argon2idVerify(password, encodedHash string) (bool, error) {
 	if password == `` || encodedHash == `` {
 		return false, errEmptyInput
@@ -522,10 +522,10 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	return false, nil
 }
 
-/** bcryptMaxInput bcrypt 实际参与运算的最大字节数，超出部分会被丢弃或直接报错 by:Leftyer dt:2024-08-06 */
+/** bcrypt 实际参与运算的最大字节数，超出部分会被丢弃或直接报错 by:Leftyer dt:2024-08-06 */
 const bcryptMaxInput = 72
 
-/** BcryptHash Bcrypt 口令哈希 by:Leftyer dt:2024-08-06 */
+/** Bcrypt 口令哈希 by:Leftyer dt:2024-08-06 */
 func BcryptHash(password string) (string, error) {
 	if password == `` {
 		return ``, errors.New(`empty password`)
@@ -537,7 +537,7 @@ func BcryptHash(password string) (string, error) {
 	return string(bytes), nil
 }
 
-/** BcryptVerify 校验口令与 Bcrypt 哈希是否匹配 by:Leftyer dt:2024-08-06 */
+/** 校验口令与 Bcrypt 哈希是否匹配 by:Leftyer dt:2024-08-06 */
 func BcryptVerify(password, hash string) bool {
 	if password == `` || hash == `` {
 		return false
@@ -546,7 +546,7 @@ func BcryptVerify(password, hash string) bool {
 	return err == nil
 }
 
-/** bcryptInput 生成 bcrypt 入参：不足 72 字节原样返回 by:Leftyer dt:2024-08-06 */
+/** 生成 bcrypt 入参：不足 72 字节原样返回 by:Leftyer dt:2024-08-06 */
 func bcryptInput(password string) []byte {
 	if len(password) <= bcryptMaxInput {
 		return []byte(password)

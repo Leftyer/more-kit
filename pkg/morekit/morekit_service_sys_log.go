@@ -13,10 +13,10 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** LogRetainDays 审计日志保留窗口（天）：窗口内的日志拒绝删除，避免掩灭近期证据；整库重置走系统上下文不受此限 by:Leftyer dt:2024-08-06 */
+/** 审计日志保留窗口（天）：窗口内的日志拒绝删除，避免掩灭近期证据；整库重置走系统上下文不受此限 by:Leftyer dt:2024-08-06 */
 const LogRetainDays = 90
 
-/** logRemoveGuard 删除审计日志的闸门：仅保留账号或系统调用可删，且只放行超出保留窗口的记录；返回可删 id 与需回给调用方的附加说明 by:Leftyer dt:2024-08-06 */
+/** 删除审计日志的闸门：仅保留账号或系统调用可删，且只放行超出保留窗口的记录；返回可删 id 与需回给调用方的附加说明 by:Leftyer dt:2024-08-06 */
 func logRemoveGuard(ctx context.Context, ids []string) ([]string, string) {
 	if len(ids) == 0 {
 		return nil, `日志ID不能为空`
@@ -55,15 +55,15 @@ func logRemoveGuard(ctx context.Context, ids []string) ([]string, string) {
 	return allowed, note
 }
 
-/** SysLogService 审计日志服务封装 by:Leftyer dt:2024-08-06 */
+/** 审计日志服务封装 by:Leftyer dt:2024-08-06 */
 type SysLogService struct{}
 
-/** ManSysLogService 构造函数 by:Leftyer dt:2024-08-06 */
+/** 构造函数 by:Leftyer dt:2024-08-06 */
 func ManSysLogService() *SysLogService {
 	return &SysLogService{}
 }
 
-/** GetSysLogSingle 单条查询，查完由 SysLogEnrichInfo 补操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 单条查询，查完由 SysLogEnrichInfo 补操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
@@ -72,7 +72,7 @@ func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/** GetSysLogList 全量列表，附操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 全量列表，附操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
@@ -81,7 +81,7 @@ func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.S
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/** GetSysLogCount 只查总数；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 只查总数；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogCount(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
@@ -89,7 +89,7 @@ func (s *SysLogService) GetSysLogCount(ctx context.Context, query kitrepository.
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog)
 }
 
-/** GetSysLogPage 分页列表，附操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 分页列表，附操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.SysLogQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `LogInfoView`); err != nil {
 		return fail(err.Error())
@@ -98,7 +98,7 @@ func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.S
 		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
 }
 
-/** AddSysLog 绑定层唯一写入入口：只接受系统上下文，桌面端经 Wails 绑定伪造审计记录一律拒绝，服务端内部写走 addSysLog by:Leftyer dt:2024-08-06 */
+/** 绑定层唯一写入入口：只接受系统上下文，桌面端经 Wails 绑定伪造审计记录一律拒绝，服务端内部写走 addSysLog by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if !kitrepository.IsSystemContext(ctx) {
 		return fail(`审计日志只允许服务端内部写入`)
@@ -106,7 +106,7 @@ func (s *SysLogService) AddSysLog(ctx context.Context, dto kitrepository.SysLogD
 	return s.addSysLog(ctx, dto)
 }
 
-/** addSysLog 内部写入：操作人由 kitrepository.CurrentOperatorID(ctx) 取真实业务上下文，标题按库表长度截断，非导出方法不进绑定 by:Leftyer dt:2024-08-06 */
+/** 内部写入：操作人由 kitrepository.CurrentOperatorID(ctx) 取真实业务上下文，标题按库表长度截断，非导出方法不进绑定 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) addSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if dto.LogTitle == `` {
 		return fail(`日志标题不能为空`)
@@ -120,7 +120,7 @@ func (s *SysLogService) addSysLog(ctx context.Context, dto kitrepository.SysLogD
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
 
-/** EditSysLog 审计内容补录：只允许超级管理员或系统上下文，普通账号即便持有菜单编辑权限也不得改写历史审计文本 by:Leftyer dt:2024-08-06 */
+/** 审计内容补录：只允许超级管理员或系统上下文，普通账号即便持有菜单编辑权限也不得改写历史审计文本 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLogDto) kitutility.APIResult {
 	if err := requireRootOrSystem(ctx, `仅超级管理员可修改审计日志`); err != nil {
 		return fail(err.Error())
@@ -160,7 +160,7 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
 }
 
-/** RemoveSysLog 软删除：仅保留账号、且仅限超出保留窗口的记录 by:Leftyer dt:2024-08-06 */
+/** 软删除：仅保留账号、且仅限超出保留窗口的记录 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) RemoveSysLog(ctx context.Context, id string) kitutility.APIResult {
 	if err := requirePermis(ctx, `LogInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
@@ -176,7 +176,7 @@ func (s *SysLogService) RemoveSysLog(ctx context.Context, id string) kitutility.
 	return res
 }
 
-/** BatchRemoveSysLog 批量软删除：同上闸门，窗口内记录跳过并回明确条数 by:Leftyer dt:2024-08-06 */
+/** 批量软删除：同上闸门，窗口内记录跳过并回明确条数 by:Leftyer dt:2024-08-06 */
 func (s *SysLogService) BatchRemoveSysLog(ctx context.Context, ids []string) kitutility.APIResult {
 	if err := requirePermis(ctx, `LogInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())

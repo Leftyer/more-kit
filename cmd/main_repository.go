@@ -27,7 +27,7 @@ type RepoDemoDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-/** buildRepoDemoWhere: 组装 WHERE 子句和位置参数（$1, $2...） by:Leftyer dt:2024-08-06 */
+/** 组装 WHERE 子句和位置参数（$1, $2...） by:Leftyer dt:2024-08-06 */
 func buildRepoDemoWhere(dto RepoDemoDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -151,7 +151,7 @@ func repositoryDemo(fs *flag.FlagSet) int {
 	return 0
 }
 
-/** runRepository 只负责把 demo 退出码交给进程，让 defer 清理（临时库、连接）先跑完 by:Leftyer dt:2024-08-06 */
+/** 只负责把 demo 退出码交给进程，让 defer 清理（临时库、连接）先跑完 by:Leftyer dt:2024-08-06 */
 func runRepository(fs *flag.FlagSet) {
 	os.Exit(repositoryDemo(fs))
 }
