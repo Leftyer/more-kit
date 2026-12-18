@@ -6,9 +6,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdb"
-	"github.com/LeftyerPro/more-kit/internal/kitmapper"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** BizApprovalRecord 表实体：单条审批动作记录，构成审计流水 by:Leftyer dt:2024-08-06 */

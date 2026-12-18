@@ -7,7 +7,7 @@
 
  ## Install
  ```bash
- go install github.com/LeftyerPro/more-kit@latest
+ go install github.com/Leftyer/more-kit@latest
  ```
 
  ## Quick Start
@@ -17,7 +17,7 @@
 
 
 # reference
-import "github.com/LeftyerPro/more-kit/pkg/morekit"
+import "github.com/Leftyer/more-kit/pkg/morekit"
 
 ```
 
@@ -1206,7 +1206,7 @@ domains.DBManager, domains.CachePath = res.DB, res.CachePath
 新增 `pkg/kitwails` 子包，把两个宿主里逐字重复的 wails 胶水下沉（原先两仓各一份 `DefaultBoxService` / `OpenDefaultBox` / `assetHandler`）。
 
 ```go
-import "github.com/LeftyerPro/more-kit/pkg/kitwails"
+import "github.com/Leftyer/more-kit/pkg/kitwails"
 
 kitwails.Logger = domains.Logf                                    /* 沿用宿主日志文件，不设则走 log.Printf */
 app := application.New(application.Options{
@@ -1286,9 +1286,9 @@ app.RegisterService(application.NewService(kitwails.ManDefaultBoxService(app, bo
 
 1. `more-kit` 打 tag：主模块 `vX.Y.Z`，子模块 `shell/vX.Y.Z`、`http/vX.Y.Z`。
 2. `more-api` 打 tag `vX.Y.Z`，它是 `more-web/go.mod` 唯一钉住的版本。
-3. `more-web` 执行 `go get github.com/LeftyerPro/more-api@vX.Y.Z` → `go mod tidy` → 提交推送。
+3. `more-web` 执行 `go get github.com/Leftyer/more-api@vX.Y.Z` → `go mod tidy` → 提交推送。
 4. `more-ui` 执行 `npm version X.Y.Z` → 推 `vX.Y.Z` tag，GitHub Actions 用 OIDC 直接发 npm。
-5. `more-empty` / `more-daily` 执行 `go get github.com/LeftyerPro/more-kit@vX.Y.Z` 与 `github.com/LeftyerPro/more-kit/shell@vX.Y.Z`，三端再 `npm i @leftyer/ui@latest`。
+5. `more-empty` / `more-daily` 执行 `go get github.com/Leftyer/more-kit@vX.Y.Z` 与 `github.com/Leftyer/more-kit/shell@vX.Y.Z`，三端再 `npm i @leftyer/ui@latest`。
 
 发布前本地总闸（需各仓同级目录）：
   pwsh -File more-kit\tools\check-sync.ps1 -IncludeLibs

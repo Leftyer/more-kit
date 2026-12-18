@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/internal/kitmapper"
-	"github.com/LeftyerPro/more-kit/internal/kitrepository"
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 	"github.com/jinzhu/copier"
 )
 

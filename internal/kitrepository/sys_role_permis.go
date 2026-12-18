@@ -5,8 +5,8 @@ package kitrepository
 import (
 	"strings"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdb"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** SysRolePermis 表实体：一条授权，串起角色、菜单、动作，并带数据范围与不透明扩展字段 by:Leftyer dt:2024-08-06 */

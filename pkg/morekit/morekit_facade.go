@@ -3,13 +3,13 @@
 package morekit
 
 import (
-	"github.com/LeftyerPro/more-kit/internal/kitdate"
-	"github.com/LeftyerPro/more-kit/internal/kitencoding"
-	"github.com/LeftyerPro/more-kit/internal/kitexcel"
-	"github.com/LeftyerPro/more-kit/internal/kitmapper"
-	"github.com/LeftyerPro/more-kit/internal/kitnetwork"
-	"github.com/LeftyerPro/more-kit/internal/kittemplate"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdate"
+	"github.com/Leftyer/more-kit/internal/kitencoding"
+	"github.com/Leftyer/more-kit/internal/kitexcel"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitnetwork"
+	"github.com/Leftyer/more-kit/internal/kittemplate"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** MB 字节转 MB，向下取整；纯换算，不依赖 internal 层 by:Leftyer dt:2024-08-06 */

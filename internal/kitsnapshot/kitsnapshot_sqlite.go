@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitdb"
 )
 
 const defaultSnapshotTable = `state_snapshots`

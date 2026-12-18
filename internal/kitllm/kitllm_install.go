@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdevice"
+	"github.com/Leftyer/more-kit/internal/kitdevice"
 )
 
 const (

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/internal/kitmapper"
-	"github.com/LeftyerPro/more-kit/internal/kitrepository"
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestQueryShadowUnmarshalAndMap: shadow 字段接收 JSON、mapper 拷入 Dto、审计字段同步到 Dto by:Leftyer dt:2024-08-06 */

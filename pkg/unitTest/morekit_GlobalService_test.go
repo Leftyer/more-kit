@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/internal/kitrepository"
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestGetSysUserDtoMapByIdsEmpty 空列表返回空映射，重复与空串先去重再用 by:Leftyer dt:2024-08-06 */

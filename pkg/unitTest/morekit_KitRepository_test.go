@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/internal/kitrepository"
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** 仓储用例的固定主键取值，与 demo 数据保持同一套样例 by:Leftyer dt:2024-08-06 */

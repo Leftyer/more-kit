@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/internal/kitrepository"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** 审批仓储用例使用的固定业务单号 by:Leftyer dt:2024-08-06 */

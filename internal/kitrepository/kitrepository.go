@@ -19,8 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdb"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** 通用列名与列类型：SQL 拼接、列过滤、前端渲染组件都按这组值判断 by:Leftyer dt:2024-08-06 */

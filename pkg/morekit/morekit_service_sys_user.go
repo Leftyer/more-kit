@@ -10,11 +10,11 @@ import (
 	"strings"
 	"uuid"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdb"
-	"github.com/LeftyerPro/more-kit/internal/kitencryption"
-	"github.com/LeftyerPro/more-kit/internal/kitmapper"
-	"github.com/LeftyerPro/more-kit/internal/kitrepository"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitencryption"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** SysUserService 账号域服务 by:Leftyer dt:2024-08-06 */

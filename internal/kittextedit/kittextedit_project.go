@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/LeftyerPro/more-kit/internal/kitfile"
+	"github.com/Leftyer/more-kit/internal/kitfile"
 )
 
 /** FileEdits 多文件修改单中的一个目标文件及其编辑序列；Path 为空表示沿用调用方的单文件目标 by:Leftyer dt:2024-08-06 */

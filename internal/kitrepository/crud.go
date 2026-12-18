@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"sync/atomic"
 
-	"github.com/LeftyerPro/more-kit/internal/kitmapper"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitmapper"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** CurrentUserInfo 当前登录操作人快照；桌面端单进程单用户，API 端请用 ctx 级当前用户 by:Leftyer dt:2024-08-06 */

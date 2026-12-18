@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdb"
-	"github.com/LeftyerPro/more-kit/internal/kitschema"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitschema"
 )
 
 /** 重置表名白名单，禁止拼接未校验的表名 by:Leftyer dt:2024-08-06 */

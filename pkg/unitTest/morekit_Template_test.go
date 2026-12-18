@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestUnit-TplLoad by:Leftyer dt:2024-08-06 */

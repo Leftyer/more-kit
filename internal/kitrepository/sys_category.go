@@ -5,8 +5,8 @@ package kitrepository
 import (
 	"strings"
 
-	"github.com/LeftyerPro/more-kit/internal/kitdb"
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitdb"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** SysCategory 表实体：按 parentid 组织的邻接表分类节点 by:Leftyer dt:2024-08-06 */

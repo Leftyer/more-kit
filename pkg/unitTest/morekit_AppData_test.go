@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LeftyerPro/more-kit/internal/kitutility"
-	"github.com/LeftyerPro/more-kit/pkg/morekit"
+	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
 /** TestAppDataPathRejectsSeparator 应用名带分隔符或为 . / .. 时直接拒绝，不能跳出配置根目录 by:Leftyer dt:2024-08-06 */
