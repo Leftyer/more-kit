@@ -27,7 +27,7 @@
 | more-education | 0 | 0 | — |
 | more-confucianism | 0 | 0 | — |
 | more-business | 0 | 0 | — |
-| more-Artint | 0 | 0 | — |
+| more-artint | 0 | 0 | — |
 | more-resource | 1 | 0 | goconst：`查询成功` 5 处 → `msgQuery` 常量 |
 | **合计** | **113** | **0** | 无按路径豁免生产代码 |
 

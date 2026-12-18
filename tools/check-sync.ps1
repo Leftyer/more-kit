@@ -1,4 +1,4 @@
-﻿<#
+<#
 check-sync.ps1 防漂移总闸：五宿主关键不变量 + 十一库薄壳契约 + 门禁一遍过
 脚本放在 more-kit/tools 下，工作区根目录即其上一级
 用法：pwsh -File more-kit\tools\check-sync.ps1 [-SkipFront] [-SkipTest] [-IncludeLibs]
@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $repos = @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-daily')
 <# L2 子库十仓 + L3 门户，薄壳契约同源 #>
-$libRepos = @('more-tool', 'more-book', 'more-coder', 'more-language', 'more-project', 'more-education', 'more-confucianism', 'more-business', 'more-Artint', 'more-resource')
+$libRepos = @('more-tool', 'more-book', 'more-coder', 'more-language', 'more-project', 'more-education', 'more-confucianism', 'more-business', 'more-artint', 'more-resource')
 $portalRepos = @('more') + $libRepos
 <# 独立产品仓：只跟日期/署名、Go 与前端门禁，不受薄壳契约约束（自建 application.New 引导） #>
 $productRepos = @('more-stocker')
@@ -515,7 +515,7 @@ foreach ($repo in $libRepos) {
 Check '子库不建公共表' ($publicDdl.Count -eq 0) "越界建公共表：$(($publicDdl | Sort-Object -Unique) -join ', ')"
 <# 目录数据必须落库：已落库的七个领域包，前端只保留内存容器 + hydrate 注入函数，
    源码里不得再出现「≥3 条带 id 的对象字面量」这种种子形态。 #>
-$seededLibs = @{ 'more-tool' = 'Tool'; 'more-resource' = 'Resource'; 'more-confucianism' = 'Confucianism'; 'more-business' = 'Business'; 'more-education' = 'Education'; 'more-language' = 'Language'; 'more-Artint' = 'Artint' }
+$seededLibs = @{ 'more-tool' = 'Tool'; 'more-resource' = 'Resource'; 'more-confucianism' = 'Confucianism'; 'more-business' = 'Business'; 'more-education' = 'Education'; 'more-language' = 'Language'; 'more-artint' = 'Artint' }
 $noHydrate = @(); $seedLeft = @()
 foreach ($lib in $seededLibs.Keys) {
     $srcDir = Join-Path $root "$lib\frontend\packages\$lib\src"
@@ -532,7 +532,7 @@ Check '七包均由 hydrate 注入数据' ($noHydrate.Count -eq 0) "缺 hydrate 
 Check '七包无残留种子字面量' ($seedLeft.Count -eq 0) "仍有 ≥3 条 id 字面量：$($seedLeft -join ', ')"
 <# 前端不得直连浏览器存储：收藏、历史、笔记、进度、偏好一律按登录账号落私有库，
    包内只保留内存快照，localStorage/sessionStorage 只允许出现在宿主壳的登录态里。 #>
-$userStateLibs = @('more-tool', 'more-resource', 'more-confucianism', 'more-business', 'more-education', 'more-language', 'more-Artint', 'more-book', 'more-coder')
+$userStateLibs = @('more-tool', 'more-resource', 'more-confucianism', 'more-business', 'more-education', 'more-language', 'more-artint', 'more-book', 'more-coder')
 $storageUsers = @()
 foreach ($lib in $userStateLibs) {
     $srcDir = Join-Path $root "$lib\frontend\packages\$lib\src"
