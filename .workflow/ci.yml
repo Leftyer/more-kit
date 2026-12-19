@@ -1,6 +1,7 @@
 # more-kit 门禁流水线
 # 跨仓总闸 more-kit/tools/check-sync.ps1 需全部兄弟仓同级目录，CI 单仓克隆无法执行；提交前请在本地工作区执行
 # 主模块与 http 子模块在 Linux 可完整构建；shell 子模块依赖 gtk4/webkitgtk，仅做格式校验
+# 用例集中在 pkg/unitTest（纯测试包），主模块 -cover 输出为 [no statements]；覆盖率仅作参考，门禁以退出码为准
 
 version: '1.0'
 name: more-kit-ci
@@ -23,9 +24,10 @@ stages:
         commands:
           - export GOPROXY=https://goproxy.cn,direct GOSUMDB=off CGO_ENABLED=1
           - test -z "$(gofmt -l . | grep -v node_modules)"
+          - GOWORK=off go mod tidy -diff
           - go build ./...
           - go vet ./...
-          - go test ./...
+          - go test -count=1 -cover -coverpkg=./... ./...
       - step: build@golang
         name: sub_http
         displayName: http 子模块
@@ -35,9 +37,10 @@ stages:
           - cd http
           - export GOPROXY=https://goproxy.cn,direct GOSUMDB=off CGO_ENABLED=1
           - test -z "$(gofmt -l . | grep -v node_modules)"
+          - GOWORK=off go mod tidy -diff
           - go build ./...
           - go vet ./...
-          - go test ./...
+          - go test -count=1 -cover -coverpkg=./... ./...
       - step: build@golang
         name: sub_shell
         displayName: shell 子模块格式
