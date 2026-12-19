@@ -483,13 +483,33 @@ internal/...             其余领域实现包（全小写命名）
 go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 ```
 
- ## Deprecated API
+## Deprecated API
 
 已移除的历史重复别名：`FileReadJson` / `FileWriteJson`（用 `JsonRead` / `JsonWrite`）、`FileReadGob` / `FileWriteGob`（用 `GobRead` / `GobWrite`）、`FileUpload`（用 `FileUploadWithConfig`）。
 
 语义有坑、已标注废弃但仍可用：`FileIsExist`（名字像"文件存在"，实际是"路径存在"，目录也返回 true → 用 `PathExists`）、`FolderIsExist(path, isClear)`（会**创建**目录并按 `isClear` **清空**内容 → 只判存在用 `DirExists`）。
 
- ### v0.6.5 变更
+## 变更记录
+
+### v0.7.34 变更
+
+跨 v0.6.5 之后的 122 个提交：拆出 http / shell 两个子模块、PG 公共库与私有库双连接、种子与授权收口、跨仓门禁入仓。
+
+| 位置 | 变更 | 宿主影响 |
+| ---- | ---- | ---- |
+| 模块路径 | 主模块迁至 `github.com/Leftyer/more-kit`，新增子模块 `github.com/Leftyer/more-kit/http`（引擎装配、CORS、SPA 回落、开关门禁、优雅关闭）与 `github.com/Leftyer/more-kit/shell`（桌面壳装配、静态托管回落、标准服务清单） | `go.mod` 的 `require` 与 import 前缀全部改写；wails / gin 只留在子模块，主模块回到框架无关 |
+| `BootstrapConfig` | 新增 `PublicConnStr` / `BizConnStr` 与默认 `PublicDBPassword`：`sys_*` 与审批单实例落公共库，宿主自有表落私有库；`BizConnStr` 留空即单库 | 单库宿主不传新字段行为不变；分库宿主分别给两条连接串 |
+| 种子 | `SeedSysData` / `SeedApprovalMenus` / `SeedModuleReset` / `SeedModuleResetWith` / `SeedSpecs` 下沉到本仓，宿主可合并自有种子并保留产品名 | 宿主自带的种子副本可删，改调本仓入口 |
+| 表结构 | 新增 `DBInitSysSchema`，`SchemaVersion` 写入 `sys_schema_version`，启动校验不一致直接拒绝启动 | 老库升级前需重建或迁移，否则起不来 |
+| 审批 | `ManBizApprovalService` 服务族落地；审批开关运行期生效，`SyncApprovalMenus` 同步菜单与授权 | 关闭审批开关不再残留审批菜单与授权 |
+| 系统域 | `ManSysOrgService`、`ManSysRoleService`、`ManSysRolePermisService`（角色权限整体替换）、`ManExportService` 补 `ExportFormats` | 角色权限按整体替换调用，增量写法需改 |
+| 授权 | 默认拒绝；`WithCurrentUser` 取请求身份、`SystemContext` 走系统身份，二者不互相继承；`RequireActionCode` 判资源域动作；`UserId()` 统一取身份；审计日志增改收口并给删除加保留窗口与 root 闸门 | 无角色账号不再继承全量授权；匿名注册与系统调用读不到登录快照 |
+| 头像 | `GetAvatar` 读前校验用户存在，新增 `AvatarMaxBytes`（2 MB）收敛单图上限 | 按文件名探测任意 UUID 的请求开始被拒 |
+| 门禁 | `tools/check-sync.ps1` 入仓：五宿主关键不变量 + 十一库薄壳契约 + `golangci-lint`；`.workflow/ci.yml` 跑 gofmt / build / vet / test | 提交前在本地工作区跑一遍总闸 |
+
+已删除 10 个零引用导出（excel / db / file / grpc 域），仍用旧名的宿主需改；`pkg/morekit` 由 32 个按 Area 平铺的文件合并为 20 个，其余导出符号与语义不变。
+
+### v0.6.5 变更
 
 新增请求级当前用户，修掉 API 多并发串身份。
 
@@ -1319,4 +1339,21 @@ app.RegisterService(application.NewService(kitwails.ManDefaultBoxService(app, bo
 
 CI 只覆盖 6 仓：`more-kit`/`more-api`/`more-web` 跑 Go 段，`more-empty`/`more-daily`/`more-ui` 跑前端段，其余 12 仓不补流水线——跨仓总闸要在 18 仓同级目录跑，单仓克隆跑不了；`more-web` 后端要拉私有 `more-api`，CI 里按 `GIT_TOKEN` 条件注入凭据，平台没给密钥就会显式失败。发布门禁仍在本地 `check-sync.ps1 -IncludeLibs`，CI 只做单仓冒烟，不拿没在 CI 上跑绿的 yml 冒充覆盖。 by:Leftyer dt:2024-08-06
 
-本轮发布验收的实测证据（提交号、门禁摘要、遗留判定）见 `more体系-发布验收证据.md`，文件名不带日期，按发布批次归档在 `C:\Users\Administrator\WorkBuddy\<批次时间戳>\`（当前批次 `2026-12-16-17-08-12`），与工作报告同目录。 by:Leftyer dt:2024-08-06
+本轮发布验收的实测证据（提交号、门禁摘要、遗留判定）见 `more体系-发布验收证据.md`，文件名不带日期，按发布批次归档，与工作报告同目录。 by:Leftyer dt:2024-08-06
+
+## 开发速查
+
+```bash
+go build ./... && go vet ./... && gofmt -l .
+go test ./...
+go test ./pkg/unitTest -v
+```
+
+- `pkg/unitTest` 不读 `.env`，需要手动注入 `EnvConfig` 才能跑全量用例
+- 子模块 `go.mod` 里的主模块版本要跟主模块同步，否则单独构建子模块会拉到旧版
+- 换库测试先删 `<DB_NAME>.db`、`-shm`、`-wal` 三个文件，残留 WAL 会让新库复用旧页
+- 改完种子或二进制务必重新构建再启动，否则跑的还是旧二进制
+- 头像上限 2 MB（`AvatarMaxBytes`）：后端按 `file.Size` 预检后拒绝，前端同步拦截，不做静默截断
+- 产品名唯一来源 `domains.ProductName`，`UniqueID` 统一 `leftyer.<ProductName>`，前端经 `sys_dict` 的 `PRODUCTNAME` 下发
+
+编码红线：`/** */` 块注释，禁 `//` 行注释（仅 `//go:embed`、`//go:build`、`// indirect`、swag `// @`）；禁内联 style；禁废弃属性（`bordered` → `variant`）；代码紧凑，单行 `if` 可省 `{}`，lambda 不换行，非必须的 Promise 加 `void`；三方库固定版本，`@leftyer/ui` 保持 `latest`。 by:Leftyer dt:2024-08-06

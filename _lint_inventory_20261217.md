@@ -2,7 +2,7 @@
 
 ## 一、口径
 
-- 工具：`golangci-lint v2.16.0`（`C:\Users\Administrator\go\bin\golangci-lint.exe`）
+- 工具：`golangci-lint v2.16.0`（`$GOPATH/bin/golangci-lint.exe`）
 - 配置唯一真源：`more-kit\.golangci.yml`，各仓若自带同名配置必须与之字节一致
 - 启用检查器：staticcheck、gocritic、goconst、modernize、unconvert、unparam、ineffassign、misspell + gofmt(simplify)、goimports
 - 关键参数：`goconst.min-occurrences: 5`、`min-len: 3`；`unparam.check-exported: false`；`issues.max-issues-per-linter: 0`、`max-same-issues: 0`
@@ -54,10 +54,10 @@
 
 ## 五、证据与复跑
 
-- 盘点汇总：`C:\Works\Store_999_Temp\lint-final7.log`（16 行 `exit=0|issues=0`，末行 `LINT-DONE`）
-- 逐仓明细：`C:\Works\Store_999_Temp\lintq-<repo>.log`
-- 门禁输出：`C:\Works\Store_999_Temp\gate-final8.log`
+- 盘点汇总：`%TEMP%\lint-final7.log`（16 行 `exit=0|issues=0`，末行 `LINT-DONE`）
+- 逐仓明细：`%TEMP%\lintq-<repo>.log`
+- 门禁输出：`%TEMP%\gate-final8.log`
 - 复跑单仓：
-  `golangci-lint run --config C:\Works\Store_002_Code\more-kit\.golangci.yml --timeout 10m ./...`
+  `golangci-lint run --config more-kit\.golangci.yml --timeout 10m ./...`
 - 复跑门禁：
-  `pwsh -File C:\Works\Store_002_Code\more-kit\tools\check-sync.ps1 -IncludeLibs`
+  `pwsh -File more-kit\tools\check-sync.ps1 -IncludeLibs`
