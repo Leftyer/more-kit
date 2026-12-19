@@ -184,7 +184,9 @@ Check 'more-ui 视觉令牌存在' (Test-Path (Join-Path $root 'more-ui\src\toke
 
 Write-Host "`n[4b] 下沉与依赖不变量" -ForegroundColor Cyan
 foreach ($repo in @('more-empty', 'more-daily')) {
-    $mgr = ReadText (Join-Path $root "$repo\domains\managers\manager.go")
+    $mgrPath = Join-Path $root "$repo\managers\manager.go"
+    if (-not (Test-Path -LiteralPath $mgrPath)) { $mgrPath = Join-Path $root "$repo\domains\managers\manager.go" }
+    $mgr = ReadText $mgrPath
     $mgOk = $mgr -match 'moreshell\.' -and $mgr -notmatch 'GetScreen\(\)|dialog\.AddFilter|PromptForSingleSelection'
     Check "$repo 窗体逻辑走 moreshell" $mgOk 'manager.go 又内联了窗体或对话框逻辑'
     $flagHits = @()
@@ -556,13 +558,15 @@ Check 'InitConfig 每仓单写' ($initDup.Count -eq 0) "重复定义：$($initDu
 $singleHosts = @('more', 'more-empty', 'more-daily', 'more-stocker') + $libRepos
 $dualLeft = @()
 foreach ($repo in $singleHosts) {
-    $f = Join-Path $root "$repo\domains\repositories\repository.go"
-    $d = Join-Path $root "$repo\domains\domain.go"
+    $f = Join-Path $root "$repo\repositories\repository.go"
+    if (-not (Test-Path -LiteralPath $f)) { $f = Join-Path $root "$repo\domains\repositories\repository.go" }
+    $d = Join-Path $root "$repo\domains\domains.go"
+    if (-not (Test-Path -LiteralPath $d)) { $d = Join-Path $root "$repo\domains\domain.go" }
     if (-not (Test-Path -LiteralPath $f)) { $dualLeft += "$repo 无 repository.go"; continue }
     $src = ReadText $f
     if ($src -match 'BizDBName') { $dualLeft += "$repo 仍声明 BizDBName" }
     if ($src -notmatch 'DBName:\s+domains\.ProductName') { $dualLeft += "$repo DBName 未用 ProductName" }
-    if ((Test-Path -LiteralPath $d) -and (ReadText $d) -match 'PublicDB\s+morekit\.DBer') { $dualLeft += "$repo domain.go 仍声明 PublicDB" }
+    if ((Test-Path -LiteralPath $d) -and (ReadText $d) -match 'PublicDB\s+morekit\.DBer') { $dualLeft += "$repo 全局配置仍声明 PublicDB" }
 }
 Check '宿主单库且只留 DBManager 句柄' ($dualLeft.Count -eq 0) "双库回流：$($dualLeft -join ', ')"
 
