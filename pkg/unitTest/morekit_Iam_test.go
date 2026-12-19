@@ -68,34 +68,6 @@ func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 	}
 }
 
-/** 批内重复与库内已有都要跳过，只写真正新增的条数 by:Leftyer dt:2024-08-06 */
-func TestBatchAddSysRolePermisDedups(t *testing.T) {
-	ctx := kitrepository.SystemContext(context.Background())
-	withServiceDB(t)
-	roleId := seedRole(t, ctx, `role1`, `角色1`)
-	svc := morekit.ManSysRolePermisService()
-	if res := svc.AddSysRolePermis(ctx, kitrepository.SysRolePermisDto{
-		RoleId: roleId, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1,
-	}); res.Code != 1 {
-		t.Fatalf(`预置授权失败: %s`, res.Message)
-	}
-	res := svc.BatchAddSysRolePermis(ctx, []kitrepository.SysRolePermisDto{
-		{RoleId: roleId, MenuId: `menu1`, ActionId: `act1`, ResourceType: 1}, /** 库内已有 */
-		{RoleId: roleId, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 新增 */
-		{RoleId: roleId, MenuId: `menu2`, ActionId: ``, ResourceType: 1},     /** 批内重复 */
-	})
-	if res.Code != 1 || !strings.Contains(res.Message, `共 1 条`) {
-		t.Fatalf(`期望仅新增 1 条，实得 code=%v msg=%s`, res.Code, res.Message)
-	}
-	list, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: roleId})
-	if err != nil {
-		t.Fatalf(`查询失败: %v`, err)
-	}
-	if len(list) != 2 {
-		t.Fatalf(`期望库内共 2 条授权，实得 %d 条`, len(list))
-	}
-}
-
 /** 头像超过 morekit.AvatarMaxBytes 必须拒绝，文案点明上限，避免 base64 把接口与界面拖死 by:Leftyer dt:2024-08-06 */
 func TestUpAvatarRejectsOversize(t *testing.T) {
 	withServiceDB(t)
