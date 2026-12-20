@@ -249,7 +249,11 @@ func openBootstrapDB(cfg BootstrapConfig, isPG bool, name, connStr, dir string) 
 }
 
 /** 公共库承载的表：账号、组织、角色、权限、菜单、操作位、字典、日志与审批链 by:Leftyer dt:2026-12-16 */
-var publicTables = []string{`sys_user`, `sys_org`, `sys_role`, `sys_role_permis`, `sys_action`, `sys_category`, `sys_dict`, `sys_log`, `sys_user_org_role`, `biz_approval`, `biz_approval_flow`, `biz_approval_flow_node`, `biz_approval_task`, `biz_approval_record`}
+/** 系统动作表名：种子、同步、清理、重置多处引用，收敛成常量避免各处字面量漂移 by:Leftyer dt:2026-12-20 */
+const tbSysAction = `sys_action`
+
+/** 公共表清单：首次启动时从公共库补齐私有库缺失的表 by:Leftyer dt:2024-08-06 */
+var publicTables = []string{`sys_user`, `sys_org`, `sys_role`, `sys_role_permis`, tbSysAction, `sys_category`, `sys_dict`, `sys_log`, `sys_user_org_role`, `biz_approval`, `biz_approval_flow`, `biz_approval_flow_node`, `biz_approval_task`, `biz_approval_record`}
 
 /** 把旧单库里的公共表整表搬到公共库，目标表已有数据或源表缺失都跳过 by:Leftyer dt:2026-12-16 */
 func migratePublicTables(ctx context.Context, src DBer, dst DBer) error {
@@ -537,7 +541,7 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 			`sys_user`:          seedUserSpecs(),
 			`sys_role`:          seedRoleSpecs(),
 			`sys_org`:           seedOrgSpecs(),
-			`sys_action`:        seedActionSpecs(),
+			tbSysAction:         seedActionSpecs(),
 			`sys_user_org_role`: seedMemberSpecs(),
 			`sys_role_permis`:   seedPermisSpecs(true),
 			`sys_category`:      append(seedMenuSpecs(seedSettingMenus), seedMenuSpecs(seedApprovalMenus)...),
@@ -548,7 +552,7 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 		`sys_user`:          seedUserSpecs(),
 		`sys_role`:          seedRoleSpecs(),
 		`sys_org`:           seedOrgSpecs(),
-		`sys_action`:        seedActionSpecs(),
+		tbSysAction:         seedActionSpecs(),
 		`sys_user_org_role`: seedMemberSpecs(),
 		`sys_role_permis`:   seedPermisSpecs(false),
 		`sys_category`:      seedMenuSpecs(seedSettingMenus),
@@ -586,7 +590,7 @@ func seedMemberSpecs() []string {
 }
 
 /** 种子落库顺序：被引用表先写、引用表后写，map 的随机序不能用来决定外键先后 by:Leftyer dt:2026-12-20 */
-var seedTableOrder = []string{`sys_user`, `sys_role`, `sys_org`, `sys_action`, `sys_user_org_role`, `sys_role_permis`, `sys_category`, `sys_dict`}
+var seedTableOrder = []string{`sys_user`, `sys_role`, `sys_org`, tbSysAction, `sys_user_org_role`, `sys_role_permis`, `sys_category`, `sys_dict`}
 
 /** 写宿主系统表种子：按固定表序逐表执行，失败即整体启动失败 by:Leftyer dt:2026-12-20 */
 func SeedSysData(ctx context.Context, db DBer, conf SeedConfig) error {
@@ -657,7 +661,7 @@ var seedResetTables = map[string][]string{
 	`moreUser`:   {`sys_user`, `sys_user_org_role`},
 	`moreRole`:   {`sys_role`, `sys_role_permis`},
 	`moreMenu`:   {`sys_category`},
-	`moreAction`: {`sys_action`},
+	`moreAction`: {tbSysAction},
 	`moreOrg`:    {`sys_org`},
 	`moreLog`:    {`sys_log`},
 	`moreDict`:   {`sys_dict`},
