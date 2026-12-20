@@ -32,8 +32,9 @@ function ReadText([string]$path) {
 
 function Get-Sources($repo, $patterns) {
     <# 逐层剪枝：旧写法把 node_modules 整棵枚举再过滤，十八仓串跑要十几分钟；
-       剪枝后结果集一致，单次门禁由 20 分钟降到 2 分钟以内 by:Leftyer dt:2024-08-06 #>
-    $skip = '\\(node_modules|bindings|dist|wwwroot|\.git)$'
+       剪枝后结果集一致，单次门禁由 20 分钟降到 2 分钟以内 by:Leftyer dt:2024-08-06
+       build/ 与 docs/ 是 wails 脚手架与 swag 生成物，不属手写代码，一并剪枝 by:Leftyer dt:2024-08-06 #>
+    $skip = '\\(node_modules|bindings|dist|wwwroot|build|docs|vendor|\.git)$'
     $dirs = [System.Collections.Generic.List[string]]::new()
     $pending = [System.Collections.Generic.Queue[string]]::new()
     $pending.Enqueue((Join-Path $root $repo))
@@ -86,6 +87,47 @@ foreach ($repo in @($repos) + $portalRepos + $productRepos) {
         if ($real.Count -gt 0) { $hits += ($f.FullName.Replace($root + '\', '') + ':' + $real[0].LineNumber) }
     }
     Check "$repo 无 2025/2026 硬编码日期" ($hits.Count -eq 0) ($hits -join ', ')
+}
+
+Write-Host "`n[1b] 注释口径（只准 /** … by:Leftyer dt:… */；// 与单星 /* */ 零容忍）" -ForegroundColor Cyan
+<# 判定前先剥离字符串：https:// 与多行原始字符串里的提示词文本不是注释。
+   Go 白名单：//go:、// indirect、/// <reference、// @、//nolint
+   前端白名单：JSX 注释 {/* */}、块注释 /** */、/* eslint- 指令 #>
+$commentGoOk = '^(//go:|// indirect|/// <reference|// @|//nolint)'
+foreach ($repo in @($repos) + $portalRepos + $productRepos) {
+    if (-not (Test-Path -LiteralPath (Join-Path $root $repo))) { continue }
+    $goHits = @()
+    $feHits = @()
+    foreach ($f in Get-Sources $repo @('*.go')) {
+        $raw = $false
+        $n = 0
+        foreach ($line in [System.IO.File]::ReadLines($f.FullName, [System.Text.UTF8Encoding]::new($false))) {
+            $n++
+            $tick = ([regex]::Matches($line, '`')).Count
+            if ($raw) { if ($tick % 2 -eq 1) { $raw = $false }; continue }
+            if ($tick % 2 -eq 1) { $raw = $true }
+            $s = $line -replace '`[^`]*`', '``' -replace '"[^"]*"', '""' -replace "'[^']*'", "''"
+            if ($s -match '(^|\s)//') {
+                if ($s.Trim() -notmatch $commentGoOk) { $goHits += ($f.FullName.Replace($root + '\', '') + ':' + $n) }
+            }
+        }
+    }
+    foreach ($f in Get-Sources $repo @('*.ts', '*.tsx')) {
+        if ($f.FullName -notmatch '\\frontend\\src\\') { continue }
+        $n = 0
+        foreach ($line in [System.IO.File]::ReadLines($f.FullName, [System.Text.UTF8Encoding]::new($false))) {
+            $n++
+            $s = $line -replace '`[^`]*`', '``' -replace '"[^"]*"', '""' -replace "'[^']*'", "''"
+            if ($s -match '/\*(?!\*)') {
+                $t = $line.Trim()
+                if ($t -notmatch '^\{/\*' -and $t -notmatch '^/\*\*' -and $t -notmatch '^/\* eslint-') {
+                    $feHits += ($f.FullName.Replace($root + '\', '') + ':' + $n)
+                }
+            }
+        }
+    }
+    Check "$repo Go 注释只走块注释" ($goHits.Count -eq 0) (($goHits | Select-Object -First 3) -join ', ')
+    Check "$repo 前端无单星 /* */" ($feHits.Count -eq 0) (($feHits | Select-Object -First 3) -join ', ')
 }
 
 Write-Host "`n[2] admin 口令与种子单一真源" -ForegroundColor Cyan
