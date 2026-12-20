@@ -570,17 +570,28 @@ func getOrderBySql(dto any) string {
 	return ` ORDER BY ` + strings.Join(parts, `, `) + ` `
 }
 
-/** 反射取 DTO 的 Page_Index 与 Page_Size by:Leftyer dt:2024-08-06 */
+/** 反射取 DTO 的 Page_Index 与 Page_Size，非整型字段按默认值处理而不是 panic by:Leftyer dt:2026-12-20 */
 func getPaginationParams(dto any) (int, int) {
 	rv := indirectValue(reflect.ValueOf(dto))
 	if rv.Kind() != reflect.Struct {
 		return 0, 0
 	}
 	pi, ps := rv.FieldByName(`Page_Index`), rv.FieldByName(`Page_Size`)
-	if pi.IsValid() && ps.IsValid() {
-		return int(pi.Int()), int(ps.Int())
+	if !pi.IsValid() || !ps.IsValid() {
+		return 0, 0
 	}
-	return 0, 0
+	return intFieldOf(pi), intFieldOf(ps)
+}
+
+/** 整型字段取值：Kind 不符返回 0，避免 Int() 对非整型 panic 掉整个进程 by:Leftyer dt:2026-12-20 */
+func intFieldOf(v reflect.Value) int {
+	switch v.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return int(v.Int())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return int(v.Uint())
+	}
+	return 0
 }
 
 /** 解引用到非指针值；nil 指针返回零值，调用方按 Kind 判断 by:Leftyer dt:2024-08-06 */

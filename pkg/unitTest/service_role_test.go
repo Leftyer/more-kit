@@ -159,7 +159,7 @@ func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/** 默认授权回填：首轮补菜单、第二轮为零，且行数与菜单数一致 by:Leftyer dt:2024-08-06 */
+/** 默认授权回填：只补管理角色，首轮按菜单数、第二轮为零；普通角色零授权 by:Leftyer dt:2026-12-20 */
 func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -171,15 +171,18 @@ func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 			t.Fatalf(`写入分类失败: %v`, err)
 		}
 	}
-	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysRole{RoleCode: `role1`, RoleName: `角色1`}); err != nil {
+	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysRole{RoleCode: `admin`, RoleName: `管理员`}); err != nil {
 		t.Fatalf(`写入角色失败: %v`, err)
+	}
+	if err := kitrepository.SysRoleRepo(kitrepository.DBManager).Add(ctx, &kitrepository.SysRole{RoleCode: `biz`, RoleName: `业务员`}); err != nil {
+		t.Fatalf(`写入业务角色失败: %v`, err)
 	}
 	first, err := morekit.EnsureRoleMenuGrants(ctx)
 	if err != nil {
 		t.Fatalf(`首轮回填失败: %v`, err)
 	}
 	if first != 2 {
-		t.Fatalf(`两个菜单应对应 2 条授权，实际 %d`, first)
+		t.Fatalf(`管理角色两个菜单应对应 2 条授权，实际 %d`, first)
 	}
 	second, err := morekit.EnsureRoleMenuGrants(ctx)
 	if err != nil {
@@ -187,6 +190,17 @@ func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 	}
 	if second != 0 {
 		t.Fatalf(`回填必须幂等，第二轮实际补了 %d 条`, second)
+	}
+	bizRoles, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{RoleCode: `biz`})
+	if err != nil || len(bizRoles) != 1 {
+		t.Fatalf(`读取业务角色失败: %v`, err)
+	}
+	bizGrants, err := kitrepository.SysRolePermisRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRolePermisDto{RoleId: bizRoles[0].Id})
+	if err != nil {
+		t.Fatalf(`读取业务角色授权失败: %v`, err)
+	}
+	if len(bizGrants) != 0 {
+		t.Fatalf(`普通角色不得被回填授权，实际 %d 条`, len(bizGrants))
 	}
 }
 

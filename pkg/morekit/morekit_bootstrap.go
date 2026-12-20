@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/Leftyer/more-kit/internal/kitdb"
 	"github.com/Leftyer/more-kit/internal/kitrepository"
@@ -62,8 +63,8 @@ type BootstrapResult struct {
 const (
 	PublicDBName       = `morePublic`
 	PublicCacheDirName = `moreCache`
-	/** 公共库 sqlite 加密口令，全生态同一值，与服务端仓 domains.GlobalId 一致 by:Leftyer dt:2026-12-16 */
-	PublicDBPassword = `72e2bb1382cb4136add38afb35a9158e`
+	/** 公共库 sqlite 加密口令：历史常量仅作迁移凭据，实际口令由机器主密钥派生（见 kitdb.resolveDBPassword） by:Leftyer dt:2026-12-20 */
+	PublicDBPassword = LegacyGlobalId
 )
 
 /** 启动流程里的固定键名与快照表名 by:Leftyer dt:2024-08-06 */
@@ -120,6 +121,9 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf(`打开数据库失败: %w`, err)
 	}
+	/** 启动期统一预算：远端库不可达时返回可提示的错误，不把窗口挂死 by:Leftyer dt:2026-12-20 */
+	bootCtx, bootCancel := context.WithTimeout(context.Background(), bootstrapTimeout)
+	defer bootCancel()
 	var bizDB DBer
 	ok := false
 	defer func() {
@@ -137,7 +141,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		/** 旧单库把 sys_* 与业务表混放，首次接入公共库时先整表搬迁，搬不动只记日志不阻断启动；
 		  PG 分支没有历史单库形态，跳过搬迁 by:Leftyer dt:2026-12-16 */
 		if !isPG {
-			if err := migratePublicTables(context.Background(), bizDB, db); err != nil {
+			if err := migratePublicTables(bootCtx, bizDB, db); err != nil {
 				logBootstrap(cfg.Logger, `[DB][Bootstrap] 迁移公共表失败: %v`, err)
 			}
 		}
@@ -149,7 +153,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 
 	if cfg.InitData != nil {
 		if _, err := SnapshotInitOnce(store, cfg.BootStateKey, func() error {
-			return cfg.InitData(context.Background(), db)
+			return cfg.InitData(bootCtx, db)
 		}); err != nil {
 			return nil, fmt.Errorf(`初始化数据失败: %w`, err)
 		}
@@ -189,17 +193,17 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	}
 	/** 开关打开后补齐审批中心菜单与默认授权：关闭态安装、后续开启也能补上 by:Leftyer dt:2024-08-06 */
 	if cfg.EnableApproval {
-		if err := SeedApprovalMenus(context.Background(), db); err != nil {
+		if err := SeedApprovalMenus(bootCtx, db); err != nil {
 			return nil, fmt.Errorf(`初始化审批菜单失败: %w`, err)
 		}
-		if _, err := EnsureRoleMenuGrants(context.Background()); err != nil {
+		if _, err := EnsureRoleMenuGrants(bootCtx); err != nil {
 			return nil, fmt.Errorf(`回填菜单授权失败: %w`, err)
 		}
-	} else if err := PruneApprovalMenus(context.Background(), db); err != nil {
+	} else if err := PruneApprovalMenus(bootCtx, db); err != nil {
 		return nil, fmt.Errorf(`清理审批菜单失败: %w`, err)
 	}
 	if _, err := SnapshotInitOnce(store, cfg.RbacStateKey, func() error {
-		_, err := EnsureRoleMenuGrants(context.Background())
+		_, err := EnsureRoleMenuGrants(bootCtx)
 		return err
 	}); err != nil {
 		logBootstrap(cfg.Logger, `[DB][Bootstrap] 回填角色菜单授权失败: %v`, err)
@@ -207,11 +211,11 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 
 	/** 归并数据：WAL 是 sqlite 专有动作，PG 由服务端托管 by:Leftyer dt:2024-08-06 */
 	if !isPG {
-		if err := kitdb.Checkpoint(context.Background(), db); err != nil {
+		if err := kitdb.Checkpoint(bootCtx, db); err != nil {
 			logBootstrap(cfg.Logger, `[DB][Bootstrap] WAL 归并失败: %v`, err)
 		}
 		if bizDB != nil {
-			if err := kitdb.Checkpoint(context.Background(), bizDB); err != nil {
+			if err := kitdb.Checkpoint(bootCtx, bizDB); err != nil {
 				logBootstrap(cfg.Logger, `[DB][Bootstrap] 业务库 WAL 归并失败: %v`, err)
 			}
 		}
@@ -262,15 +266,25 @@ func migratePublicTables(ctx context.Context, src DBer, dst DBer) error {
 /** 按两表列交集拷贝，目标非空或源表不存在直接返回 by:Leftyer dt:2026-12-16 */
 func copyMissingTable(ctx context.Context, src DBer, dst DBer, tbl string) error {
 	dstCols, err := dst.GetTableColumns(ctx, tbl)
-	if err != nil || len(dstCols) == 0 {
+	if err != nil {
+		return fmt.Errorf(`读取目标表 %s 列失败: %w`, tbl, err)
+	}
+	if len(dstCols) == 0 {
 		return nil
 	}
 	var count int
-	if err := dst.QueryRow(ctx, `SELECT COUNT(*) FROM `+tbl).Scan(&count); err != nil || count > 0 {
+	if err := dst.QueryRow(ctx, `SELECT COUNT(*) FROM `+tbl).Scan(&count); err != nil {
+		return fmt.Errorf(`统计目标表 %s 行数失败: %w`, tbl, err)
+	}
+	/** 目标表已有行即视为搬迁完成，因此任何中途失败都不能 return nil，否则该表永远只搬一半 by:Leftyer dt:2026-12-20 */
+	if count > 0 {
 		return nil
 	}
 	srcCols, err := src.GetTableColumns(ctx, tbl)
-	if err != nil || len(srcCols) == 0 {
+	if err != nil {
+		return fmt.Errorf(`读取源表 %s 列失败: %w`, tbl, err)
+	}
+	if len(srcCols) == 0 {
 		return nil
 	}
 	srcNames := make(map[string]bool, len(srcCols))
@@ -288,10 +302,10 @@ func copyMissingTable(ctx context.Context, src DBer, dst DBer, tbl string) error
 	}
 	rows, err := src.Query(ctx, `SELECT `+strings.Join(names, `,`)+` FROM `+tbl)
 	if err != nil {
-		return nil
+		return fmt.Errorf(`查询源表 %s 失败: %w`, tbl, err)
 	}
 	defer func() { _ = rows.Close() }()
-	sqlText := `INSERT INTO ` + tbl + ` (` + strings.Join(names, `,`) + `) VALUES (` + kitdb.Placeholders(len(names)) + `) ON CONFLICT(id) DO NOTHING`
+	batch := make([][]any, 0, 256)
 	for rows.Next() {
 		values := make([]any, len(names))
 		ptrs := make([]any, len(names))
@@ -299,13 +313,25 @@ func copyMissingTable(ctx context.Context, src DBer, dst DBer, tbl string) error
 			ptrs[i] = &values[i]
 		}
 		if err := rows.Scan(ptrs...); err != nil {
-			return nil
+			return fmt.Errorf(`读取源表 %s 行失败: %w`, tbl, err)
 		}
-		if _, err := dst.Exec(ctx, sqlText, values...); err != nil {
-			return nil
-		}
+		batch = append(batch, values)
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf(`遍历源表 %s 失败: %w`, tbl, err)
+	}
+	if len(batch) == 0 {
+		return nil
+	}
+	sqlText := `INSERT INTO ` + tbl + ` (` + strings.Join(names, `,`) + `) VALUES (` + kitdb.Placeholders(len(names)) + `) ON CONFLICT(id) DO NOTHING`
+	return kitdb.Transact(ctx, dst, func(tx kitdb.DBer) error {
+		for _, values := range batch {
+			if _, err := tx.Exec(ctx, sqlText, values...); err != nil {
+				return fmt.Errorf(`写入目标表 %s 失败: %w`, tbl, err)
+			}
+		}
+		return nil
+	})
 }
 
 /** 审批开关的字典键，值 1/true/on/yes 视为开启 by:Leftyer dt:2024-08-06 */
@@ -402,6 +428,8 @@ const (
 	seedMemberAdmin = `01a02a8a-dcab-7ef3-84a9-02b40d436efb`
 
 	seedTime = `2024-08-06 10:00:00`
+	/** 启动期整体超时 by:Leftyer dt:2026-12-20 */
+	bootstrapTimeout = 60 * time.Second
 
 	/** 统一口令 admin 的 bcrypt 摘要，与 README、.env.example 口径一致 by:Leftyer dt:2024-08-06 */
 	seedPwdAdmin = `$2a$10$wpfBlj4xbSN6mtD/U8hHv.8U2st5D/yPMNWG3sNWFS.Fk5I.BF8Ae`
@@ -429,6 +457,7 @@ var seedActions = []seedAction{
 	{`01a02a8d-7aac-7741-94db-1a9ca78e2f06`, `DELETE`, `删除`, 8, 4},
 	{`01a02a8e-ac62-74c5-a8a1-942cc4f6231f`, `UPLOAD`, `上传`, 16, 5},
 	{`01a02a8f-13db-720b-a896-dbb80e4a7593`, `DOWNLOAD`, `下载`, 32, 6},
+	{`01a02a90-2ee4-7f61-96c7-0f1b2ad3c4d8`, `READALL`, `读取全量`, 64, 7},
 }
 
 /** 生成 sys_action 插入语句 by:Leftyer dt:2024-08-06 */

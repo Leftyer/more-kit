@@ -46,9 +46,22 @@ func Serve(server *http.Server, onReady func()) error {
 	return server.Shutdown(shutdownCtx)
 }
 
-/** 按地址与处理器组服务，读头超时默认 10 秒 by:Leftyer dt:2024-08-06 */
+/** 按地址与处理器组服务；读头 10s、读 30s、写 60s、空闲 120s，流式与大导出由路由自行解除写截止 by:Leftyer dt:2026-12-20 */
 func NewServer(addr string, handler *gin.Engine) *http.Server {
-	return &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
+}
+
+/** 解除当前响应的写截止：SSE 与超大导出在 handler 入口调用，避免被全局 WriteTimeout 截断 by:Leftyer dt:2026-12-20 */
+func DetachWriteDeadline(w http.ResponseWriter) error {
+	return http.NewResponseController(w).SetWriteDeadline(time.Time{})
 }
 
 /** 启动后可选地打开页面，未知平台直接忽略 by:Leftyer dt:2024-08-06 */

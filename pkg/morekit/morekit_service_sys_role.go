@@ -125,9 +125,6 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 	if err := repo.Add(ctx, role); err != nil {
 		return fail(`新增角色失败：` + err.Error())
 	}
-	if _, err := grantRoleMenus(ctx, role.Id); err != nil {
-		return fail(`角色已创建但默认授权失败：` + err.Error())
-	}
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role)}
 }
 
@@ -800,7 +797,7 @@ func (s *SysRolePermisService) GetCurrentPermis(ctx context.Context) kitutility.
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: items}
 }
 
-/** 升级回填，给全部角色补齐默认菜单授权 by:Leftyer dt:2024-08-06 */
+/** 升级回填只补管理角色的菜单授权：非管理角色默认零授权，避免回填把读权限放大到全体账号 by:Leftyer dt:2026-12-20 */
 func EnsureRoleMenuGrants(ctx context.Context) (int, error) {
 	roles, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{})
 	if err != nil {
@@ -808,6 +805,9 @@ func EnsureRoleMenuGrants(ctx context.Context) (int, error) {
 	}
 	total := 0
 	for _, r := range roles {
+		if !rootRoleCodes[strings.ToLower(strings.TrimSpace(r.RoleCode))] {
+			continue
+		}
 		n, err := grantRoleMenus(ctx, r.Id)
 		if err != nil {
 			return total, err

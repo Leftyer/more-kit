@@ -82,8 +82,13 @@ func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
 	return dto, nil
 }
 
-/** 人员域读权限：具备 UserInfoView|VIEW 才允许读全量，其余一律降级为本人视图 by:Leftyer dt:2024-08-06 */
-func allowFullUserRead(ctx context.Context) bool { return hasPermis(ctx, `UserInfoView`, actCodeView) }
+/** 人员全量读的独立动作位：与菜单 VIEW 解耦，回填菜单不再等同可读全量 by:Leftyer dt:2026-12-20 */
+const actCodeReadAll = `READALL`
+
+/** 人员域读权限：需 UserInfoView|READALL 才允许读全量，菜单 VIEW 不再等同于可读全量 by:Leftyer dt:2026-12-20 */
+func allowFullUserRead(ctx context.Context) bool {
+	return hasPermis(ctx, `UserInfoView`, actCodeReadAll)
+}
 
 /** 降级态禁止按他人主键或账号名取单条：直接拒绝而非静默替换成本人，避免前端张冠李戴 by:Leftyer dt:2024-08-06 */
 func denyOtherUser(ctx context.Context, query kitrepository.SysUserQuery) error {

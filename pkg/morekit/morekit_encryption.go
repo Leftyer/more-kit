@@ -48,6 +48,14 @@ func EncAesGcmDecrypt(ciphertext, key string) (string, error) {
 	return kitencryption.AesGcmDecrypt(ciphertext, key)
 }
 
+/** 历史全生态常量：仅供宿主 domains.GlobalId 在迁移期引用，等价于 kitencryption.LegacyKey by:Leftyer dt:2026-12-20 */
+const LegacyGlobalId = kitencryption.LegacyKey
+
+/** 机器绑定主密钥的 hex 形式，需要显式指定主密钥的调用方使用 by:Leftyer dt:2026-12-20 */
+func EncMachineKeyHex() (string, error) {
+	return kitencryption.MachineKeyHex()
+}
+
 /** Encryption-AesCbcEncrypt by:Leftyer dt:2024-08-06 */
 func EncAesCbcEncrypt(plaintext, key string) (string, error) {
 	return kitencryption.AesCbcEncrypt(plaintext, key)

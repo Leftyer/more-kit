@@ -14,8 +14,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Leftyer/more-kit/internal/kitencryption"
 	_ "github.com/thinkgos/go-sqlcipher"
 )
+
+/** 历史全生态库口令：仅用于打开存量库并原子换钥，禁止新库使用 by:Leftyer dt:2026-12-20 */
+const legacyDBPassword = kitencryption.LegacyKey
+
+/** 库口令解析：历史常量换成机器主密钥，其余原样透传 by:Leftyer dt:2026-12-20 */
+func resolveDBPassword(password string) (string, error) {
+	if password != legacyDBPassword {
+		return password, nil
+	}
+	return kitencryption.MachineKeyHex()
+}
 
 /** 表名白名单 by:Leftyer dt:2024-08-06 */
 var tableNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -70,9 +82,58 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 		dbPath = fallback
 	}
 
-	dsn := buildDsn(dbPath, cfg.DBName, cfg.Password)
+	effective, err := resolveDBPassword(cfg.Password)
+	if err != nil {
+		return nil, fmt.Errorf(`派生数据库口令失败: %w`, err)
+	}
+	db, err := openSQLiteHandle(cfg, dbPath, effective)
+	if err != nil {
+		return nil, err
+	}
+	probeCtx, probeCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer probeCancel()
+	probeErr := probeSQLite(probeCtx, db.db)
+	if probeErr == nil {
+		return db, nil
+	}
+	_ = db.Close()
+	if effective == legacyDBPassword {
+		return nil, fmt.Errorf(`打开 SQLite 库失败: %w`, probeErr)
+	}
+	/** 存量库仍是历史口令：用历史口令打开后原子换钥，换钥失败必须上抛，不能静默留在旧钥 by:Leftyer dt:2026-12-20 */
+	legacyDB, err := openSQLiteHandle(cfg, dbPath, legacyDBPassword)
+	if err != nil {
+		return nil, err
+	}
+	rekeyCtx, rekeyCancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer rekeyCancel()
+	if err := rekeySQLite(rekeyCtx, legacyDB.db, effective); err != nil {
+		_ = legacyDB.Close()
+		return nil, fmt.Errorf(`SQLite 库换钥失败: %w`, err)
+	}
+	if err := legacyDB.Close(); err != nil {
+		return nil, fmt.Errorf(`换钥后关闭 SQLite 库失败: %w`, err)
+	}
+	db, err = openSQLiteHandle(cfg, dbPath, effective)
+	if err != nil {
+		return nil, err
+	}
+	if err := probeSQLite(probeCtx, db.db); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf(`换钥后复核 SQLite 库失败: %w`, err)
+	}
+	return db, nil
+}
 
-	db, err := sql.Open(`sqlite3`, dsn)
+/** 校验口令能否真正打开库：Ping 不校验密钥，必须读一次 sqlite_master by:Leftyer dt:2026-12-20 */
+func probeSQLite(ctx context.Context, db *sql.DB) error {
+	var n int
+	return db.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master`).Scan(&n)
+}
+
+/** 按口令开一个 sqlite 句柄并设置连接池参数 by:Leftyer dt:2026-12-20 */
+func openSQLiteHandle(cfg DBConfig, dbPath, password string) (*sqliteDB, error) {
+	db, err := sql.Open(`sqlite3`, buildDsn(dbPath, cfg.DBName, password))
 	if err != nil {
 		return nil, fmt.Errorf(`open sqlite: %w`, err)
 	}
@@ -87,14 +148,14 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	db.SetMaxOpenConns(maxOpen)
 	db.SetMaxIdleConns(maxIdle)
 	db.SetConnMaxLifetime(0)
-
-	pingCtx, pingCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer pingCancel()
-	if err := db.PingContext(pingCtx); err != nil {
-		_ = db.Close()
-		return nil, fmt.Errorf(`ping sqlite: %w`, err)
-	}
 	return &sqliteDB{db: db}, nil
+}
+
+/** SQLCipher 换钥：与 _pragma_key 同口径传 hex 口令，写完由调用方重开复核 by:Leftyer dt:2026-12-20 */
+func rekeySQLite(ctx context.Context, db *sql.DB, password string) error {
+	key := strings.ReplaceAll(hex.EncodeToString([]byte(password)), `'`, `''`)
+	_, err := db.ExecContext(ctx, `PRAGMA rekey = '`+key+`'`)
+	return err
 }
 
 /** 只读安装目录下的兜底数据目录 by:Leftyer dt:2024-08-06 */

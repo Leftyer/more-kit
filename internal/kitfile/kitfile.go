@@ -91,8 +91,25 @@ func CopyFolder(src, dst string) error {
 	})
 }
 
+/** 清空目录的护栏：拒绝根目录与一级目录，避免调用方传入空串或盘符时清空整盘 by:Leftyer dt:2026-12-20 */
+func guardWipePath(path string) error {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return fmt.Errorf(`解析待清空目录 %s: %w`, path, err)
+	}
+	clean := filepath.Clean(abs)
+	rest := strings.Trim(clean[len(filepath.VolumeName(clean)):], `/\`)
+	if rest == `` || !strings.ContainsRune(rest, filepath.Separator) {
+		return fmt.Errorf(`拒绝清空根目录或一级目录 %s`, abs)
+	}
+	return nil
+}
+
 /** 清空目录内全部内容后重建空目录，目录不存在时直接创建 by:Leftyer dt:2024-08-06 */
 func ClearFolder(path string) error {
+	if err := guardWipePath(path); err != nil {
+		return err
+	}
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		return os.MkdirAll(path, dirPerm)
 	}
@@ -157,9 +174,13 @@ func CopyFile(src, dst string) error {
 		return fmt.Errorf(`创建目标文件 %s: %w`, dst, err)
 	}
 	_, err = io.Copy(d, s)
-	_ = d.Close()
 	if err != nil {
+		_ = d.Close()
 		return fmt.Errorf(`复制 %s 到 %s: %w`, src, dst, err)
+	}
+	/** Close 才是刷盘点，忽略它会让磁盘满时"复制成功"变成半截文件 by:Leftyer dt:2026-12-20 */
+	if err := d.Close(); err != nil {
+		return fmt.Errorf(`关闭目标文件 %s: %w`, dst, err)
 	}
 	return nil
 }
@@ -179,12 +200,13 @@ func CopyFileBuffered(src, dst string) error {
 	if err != nil {
 		return fmt.Errorf(`创建目标文件 %s: %w`, dst, err)
 	}
-	defer func() { _ = out.Close() }()
-
 	buf := make([]byte, 1024*1024)
-	_, err = io.CopyBuffer(out, in, buf)
-	if err != nil {
+	if _, err := io.CopyBuffer(out, in, buf); err != nil {
+		_ = out.Close()
 		return fmt.Errorf(`流式复制 %s 到 %s: %w`, src, dst, err)
+	}
+	if err := out.Close(); err != nil {
+		return fmt.Errorf(`关闭目标文件 %s: %w`, dst, err)
 	}
 	return nil
 }

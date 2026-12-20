@@ -196,6 +196,10 @@ func (s *BizApprovalService) SubmitBizApproval(ctx context.Context, bizId string
 	if node == nil {
 		return fail(`该审批链尚未配置有效的审批节点`)
 	}
+	/** 无人可审时拒绝提交：实例一旦建出来就永远停在运行中，既没人能审也占住业务 by:Leftyer dt:2026-12-20 */
+	if len(approvers) == 0 {
+		return fail(`该审批节点未解析到审批人，请先配置审批人`)
+	}
 
 	operator := kitrepository.CurrentOperatorID(ctx)
 	orgId, roleId := currentUserScope(ctx, operator)

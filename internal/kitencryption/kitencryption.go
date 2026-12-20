@@ -26,7 +26,9 @@ import (
 	"io"
 	"net/url"
 	"strings"
+	"sync"
 
+	"github.com/Leftyer/more-kit/internal/kitdevice"
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -94,12 +96,61 @@ func hmacHex(newHash func() hash.Hash, str, key string) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
+/** 历史全生态常量：只作为存量密文与老库的一次性迁移凭据，新写入一律走机器主密钥 by:Leftyer dt:2026-12-20 */
+const LegacyKey = `72e2bb1382cb4136add38afb35a9158e`
+
+/** 主密钥派生盐，与算法版本绑定：改动等于全量换钥，必须与迁移同步上线 by:Leftyer dt:2026-12-20 */
+const masterKeySalt = `more-kit/master-key/v1`
+
+var (
+	machineKeyOnce sync.Once
+	machineKeyRaw  []byte
+	machineKeyErr  error
+)
+
+/** 机器主密钥：Argon2id(设备指纹, 固定盐) 派生 32 字节，随机器绑定而不随源码分发 by:Leftyer dt:2026-12-20 */
+func MachineKey() ([]byte, error) {
+	machineKeyOnce.Do(func() {
+		seed := kitdevice.GetDeviceId()
+		if seed == `` {
+			machineKeyErr = errors.New(`无法获取本机设备指纹，不能派生主密钥`)
+			return
+		}
+		machineKeyRaw = argon2.IDKey([]byte(seed), []byte(masterKeySalt), 3, 64*1024, 4, 32)
+	})
+	return machineKeyRaw, machineKeyErr
+}
+
+/** 主密钥的 hex 形式，供 SQLCipher 口令使用 by:Leftyer dt:2026-12-20 */
+func MachineKeyHex() (string, error) {
+	key, err := MachineKey()
+	if err != nil {
+		return ``, err
+	}
+	return hex.EncodeToString(key), nil
+}
+
+/** 判断传入密钥是否历史常量：是则按机器主密钥处理，存量调用点无需改动 by:Leftyer dt:2026-12-20 */
+func IsLegacyKey(key string) bool { return key == LegacyKey }
+
+/** 加密侧密钥解析：历史常量换成机器主密钥，其余按调用方给的字节原样使用 by:Leftyer dt:2026-12-20 */
+func encryptKeyOf(key string) ([]byte, error) {
+	if IsLegacyKey(key) {
+		return MachineKey()
+	}
+	return []byte(key), nil
+}
+
 /** AES-GCM 加密 by:Leftyer dt:2024-08-06 */
 func AesGcmEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
 	}
-	block, err := aes.NewCipher([]byte(key))
+	rawKey, err := encryptKeyOf(key)
+	if err != nil {
+		return ``, err
+	}
+	block, err := aes.NewCipher(rawKey)
 	if err != nil {
 		return ``, err
 	}
@@ -115,16 +166,38 @@ func AesGcmEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(cipherText), nil
 }
 
-/** AES-GCM 解密 by:Leftyer dt:2024-08-06 */
+/** AES-GCM 解密：先按主密钥解，历史常量入参失败后按历史密钥再试一次，兼容存量密文 by:Leftyer dt:2026-12-20 */
 func AesGcmDecrypt(cipherText, key string) (string, error) {
 	if cipherText == `` || key == `` {
+		return ``, errEmptyInput
+	}
+	rawKey, err := encryptKeyOf(key)
+	if err == nil {
+		plain, decryptErr := aesGcmDecryptRaw(cipherText, rawKey)
+		if decryptErr == nil {
+			return plain, nil
+		}
+		if !IsLegacyKey(key) {
+			return ``, decryptErr
+		}
+	}
+	plain, legacyErr := aesGcmDecryptRaw(cipherText, []byte(LegacyKey))
+	if legacyErr != nil {
+		return ``, fmt.Errorf(`主密钥与历史密钥均无法解密: %w`, legacyErr)
+	}
+	return plain, nil
+}
+
+/** 按原始密钥解一次，供回退链复用 by:Leftyer dt:2026-12-20 */
+func aesGcmDecryptRaw(cipherText string, rawKey []byte) (string, error) {
+	if cipherText == `` {
 		return ``, errEmptyInput
 	}
 	data, err := base64.StdEncoding.DecodeString(cipherText)
 	if err != nil {
 		return ``, err
 	}
-	block, err := aes.NewCipher([]byte(key))
+	block, err := aes.NewCipher(rawKey)
 	if err != nil {
 		return ``, err
 	}
