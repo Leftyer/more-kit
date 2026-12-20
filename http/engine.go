@@ -32,16 +32,7 @@ type EngineConfig struct {
 	BodyLimit int64
 }
 
-/** 装配引擎并返回业务路由组，宿主只在其上挂路由；可信代理非法时启动即失败，不带病运行 by:Leftyer dt:2026-12-20 */
-func NewEngine(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup) {
-	engine, api, err := NewEngineE(cfg)
-	if err != nil {
-		panic(err)
-	}
-	return engine, api
-}
-
-/** 装配引擎的严格版本：可信代理配置非法时返回错误，由宿主决定快速失败还是显式降级 by:Leftyer dt:2026-12-20 */
+/** 装配引擎的严格版本：可信代理配置非法时返回错误，由宿主决定快速失败还是显式降级，禁止吞错降级 by:Leftyer dt:2026-12-20 */
 func NewEngineE(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup, error) {
 	gin.SetMode(mode(cfg.GinMode))
 	engine := gin.New()
