@@ -85,7 +85,13 @@ func DBCore(cfg DBConfig) (DBer, error) {
 /** 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
 var sqlArgRegex = regexp.MustCompile(`\$(\d+)`)
 
-/** DataBase-LogSql by:Leftyer dt:2024-08-06 */
+/** 密钥、哈希与令牌的识别口径：32 位以上连续 hex/base64 视为敏感串 by:Leftyer dt:2026-12-20 */
+var secretArgRegex = regexp.MustCompile(`^[A-Za-z0-9+/=_\-]{32,}$`)
+
+/** 手机号与证件号识别口径：11 位数字且以 1 开头 by:Leftyer dt:2026-12-20 */
+var phoneArgRegex = regexp.MustCompile(`^1\d{10}$`)
+
+/** 审计日志用 SQL 还原：保留可直接执行的形态，但密钥、哈希、手机号一律脱敏，避免日志本身成为泄漏源 by:Leftyer dt:2026-12-20 */
 func LogSql(sql string, args ...any) string {
 	return sqlArgRegex.ReplaceAllStringFunc(sql, func(m string) string {
 		i, _ := strconv.Atoi(m[1:])
@@ -94,13 +100,27 @@ func LogSql(sql string, args ...any) string {
 		}
 		switch v := args[i-1].(type) {
 		case string:
-			return fmt.Sprintf(`'%s'`, strings.ReplaceAll(v, `'`, `''`))
+			return fmt.Sprintf(`'%s'`, strings.ReplaceAll(maskArg(v), `'`, `''`))
 		case nil:
 			return `NULL`
 		default:
 			return fmt.Sprintf(`%v`, v)
 		}
 	})
+}
+
+/** 单个字符串参数的脱敏：敏感串整体掩码，手机号保留前 3 后 4，超长文本截断并标注原长 by:Leftyer dt:2026-12-20 */
+func maskArg(v string) string {
+	switch {
+	case secretArgRegex.MatchString(v) && !phoneArgRegex.MatchString(v):
+		return `***`
+	case phoneArgRegex.MatchString(v):
+		return v[:3] + `****` + v[7:]
+	case len([]rune(v)) > 64:
+		r := []rune(v)
+		return string(r[:32]) + fmt.Sprintf(`...(%d)`, len(r))
+	}
+	return v
 }
 
 /** 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */

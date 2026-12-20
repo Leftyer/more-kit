@@ -131,7 +131,7 @@ func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 func TestAddSysUserTrimsAccount(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
-	res := morekit.ManSysUserService().AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `  trim01  `, Phone: ` 13800000000 `, AccountPwd: `x`, AccountType: 2})
+	res := morekit.ManSysUserService().AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `  trim01  `, Phone: ` 13800000000 `, AccountPwd: `trim01pwd1`, AccountType: 2})
 	if res.Code != 1 {
 		t.Fatalf(`新增应成功，实际 %v`, res.Message)
 	}

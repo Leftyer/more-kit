@@ -217,7 +217,7 @@ func aesGcmDecryptRaw(cipherText string, rawKey []byte) (string, error) {
 	return string(plainText), nil
 }
 
-/** AES-CBC 加密 by:Leftyer dt:2024-08-06 */
+/** AES-CBC 加密：仅为兼容存量密文保留，新数据一律走 AesGcmEncrypt，禁止新增 CBC 用途 by:Leftyer dt:2026-12-20 */
 func AesCbcEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
@@ -610,13 +610,25 @@ func BcryptHash(password string) (string, error) {
 	return string(bytes), nil
 }
 
-/** 校验口令与 Bcrypt 哈希是否匹配 by:Leftyer dt:2024-08-06 */
+/** 校验口令与 Bcrypt 哈希是否匹配；哈希损坏与口令错误一律按不匹配处理 by:Leftyer dt:2024-08-06 */
 func BcryptVerify(password, hash string) bool {
+	ok, _ := BcryptVerifyE(password, hash)
+	return ok
+}
+
+/** 校验口令并区分“不匹配”与“哈希损坏”，调用方可据此记日志或告警 by:Leftyer dt:2026-12-20 */
+func BcryptVerifyE(password, hash string) (bool, error) {
 	if password == `` || hash == `` {
-		return false
+		return false, nil
 	}
 	err := bcrypt.CompareHashAndPassword([]byte(hash), bcryptInput(password))
-	return err == nil
+	if err == nil {
+		return true, nil
+	}
+	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+		return false, nil
+	}
+	return false, fmt.Errorf(`校验口令哈希失败: %w`, err)
 }
 
 /** 生成 bcrypt 入参：不足 72 字节原样返回 by:Leftyer dt:2024-08-06 */

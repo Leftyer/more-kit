@@ -59,6 +59,8 @@ var (
 	ErrInvalidID      = errors.New(`ID不能为空！`)
 	ErrEntityBase     = errors.New(`实体必须嵌入BaseEntity`)
 	ErrDBUnavailable  = errors.New(`数据库未初始化`)
+	/** 页参为负数时拒绝执行，避免被解释成“不分页”一次拉全表 by:Leftyer dt:2026-12-20 */
+	ErrInvalidPagination = errors.New(`分页参数非法`)
 )
 
 /** 仓储的库句柄由宿主启动时注入，未注入时所有方法都要早退，不能等到调用空接口才 panic by:Leftyer dt:2024-08-06 */
@@ -156,7 +158,18 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 		return nil, err
 	}
 	query += getOrderBySql(dto)
-	if idx, size := getPaginationParams(dto); idx > 0 && size > 0 {
+	idx, size := getPaginationParams(dto)
+	/** 负数页参一律拒绝：历史实现把 pageSize 当“大于 0 才分页”，传 -1 等于把整表拉出来 by:Leftyer dt:2026-12-20 */
+	if idx < 0 || size < 0 {
+		return nil, ErrInvalidPagination
+	}
+	if idx > 0 && size > 0 {
+		if size > maxPageSize {
+			size = maxPageSize
+		}
+		if idx > maxPageIndex {
+			idx = maxPageIndex
+		}
 		query += fmt.Sprintf(` LIMIT %d OFFSET %d `, size, (idx-1)*size)
 	}
 	rows, err := b.db.Query(ctx, query, args...)
@@ -188,6 +201,9 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	/** 页码至少 1；pageSize 仅在非正时取默认 8，超出上限才截断，其余按请求原样执行 by:Leftyer dt:2024-08-06 */
 	if idx < 1 {
 		idx = 1
+	}
+	if idx > maxPageIndex {
+		idx = maxPageIndex
 	}
 	switch {
 	case size <= 0:
@@ -335,6 +351,9 @@ const maxPageSize = 500
 
 /** 分页缺省每页条数 by:Leftyer dt:2024-08-06 */
 const defaultPageSize = 8
+
+/** 页码上限，防超大页码让 OFFSET 在整型乘法里溢出成负值 by:Leftyer dt:2026-12-20 */
+const maxPageIndex = 1000000
 
 /** 按 id 列表批量软删除，空列表直接拒绝；超过 SQLite 变量上限时分片执行 by:Leftyer dt:2024-08-06 */
 func (b *BaseRepository[T, DTO]) BatchRemove(ctx context.Context, ids []string) error {

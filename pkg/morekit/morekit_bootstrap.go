@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -555,11 +556,11 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 	}
 }
 
-/** 两个内置账号：超管 leftyer 与管理员 admin by:Leftyer dt:2024-08-06 */
+/** 两个内置账号：超管 leftyer 与管理员 admin，手机号留空由宿主自行绑定，不预置任何真实号码 by:Leftyer dt:2026-12-20 */
 func seedUserSpecs() []string {
 	return []string{
-		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '超级管理员', 'leftyer', '18811176504', '%s', '', 1, 1, 'N0001') ON CONFLICT(id) DO NOTHING;`, seedUserRootID, seedTime, seedTime, seedPwdRoot),
-		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '管理员', 'admin', '18811176505', '%s', '', 1, 2, 'N0002') ON CONFLICT(id) DO NOTHING;`, seedUserAdminID, seedTime, seedTime, seedPwdAdmin),
+		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '超级管理员', 'leftyer', '', '%s', '', 1, 1, 'N0001') ON CONFLICT(id) DO NOTHING;`, seedUserRootID, seedTime, seedTime, seedPwdRoot),
+		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '管理员', 'admin', '', '%s', '', 1, 2, 'N0002') ON CONFLICT(id) DO NOTHING;`, seedUserAdminID, seedTime, seedTime, seedPwdAdmin),
 	}
 }
 
@@ -584,11 +585,29 @@ func seedMemberSpecs() []string {
 	}
 }
 
-/** 写宿主系统表种子：逐表执行，失败即整体启动失败 by:Leftyer dt:2024-08-06 */
+/** 种子落库顺序：被引用表先写、引用表后写，map 的随机序不能用来决定外键先后 by:Leftyer dt:2026-12-20 */
+var seedTableOrder = []string{`sys_user`, `sys_role`, `sys_org`, `sys_action`, `sys_user_org_role`, `sys_role_permis`, `sys_category`, `sys_dict`}
+
+/** 写宿主系统表种子：按固定表序逐表执行，失败即整体启动失败 by:Leftyer dt:2026-12-20 */
 func SeedSysData(ctx context.Context, db DBer, conf SeedConfig) error {
 	specs := seedSpecs(conf)
-	for table, sqls := range specs {
+	for _, table := range seedTableOrder {
+		sqls, ok := specs[table]
+		if !ok {
+			continue
+		}
 		if err := DBExecAll(ctx, db, `SeedSysData-`+table, sqls...); err != nil {
+			return fmt.Errorf(`初始化 %s 表失败: %w`, table, err)
+		}
+		delete(specs, table)
+	}
+	rest := make([]string, 0, len(specs))
+	for table := range specs {
+		rest = append(rest, table)
+	}
+	sort.Strings(rest)
+	for _, table := range rest {
+		if err := DBExecAll(ctx, db, `SeedSysData-`+table, specs[table]...); err != nil {
 			return fmt.Errorf(`初始化 %s 表失败: %w`, table, err)
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Leftyer/more-kit/internal/kitdb"
@@ -16,6 +17,54 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitrepository"
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
+
+/** 权限项缓存兜底有效期：授权写入会立刻把缓存清空，TTL 只负责回收长期不访问的键 by:Leftyer dt:2026-12-20 */
+const permisCacheTTL = 10 * time.Second
+
+/** 权限项缓存：每个请求链里 requirePermis 常被连续调用多次，按账号缓存避免同一份授权反复查库 by:Leftyer dt:2026-12-20 */
+var (
+	permisCacheMu sync.RWMutex
+	permisCache   = make(map[string]permisCacheEntry, 64)
+	permisEpoch   atomic.Uint64
+)
+
+/** 单账号的授权项快照，纪元不一致即视为失效 by:Leftyer dt:2026-12-20 */
+type permisCacheEntry struct {
+	items  []PermisItem
+	expire time.Time
+	epoch  uint64
+}
+
+/** 授权写入成功后调用：清空全部缓存并推进纪元，避免读到旧授权 by:Leftyer dt:2026-12-20 */
+func invalidatePermisCache() {
+	permisEpoch.Add(1)
+	permisCacheMu.Lock()
+	clear(permisCache)
+	permisCacheMu.Unlock()
+}
+
+/** 带缓存的授权项读取：系统上下文与无身份调用不进缓存，避免污染真实账号 by:Leftyer dt:2026-12-20 */
+func currentPermisItemsCached(ctx context.Context) ([]PermisItem, error) {
+	u := kitrepository.CurrentUser(ctx)
+	if u == nil || u.UserId() == `` || kitrepository.IsSystemContext(ctx) {
+		return currentPermisItems(ctx)
+	}
+	key, epoch := u.UserId(), permisEpoch.Load()
+	permisCacheMu.RLock()
+	entry, ok := permisCache[key]
+	permisCacheMu.RUnlock()
+	if ok && entry.epoch == epoch && time.Now().Before(entry.expire) {
+		return entry.items, nil
+	}
+	items, err := currentPermisItems(ctx)
+	if err != nil {
+		return nil, err
+	}
+	permisCacheMu.Lock()
+	permisCache[key] = permisCacheEntry{items: items, expire: time.Now().Add(permisCacheTTL), epoch: epoch}
+	permisCacheMu.Unlock()
+	return items, nil
+}
 
 /** ========================== 角色域 + 保留角色守卫 ========================== */
 
@@ -90,6 +139,7 @@ func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository
 
 /** 新增角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRoleDto) kitutility.APIResult {
+	defer invalidatePermisCache()
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeAdd); err != nil {
 		return fail(err.Error())
 	}
@@ -130,6 +180,7 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 
 /** 编辑角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysRoleDto) kitutility.APIResult {
+	defer invalidatePermisCache()
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
 	}
@@ -186,6 +237,7 @@ func rootRoleCode(roleCode, id string) bool {
 
 /** 删除角色 by:Leftyer dt:2024-08-06 */
 func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutility.APIResult {
+	defer invalidatePermisCache()
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
 	}
@@ -304,7 +356,7 @@ var protectedRoleCodes = map[string]struct{}{`super_admin`: {}, `root`: {}, `adm
 /** 数据范围授权行的资源类型，只挂 dataScope/extensions，menuId 与 actionId 本就为空，须与前端 RESOURCE_TYPE.DATA 一致 by:Leftyer dt:2024-08-06 */
 const resourceTypeData = 6
 
-/** 授权前置校验：非超管不得改动受保护角色；查不到角色时放行，交给后续流程报错 by:Leftyer dt:2024-08-06 */
+/** 授权前置校验：非超管不得改动受保护角色；角色不存在时直接拒绝，绝不按放行处理 by:Leftyer dt:2026-12-20 */
 func checkRolePermisGrantable(ctx context.Context, roleId string) error {
 	if u := kitrepository.CurrentUser(ctx); u != nil && u.AccountType == rootAccountType {
 		return nil
@@ -377,6 +429,7 @@ func (s *SysRolePermisService) GetSysRolePermisByRole(ctx context.Context, roleI
 
 /** 新增授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepository.SysRolePermisDto) kitutility.APIResult {
+	defer invalidatePermisCache()
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
 	}
@@ -408,6 +461,7 @@ func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepo
 
 /** 编辑授权：先取原记录再按字段合并 权限矩阵常只回传被改动的那一格，整行覆盖会把 roleid 清空成孤儿授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) EditSysRolePermis(ctx context.Context, dto kitrepository.SysRolePermisDto) kitutility.APIResult {
+	defer invalidatePermisCache()
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
 	}
@@ -451,6 +505,7 @@ func (s *SysRolePermisService) EditSysRolePermis(ctx context.Context, dto kitrep
 
 /** 删除授权 by:Leftyer dt:2024-08-06 */
 func (s *SysRolePermisService) RemoveSysRolePermis(ctx context.Context, id string) kitutility.APIResult {
+	defer invalidatePermisCache()
 	if err := requirePermis(ctx, `RoleInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
 	}
@@ -717,9 +772,9 @@ func requireRootOrSystem(ctx context.Context, denied string) error {
 	return errors.New(denied)
 }
 
-/** 授权项匹配：menuTag 为空表示不限菜单 by:Leftyer dt:2024-08-06 */
+/** 授权项匹配：menuTag 为空表示不限菜单，走按账号缓存 by:Leftyer dt:2026-12-20 */
 func permisMatched(ctx context.Context, menuTag, actionCode string) (bool, error) {
-	items, err := currentPermisItems(ctx)
+	items, err := currentPermisItemsCached(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -799,6 +854,7 @@ func (s *SysRolePermisService) GetCurrentPermis(ctx context.Context) kitutility.
 
 /** 升级回填只补管理角色的菜单授权：非管理角色默认零授权，避免回填把读权限放大到全体账号 by:Leftyer dt:2026-12-20 */
 func EnsureRoleMenuGrants(ctx context.Context) (int, error) {
+	defer invalidatePermisCache()
 	roles, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{})
 	if err != nil {
 		return 0, err

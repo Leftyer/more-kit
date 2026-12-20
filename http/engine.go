@@ -3,7 +3,7 @@
 package morehttp
 
 import (
-	"log"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -32,13 +32,22 @@ type EngineConfig struct {
 	BodyLimit int64
 }
 
-/** 装配引擎并返回业务路由组，宿主只在其上挂路由 by:Leftyer dt:2024-08-06 */
+/** 装配引擎并返回业务路由组，宿主只在其上挂路由；可信代理非法时启动即失败，不带病运行 by:Leftyer dt:2026-12-20 */
 func NewEngine(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup) {
+	engine, api, err := NewEngineE(cfg)
+	if err != nil {
+		panic(err)
+	}
+	return engine, api
+}
+
+/** 装配引擎的严格版本：可信代理配置非法时返回错误，由宿主决定快速失败还是显式降级 by:Leftyer dt:2026-12-20 */
+func NewEngineE(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup, error) {
 	gin.SetMode(mode(cfg.GinMode))
 	engine := gin.New()
 	engine.Use(gin.Logger(), gin.Recovery(), cors.New(BuildCORS(cfg.CORSOrigins)), BodyLimit(cfg.BodyLimit))
 	if err := engine.SetTrustedProxies(cfg.TrustedProxies); err != nil {
-		log.Printf(`可信代理配置无效，按直连处理: %v`, err)
+		return nil, nil, fmt.Errorf(`可信代理配置无效: %w`, err)
 	}
 	if cfg.StaticDir != `` {
 		engine.Static(orDefault(cfg.StaticPrefix, `/wwwroot`), cfg.StaticDir)
@@ -51,7 +60,7 @@ func NewEngine(cfg EngineConfig) (*gin.Engine, *gin.RouterGroup) {
 	if cfg.SPADir != `` {
 		engine.NoRoute(SPA(cfg.SPADir, cfg.IndexPath, orDefault(cfg.APIPrefix, `/api`)))
 	}
-	return engine, api
+	return engine, api, nil
 }
 
 /** 挡住超大请求体：有 Content-Length 且超限直接 413，没声明的挂 MaxBytesReader 兜住读空 by:Leftyer dt:2024-08-06 */

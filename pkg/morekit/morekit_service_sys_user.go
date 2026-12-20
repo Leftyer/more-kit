@@ -85,6 +85,29 @@ func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
 /** 人员全量读的独立动作位：与菜单 VIEW 解耦，回填菜单不再等同可读全量 by:Leftyer dt:2026-12-20 */
 const actCodeReadAll = `READALL`
 
+/** 口令强度下限：8 字节、同时含字母与数字；只做底线约束，策略仍由宿主在此基础上加严 by:Leftyer dt:2026-12-20 */
+func validateAccountPwd(pwd string) error {
+	if pwd == `` {
+		return errors.New(`密码不能为空`)
+	}
+	if len([]rune(pwd)) < 8 {
+		return errors.New(`密码长度不能少于 8 位`)
+	}
+	var hasLetter, hasDigit bool
+	for _, r := range pwd {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
+			hasLetter = true
+		case r >= '0' && r <= '9':
+			hasDigit = true
+		}
+	}
+	if !hasLetter || !hasDigit {
+		return errors.New(`密码必须同时包含字母和数字`)
+	}
+	return nil
+}
+
 /** 人员域读权限：需 UserInfoView|READALL 才允许读全量，菜单 VIEW 不再等同于可读全量 by:Leftyer dt:2026-12-20 */
 func allowFullUserRead(ctx context.Context) bool {
 	return hasPermis(ctx, `UserInfoView`, actCodeReadAll)
@@ -201,8 +224,8 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 	if dto.Phone == `` {
 		return fail(`手机号不能为空`)
 	}
-	if dto.AccountPwd == `` {
-		return fail(`密码不能为空`)
+	if err := validateAccountPwd(dto.AccountPwd); err != nil {
+		return fail(err.Error())
 	}
 
 	user := kitmapper.MapperSingle[kitrepository.SysUserDto, *kitrepository.SysUser](dto)
@@ -279,6 +302,9 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 	updateUser.IsActive = dto.IsActive
 
 	if dto.AccountPwd != `` {
+		if err := validateAccountPwd(dto.AccountPwd); err != nil {
+			return fail(err.Error())
+		}
 		hashPwd, err := kitencryption.BcryptHash(dto.AccountPwd)
 		if err != nil {
 			return fail(`密码加密失败：` + err.Error())

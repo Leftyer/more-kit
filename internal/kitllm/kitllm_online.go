@@ -32,6 +32,8 @@ const (
 	onlineModelLimit = 10
 	/** 官网抓取固定 UA；Go 默认 UA 会被官网直接拒绝，列表与 Tag by:Leftyer dt:2024-08-06 */
 	onlineUserAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64)`
+	/** 单次抓取响应体上限 8MB：不设上限时被劫持的大响应会直接把常驻进程读爆 by:Leftyer dt:2026-12-20 */
+	onlineMaxBodyBytes = 8 << 20
 )
 
 /** 获取线上模型库，每次最多 10 个基础模型并并发展开 Tag by:Leftyer dt:2024-08-06 */
@@ -60,7 +62,7 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	if resp.StatusCode != 200 {
 		return offline, nil
 	}
-	body, _ := io.ReadAll(resp.Body)
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, onlineMaxBodyBytes))
 
 	matches := onlineLibraryLink.FindAllStringSubmatch(string(body), -1)
 	var baseModels []string
@@ -113,7 +115,7 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 				defer func() { _ = tRes.Body.Close() }()
 			}
 			if tErr == nil && tRes.StatusCode == 200 {
-				b, _ := io.ReadAll(tRes.Body)
+				b, _ := io.ReadAll(io.LimitReader(tRes.Body, onlineMaxBodyBytes))
 				tagMatches := onlineLibraryLink.FindAllStringSubmatch(string(b), -1)
 				var tags []string
 				for _, tm := range tagMatches {

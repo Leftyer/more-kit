@@ -125,6 +125,16 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	return db, nil
 }
 
+/** 连接串里的口令会被驱动带进错误文本，返回前必须抹掉，否则日志即泄漏源 by:Leftyer dt:2026-12-20 */
+func redactDBError(err error, password string) error {
+	if err == nil || password == `` {
+		return nil
+	}
+	key := hex.EncodeToString([]byte(password))
+	msg := strings.ReplaceAll(err.Error(), url.QueryEscape(key), `***`)
+	return fmt.Errorf(`%s`, strings.ReplaceAll(msg, key, `***`))
+}
+
 /** 校验口令能否真正打开库：Ping 不校验密钥，必须读一次 sqlite_master by:Leftyer dt:2026-12-20 */
 func probeSQLite(ctx context.Context, db *sql.DB) error {
 	var n int
@@ -135,7 +145,7 @@ func probeSQLite(ctx context.Context, db *sql.DB) error {
 func openSQLiteHandle(cfg DBConfig, dbPath, password string) (*sqliteDB, error) {
 	db, err := sql.Open(`sqlite3`, buildDsn(dbPath, cfg.DBName, password))
 	if err != nil {
-		return nil, fmt.Errorf(`open sqlite: %w`, err)
+		return nil, fmt.Errorf(`open sqlite: %w`, redactDBError(err, password))
 	}
 	maxOpen := cfg.MaxOpenConn
 	if maxOpen <= 0 {
