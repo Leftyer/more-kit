@@ -120,7 +120,8 @@ foreach ($repo in @($repos) + $portalRepos + $productRepos) {
             $s = $line -replace '`[^`]*`', '``' -replace '"[^"]*"', '""' -replace "'[^']*'", "''"
             if ($s -match '/\*(?!\*)') {
                 $t = $line.Trim()
-                if ($t -notmatch '^\{/\*' -and $t -notmatch '^/\*\*' -and $t -notmatch '^/\* eslint-') {
+        <# eslint 指令是行内尾随写法（}, [deps]); /* eslint-disable-line */），按行内匹配 #>
+                if ($t -notmatch '^\{/\*' -and $t -notmatch '^/\*\*' -and $line -notmatch '/\* eslint-') {
                     $feHits += ($f.FullName.Replace($root + '\', '') + ':' + $n)
                 }
             }
