@@ -151,6 +151,16 @@ Check '开关字典默认 0' ($seedText -match "'approval_enabled', '0'") '字�
 Check 'kit 有 approvalBlocked 门禁' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_biz_approval.go')) -match 'func approvalBlocked') '门禁函数缺失'
 Check 'kit 无角色短路授权' ((ReadText (Join-Path $root 'more-kit\pkg\morekit\morekit_service_sys_role.go')) -match '(?s)if len\(roles\) == 0 \{[\s\S]*?return nil, nil') 'currentPermisItems 空角色未短路，RoleIdIn 会退化成全表授权'
 
+Write-Host "`n[3b] 无前端工程的仓不得留 dist" -ForegroundColor Cyan
+<# more-api 曾因批量脚本误建 frontend/dist 占位并提交，此闸防止再犯 by:Leftyer dt:2026-12-21 #>
+foreach ($repo in @($repos) + $portalRepos + $productRepos) {
+    $pkg = Join-Path $root "$repo\frontend\package.json"
+    $dist = Join-Path $root "$repo\frontend\dist"
+    if (-not (Test-Path -LiteralPath $pkg)) {
+        Check "$repo 无前端工程则无 frontend/dist" (-not (Test-Path -LiteralPath $dist)) '无 package.json 却存在 frontend/dist 残留'
+    }
+}
+
 Write-Host "`n[4] 依赖版本一致" -ForegroundColor Cyan
 $kitVersions = @()
 foreach ($repo in @('more-api', 'more-web', 'more-empty', 'more-daily')) {
