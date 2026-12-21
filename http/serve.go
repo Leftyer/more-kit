@@ -46,7 +46,7 @@ func Serve(server *http.Server, onReady func()) error {
 	return server.Shutdown(shutdownCtx)
 }
 
-/** 按地址与处理器组服务；读头 10s、读 30s、写 60s、空闲 120s，流式与大导出由路由自行解除写截止 by:Leftyer dt:2026-12-20 */
+/** 按地址与处理器组服务；读头 10s、读 30s、写 60s、空闲 120s，长耗时下载由路由自行延长写截止 by:Leftyer dt:2026-12-21 */
 func NewServer(addr string, handler *gin.Engine) *http.Server {
 	return &http.Server{
 		Addr:              addr,
@@ -59,9 +59,12 @@ func NewServer(addr string, handler *gin.Engine) *http.Server {
 	}
 }
 
-/** 解除当前响应的写截止：SSE 与超大导出在 handler 入口调用，避免被全局 WriteTimeout 截断 by:Leftyer dt:2026-12-20 */
-func DetachWriteDeadline(w http.ResponseWriter) error {
-	return http.NewResponseController(w).SetWriteDeadline(time.Time{})
+/** 把当前响应的写截止延长到 d 之后：流式下载在写响应头之前调用，剔除无上限的解除写截止 by:Leftyer dt:2026-12-21 */
+func ExtendWriteDeadline(w http.ResponseWriter, d time.Duration) error {
+	if d <= 0 {
+		return errors.New(`写截止时长必须为正`)
+	}
+	return http.NewResponseController(w).SetWriteDeadline(time.Now().Add(d))
 }
 
 /** 启动后可选地打开页面，未知平台直接忽略 by:Leftyer dt:2024-08-06 */
