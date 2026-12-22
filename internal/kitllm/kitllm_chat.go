@@ -1,4 +1,4 @@
-/** kitllm_chat.go 双协议对话入口与 Token 估算 by:Leftyer dt:2024-08-06 */
+/** kitllm_chat.go 双协议对话入口与 Token 估算 */
 
 package kitllm
 
@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-/** 流式帧类型由 provider 适配层产出、聚合层消费，两侧必须同值，改名等于改协议 by:Leftyer dt:2024-08-06 */
+/** 流式帧类型由 provider 适配层产出、聚合层消费，两侧必须同值，改名等于改协议 */
 const (
 	frameToken     = `token`
 	frameReasoning = `reasoning`
@@ -17,7 +17,7 @@ const (
 	frameFinish    = `finish`
 )
 
-/** 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE by:Leftyer dt:2024-08-06 */
+/** 统一流式对话入口：Ollama 走 NDJSON，其余 Provider 走 OpenAI SSE */
 func ChatStream(ctx context.Context, provider, baseURL, apiKey, model string, messages []Message, tools []Tool, format any, opts map[string]any, keepAlive string, onFrame func(Frame) error) error {
 	if onFrame == nil {
 		onFrame = func(Frame) error { return nil }
@@ -28,7 +28,7 @@ func ChatStream(ctx context.Context, provider, baseURL, apiKey, model string, me
 	return chatStreamOpenAI(ctx, baseURL, apiKey, model, messages, tools, format, opts, onFrame)
 }
 
-/** 非流式对话并返回实际或估算的 Token 使用量 by:Leftyer dt:2024-08-06 */
+/** 非流式对话并返回实际或估算的 Token 使用量 */
 func Chat(ctx context.Context, provider, baseURL, apiKey, model string, messages []Message, format any, opts map[string]any, keepAlive string) (ChatResult, error) {
 	var sb strings.Builder
 	var reasoning strings.Builder
@@ -59,7 +59,7 @@ func Chat(ctx context.Context, provider, baseURL, apiKey, model string, messages
 	return ChatResult{Text: sb.String(), Reasoning: reasoning.String(), Usage: usage, FinishReason: finishReason}, err
 }
 
-/** 从补全参数里取整数 by:Leftyer dt:2024-08-06 */
+/** 从补全参数里取整数 */
 func intOption(opts map[string]any, key string) (int, bool) {
 	switch v := opts[key].(type) {
 	case int:
@@ -76,7 +76,7 @@ func intOption(opts map[string]any, key string) (int, bool) {
 	return 0, false
 }
 
-/** 从补全参数里取浮点数，同样兼容 int / int64 / json.Number by:Leftyer dt:2024-08-06 */
+/** 从补全参数里取浮点数，同样兼容 int / int64 / json.Number */
 func floatOption(opts map[string]any, key string) (float64, bool) {
 	switch v := opts[key].(type) {
 	case float64:

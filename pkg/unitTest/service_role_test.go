@@ -1,4 +1,4 @@
-/** service_role_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** service_role_test.go 同域测试合并 */
 
 package unitTest
 
@@ -13,7 +13,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 保留角色按 rolecode 判定，换机器后 UUID 变了也要拦住 by:Leftyer dt:2024-08-06 */
+/** 保留角色按 rolecode 判定，换机器后 UUID 变了也要拦住 */
 func TestRemoveSysRoleProtectsByRoleCode(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -33,7 +33,7 @@ func TestRemoveSysRoleProtectsByRoleCode(t *testing.T) {
 	}
 }
 
-/** 批量删除剔除保留角色时不改写入参 by:Leftyer dt:2024-08-06 */
+/** 批量删除剔除保留角色时不改写入参 */
 func TestBatchRemoveSysRoleKeepsArgIntact(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -57,7 +57,7 @@ func TestBatchRemoveSysRoleKeepsArgIntact(t *testing.T) {
 	}
 }
 
-/** 删角色要一并清掉它的授权行与用户绑定 by:Leftyer dt:2024-08-06 */
+/** 删角色要一并清掉它的授权行与用户绑定 */
 func TestRemoveSysRoleClearsAssets(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -84,7 +84,7 @@ func TestRemoveSysRoleClearsAssets(t *testing.T) {
 	}
 }
 
-/** 删操作后授权位不能留着悬空 actionid by:Leftyer dt:2024-08-06 */
+/** 删操作后授权位不能留着悬空 actionid */
 func TestRemoveSysActionClearsPermis(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -113,7 +113,7 @@ func TestRemoveSysActionClearsPermis(t *testing.T) {
 	}
 }
 
-/** 新角色排序号顺延到末尾 by:Leftyer dt:2024-08-06 */
+/** 新角色排序号顺延到末尾 */
 func TestAddSysRoleSortOrderAppends(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -135,7 +135,7 @@ func TestAddSysRoleSortOrderAppends(t *testing.T) {
 	}
 }
 
-/** 权限矩阵只回传一格时，roleid/menuid 必须保留 by:Leftyer dt:2024-08-06 */
+/** 权限矩阵只回传一格时，roleid/menuid 必须保留 */
 func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -159,7 +159,7 @@ func TestEditSysRolePermisKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/** 默认授权回填：只补管理角色，首轮按菜单数、第二轮为零；普通角色零授权 by:Leftyer dt:2026-12-20 */
+/** 默认授权回填：只补管理角色，首轮按菜单数、第二轮为零；普通角色零授权 */
 func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -204,9 +204,9 @@ func TestEnsureRoleMenuGrantsIdempotent(t *testing.T) {
 	}
 }
 
-/** 无身份快照且非系统上下文时，各域受保护写方法必须一律拒绝 by:Leftyer dt:2024-08-06 */
+/** 无身份快照且非系统上下文时，各域受保护写方法必须一律拒绝 */
 func TestAuthzRejectWithoutIdentity(t *testing.T) {
-	/** withServiceDB 已清空全局快照，此处不能并行，否则包级快照会互相污染 by:Leftyer dt:2024-08-06 */
+	/** withServiceDB 已清空全局快照，此处不能并行，否则包级快照会互相污染 */
 	withServiceDB(t)
 	ctx := context.Background()
 	cases := []struct {
@@ -336,7 +336,7 @@ func TestAuthzRejectWithoutIdentity(t *testing.T) {
 	}
 }
 
-/** 种子重置两个导出入口都必须拒绝无身份调用 by:Leftyer dt:2024-08-06 */
+/** 种子重置两个导出入口都必须拒绝无身份调用 */
 func TestAuthzRejectSeedWithoutIdentity(t *testing.T) {
 	withServiceDB(t)
 	ctx := context.Background()
@@ -348,7 +348,7 @@ func TestAuthzRejectSeedWithoutIdentity(t *testing.T) {
 	}
 }
 
-/** 有身份但权限项不含目标时按缺权拒绝，不能退化成未登录 by:Leftyer dt:2024-08-06 */
+/** 有身份但权限项不含目标时按缺权拒绝，不能退化成未登录 */
 func TestAuthzRejectMissingPermis(t *testing.T) {
 	withServiceDB(t)
 	user := &kitrepository.SysUserQuery{Id: `u-no-permis`, AccountType: 2}
@@ -359,7 +359,7 @@ func TestAuthzRejectMissingPermis(t *testing.T) {
 	}
 }
 
-/** 权限项命中 MenuTag|ActionCode 时放行 by:Leftyer dt:2024-08-06 */
+/** 权限项命中 MenuTag|ActionCode 时放行 */
 func TestAuthzPassWithMatchedPermis(t *testing.T) {
 	withServiceDB(t)
 	sysCtx := kitrepository.SystemContext(context.Background())
@@ -390,7 +390,7 @@ func TestAuthzPassWithMatchedPermis(t *testing.T) {
 	}
 }
 
-/** 系统上下文标记放行受保护写方法 by:Leftyer dt:2024-08-06 */
+/** 系统上下文标记放行受保护写方法 */
 func TestAuthzPassWithSystemContext(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -399,7 +399,7 @@ func TestAuthzPassWithSystemContext(t *testing.T) {
 	}
 }
 
-/** 破坏性初始化对普通用户只认超级管理员 by:Leftyer dt:2024-08-06 */
+/** 破坏性初始化对普通用户只认超级管理员 */
 func TestAuthzRejectRequireRootForNormalUser(t *testing.T) {
 	withServiceDB(t)
 	user := &kitrepository.SysUserQuery{Id: `u-normal`, AccountType: 2}
@@ -409,7 +409,7 @@ func TestAuthzRejectRequireRootForNormalUser(t *testing.T) {
 	}
 }
 
-/** 改密后全局快照必须保留，否则桌面端后续写操作全部被拒 by:Leftyer dt:2024-08-06 */
+/** 改密后全局快照必须保留，否则桌面端后续写操作全部被拒 */
 func TestUpPwdKeepsCurrentUserSnapshot(t *testing.T) {
 	withServiceDB(t)
 	sysCtx := kitrepository.SystemContext(context.Background())
@@ -435,7 +435,7 @@ func TestUpPwdKeepsCurrentUserSnapshot(t *testing.T) {
 	}
 }
 
-/** 系统上下文只认 ctx，不得继承进程级登录快照；非系统上下文仍保留桌面端兜底 by:Leftyer dt:2024-08-06 */
+/** 系统上下文只认 ctx，不得继承进程级登录快照；非系统上下文仍保留桌面端兜底 */
 func TestSystemContextIgnoresGlobalSnapshot(t *testing.T) {
 	prev := kitrepository.GetCurrentUserInfo()
 	kitrepository.SetCurrentUserInfo(&kitrepository.SysUserQuery{Id: `global-user`, AccountNo: `global-user`, AccountType: 1})
@@ -448,7 +448,7 @@ func TestSystemContextIgnoresGlobalSnapshot(t *testing.T) {
 	}
 }
 
-/** 读接口分级：无角色人员列表降级为本人并打码，日志与角色直接拒绝 by:Leftyer dt:2024-08-06 */
+/** 读接口分级：无角色人员列表降级为本人并打码，日志与角色直接拒绝 */
 func TestReadGatesDegradeAndReject(t *testing.T) {
 	withServiceDB(t)
 	sysCtx := kitrepository.SystemContext(context.Background())

@@ -1,4 +1,4 @@
-/** crud.go 通用CRUD引擎与登录上下文（自 pkg/morekit manager/service 层下沉，贴近 IBaseRepository 复用） by:Leftyer dt:2024-08-06 */
+/** crud.go 通用CRUD引擎与登录上下文（自 pkg/morekit manager/service 层下沉，贴近 IBaseRepository 复用） */
 
 package kitrepository
 
@@ -12,13 +12,13 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 当前登录操作人快照；桌面端单进程单用户，API 端请用 ctx 级当前用户 by:Leftyer dt:2024-08-06 */
+/** 当前登录操作人快照；桌面端单进程单用户，API 端请用 ctx 级当前用户 */
 var currentUserInfo atomic.Pointer[SysUserQuery]
 
-/** 请求级当前用户的上下文键，空结构体避免与其它包键冲突 by:Leftyer dt:2024-08-06 */
+/** 请求级当前用户的上下文键，空结构体避免与其它包键冲突 */
 type ctxUserKey struct{}
 
-/** 原子替换全局登录快照（桌面端登录/登出唯一写入点）；写入时把影子 Id 回填到基类 Id，保证仓储查询条件与身份判定读到同一个主键 by:Leftyer dt:2024-08-06 */
+/** 原子替换全局登录快照（桌面端登录/登出唯一写入点）；写入时把影子 Id 回填到基类 Id，保证仓储查询条件与身份判定读到同一个主键 */
 func SetCurrentUserInfo(u *SysUserQuery) {
 	if u != nil && u.Id != `` && u.BaseEntity.Id == `` {
 		u.BaseEntity.Id = u.Id
@@ -26,10 +26,10 @@ func SetCurrentUserInfo(u *SysUserQuery) {
 	currentUserInfo.Store(u)
 }
 
-/** 读取全局登录快照；仅桌面端等价于当前用户，API 端请改用 CurrentUser(ctx) by:Leftyer dt:2024-08-06 */
+/** 读取全局登录快照；仅桌面端等价于当前用户，API 端请改用 CurrentUser(ctx) */
 func GetCurrentUserInfo() *SysUserQuery { return currentUserInfo.Load() }
 
-/** 写入请求级当前用户，供 API 并发场景隔离身份 by:Leftyer dt:2024-08-06 */
+/** 写入请求级当前用户，供 API 并发场景隔离身份 */
 func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
 	if ctx == nil || u == nil {
 		return ctx
@@ -37,7 +37,7 @@ func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
 	return context.WithValue(ctx, ctxUserKey{}, u)
 }
 
-/** 读取当前用户：ctx 优先，全局兜底；系统上下文只认 ctx，禁止继承进程级登录快照（匿名准入不得借到他人身份） by:Leftyer dt:2024-08-06 */
+/** 读取当前用户：ctx 优先，全局兜底；系统上下文只认 ctx，禁止继承进程级登录快照（匿名准入不得借到他人身份） */
 func CurrentUser(ctx context.Context) *SysUserQuery {
 	if ctx != nil {
 		if u, ok := ctx.Value(ctxUserKey{}).(*SysUserQuery); ok && u != nil {
@@ -50,10 +50,10 @@ func CurrentUser(ctx context.Context) *SysUserQuery {
 	return currentUserInfo.Load()
 }
 
-/** 系统调用标记的上下文键，供建库、种子与单测等无登录态场景显式声明 by:Leftyer dt:2024-08-06 */
+/** 系统调用标记的上下文键，供建库、种子与单测等无登录态场景显式声明 */
 type ctxSystemKey struct{}
 
-/** 标记 ctx 为系统调用：授权检查在此标记下放行无登录态，其余情况一律拒绝 by:Leftyer dt:2024-08-06 */
+/** 标记 ctx 为系统调用：授权检查在此标记下放行无登录态，其余情况一律拒绝 */
 func SystemContext(ctx context.Context) context.Context {
 	if ctx == nil {
 		ctx = context.Background()
@@ -61,7 +61,7 @@ func SystemContext(ctx context.Context) context.Context {
 	return context.WithValue(ctx, ctxSystemKey{}, true)
 }
 
-/** 判定 ctx 是否为系统调用，nil 与未标记一律为 false by:Leftyer dt:2024-08-06 */
+/** 判定 ctx 是否为系统调用，nil 与未标记一律为 false */
 func IsSystemContext(ctx context.Context) bool {
 	if ctx == nil {
 		return false
@@ -70,7 +70,7 @@ func IsSystemContext(ctx context.Context) bool {
 	return v
 }
 
-/** 审计用操作人 ID；传 ctx 时优先取请求级用户，不传则取全局快照 by:Leftyer dt:2024-08-06 */
+/** 审计用操作人 ID；传 ctx 时优先取请求级用户，不传则取全局快照 */
 func CurrentOperatorID(ctx ...context.Context) string {
 	if len(ctx) > 0 {
 		if u := CurrentUser(ctx[0]); u != nil {
@@ -85,7 +85,7 @@ func CurrentOperatorID(ctx ...context.Context) string {
 
 /** ========================== 泛型 CRUD 引擎 ========================== */
 
-/** 单条查询：T 为实体、D 为 DTO、Q 为查询条件 post 钩子是 EnrichInfo/补齐字段的注入点，由 SysUserOrgRole 等调用方使用 by:Leftyer dt:2024-08-06 */
+/** 单条查询：T 为实体、D 为 DTO、Q 为查询条件 post 钩子是 EnrichInfo/补齐字段的注入点，由 SysUserOrgRole 等调用方使用 */
 func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	model, err := repo.GetSingle(ctx, dto)
@@ -102,7 +102,7 @@ func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo IBaseRepositor
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
 }
 
-/** 列表查询：sortField 为空时用仓储默认排序 仅当 DTO 具备 SortField/SortType 两个字符串字段时，setSort 才反射写入 by:Leftyer dt:2024-08-06 */
+/** 列表查询：sortField 为空时用仓储默认排序 仅当 DTO 具备 SortField/SortType 两个字符串字段时，setSort 才反射写入 */
 func CrudGetList[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name, sortField, sortType string, post ...func([]*D)) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	if sortField != `` {
@@ -119,7 +119,7 @@ func CrudGetList[T any, D any, Q any](ctx context.Context, repo IBaseRepository[
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
 }
 
-/** 只查总数，不走补齐与 post 钩子 by:Leftyer dt:2024-08-06 */
+/** 只查总数，不走补齐与 post 钩子 */
 func CrudGetCount[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name string) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	total, err := repo.GetCount(ctx, dto)
@@ -129,7 +129,7 @@ func CrudGetCount[T any, D any, Q any](ctx context.Context, repo IBaseRepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
 }
 
-/** 分页查询，返回 kitutility.PageResult[D] post 钩子在转换之后、封装 APIResult 之前触发 by:Leftyer dt:2024-08-06 */
+/** 分页查询，返回 kitutility.PageResult[D] post 钩子在转换之后、封装 APIResult 之前触发 */
 func CrudGetPage[T any, D any, Q any](ctx context.Context, repo IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[Q, D](query)
 	pageRes, err := repo.GetPage(ctx, dto)
@@ -143,7 +143,7 @@ func CrudGetPage[T any, D any, Q any](ctx context.Context, repo IBaseRepository[
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
 }
 
-/** 软删除单条，记录不存在时返回友好提示 by:Leftyer dt:2024-08-06 */
+/** 软删除单条，记录不存在时返回友好提示 */
 func CrudRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], id, name string) kitutility.APIResult {
 	if id == `` {
 		return kitutility.Fail(name + `ID不能为空`)
@@ -157,7 +157,7 @@ func CrudRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], i
 	return kitutility.APIResult{Code: 1, Message: `删除成功`}
 }
 
-/** 批量软删除，分别处理记录不存在与空列表两个哨兵错误 by:Leftyer dt:2024-08-06 */
+/** 批量软删除，分别处理记录不存在与空列表两个哨兵错误 */
 func CrudBatchRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], ids []string, name string) kitutility.APIResult {
 	if len(ids) == 0 {
 		return kitutility.Fail(name + `ID列表不能为空`)
@@ -174,7 +174,7 @@ func CrudBatchRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, 
 	return kitutility.APIResult{Code: 1, Message: `批量删除成功`}
 }
 
-/** 反射写入 DTO 的排序字段，字段缺失或不可写时静默跳过 依赖历史字段名 SortField/SortType，不要改名 by:Leftyer dt:2024-08-06 */
+/** 反射写入 DTO 的排序字段，字段缺失或不可写时静默跳过 依赖历史字段名 SortField/SortType，不要改名 */
 func setSort(dto any, field, typ string) {
 	rv := reflect.ValueOf(dto).Elem()
 	if f := rv.FieldByName(`SortField`); f.IsValid() && f.CanSet() && f.Kind() == reflect.String {
@@ -185,7 +185,7 @@ func setSort(dto any, field, typ string) {
 	}
 }
 
-/** 过滤空串并按首次出现顺序去重，供各 EnrichInfo 批量补齐前收集 id 整页审计/审批列表常是同几个人，不去重会让占位符个数顶穿 sqlite 单语句参数上限 by:Leftyer dt:2024-08-06 */
+/** 过滤空串并按首次出现顺序去重，供各 EnrichInfo 批量补齐前收集 id 整页审计/审批列表常是同几个人，不去重会让占位符个数顶穿 sqlite 单语句参数上限 */
 func dedupNonEmpty(ids []string) []string {
 	seen := make(map[string]struct{}, len(ids))
 	out := make([]string, 0, len(ids))

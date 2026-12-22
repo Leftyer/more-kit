@@ -1,4 +1,4 @@
-/** morehttp_test.go 引擎装配兜底：SPA 回落、越界路径、开关门禁 by:Leftyer dt:2024-08-06 */
+/** morehttp_test.go 引擎装配兜底：SPA 回落、越界路径、开关门禁 */
 
 package morehttp
 
@@ -13,7 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-/** 用临时静态目录装配只有 SPA 回落的引擎 by:Leftyer dt:2024-08-06 */
+/** 用临时静态目录装配只有 SPA 回落的引擎 */
 func newSPAEngine(t *testing.T) *gin.Engine {
 	t.Helper()
 	dir := t.TempDir()
@@ -32,7 +32,7 @@ func newSPAEngine(t *testing.T) *gin.Engine {
 	return engine
 }
 
-/** 静态命中、前端路由回落、接口未命中与越界路径 by:Leftyer dt:2024-08-06 */
+/** 静态命中、前端路由回落、接口未命中与越界路径 */
 func TestSPARoutes(t *testing.T) {
 	engine := newSPAEngine(t)
 	cases := []struct {
@@ -61,7 +61,7 @@ func TestSPARoutes(t *testing.T) {
 	}
 }
 
-/** 开关关闭返回未启用，打开后放行 by:Leftyer dt:2024-08-06 */
+/** 开关关闭返回未启用，打开后放行 */
 func TestSwitchGate(t *testing.T) {
 	open := false
 	gin.SetMode(gin.TestMode)
@@ -80,7 +80,7 @@ func TestSwitchGate(t *testing.T) {
 	}
 }
 
-/** 通配与白名单两种配置 by:Leftyer dt:2024-08-06 */
+/** 通配与白名单两种配置 */
 func TestBuildCORS(t *testing.T) {
 	if conf := BuildCORS([]string{`*`}); !conf.AllowAllOrigins {
 		t.Fatalf(`通配应走 AllowAllOrigins`)

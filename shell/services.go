@@ -1,4 +1,4 @@
-/** services.go 标准服务清单 by:Leftyer dt:2024-08-06 */
+/** services.go 标准服务清单 */
 
 package moreshell
 
@@ -7,7 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-/** 系统底座服务，追加各应用自有服务 by:Leftyer dt:2024-08-06 */
+/** 系统底座服务，追加各应用自有服务 */
 func StandardServices(extra ...application.Service) []application.Service {
 	base := []application.Service{
 		application.NewService(morekit.ManExportService()),

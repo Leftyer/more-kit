@@ -1,4 +1,4 @@
-/** service_user_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** service_user_test.go 同域测试合并 */
 
 package unitTest
 
@@ -14,7 +14,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 写入一个账号并返回实体 by:Leftyer dt:2024-08-06 */
+/** 写入一个账号并返回实体 */
 func kitSeedUser(t *testing.T, accountNo string) *kitrepository.SysUser {
 	t.Helper()
 	user := &kitrepository.SysUser{AccountNo: accountNo, Phone: `13800000000`, AccountPwd: `x`, IsActive: 1, AccountType: 2}
@@ -24,7 +24,7 @@ func kitSeedUser(t *testing.T, accountNo string) *kitrepository.SysUser {
 	return user
 }
 
-/** 只改账号名时手机号/工号/头像/备注/账号类型必须保留 by:Leftyer dt:2024-08-06 */
+/** 只改账号名时手机号/工号/头像/备注/账号类型必须保留 */
 func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -52,7 +52,7 @@ func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/** 批量删除会剔除保留账号，但不得就地改写调用方切片 by:Leftyer dt:2024-08-06 */
+/** 批量删除会剔除保留账号，但不得就地改写调用方切片 */
 func TestBatchRemoveSysUserKeepsArgIntact(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -80,7 +80,7 @@ func TestBatchRemoveSysUserKeepsArgIntact(t *testing.T) {
 	}
 }
 
-/** 删用户后其组织角色绑定必须一起清掉 by:Leftyer dt:2024-08-06 */
+/** 删用户后其组织角色绑定必须一起清掉 */
 func TestRemoveSysUserClearsBinds(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -103,7 +103,7 @@ func TestRemoveSysUserClearsBinds(t *testing.T) {
 	}
 }
 
-/** 同一账号不得重复新增 by:Leftyer dt:2024-08-06 */
+/** 同一账号不得重复新增 */
 func TestAddSysUserRejectsDuplicateAccount(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -114,7 +114,7 @@ func TestAddSysUserRejectsDuplicateAccount(t *testing.T) {
 	}
 }
 
-/** 全空格账号/手机号必须被拒 by:Leftyer dt:2024-08-06 */
+/** 全空格账号/手机号必须被拒 */
 func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -127,7 +127,7 @@ func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 	}
 }
 
-/** 账号首尾空白被去掉后落库，且能按去空白后的账号查到 by:Leftyer dt:2024-08-06 */
+/** 账号首尾空白被去掉后落库，且能按去空白后的账号查到 */
 func TestAddSysUserTrimsAccount(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -144,7 +144,7 @@ func TestAddSysUserTrimsAccount(t *testing.T) {
 	}
 }
 
-/** 保留账号不允许改 accounttype，否则降级后就能被删 by:Leftyer dt:2024-08-06 */
+/** 保留账号不允许改 accounttype，否则降级后就能被删 */
 func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -163,7 +163,7 @@ func TestEditSysUserKeepsRootAccountType(t *testing.T) {
 	}
 }
 
-/** 批量删除混进不存在的 id 必须报错，不能报“成功” by:Leftyer dt:2024-08-06 */
+/** 批量删除混进不存在的 id 必须报错，不能报“成功” */
 func TestBatchRemoveSysUserRejectsMissing(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -181,7 +181,7 @@ func TestBatchRemoveSysUserRejectsMissing(t *testing.T) {
 	}
 }
 
-/** 取某用户当前全部绑定，返回 "org|role" 集合 by:Leftyer dt:2024-08-06 */
+/** 取某用户当前全部绑定，返回 "org|role" 集合 */
 func kitBindRows(t *testing.T, userId string) map[string]bool {
 	t.Helper()
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(kitrepository.SystemContext(context.Background()), kitrepository.SysUserOrgRoleDto{UserId: userId})
@@ -195,7 +195,7 @@ func kitBindRows(t *testing.T, userId string) map[string]bool {
 	return rows
 }
 
-/** 只改 orgId 时 userId/roleId 必须保留 by:Leftyer dt:2024-08-06 */
+/** 只改 orgId 时 userId/roleId 必须保留 */
 func TestEditSysUserOrgRoleKeepsUnsetFields(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -217,7 +217,7 @@ func TestEditSysUserOrgRoleKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/** 重绑按笛卡尔积替换旧行，重复入参不得插重 by:Leftyer dt:2024-08-06 */
+/** 重绑按笛卡尔积替换旧行，重复入参不得插重 */
 func TestBindUserOrgRolesReplacesAndDedupes(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -243,7 +243,7 @@ func TestBindUserOrgRolesReplacesAndDedupes(t *testing.T) {
 	}
 }
 
-/** 批量新增批内去重，且与已有绑定比对不重复插 by:Leftyer dt:2024-08-06 */
+/** 批量新增批内去重，且与已有绑定比对不重复插 */
 func TestBatchAddSysUserOrgRoleSkipsDuplicates(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -267,7 +267,7 @@ func TestBatchAddSysUserOrgRoleSkipsDuplicates(t *testing.T) {
 	}
 }
 
-/** 一次清空该用户全部绑定，不碰他人 by:Leftyer dt:2024-08-06 */
+/** 一次清空该用户全部绑定，不碰他人 */
 func TestClearByUserRemovesAll(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -289,7 +289,7 @@ func TestClearByUserRemovesAll(t *testing.T) {
 	}
 }
 
-/** 造一个带 bcrypt 口令的启用用户 by:Leftyer dt:2024-08-06 */
+/** 造一个带 bcrypt 口令的启用用户 */
 func kitSeedLoginUser(t *testing.T, accountNo string) (*kitrepository.SysUser, string) {
 	t.Helper()
 	hash, err := kitencryption.BcryptHash(`pass-1234`)
@@ -305,7 +305,7 @@ func kitSeedLoginUser(t *testing.T, accountNo string) (*kitrepository.SysUser, s
 	return user, `pass-1234`
 }
 
-/** 账号带首尾空格仍能登录，纯空格按空账号拒绝 by:Leftyer dt:2024-08-06 */
+/** 账号带首尾空格仍能登录，纯空格按空账号拒绝 */
 func TestLoginTrimsAccountNo(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -320,7 +320,7 @@ func TestLoginTrimsAccountNo(t *testing.T) {
 	}
 }
 
-/** 全空格新密码会被拒绝，避免改完自己都登不进 by:Leftyer dt:2024-08-06 */
+/** 全空格新密码会被拒绝，避免改完自己都登不进 */
 func TestUpPwdRejectsBlankPassword(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -331,7 +331,7 @@ func TestUpPwdRejectsBlankPassword(t *testing.T) {
 	}
 }
 
-/** 头像落盘后目录里不能残留临时文件，且内容与入参一致 by:Leftyer dt:2024-08-06 */
+/** 头像落盘后目录里不能残留临时文件，且内容与入参一致 */
 func TestUpAvatarNoTempLeft(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)

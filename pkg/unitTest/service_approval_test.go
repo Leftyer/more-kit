@@ -1,4 +1,4 @@
-/** service_approval_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** service_approval_test.go 同域测试合并 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 只改节点名称时流程号、节点号必须保留 by:Leftyer dt:2024-08-06 */
+/** 只改节点名称时流程号、节点号必须保留 */
 func TestEditBizApprovalFlowNodeKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -40,7 +40,7 @@ func TestEditBizApprovalFlowNodeKeepsKeys(t *testing.T) {
 	}
 }
 
-/** 造一条审批链，返回其 id；节点新增现在要求审批链已存在 by:Leftyer dt:2024-08-06 */
+/** 造一条审批链，返回其 id；节点新增现在要求审批链已存在 */
 func kitSeedApprovalFlow(t *testing.T, ctx context.Context, name string) string {
 	t.Helper()
 	res := morekit.ManBizApprovalFlowService().AddBizApprovalFlow(ctx, kitrepository.BizApprovalFlowDto{FlowName: name, OrgId: `org1`, BizType: 1, FlowType: 1})
@@ -54,7 +54,7 @@ func kitSeedApprovalFlow(t *testing.T, ctx context.Context, name string) string 
 	return dto.Id
 }
 
-/** 只改任务状态时审批号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
+/** 只改任务状态时审批号、节点号、审批人必须保留 */
 func TestEditBizApprovalTaskKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -82,7 +82,7 @@ func TestEditBizApprovalTaskKeepsKeys(t *testing.T) {
 	}
 }
 
-/** 只改审批意见时业务号、节点号、审批人必须保留 by:Leftyer dt:2024-08-06 */
+/** 只改审批意见时业务号、节点号、审批人必须保留 */
 func TestEditBizApprovalRecordKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -110,7 +110,7 @@ func TestEditBizApprovalRecordKeepsKeys(t *testing.T) {
 	}
 }
 
-/** 只改当前节点时业务号、流程号必须保留并仍可推进 by:Leftyer dt:2024-08-06 */
+/** 只改当前节点时业务号、流程号必须保留并仍可推进 */
 func TestEditBizApprovalKeepsKeys(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -138,7 +138,7 @@ func TestEditBizApprovalKeepsKeys(t *testing.T) {
 	}
 }
 
-/** 全空格的组织编码/名称必须被拒，不能落成空白行 by:Leftyer dt:2024-08-06 */
+/** 全空格的组织编码/名称必须被拒，不能落成空白行 */
 func TestAddSysOrgRejectsBlank(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -152,7 +152,7 @@ func TestAddSysOrgRejectsBlank(t *testing.T) {
 	}
 }
 
-/** 编辑时首尾空白被去掉后落库 by:Leftyer dt:2024-08-06 */
+/** 编辑时首尾空白被去掉后落库 */
 func TestEditSysOrgKeepsTrimmed(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -170,7 +170,7 @@ func TestEditSysOrgKeepsTrimmed(t *testing.T) {
 	}
 }
 
-/** 空白分类名/图标/标识都要拦下 by:Leftyer dt:2024-08-06 */
+/** 空白分类名/图标/标识都要拦下 */
 func TestAddSysCategoryRejectsBlank(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -189,7 +189,7 @@ func TestAddSysCategoryRejectsBlank(t *testing.T) {
 	}
 }
 
-/** 空根 id 不得返回空串元素，也不得把整棵树当后代 by:Leftyer dt:2024-08-06 */
+/** 空根 id 不得返回空串元素，也不得把整棵树当后代 */
 func TestGetDescendantOrgIdsEmptyRoot(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -203,7 +203,7 @@ func TestGetDescendantOrgIdsEmptyRoot(t *testing.T) {
 	}
 }
 
-/** 保留角色不允许改 rolecode，否则改完就能删掉管理员角色 by:Leftyer dt:2024-08-06 */
+/** 保留角色不允许改 rolecode，否则改完就能删掉管理员角色 */
 func TestEditSysRoleKeepsRootCode(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -222,7 +222,7 @@ func TestEditSysRoleKeepsRootCode(t *testing.T) {
 	}
 }
 
-/** 把服务层全局 DBManager 与登录快照一并对齐临时库，用例结束恢复原值 by:Leftyer dt:2024-08-06 */
+/** 把服务层全局 DBManager 与登录快照一并对齐临时库，用例结束恢复原值 */
 func withServiceDB(t *testing.T) {
 	t.Helper()
 	prevDB, prevUser := kitrepository.DBManager, kitrepository.GetCurrentUserInfo()
@@ -234,7 +234,7 @@ func withServiceDB(t *testing.T) {
 	})
 }
 
-/** 补录只带标题时，原描述/操作人/级别/分类必须原样保留 by:Leftyer dt:2024-08-06 */
+/** 补录只带标题时，原描述/操作人/级别/分类必须原样保留 */
 func TestEditSysLogKeepsUnsetFields(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -258,7 +258,7 @@ func TestEditSysLogKeepsUnsetFields(t *testing.T) {
 	}
 }
 
-/** 根账号保护按表内 accounttype 判定 数据库重建后 UUID 变化，白名单不再命中，删除必须仍被拒绝 by:Leftyer dt:2024-08-06 */
+/** 根账号保护按表内 accounttype 判定 数据库重建后 UUID 变化，白名单不再命中，删除必须仍被拒绝 */
 func TestRemoveSysUserProtectsRootByAccountType(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)

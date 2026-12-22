@@ -1,4 +1,4 @@
-/** kitmapper.go 结构体映射（同名字段拷贝） by:Leftyer dt:2024-08-06 */
+/** kitmapper.go 结构体映射（同名字段拷贝） */
 
 package kitmapper
 
@@ -10,28 +10,28 @@ import (
 	"github.com/jinzhu/copier"
 )
 
-/** 一对同名同型字段：源字段索引路径 + 目标字段索引路径 by:Leftyer dt:2024-08-06 */
+/** 一对同名同型字段：源字段索引路径 + 目标字段索引路径 */
 type mapperPair struct {
 	src []int
 	dst []int
 }
 
-/** 缓存键，按类型对区分 by:Leftyer dt:2024-08-06 */
+/** 缓存键，按类型对区分 */
 type mapperPlanKey struct {
 	src reflect.Type
 	dst reflect.Type
 }
 
-/** 缓存值；ok=false 表示这对类型只能走 copier，也缓存住避免每次重算 by:Leftyer dt:2024-08-06 */
+/** 缓存值；ok=false 表示这对类型只能走 copier，也缓存住避免每次重算 */
 type mapperPlanEntry struct {
 	pairs []mapperPair
 	ok    bool
 }
 
-/** 缓存同名同型标量字段的对照表，列表接口逐行转换不再重复解析 by:Leftyer dt:2024-08-06 */
+/** 缓存同名同型标量字段的对照表，列表接口逐行转换不再重复解析 */
 var mapperPlanCache sync.Map
 
-/** 单条结构体转换，命中对照表则逐字段直搬 by:Leftyer dt:2024-08-06 */
+/** 单条结构体转换，命中对照表则逐字段直搬 */
 func MapperSingle[Src any, Dst any](src Src) Dst {
 	var dst Dst
 	dstVal := reflect.ValueOf(&dst).Elem()
@@ -61,7 +61,7 @@ func MapperSingle[Src any, Dst any](src Src) Dst {
 	return dst
 }
 
-/** Mapper Batch 逐元素转换切片，保持输入顺序 by:Leftyer dt:2024-08-06 */
+/** Mapper Batch 逐元素转换切片，保持输入顺序 */
 func MapperBatch[Src any, Dst any](src []Src) []Dst {
 	if len(src) == 0 {
 		return []Dst{}
@@ -88,7 +88,7 @@ func MapperBatch[Src any, Dst any](src []Src) []Dst {
 	return dst
 }
 
-/** 命中对照表时按字段直搬，返回 false 表示该类型对只能交回 copier by:Leftyer dt:2024-08-06 */
+/** 命中对照表时按字段直搬，返回 false 表示该类型对只能交回 copier */
 func mapperCopy(srcVal, dstVal reflect.Value) bool {
 	plan, ok := mapperPlanFor(srcVal.Type(), dstVal.Type())
 	if !ok {
@@ -98,14 +98,14 @@ func mapperCopy(srcVal, dstVal reflect.Value) bool {
 	return true
 }
 
-/** 逐字段 Set；字段对来自缓存，这里只做取值和赋值 by:Leftyer dt:2024-08-06 */
+/** 逐字段 Set；字段对来自缓存，这里只做取值和赋值 */
 func applyPlan(srcVal, dstVal reflect.Value, plan []mapperPair) {
 	for _, pair := range plan {
 		dstVal.FieldByIndex(pair.dst).Set(srcVal.FieldByIndex(pair.src))
 	}
 }
 
-/** 取类型对的字段对照表 by:Leftyer dt:2024-08-06 */
+/** 取类型对的字段对照表 */
 func mapperPlanFor(src, dst reflect.Type) ([]mapperPair, bool) {
 	key := mapperPlanKey{src: src, dst: dst}
 	if cached, hit := mapperPlanCache.Load(key); hit {
@@ -118,7 +118,7 @@ func mapperPlanFor(src, dst reflect.Type) ([]mapperPair, bool) {
 	return entry.pairs, entry.ok
 }
 
-/** 构建对照表 by:Leftyer dt:2024-08-06 */
+/** 构建对照表 */
 func buildMapperPlan(src, dst reflect.Type) mapperPlanEntry {
 	if src.Kind() != reflect.Struct || dst.Kind() != reflect.Struct {
 		return mapperPlanEntry{}
@@ -130,7 +130,7 @@ func buildMapperPlan(src, dst reflect.Type) mapperPlanEntry {
 	return mapperPlanEntry{pairs: pairs, ok: true}
 }
 
-/** 递归展开目标端内嵌结构体，为每个叶子字段找出源端同名同型字段 by:Leftyer dt:2024-08-06 */
+/** 递归展开目标端内嵌结构体，为每个叶子字段找出源端同名同型字段 */
 func collectMapperPairs(src, dst reflect.Type, dstPrefix []int) ([]mapperPair, bool) {
 	pairs := make([]mapperPair, 0, dst.NumField())
 	for i := range dst.NumField() {
@@ -159,7 +159,7 @@ func collectMapperPairs(src, dst reflect.Type, dstPrefix []int) ([]mapperPair, b
 	return pairs, true
 }
 
-/** 拼索引路径 by:Leftyer dt:2024-08-06 */
+/** 拼索引路径 */
 func appendPath(prefix []int, index int) []int {
 	path := make([]int, len(prefix)+1)
 	copy(path, prefix)
@@ -167,7 +167,7 @@ func appendPath(prefix []int, index int) []int {
 	return path
 }
 
-/** 赋值语义与 copier 默认行为一致的字段类型 by:Leftyer dt:2024-08-06 */
+/** 赋值语义与 copier 默认行为一致的字段类型 */
 func plainKind(kind reflect.Kind) bool {
 	switch kind {
 	case reflect.String, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64, reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr, reflect.Float32, reflect.Float64, reflect.Slice, reflect.Map:

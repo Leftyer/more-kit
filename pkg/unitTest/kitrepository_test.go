@@ -1,4 +1,4 @@
-/** kitrepository_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** kitrepository_test.go 同域测试合并 */
 
 package unitTest
 
@@ -17,20 +17,20 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 缺 Id 的非标准基础字段，模拟宿主实体写错字段名 by:Leftyer dt:2024-08-06 */
+/** 缺 Id 的非标准基础字段，模拟宿主实体写错字段名 */
 type repoBadBase struct {
 	CTime     string `db:"ctime"`
 	UTime     string `db:"utime"`
 	IsDeleted int    `db:"isdeleted"`
 }
 
-/** 内嵌了名为 BaseEntity 但字段不全的实体 by:Leftyer dt:2024-08-06 */
+/** 内嵌了名为 BaseEntity 但字段不全的实体 */
 type repoBadEntity struct {
 	BaseEntity repoBadBase
 	Name       string `db:"name"`
 }
 
-/** 缺 Id 的实体在新增时必须返回 ErrEntityBase，不能反射 panic by:Leftyer dt:2024-08-06 */
+/** 缺 Id 的实体在新增时必须返回 ErrEntityBase，不能反射 panic */
 func TestKitRepositoryAddRejectsIncompleteBase(t *testing.T) {
 	repo := kitrepository.BaseRepo[repoBadEntity](nil, `t_bad`, func(struct{}, *strings.Builder) ([]any, error) { return nil, nil })
 	defer func() {
@@ -43,7 +43,7 @@ func TestKitRepositoryAddRejectsIncompleteBase(t *testing.T) {
 	}
 }
 
-/** 排序测试实体 by:Leftyer dt:2024-08-06 */
+/** 排序测试实体 */
 type repoOrderRow struct {
 	Id        string `db:"id"`
 	CTime     string `db:"ctime"`
@@ -51,7 +51,7 @@ type repoOrderRow struct {
 	IsDeleted int    `db:"isdeleted"`
 }
 
-/** 排序与分页参数载体，字段名即反射约定 by:Leftyer dt:2024-08-06 */
+/** 排序与分页参数载体，字段名即反射约定 */
 type repoOrderDto struct {
 	Id, SortField, SortType string
 	IdIn                    []string
@@ -59,7 +59,7 @@ type repoOrderDto struct {
 	Page_Index, Page_Size   int
 }
 
-/** 默认倒序、显式升序、多列，以及注入一律退回默认 by:Leftyer dt:2024-08-06 */
+/** 默认倒序、显式升序、多列，以及注入一律退回默认 */
 func TestKitRepositoryOrderBy(t *testing.T) {
 	db := useTempDB(t, `orderby`, `CREATE TABLE t_order (id TEXT PRIMARY KEY, ctime TEXT NOT NULL, sortorder INTEGER NOT NULL, isdeleted INTEGER NOT NULL DEFAULT 0);`)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -101,7 +101,7 @@ func TestKitRepositoryOrderBy(t *testing.T) {
 	}
 }
 
-/** 建临时库并注入为全局句柄，测试结束还原 by:Leftyer dt:2024-08-06 */
+/** 建临时库并注入为全局句柄，测试结束还原 */
 func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 	t.Helper()
 	db := openTempDB(t, name, 0)
@@ -116,7 +116,7 @@ func useTempDB(t *testing.T, name string, ddl ...string) kitdb.DBer {
 	return db
 }
 
-/** 列定义里的非法列名不能拼进 SQL，更不能变成恒真条件 by:Leftyer dt:2024-08-06 */
+/** 列定义里的非法列名不能拼进 SQL，更不能变成恒真条件 */
 func TestKitRepositoryRejectsIllegalKeywordColumn(t *testing.T) {
 	db := useTempDB(t, `catrobust`, `CREATE TABLE cat_a (id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER DEFAULT 0,remark TEXT, workspace TEXT, name TEXT);`)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -140,7 +140,7 @@ func TestKitRepositoryRejectsIllegalKeywordColumn(t *testing.T) {
 	}
 }
 
-/** 组织/角色表缺失时，用户信息仍要补上，不能整体放弃 by:Leftyer dt:2024-08-06 */
+/** 组织/角色表缺失时，用户信息仍要补上，不能整体放弃 */
 func TestKitRepositoryEnrichKeepsPartial(t *testing.T) {
 	db := useTempDB(t, `enrichrobust`, kitschema.SQLForTable(`sys_user`)...)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -154,7 +154,7 @@ func TestKitRepositoryEnrichKeepsPartial(t *testing.T) {
 	}
 }
 
-/** 两行结果必须各自独立，后一行不能覆盖前一行 by:Leftyer dt:2024-08-06 */
+/** 两行结果必须各自独立，后一行不能覆盖前一行 */
 func TestKitRepositoryScanRowsIndependent(t *testing.T) {
 	db := useTempDB(t, `scanrows`, kitschema.SQLForTable(`sys_user`)...)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -174,7 +174,7 @@ func TestKitRepositoryScanRowsIndependent(t *testing.T) {
 	}
 }
 
-/** 公共 id / idIn / ctime 片段的 SQL 与参数顺序 by:Leftyer dt:2024-08-06 */
+/** 公共 id / idIn / ctime 片段的 SQL 与参数顺序 */
 func TestKitRepositoryWhereCore(t *testing.T) {
 	for _, c := range []struct {
 		name, id, begin, end string
@@ -197,7 +197,7 @@ func TestKitRepositoryWhereCore(t *testing.T) {
 	}
 }
 
-/** 账号精确命中，IgnoreRoot 必须把超管挡在外面 by:Leftyer dt:2024-08-06 */
+/** 账号精确命中，IgnoreRoot 必须把超管挡在外面 */
 func TestKitRepositoryWhereUser(t *testing.T) {
 	db := useTempDB(t, `whereuser`, kitschema.SQLForTable(`sys_user`)...)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -222,7 +222,7 @@ func TestKitRepositoryWhereUser(t *testing.T) {
 	}
 }
 
-/** 日志关键字走操作人子查询，标题与账号都要能命中 by:Leftyer dt:2024-08-06 */
+/** 日志关键字走操作人子查询，标题与账号都要能命中 */
 func TestKitRepositoryWhereLogKeyword(t *testing.T) {
 	db := useTempDB(t, `wherelog`, slices.Concat(kitschema.SQLForTable(`sys_user`), kitschema.SQLForTable(`sys_log`))...)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -246,7 +246,7 @@ func TestKitRepositoryWhereLogKeyword(t *testing.T) {
 	}
 }
 
-/** 直插 n 个用户，绕开逐条反射新增，保证大表用例跑得快 by:Leftyer dt:2024-08-06 */
+/** 直插 n 个用户，绕开逐条反射新增，保证大表用例跑得快 */
 func kitSeedManyUser(t *testing.T, db morekit.DBer, n int) []string {
 	t.Helper()
 	ctx := kitrepository.SystemContext(context.Background())
@@ -260,7 +260,7 @@ func kitSeedManyUser(t *testing.T, db morekit.DBer, n int) []string {
 	return ids
 }
 
-/** 前端传超大 pageSize 时按 500 截断，Total 仍为真实总数 by:Leftyer dt:2024-08-06 */
+/** 前端传超大 pageSize 时按 500 截断，Total 仍为真实总数 */
 func TestKitRepositoryGetPageSizeCap(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
@@ -281,7 +281,7 @@ func TestKitRepositoryGetPageSizeCap(t *testing.T) {
 	}
 }
 
-/** 前端明确要小页时按请求执行，只有非正数才回落默认 8 by:Leftyer dt:2024-08-06 */
+/** 前端明确要小页时按请求执行，只有非正数才回落默认 8 */
 func TestKitRepositoryGetPageSmallSize(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
@@ -307,7 +307,7 @@ func TestKitRepositoryGetPageSmallSize(t *testing.T) {
 	}
 }
 
-/** 页码越过末页时 Total 仍给真实总数，不能被算成 0 把前端分页带跑偏 by:Leftyer dt:2024-08-06 */
+/** 页码越过末页时 Total 仍给真实总数，不能被算成 0 把前端分页带跑偏 */
 func TestKitRepositoryGetPageBeyondLast(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
@@ -328,7 +328,7 @@ func TestKitRepositoryGetPageBeyondLast(t *testing.T) {
 	}
 }
 
-/** 一次软删除 1200 条不能因 SQLite 变量上限报错，且全部生效 by:Leftyer dt:2024-08-06 */
+/** 一次软删除 1200 条不能因 SQLite 变量上限报错，且全部生效 */
 func TestKitRepositoryBatchRemoveChunk(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)
@@ -341,7 +341,7 @@ func TestKitRepositoryBatchRemoveChunk(t *testing.T) {
 	kitRepoCount(t, repo, kitrepository.SysUserDto{}, 0)
 }
 
-/** 列表中途有空 id 时整体拒绝，不能删掉前面已经拼好的部分 by:Leftyer dt:2024-08-06 */
+/** 列表中途有空 id 时整体拒绝，不能删掉前面已经拼好的部分 */
 func TestKitRepositoryBatchRemoveEmptyID(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := newKitRepoSysDB(t)

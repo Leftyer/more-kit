@@ -1,4 +1,4 @@
-/** kitencryption.go 加密/解密 by:Leftyer dt:2024-08-06 */
+/** kitencryption.go 加密/解密 */
 
 package kitencryption
 
@@ -33,14 +33,14 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-/** 空入参与密文过短的统一错误文案 by:Leftyer dt:2024-08-06 */
+/** 空入参与密文过短的统一错误文案 */
 var (
 	errEmptyInput       = errors.New(`empty input`)
 	errCipherTooShort   = errors.New(`cipherText too short`)
 	errCipherMisaligned = errors.New(`cipherText not block aligned`)
 )
 
-/** 计算 MD5 十六进制 by:Leftyer dt:2024-08-06 */
+/** 计算 MD5 十六进制 */
 func Md5Str(str string) string {
 	if str == `` {
 		return ``
@@ -49,7 +49,7 @@ func Md5Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** SHA1 by:Leftyer dt:2024-08-06 */
+/** SHA1 */
 func Sha1Str(str string) string {
 	if str == `` {
 		return ``
@@ -58,7 +58,7 @@ func Sha1Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** SHA256 by:Leftyer dt:2024-08-06 */
+/** SHA256 */
 func Sha256Str(str string) string {
 	if str == `` {
 		return ``
@@ -67,7 +67,7 @@ func Sha256Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** SHA512 by:Leftyer dt:2024-08-06 */
+/** SHA512 */
 func Sha512Str(str string) string {
 	if str == `` {
 		return ``
@@ -76,17 +76,17 @@ func Sha512Str(str string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-/** HMAC-SHA256 by:Leftyer dt:2024-08-06 */
+/** HMAC-SHA256 */
 func HmacSha256Str(str, key string) string {
 	return hmacHex(sha256.New, str, key)
 }
 
-/** HMAC-SHA512 by:Leftyer dt:2024-08-06 */
+/** HMAC-SHA512 */
 func HmacSha512Str(str, key string) string {
 	return hmacHex(sha512.New, str, key)
 }
 
-/** 按传入哈希函数算 HMAC 并返回十六进制 by:Leftyer dt:2024-08-06 */
+/** 按传入哈希函数算 HMAC 并返回十六进制 */
 func hmacHex(newHash func() hash.Hash, str, key string) string {
 	if str == `` || key == `` {
 		return ``
@@ -96,10 +96,10 @@ func hmacHex(newHash func() hash.Hash, str, key string) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-/** 历史全生态常量：只作为存量密文与老库的一次性迁移凭据，新写入一律走机器主密钥 by:Leftyer dt:2026-12-20 */
+/** 历史全生态常量：只作为存量密文与老库的一次性迁移凭据，新写入一律走机器主密钥 */
 const LegacyKey = `72e2bb1382cb4136add38afb35a9158e`
 
-/** 主密钥派生盐，与算法版本绑定：改动等于全量换钥，必须与迁移同步上线 by:Leftyer dt:2026-12-20 */
+/** 主密钥派生盐，与算法版本绑定：改动等于全量换钥，必须与迁移同步上线 */
 const masterKeySalt = `more-kit/master-key/v1`
 
 var (
@@ -108,7 +108,7 @@ var (
 	machineKeyErr  error
 )
 
-/** 机器主密钥：Argon2id(设备指纹, 固定盐) 派生 32 字节，随机器绑定而不随源码分发 by:Leftyer dt:2026-12-20 */
+/** 机器主密钥：Argon2id(设备指纹, 固定盐) 派生 32 字节，随机器绑定而不随源码分发 */
 func MachineKey() ([]byte, error) {
 	machineKeyOnce.Do(func() {
 		seed := kitdevice.GetDeviceId()
@@ -121,7 +121,7 @@ func MachineKey() ([]byte, error) {
 	return machineKeyRaw, machineKeyErr
 }
 
-/** 主密钥的 hex 形式，供 SQLCipher 口令使用 by:Leftyer dt:2026-12-20 */
+/** 主密钥的 hex 形式，供 SQLCipher 口令使用 */
 func MachineKeyHex() (string, error) {
 	key, err := MachineKey()
 	if err != nil {
@@ -130,10 +130,10 @@ func MachineKeyHex() (string, error) {
 	return hex.EncodeToString(key), nil
 }
 
-/** 判断传入密钥是否历史常量：是则按机器主密钥处理，存量调用点无需改动 by:Leftyer dt:2026-12-20 */
+/** 判断传入密钥是否历史常量：是则按机器主密钥处理，存量调用点无需改动 */
 func IsLegacyKey(key string) bool { return key == LegacyKey }
 
-/** 加密侧密钥解析：历史常量换成机器主密钥，其余按调用方给的字节原样使用 by:Leftyer dt:2026-12-20 */
+/** 加密侧密钥解析：历史常量换成机器主密钥，其余按调用方给的字节原样使用 */
 func encryptKeyOf(key string) ([]byte, error) {
 	if IsLegacyKey(key) {
 		return MachineKey()
@@ -141,7 +141,7 @@ func encryptKeyOf(key string) ([]byte, error) {
 	return []byte(key), nil
 }
 
-/** AES-GCM 加密 by:Leftyer dt:2024-08-06 */
+/** AES-GCM 加密 */
 func AesGcmEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
@@ -166,7 +166,7 @@ func AesGcmEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(cipherText), nil
 }
 
-/** AES-GCM 解密：先按主密钥解，历史常量入参失败后按历史密钥再试一次，兼容存量密文 by:Leftyer dt:2026-12-20 */
+/** AES-GCM 解密：先按主密钥解，历史常量入参失败后按历史密钥再试一次，兼容存量密文 */
 func AesGcmDecrypt(cipherText, key string) (string, error) {
 	if cipherText == `` || key == `` {
 		return ``, errEmptyInput
@@ -188,7 +188,7 @@ func AesGcmDecrypt(cipherText, key string) (string, error) {
 	return plain, nil
 }
 
-/** 按原始密钥解一次，供回退链复用 by:Leftyer dt:2026-12-20 */
+/** 按原始密钥解一次，供回退链复用 */
 func aesGcmDecryptRaw(cipherText string, rawKey []byte) (string, error) {
 	if cipherText == `` {
 		return ``, errEmptyInput
@@ -217,7 +217,7 @@ func aesGcmDecryptRaw(cipherText string, rawKey []byte) (string, error) {
 	return string(plainText), nil
 }
 
-/** AES-CBC 加密：仅为兼容存量密文保留，新数据一律走 AesGcmEncrypt，禁止新增 CBC 用途 by:Leftyer dt:2026-12-20 */
+/** AES-CBC 加密：仅为兼容存量密文保留，新数据一律走 AesGcmEncrypt，禁止新增 CBC 用途 */
 func AesCbcEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
@@ -240,7 +240,7 @@ func AesCbcEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(append(iv, padText...)), nil
 }
 
-/** AES-CBC 解密 by:Leftyer dt:2024-08-06 */
+/** AES-CBC 解密 */
 func AesCbcDecrypt(cipherText, key string) (string, error) {
 	if cipherText == `` || key == `` {
 		return ``, errEmptyInput
@@ -270,7 +270,7 @@ func AesCbcDecrypt(cipherText, key string) (string, error) {
 	return string(plain), nil
 }
 
-/** 校验并移除 PKCS7 填充 by:Leftyer dt:2024-08-06 */
+/** 校验并移除 PKCS7 填充 */
 func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, errors.New(`invalid CBC padding`)
@@ -287,7 +287,7 @@ func stripPKCS7(data []byte, blockSize int) ([]byte, error) {
 	return data[:len(data)-padding], nil
 }
 
-/** DES 加密，仅限对接老系统 by:Leftyer dt:2024-08-06 */
+/** DES 加密，仅限对接老系统 */
 func DesEncrypt(plainText, key string) (string, error) {
 	if plainText == `` || key == `` {
 		return ``, errEmptyInput
@@ -310,7 +310,7 @@ func DesEncrypt(plainText, key string) (string, error) {
 	return base64.StdEncoding.EncodeToString(append(iv, padText...)), nil
 }
 
-/** DES 解密 by:Leftyer dt:2024-08-06 */
+/** DES 解密 */
 func DesDecrypt(cipherText, key string) (string, error) {
 	if cipherText == `` || key == `` {
 		return ``, errEmptyInput
@@ -340,7 +340,7 @@ func DesDecrypt(cipherText, key string) (string, error) {
 	return string(plain), nil
 }
 
-/** 标准 Base64 编码 by:Leftyer dt:2024-08-06 */
+/** 标准 Base64 编码 */
 func Base64Encode(str string) string {
 	if str == `` {
 		return ``
@@ -348,7 +348,7 @@ func Base64Encode(str string) string {
 	return base64.StdEncoding.EncodeToString([]byte(str))
 }
 
-/** 标准 Base64 解码 by:Leftyer dt:2024-08-06 */
+/** 标准 Base64 解码 */
 func Base64Decode(str string) (string, error) {
 	if str == `` {
 		return ``, nil
@@ -357,7 +357,7 @@ func Base64Decode(str string) (string, error) {
 	return string(data), err
 }
 
-/** URL 安全 Base64 编码 by:Leftyer dt:2024-08-06 */
+/** URL 安全 Base64 编码 */
 func Base64URLEncode(str string) string {
 	if str == `` {
 		return ``
@@ -365,7 +365,7 @@ func Base64URLEncode(str string) string {
 	return base64.URLEncoding.EncodeToString([]byte(str))
 }
 
-/** URL 安全 Base64 解码 by:Leftyer dt:2024-08-06 */
+/** URL 安全 Base64 解码 */
 func Base64URLDecode(str string) (string, error) {
 	if str == `` {
 		return ``, nil
@@ -374,7 +374,7 @@ func Base64URLDecode(str string) (string, error) {
 	return string(data), err
 }
 
-/** 生成 RSA 密钥对（PEM） by:Leftyer dt:2024-08-06 */
+/** 生成 RSA 密钥对（PEM） */
 func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 	if bits <= 0 {
 		bits = 2048
@@ -395,7 +395,7 @@ func RsaGenerateKey(bits int) (priKey, pubKey string, err error) {
 	return priKey, pubKey, nil
 }
 
-/** 兼容 PKIX(SPKI) 与 PKCS1 两种公钥 PEM by:Leftyer dt:2024-08-06 */
+/** 兼容 PKIX(SPKI) 与 PKCS1 两种公钥 PEM */
 func parseRsaPublicKey(der []byte) (*rsa.PublicKey, error) {
 	parsed, err := x509.ParsePKIXPublicKey(der)
 	if err == nil {
@@ -412,7 +412,7 @@ func parseRsaPublicKey(der []byte) (*rsa.PublicKey, error) {
 	return key, nil
 }
 
-/** 兼容 PKCS1 与 PKCS8 by:Leftyer dt:2024-08-06 */
+/** 兼容 PKCS1 与 PKCS8 */
 func parseRsaPrivateKey(der []byte) (*rsa.PrivateKey, error) {
 	if key, err := x509.ParsePKCS1PrivateKey(der); err == nil {
 		return key, nil
@@ -428,7 +428,7 @@ func parseRsaPrivateKey(der []byte) (*rsa.PrivateKey, error) {
 	return key, nil
 }
 
-/** RSA-OAEP（SHA256）加密 by:Leftyer dt:2024-08-06 */
+/** RSA-OAEP（SHA256）加密 */
 func RsaEncrypt(plainText, pubKey string) (string, error) {
 	if plainText == `` || pubKey == `` {
 		return ``, errEmptyInput
@@ -448,7 +448,7 @@ func RsaEncrypt(plainText, pubKey string) (string, error) {
 	return base64.StdEncoding.EncodeToString(cipherData), nil
 }
 
-/** RSA-OAEP（SHA256）解密 by:Leftyer dt:2024-08-06 */
+/** RSA-OAEP（SHA256）解密 */
 func RsaDecrypt(cipherText, priKey string) (string, error) {
 	if cipherText == `` || priKey == `` {
 		return ``, errEmptyInput
@@ -472,7 +472,7 @@ func RsaDecrypt(cipherText, priKey string) (string, error) {
 	return string(plainData), nil
 }
 
-/** RSA-PKCS1v15（SHA256）签名 by:Leftyer dt:2024-08-06 */
+/** RSA-PKCS1v15（SHA256）签名 */
 func RsaSign(data, priKey string) (string, error) {
 	if data == `` || priKey == `` {
 		return ``, errEmptyInput
@@ -494,7 +494,7 @@ func RsaSign(data, priKey string) (string, error) {
 	return base64.StdEncoding.EncodeToString(signData), nil
 }
 
-/** RSA-PKCS1v15（SHA256）验签 by:Leftyer dt:2024-08-06 */
+/** RSA-PKCS1v15（SHA256）验签 */
 func RsaVerify(data, sign, pubKey string) error {
 	if data == `` || sign == `` || pubKey == `` {
 		return errEmptyInput
@@ -516,26 +516,26 @@ func RsaVerify(data, sign, pubKey string) error {
 	return rsa.VerifyPKCS1v15(pub, crypto.SHA256, h.Sum(nil), signData)
 }
 
-/** URL 转义，用于查询串与表单编码 by:Leftyer dt:2024-08-06 */
+/** URL 转义，用于查询串与表单编码 */
 func UrlEncode(str string) string {
 	return url.QueryEscape(str)
 }
 
-/** URL 反转义 by:Leftyer dt:2024-08-06 */
+/** URL 反转义 */
 func UrlDecode(str string) (string, error) {
 	return url.QueryUnescape(str)
 }
 
-/**##################################### 口令哈希 开始 ##################################### by:Leftyer dt:2024-08-06 */
+/**##################################### 口令哈希 开始 ##################################### */
 
-/** argon2id 校验侧的参数上限 by:Leftyer dt:2024-08-06 */
+/** argon2id 校验侧的参数上限 */
 const (
 	argon2MaxMemory   = 1 << 20
 	argon2MaxTime     = 32
 	argon2MaxParallel = 32
 )
 
-/** 口令哈希 by:Leftyer dt:2024-08-06 */
+/** 口令哈希 */
 func Argon2idHash(password string) (string, error) {
 	if password == `` {
 		return ``, errors.New(`empty password`)
@@ -550,7 +550,7 @@ func Argon2idHash(password string) (string, error) {
 	return fmt.Sprintf(`$argon2id$v=19$m=65536,t=3,p=4$%s$%s`, b64Salt, b64Hash), nil
 }
 
-/** 校验口令与 Argon2id 哈希是否匹配 by:Leftyer dt:2024-08-06 */
+/** 校验口令与 Argon2id 哈希是否匹配 */
 func Argon2idVerify(password, encodedHash string) (bool, error) {
 	if password == `` || encodedHash == `` {
 		return false, errEmptyInput
@@ -595,10 +595,10 @@ func Argon2idVerify(password, encodedHash string) (bool, error) {
 	return false, nil
 }
 
-/** bcrypt 实际参与运算的最大字节数，超出部分会被丢弃或直接报错 by:Leftyer dt:2024-08-06 */
+/** bcrypt 实际参与运算的最大字节数，超出部分会被丢弃或直接报错 */
 const bcryptMaxInput = 72
 
-/** Bcrypt 口令哈希 by:Leftyer dt:2024-08-06 */
+/** Bcrypt 口令哈希 */
 func BcryptHash(password string) (string, error) {
 	if password == `` {
 		return ``, errors.New(`empty password`)
@@ -610,13 +610,13 @@ func BcryptHash(password string) (string, error) {
 	return string(bytes), nil
 }
 
-/** 校验口令与 Bcrypt 哈希是否匹配；哈希损坏与口令错误一律按不匹配处理 by:Leftyer dt:2024-08-06 */
+/** 校验口令与 Bcrypt 哈希是否匹配；哈希损坏与口令错误一律按不匹配处理 */
 func BcryptVerify(password, hash string) bool {
 	ok, _ := BcryptVerifyE(password, hash)
 	return ok
 }
 
-/** 校验口令并区分“不匹配”与“哈希损坏”，调用方可据此记日志或告警 by:Leftyer dt:2026-12-20 */
+/** 校验口令并区分“不匹配”与“哈希损坏”，调用方可据此记日志或告警 */
 func BcryptVerifyE(password, hash string) (bool, error) {
 	if password == `` || hash == `` {
 		return false, nil
@@ -631,7 +631,7 @@ func BcryptVerifyE(password, hash string) (bool, error) {
 	return false, fmt.Errorf(`校验口令哈希失败: %w`, err)
 }
 
-/** 生成 bcrypt 入参：不足 72 字节原样返回 by:Leftyer dt:2024-08-06 */
+/** 生成 bcrypt 入参：不足 72 字节原样返回 */
 func bcryptInput(password string) []byte {
 	if len(password) <= bcryptMaxInput {
 		return []byte(password)
@@ -640,4 +640,4 @@ func bcryptInput(password string) []byte {
 	return []byte(hex.EncodeToString(sum[:]))
 }
 
-/**##################################### 口令哈希 结束 ##################################### by:Leftyer dt:2024-08-06 */
+/**##################################### 口令哈希 结束 ##################################### */

@@ -1,8 +1,8 @@
-/** kitdate.go 日期处理 by:Leftyer dt:2024-08-06 */
+/** kitdate.go 日期处理 */
 
 package kitdate
 
-/** 时间字符串取日期部分（yyyy-MM-dd）by:Leftyer dt:2024-08-06 */
+/** 时间字符串取日期部分（yyyy-MM-dd） */
 func DateFormatDay(t string) string {
 	if t == `` {
 		return ``

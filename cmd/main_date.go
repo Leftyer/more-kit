@@ -1,4 +1,4 @@
-/** main_date.go 日期子命令 by:Leftyer dt:2024-08-06 */
+/** main_date.go 日期子命令 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 日期 by:Leftyer dt:2024-08-06 */
+/** 日期 */
 func runDate(fs *flag.FlagSet) {
 	var (
 		cmd = fs.String(`c`, ``, `sub-command: format-day`)

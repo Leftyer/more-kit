@@ -1,4 +1,4 @@
-/** kitschema_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** kitschema_test.go 同域测试合并 */
 
 package unitTest
 
@@ -13,7 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-/** 每条 DDL 都必须解析出表名，且不含注释残留、以分号收尾 by:Leftyer dt:2024-08-06 */
+/** 每条 DDL 都必须解析出表名，且不含注释残留、以分号收尾 */
 func TestKitSchemaStatementsWellFormed(t *testing.T) {
 	tables := kitschema.Tables(``)
 	if len(tables) < 10 {
@@ -31,7 +31,7 @@ func TestKitSchemaStatementsWellFormed(t *testing.T) {
 	}
 }
 
-/** 分作用域取的 DDL 之和必须等于全量，未知作用域必须报错 by:Leftyer dt:2024-08-06 */
+/** 分作用域取的 DDL 之和必须等于全量，未知作用域必须报错 */
 func TestKitSchemaScopeFilter(t *testing.T) {
 	all, err := kitschema.SQL()
 	if err != nil {
@@ -58,7 +58,7 @@ func TestKitSchemaScopeFilter(t *testing.T) {
 	}
 }
 
-/** 表名去重、作用域不串味，单表 DDL 能取全 by:Leftyer dt:2024-08-06 */
+/** 表名去重、作用域不串味，单表 DDL 能取全 */
 func TestKitSchemaTables(t *testing.T) {
 	seen := make(map[string]bool)
 	for _, table := range kitschema.Tables(kitschema.ScopeSys) {
@@ -78,12 +78,12 @@ func TestKitSchemaTables(t *testing.T) {
 	}
 }
 
-/** 测试用配置载体 by:Leftyer dt:2024-08-06 */
+/** 测试用配置载体 */
 type kitDurationYaml struct {
 	Timeout kityaml.Duration `yaml:"timeout"`
 }
 
-/** 字符串时长与纳秒整数都要能解出来 by:Leftyer dt:2024-08-06 */
+/** 字符串时长与纳秒整数都要能解出来 */
 func TestKitYamlDurationParse(t *testing.T) {
 	for text, want := range map[string]time.Duration{
 		`timeout: 5m`:      5 * time.Minute,
@@ -100,7 +100,7 @@ func TestKitYamlDurationParse(t *testing.T) {
 	}
 }
 
-/** 空值按 0 处理，不报错 by:Leftyer dt:2024-08-06 */
+/** 空值按 0 处理，不报错 */
 func TestKitYamlDurationNull(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte(`timeout: null`), &cfg); err != nil || cfg.Timeout.Value() != 0 {
@@ -108,7 +108,7 @@ func TestKitYamlDurationNull(t *testing.T) {
 	}
 }
 
-/** 映射节点报错，且不得写入值 by:Leftyer dt:2024-08-06 */
+/** 映射节点报错，且不得写入值 */
 func TestKitYamlDurationBadNode(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte("timeout:\n  value: 5m"), &cfg); err == nil || cfg.Timeout.Value() != 0 {
@@ -116,7 +116,7 @@ func TestKitYamlDurationBadNode(t *testing.T) {
 	}
 }
 
-/** 非法时长字符串报错 by:Leftyer dt:2024-08-06 */
+/** 非法时长字符串报错 */
 func TestKitYamlDurationBadString(t *testing.T) {
 	var cfg kitDurationYaml
 	if err := yaml.Unmarshal([]byte(`timeout: 5分钟`), &cfg); err == nil {

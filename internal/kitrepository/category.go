@@ -1,4 +1,4 @@
-/** category.go 动态分类数据仓储（Excel/CSV/JSON 导入导出 + 懒建表） by:Leftyer dt:2024-08-06 */
+/** category.go 动态分类数据仓储（Excel/CSV/JSON 导入导出 + 懒建表） */
 
 package kitrepository
 
@@ -24,7 +24,7 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-/** 导出模板用的列定义，与前端列配置一致 by:Leftyer dt:2024-08-06 */
+/** 导出模板用的列定义，与前端列配置一致 */
 type ColumnMeta struct {
 	Key   string `json:"key"`
 	Title string `json:"title"`
@@ -32,13 +32,13 @@ type ColumnMeta struct {
 	Width int    `json:"width,omitempty"`
 }
 
-/** 标签到导出列的有序映射：键为库列名，Titles 为界面显示名 by:Leftyer dt:2024-08-06 */
+/** 标签到导出列的有序映射：键为库列名，Titles 为界面显示名 */
 var CategoryColumnMap = map[string][]ColumnMeta{}
 
-/** 保护 CategoryColumnMap 的并发读写 by:Leftyer dt:2024-08-06 */
+/** 保护 CategoryColumnMap 的并发读写 */
 var categoryColumnMu sync.RWMutex
 
-/** 整体替换导出列定义，持写锁；读取统一走 CategoryColumns 的读锁 by:Leftyer dt:2024-08-06 */
+/** 整体替换导出列定义，持写锁；读取统一走 CategoryColumns 的读锁 */
 func SetCategoryColumns(m map[string][]ColumnMeta) {
 	categoryColumnMu.Lock()
 	defer categoryColumnMu.Unlock()
@@ -46,7 +46,7 @@ func SetCategoryColumns(m map[string][]ColumnMeta) {
 	maps.Copy(CategoryColumnMap, m)
 }
 
-/** 读取某类数据表的导出列定义，持读锁 by:Leftyer dt:2024-08-06 */
+/** 读取某类数据表的导出列定义，持读锁 */
 func CategoryColumns(tag string) []ColumnMeta {
 	categoryColumnMu.RLock()
 	defer categoryColumnMu.RUnlock()
@@ -55,7 +55,7 @@ func CategoryColumns(tag string) []ColumnMeta {
 
 /** ===================== 导出辅助（Excel/CSV/JSON/SQL 骨架） ===================== */
 
-/** 取该 tag 前两个字符串列作为关键字检索列 by:Leftyer dt:2024-08-06 */
+/** 取该 tag 前两个字符串列作为关键字检索列 */
 func categoryKeywordColumns(tag string) []string {
 	categoryColumnMu.RLock()
 	defer categoryColumnMu.RUnlock()
@@ -73,10 +73,10 @@ func categoryKeywordColumns(tag string) []string {
 	return keys
 }
 
-/** 动态表分页上限，与仓储层分页口径保持一致，防止宿主传超大 pageSize 拖垮单查询 by:Leftyer dt:2024-08-06 */
+/** 动态表分页上限，与仓储层分页口径保持一致，防止宿主传超大 pageSize 拖垮单查询 */
 const categoryMaxPageSize = 500
 
-/** 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2024-08-06 */
+/** 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 */
 func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, keyword, workspace string) kitutility.APIResult {
 	if !identifierPattern.MatchString(tag) {
 		return kitutility.APIResult{Code: 0, Message: `无效的数据表名`}
@@ -160,7 +160,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 }
 
 /** ==================== 通用新增 ==================== */
-/** 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT by:Leftyer dt:2024-08-06 */
+/** 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT */
 func AddCategoryData(ctx context.Context, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	if fail, ok := categoryReady(); !ok {
 		return fail
@@ -168,7 +168,7 @@ func AddCategoryData(ctx context.Context, tag string, data map[string]any, works
 	return addCategoryDataWithDB(ctx, DBManager, tag, data, workspace)
 }
 
-/** 复用同一写入路径，允许调用方传入事务句柄 by:Leftyer dt:2024-08-06 */
+/** 复用同一写入路径，允许调用方传入事务句柄 */
 func addCategoryDataWithDB(ctx context.Context, db kitdb.DBer, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	if db == nil {
 		return kitutility.APIResult{Code: 0, Message: `数据库未初始化`}
@@ -197,7 +197,7 @@ func addCategoryDataWithDB(ctx context.Context, db kitdb.DBer, tag string, data 
 	return kitutility.APIResult{Code: 1, Message: `新增成功`}
 }
 
-/** 导入：读文件、解析行，再逐行复用 AddCategoryData 落库 by:Leftyer dt:2024-08-06 */
+/** 导入：读文件、解析行，再逐行复用 AddCategoryData 落库 */
 func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) kitutility.APIResult {
 	if fail, ok := categoryReady(); !ok {
 		return fail
@@ -231,7 +231,7 @@ func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) ki
 	return kitutility.APIResult{Code: 1, Message: fmt.Sprintf(`导入成功，共 %d 条`, len(rows))}
 }
 
-/** 按扩展名分流（.json/.csv/.xlsx），CSV 自动识别 UTF-8 或 GBK by:Leftyer dt:2024-08-06 */
+/** 按扩展名分流（.json/.csv/.xlsx），CSV 自动识别 UTF-8 或 GBK */
 func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, error) {
 	ext := strings.ToLower(filepath.Ext(filePath))
 	switch ext {
@@ -281,7 +281,7 @@ func parseCategoryRows(tag, filePath string, raw []byte) ([]map[string]any, erro
 	}
 }
 
-/** 表头经 categoryColumnKey 映射为库列名，空表头跳过 by:Leftyer dt:2024-08-06 */
+/** 表头经 categoryColumnKey 映射为库列名，空表头跳过 */
 func recordsToRows(tag string, records [][]string) ([]map[string]any, error) {
 	if len(records) < 2 {
 		return nil, fmt.Errorf(`导入文件必须包含表头和数据`)
@@ -311,7 +311,7 @@ func recordsToRows(tag string, records [][]string) ([]map[string]any, error) {
 	return rows, nil
 }
 
-/** 去掉保留列与 remark，并把界面标题映射回库列名 by:Leftyer dt:2024-08-06 */
+/** 去掉保留列与 remark，并把界面标题映射回库列名 */
 func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any, error) {
 	result := make([]map[string]any, 0, len(rows))
 	for i, source := range rows {
@@ -331,7 +331,7 @@ func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any,
 	return result, nil
 }
 
-/** 库列名或界面标题统一解析成 CategoryColumnMap 里的键 by:Leftyer dt:2024-08-06 */
+/** 库列名或界面标题统一解析成 CategoryColumnMap 里的键 */
 func categoryColumnKey(tag, name string) (string, bool) {
 	for _, column := range CategoryColumns(tag) {
 		if column.Key == name || column.Title == name {
@@ -341,13 +341,13 @@ func categoryColumnKey(tag, name string) (string, bool) {
 	return ``, false
 }
 
-/** 建表前校验表名与列名标识符 by:Leftyer dt:2024-08-06 */
+/** 建表前校验表名与列名标识符 */
 var identifierPattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
-/** 动态标识符一律加双引号：PostgreSQL 未加引号会把驼峰列名折成小写，与建表时的原始大小写错位 by:Leftyer dt:2026-12-20 */
+/** 动态标识符一律加双引号：PostgreSQL 未加引号会把驼峰列名折成小写，与建表时的原始大小写错位 */
 func quoteIdent(name string) string { return `"` + name + `"` }
 
-/** 标识符列表拼成列清单，逐项加引号 by:Leftyer dt:2026-12-20 */
+/** 标识符列表拼成列清单，逐项加引号 */
 func joinIdents(names []string) string {
 	items := make([]string, len(names))
 	for i, name := range names {
@@ -356,16 +356,16 @@ func joinIdents(names []string) string {
 	return strings.Join(items, `,`)
 }
 
-/** 动态表操作失败统一出口：细节只进日志，回给前端一律通用文案，避免把 SQL 与库结构带回浏览器 by:Leftyer dt:2026-12-20 */
+/** 动态表操作失败统一出口：细节只进日志，回给前端一律通用文案，避免把 SQL 与库结构带回浏览器 */
 func dbFailMessage(err error) string {
 	Logger(`[Category][ERROR] : %v`, err)
 	return `操作失败，请稍后重试`
 }
 
-/** 分片删除时记录已被并发改动的哨兵，事务内直接回滚 by:Leftyer dt:2026-12-20 */
+/** 分片删除时记录已被并发改动的哨兵，事务内直接回滚 */
 var errCategoryRecordsChanged = errors.New(`记录已被改动`)
 
-/** 动态表入口的统一前置：未初始化数据库时直接拒绝，避免 nil 句柄沿用成 panic by:Leftyer dt:2026-12-20 */
+/** 动态表入口的统一前置：未初始化数据库时直接拒绝，避免 nil 句柄沿用成 panic */
 func categoryReady() (kitutility.APIResult, bool) {
 	if DBManager == nil {
 		return kitutility.APIResult{Code: 0, Message: `数据库未初始化`}, false
@@ -373,7 +373,7 @@ func categoryReady() (kitutility.APIResult, bool) {
 	return kitutility.APIResult{}, true
 }
 
-/** 每个 key 都会拼进列名（INSERT 列表 / SET 子句），必须在这里拦住非标识符 by:Leftyer dt:2024-08-06 */
+/** 每个 key 都会拼进列名（INSERT 列表 / SET 子句），必须在这里拦住非标识符 */
 func ensureDataKeys(data map[string]any) error {
 	for key := range data {
 		if !identifierPattern.MatchString(key) {
@@ -383,7 +383,7 @@ func ensureDataKeys(data map[string]any) error {
 	return nil
 }
 
-/** 建表与补列走传入句柄，供事务内复用 by:Leftyer dt:2024-08-06 */
+/** 建表与补列走传入句柄，供事务内复用 */
 func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, data map[string]any) error {
 	if !identifierPattern.MatchString(tag) {
 		return fmt.Errorf(`无效的数据表名`)
@@ -428,13 +428,13 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 	return nil
 }
 
-/** 动态表由仓储自己维护的列，宿主整行回传时不能进 SET 子句 by:Leftyer dt:2024-08-06 */
+/** 动态表由仓储自己维护的列，宿主整行回传时不能进 SET 子句 */
 var categoryReservedColumns = map[string]bool{`id`: true, colCTime: true, colUTime: true, colIsDeleted: true, `workspace`: true}
 
-/** 导入文件体积上限，避免一次把超大文件整读进内存 by:Leftyer dt:2024-08-06 */
+/** 导入文件体积上限，避免一次把超大文件整读进内存 */
 const categoryImportMaxBytes = 32 << 20
 
-/** 复制一份并剔掉保留列，防止宿主回传整行把 id/ctime/isdeleted 一起写进 SET by:Leftyer dt:2024-08-06 */
+/** 复制一份并剔掉保留列，防止宿主回传整行把 id/ctime/isdeleted 一起写进 SET */
 func stripCategoryReserved(data map[string]any) map[string]any {
 	clean := make(map[string]any, len(data))
 	for key, value := range data {
@@ -447,7 +447,7 @@ func stripCategoryReserved(data map[string]any) map[string]any {
 }
 
 /** ==================== 通用编辑 ==================== */
-/** 编辑分类数据：拼 SET 片段、刷新 utime、按工作空间限定范围，未命中行必须报错而不是假成功 by:Leftyer dt:2024-08-06 */
+/** 编辑分类数据：拼 SET 片段、刷新 utime、按工作空间限定范围，未命中行必须报错而不是假成功 */
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
 	if fail, ok := categoryReady(); !ok {
 		return fail
@@ -494,7 +494,7 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 }
 
 /** ==================== 通用删除（逻辑删除） ==================== */
-/** 软删除，按工作空间限定范围，UPDATE 前先校验可见记录数 by:Leftyer dt:2024-08-06 */
+/** 软删除，按工作空间限定范围，UPDATE 前先校验可见记录数 */
 func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace string) kitutility.APIResult {
 	if fail, ok := categoryReady(); !ok {
 		return fail
@@ -521,7 +521,7 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 	ids = uniq
 
 	now := time.Now().Format(TimeLayout)
-	/** 分片同事务：SQLite 绑定变量上限 999，一次性 IN 全部 id 会在批量删时直接报错，中途失败还要整体回滚 by:Leftyer dt:2026-12-20 */
+	/** 分片同事务：SQLite 绑定变量上限 999，一次性 IN 全部 id 会在批量删时直接报错，中途失败还要整体回滚 */
 	err := kitdb.Transact(ctx, DBManager, func(tx kitdb.DBer) error {
 		for start := 0; start < len(ids); start += batchRemoveChunk {
 			chunk := ids[start:min(start+batchRemoveChunk, len(ids))]

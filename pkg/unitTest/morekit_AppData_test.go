@@ -1,4 +1,4 @@
-/** morekit_AppData_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** morekit_AppData_test.go 同域测试合并 */
 
 package unitTest
 
@@ -14,7 +14,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 应用名带分隔符或为 . / .. 时直接拒绝，不能跳出配置根目录 by:Leftyer dt:2024-08-06 */
+/** 应用名带分隔符或为 . / .. 时直接拒绝，不能跳出配置根目录 */
 func TestAppDataPathRejectsSeparator(t *testing.T) {
 	for _, name := range []string{`../evil`, `a\b`, `a/b`, `.`, `..`} {
 		if got, err := morekit.AppDataPath(name); err == nil {
@@ -30,7 +30,7 @@ func TestAppDataPathRejectsSeparator(t *testing.T) {
 	}
 }
 
-/** SqlQuote(nil) 必须产出 NULL，不能变成空串改变比较语义 by:Leftyer dt:2024-08-06 */
+/** SqlQuote(nil) 必须产出 NULL，不能变成空串改变比较语义 */
 func TestSqlQuoteNil(t *testing.T) {
 	if got := morekit.SqlQuote(nil); got != `NULL` {
 		t.Fatalf(`nil 转义=%q want NULL`, got)
@@ -40,7 +40,7 @@ func TestSqlQuoteNil(t *testing.T) {
 	}
 }
 
-/** 快照表使用 $N 占位符，SQLite 下同样能建表与读写 by:Leftyer dt:2024-08-06 */
+/** 快照表使用 $N 占位符，SQLite 下同样能建表与读写 */
 func TestSnapshotPostgresPlaceholder(t *testing.T) {
 	db := openSchemaDB(t)
 	store, err := morekit.NewSQLiteSnapshotStore(db, `pg_style_state`)
@@ -65,7 +65,7 @@ func TestSnapshotPostgresPlaceholder(t *testing.T) {
 	}
 }
 
-/** 路径判定必须区分文件、目录、不存在与空串 by:Leftyer dt:2024-08-06 */
+/** 路径判定必须区分文件、目录、不存在与空串 */
 func TestPathAndDirExists(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, `a.txt`)
@@ -100,7 +100,7 @@ func TestPathAndDirExists(t *testing.T) {
 	}
 }
 
-/** %VAR% 与 $VAR 都要展开，未定义变量保持原样 by:Leftyer dt:2024-08-06 */
+/** %VAR% 与 $VAR 都要展开，未定义变量保持原样 */
 func TestExpandEnvPath(t *testing.T) {
 	t.Setenv(`MOREKIT_TEST_ONE`, `alpha`)
 	t.Setenv(`MOREKIT_TEST_TWO`, `beta`)
@@ -121,7 +121,7 @@ func TestExpandEnvPath(t *testing.T) {
 	}
 }
 
-/** 字节转 MB 向下取整 by:Leftyer dt:2024-08-06 */
+/** 字节转 MB 向下取整 */
 func TestMB(t *testing.T) {
 	cases := []struct {
 		bytes uint64
@@ -140,7 +140,7 @@ func TestMB(t *testing.T) {
 	}
 }
 
-/** 带 v 前缀与 -beta 后缀的版本号不能比错 by:Leftyer dt:2024-08-06 */
+/** 带 v 前缀与 -beta 后缀的版本号不能比错 */
 func TestCompareVersionToleratesPrefixAndSuffix(t *testing.T) {
 	cases := []struct {
 		cur, latest string
@@ -160,7 +160,7 @@ func TestCompareVersionToleratesPrefixAndSuffix(t *testing.T) {
 	}
 }
 
-/** 配置目录必须是绝对路径且已创建 by:Leftyer dt:2024-08-06 */
+/** 配置目录必须是绝对路径且已创建 */
 func TestAppDataPathIsAbsolute(t *testing.T) {
 	if _, err := kitutility.AppDataPath(``); err == nil {
 		t.Fatalf(`空应用名应报错`)

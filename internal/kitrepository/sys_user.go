@@ -1,4 +1,4 @@
-/** sys_user.go 操作员身份仓储（账号/组织/角色载体，改密入口） by:Leftyer dt:2024-08-06 */
+/** sys_user.go 操作员身份仓储（账号/组织/角色载体，改密入口） */
 
 package kitrepository
 
@@ -9,7 +9,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表实体：落库用户行，AccountPwd 不进 JSON，严禁打印明文口令 by:Leftyer dt:2024-08-06 */
+/** 表实体：落库用户行，AccountPwd 不进 JSON，严禁打印明文口令 */
 type SysUser struct {
 	kitutility.BaseEntity
 	AccountNo   string `db:"accountno" json:"accountNo"`
@@ -21,7 +21,7 @@ type SysUser struct {
 	WkNo        string `db:"wkno" json:"wkNo"`
 }
 
-/** 查询模型：承载补齐后的角色与组织（查询后填充，不进 SQL），IgnoreRoot 控制应用层排除根用户 by:Leftyer dt:2024-08-06 */
+/** 查询模型：承载补齐后的角色与组织（查询后填充，不进 SQL），IgnoreRoot 控制应用层排除根用户 */
 type SysUserDto struct {
 	SysUser
 	AccountLike string      `db:"-" json:"accountLike,omitempty"`
@@ -36,7 +36,7 @@ type SysUserDto struct {
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }
 
-/** 查询包装 by:Leftyer dt:2024-08-06 */
+/** 查询包装 */
 type SysUserQuery struct {
 	SysUserDto
 	kitutility.QueryAuditShadow
@@ -53,7 +53,7 @@ type SysUserQuery struct {
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
 }
 
-/** 当前用户主键的唯一取法：本类型同时嵌入 QueryAuditShadow.Id（浅层影子字段）与 SysUser.BaseEntity.Id，登录快照经 Mapper 只填前者，此处统一兜底，权限与审计一律走本方法 by:Leftyer dt:2024-08-06 */
+/** 当前用户主键的唯一取法：本类型同时嵌入 QueryAuditShadow.Id（浅层影子字段）与 SysUser.BaseEntity.Id，登录快照经 Mapper 只填前者，此处统一兜底，权限与审计一律走本方法 */
 func (s *SysUserQuery) UserId() string {
 	if s.Id != `` {
 		return s.Id
@@ -61,23 +61,23 @@ func (s *SysUserQuery) UserId() string {
 	return s.BaseEntity.Id
 }
 
-/** 操作人身份仓储接口 by:Leftyer dt:2024-08-06 */
+/** 操作人身份仓储接口 */
 type ISysUserRepo interface {
 	IBaseRepository[SysUser, SysUserDto]
 }
 
-/** 用户仓储实现 by:Leftyer dt:2024-08-06 */
+/** 用户仓储实现 */
 type sysUserRepo struct {
 	*BaseRepository[SysUser, SysUserDto]
 }
 
-/** 构造用户仓储 by:Leftyer dt:2024-08-06 */
+/** 构造用户仓储 */
 func SysUserRepo(db kitdb.DBer) ISysUserRepo {
 	base := BaseRepo[SysUser](db, `sys_user`, buildSysUserWhere)
 	return &sysUserRepo{BaseRepository: base}
 }
 
-/** 精确匹配加三字段模糊 OR 组；IgnoreRoot 为真时排除 accounttype=1（超管） by:Leftyer dt:2024-08-06 */
+/** 精确匹配加三字段模糊 OR 组；IgnoreRoot 为真时排除 accounttype=1（超管） */
 func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	if dto.IgnoreRoot {
@@ -91,19 +91,19 @@ func buildSysUserWhere(dto SysUserDto, sb *strings.Builder) ([]any, error) {
 	return w.args, nil
 }
 
-/** 根用户 UUID 白名单，仅作旧库兼容兜底；新库一律以 sys_user.accounttype=1 为准 by:Leftyer dt:2024-08-06 */
+/** 根用户 UUID 白名单，仅作旧库兼容兜底；新库一律以 sys_user.accounttype=1 为准 */
 var IgnoreRootUserIds = map[string]struct{}{
 	`01a02a82-bab2-713d-9fa6-bdd7fff23b14`: {},
 	`01a02a83-2ca1-77b0-a8a8-f2c7d2cd03ba`: {},
 }
 
-/** 常量级白名单判断，不查库，可安全放进循环 单靠白名单在换机器或重建库后必然失效，调用方须同时按 accounttype 判定（见门面 isRootUser） by:Leftyer dt:2024-08-06 */
+/** 常量级白名单判断，不查库，可安全放进循环 单靠白名单在换机器或重建库后必然失效，调用方须同时按 accounttype 判定（见门面 isRootUser） */
 func IgnoreRootsUser(id string) bool {
 	_, ok := IgnoreRootUserIds[id]
 	return ok
 }
 
-/** 出接口前清空口令，是仓储层唯一的口令清理点；清理后的对象禁止回写落库 by:Leftyer dt:2024-08-06 */
+/** 出接口前清空口令，是仓储层唯一的口令清理点；清理后的对象禁止回写落库 */
 func CleanSysUserPwd(users ...*SysUser) {
 	for _, u := range users {
 		if u != nil {

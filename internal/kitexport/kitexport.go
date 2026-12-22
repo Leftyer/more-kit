@@ -1,4 +1,4 @@
-/** kitexport.go 通用导出：请求模型、格式清单、四种格式构建与内存交付 by:Leftyer dt:2024-08-06 */
+/** kitexport.go 通用导出：请求模型、格式清单、四种格式构建与内存交付 */
 
 package kitexport
 
@@ -15,13 +15,13 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 未指定标题时的导出文件名 by:Leftyer dt:2024-08-06 */
+/** 未指定标题时的导出文件名 */
 const DefaultTitle = `export`
 
-/** 未指定工作表时的默认工作表名 by:Leftyer dt:2024-08-06 */
+/** 未指定工作表时的默认工作表名 */
 const DefaultSheet = `Sheet1`
 
-/** 导出格式名与文件扩展名同值 by:Leftyer dt:2024-08-06 */
+/** 导出格式名与文件扩展名同值 */
 const (
 	exportXLSX = `xlsx`
 	exportCSV  = `csv`
@@ -29,14 +29,14 @@ const (
 	exportSQL  = `sql`
 )
 
-/** 导出列定义 by:Leftyer dt:2024-08-06 */
+/** 导出列定义 */
 type ExportColumn struct {
 	Key   string `json:"key"`
 	Title string `json:"title"`
 	Width int    `json:"width,omitempty"`
 }
 
-/** 统一导出请求 by:Leftyer dt:2024-08-06 */
+/** 统一导出请求 */
 type ExportRequest struct {
 	Format  string           `json:"format"`
 	Title   string           `json:"title"`
@@ -45,14 +45,14 @@ type ExportRequest struct {
 	Sheet   string           `json:"sheet,omitempty"`
 }
 
-/** 内存导出文件的正文与下载元数据 by:Leftyer dt:2024-08-06 */
+/** 内存导出文件的正文与下载元数据 */
 type ExportResult struct {
 	FileName string `json:"fileName"`
 	MimeType string `json:"mimeType"`
 	Data     []byte `json:"data"`
 }
 
-/** 单个可选导出格式的前端描述 by:Leftyer dt:2024-08-06 */
+/** 单个可选导出格式的前端描述 */
 type ExportFormatInfo struct {
 	Value string `json:"value"`
 	Label string `json:"label"`
@@ -60,7 +60,7 @@ type ExportFormatInfo struct {
 	Mime  string `json:"mime"`
 }
 
-/** 返回 Excel、CSV、JSON、SQL 的扩展名和 MIME 描述 by:Leftyer dt:2024-08-06 */
+/** 返回 Excel、CSV、JSON、SQL 的扩展名和 MIME 描述 */
 func ExportFormats() kitutility.APIResult {
 	return kitutility.APIResult{Code: 1, Message: `查询成功`, Data: []ExportFormatInfo{
 		{Value: `excel`, Label: `Excel（.xlsx）`, Ext: exportXLSX, Mime: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`},
@@ -70,7 +70,7 @@ func ExportFormats() kitutility.APIResult {
 	}}
 }
 
-/** 按 Format 生成对应格式的内存文件 by:Leftyer dt:2024-08-06 */
+/** 按 Format 生成对应格式的内存文件 */
 func Export(req ExportRequest) kitutility.APIResult {
 	if req.Title == `` {
 		req.Title = DefaultTitle
@@ -108,7 +108,7 @@ func Export(req ExportRequest) kitutility.APIResult {
 	return kitutility.APIResult{Code: 1, Message: `导出成功`, Data: ExportResult{FileName: fmt.Sprintf(`%s.%s`, kitfile.SafeFileName(req.Title), ext), MimeType: mime, Data: data}}
 }
 
-/** 在 destPath 非空时写入磁盘，为空时返回内存数据 by:Leftyer dt:2024-08-06 */
+/** 在 destPath 非空时写入磁盘，为空时返回内存数据 */
 func ExportAndSave(req ExportRequest, destPath string) kitutility.APIResult {
 	res := Export(req)
 	if res.Code != 1 {
@@ -127,7 +127,7 @@ func ExportAndSave(req ExportRequest, destPath string) kitutility.APIResult {
 	return kitutility.APIResult{Code: 1, Message: `保存成功`, Data: map[string]string{`path`: destPath}}
 }
 
-/** 按列顺序生成 Excel 表头、数据行和列宽 by:Leftyer dt:2024-08-06 */
+/** 按列顺序生成 Excel 表头、数据行和列宽 */
 func buildExcel(req ExportRequest) ([]byte, error) {
 	header, widths := make([]any, len(req.Columns)), make([]int, len(req.Columns))
 	for i, c := range req.Columns {
@@ -144,7 +144,7 @@ func buildExcel(req ExportRequest) ([]byte, error) {
 	return kitexcel.Build(req.Sheet, header, rows, widths)
 }
 
-/** 按列定义生成带 BOM 的 CSV by:Leftyer dt:2024-08-06 */
+/** 按列定义生成带 BOM 的 CSV */
 func buildCSV(req ExportRequest) ([]byte, error) {
 	var buf strings.Builder
 	buf.WriteString("\xEF\xBB\xBF")
@@ -172,15 +172,15 @@ func buildCSV(req ExportRequest) ([]byte, error) {
 	return []byte(buf.String()), nil
 }
 
-/** 将完整导出请求中的交付字段序列化为 JSON by:Leftyer dt:2024-08-06 */
+/** 将完整导出请求中的交付字段序列化为 JSON */
 func buildJSON(req ExportRequest) ([]byte, error) {
 	return json.Marshal(map[string]any{`title`: req.Title, `columns`: req.Columns, `rows`: req.Rows})
 }
 
-/** 列名必须是合法 SQL 标识符 by:Leftyer dt:2024-08-06 */
+/** 列名必须是合法 SQL 标识符 */
 var sqlIdentifierPattern = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_]*$`)
 
-/** 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 by:Leftyer dt:2024-08-06 */
+/** 按导出标题生成表名，并逐行生成带值转义的 INSERT 语句 */
 func buildSQL(req ExportRequest) ([]byte, error) {
 	var b strings.Builder
 	table := `t_` + strings.ToLower(sqlIdentifier(req.Title, `export`))
@@ -209,7 +209,7 @@ func buildSQL(req ExportRequest) ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-/** 清理表名与列名标识符 by:Leftyer dt:2024-08-06 */
+/** 清理表名与列名标识符 */
 func sqlIdentifier(raw, fallback string) string {
 	var b strings.Builder
 	for _, r := range raw {

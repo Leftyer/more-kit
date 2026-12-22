@@ -1,4 +1,4 @@
-/** morekit_LogAction_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** morekit_LogAction_test.go 同域测试合并 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 直调 AddSysLog 传 50 字标题，落库必须只留 32 字 by:Leftyer dt:2024-08-06 */
+/** 直调 AddSysLog 传 50 字标题，落库必须只留 32 字 */
 func TestAddSysLogClipsTitle(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -29,7 +29,7 @@ func TestAddSysLogClipsTitle(t *testing.T) {
 	}
 }
 
-/** 补录长标题同样截断，不能把整条编辑写失败 by:Leftyer dt:2024-08-06 */
+/** 补录长标题同样截断，不能把整条编辑写失败 */
 func TestEditSysLogClipsTitle(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -53,7 +53,7 @@ func TestEditSysLogClipsTitle(t *testing.T) {
 	}
 }
 
-/** 同组已有 1<<30 的位时，新操作不能再乘 2 递推 by:Leftyer dt:2024-08-06 */
+/** 同组已有 1<<30 的位时，新操作不能再乘 2 递推 */
 func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -69,7 +69,7 @@ func TestAddSysActionRejectsBitOverflow(t *testing.T) {
 	}
 }
 
-/** 宿主直传越界权限位必须被拒，不能让矩阵里出现负位 by:Leftyer dt:2024-08-06 */
+/** 宿主直传越界权限位必须被拒，不能让矩阵里出现负位 */
 func TestEditSysActionRejectsBadBit(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -84,7 +84,7 @@ func TestEditSysActionRejectsBadBit(t *testing.T) {
 	}
 }
 
-/** 非系统上下文调 AddSysLog 必须被拒，防止桌面端经 Wails 绑定伪造审计记录 by:Leftyer dt:2024-08-06 */
+/** 非系统上下文调 AddSysLog 必须被拒，防止桌面端经 Wails 绑定伪造审计记录 */
 func TestAddSysLogRejectsExternalWriter(t *testing.T) {
 	withServiceDB(t)
 	res := morekit.ManSysLogService().AddSysLog(context.Background(), kitrepository.SysLogDto{LogTitle: `伪造`, LogLevel: 1, LogType: 1})
@@ -100,7 +100,7 @@ func TestAddSysLogRejectsExternalWriter(t *testing.T) {
 	}
 }
 
-/** Log 包装须走内部写入并保留真实操作人：普通业务 ctx 下调导出 AddSysLog 会被拒，改回即红 by:Leftyer dt:2024-08-06 */
+/** Log 包装须走内部写入并保留真实操作人：普通业务 ctx 下调导出 AddSysLog 会被拒，改回即红 */
 func TestLogWritesThroughInternalPath(t *testing.T) {
 	withServiceDB(t)
 	u := &kitrepository.SysUserQuery{}
@@ -117,7 +117,7 @@ func TestLogWritesThroughInternalPath(t *testing.T) {
 	}
 }
 
-/** 保留窗口边界：刚满 90 天可删、89 天被跳过、混合批量只删超期并回条数 by:Leftyer dt:2024-08-06 */
+/** 保留窗口边界：刚满 90 天可删、89 天被跳过、混合批量只删超期并回条数 */
 func TestSysLogRemoveRespectsRetainWindow(t *testing.T) {
 	withServiceDB(t)
 	ctx, svc, repo := kitrepository.SystemContext(context.Background()), morekit.ManSysLogService(), kitrepository.SysLogRepo(kitrepository.DBManager)

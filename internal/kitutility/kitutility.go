@@ -1,4 +1,4 @@
-/** kitutility.go 通用工具、基础实体与分页契约 by:Leftyer dt:2024-08-06 */
+/** kitutility.go 通用工具、基础实体与分页契约 */
 
 package kitutility
 
@@ -11,12 +11,12 @@ import (
 	"strings"
 )
 
-/** 按操作系统解析配置目录 by:Leftyer dt:2024-08-06 */
+/** 按操作系统解析配置目录 */
 func AppDataPath(appName string) (string, error) {
 	if appName == `` {
 		return ``, fmt.Errorf(`应用名不能为空`)
 	}
-	/** 应用名会直接拼进配置目录，带分隔符或等于 . / .. 时能跳出 base 把文件写到任意位置 by:Leftyer dt:2024-08-06 */
+	/** 应用名会直接拼进配置目录，带分隔符或等于 . / .. 时能跳出 base 把文件写到任意位置 */
 	if appName == `.` || appName == `..` || strings.ContainsAny(appName, `/\`) {
 		return ``, fmt.Errorf(`应用名 %q 非法：不能包含路径分隔符`, appName)
 	}
@@ -33,7 +33,7 @@ func AppDataPath(appName string) (string, error) {
 			base = filepath.Join(os.Getenv(`HOME`), `.config`)
 		}
 	}
-	/** 服务账户 / 精简环境里 AppData、HOME 可能为空，此时 Join 出来是相对路径 by:Leftyer dt:2024-08-06 */
+	/** 服务账户 / 精简环境里 AppData、HOME 可能为空，此时 Join 出来是相对路径 */
 	if !filepath.IsAbs(base) {
 		fallback, err := os.UserConfigDir()
 		if err != nil {
@@ -45,31 +45,31 @@ func AppDataPath(appName string) (string, error) {
 	return full, os.MkdirAll(full, 0o755)
 }
 
-/** 统一返回信封；Code 因历史原因用 float64 表示，不要放宽为其他类型 by:Leftyer dt:2024-08-06 */
+/** 统一返回信封；Code 因历史原因用 float64 表示，不要放宽为其他类型 */
 type APIResult struct {
 	Code    float64 `json:"code"`
 	Message string  `json:"message"`
 	Data    any     `json:"data"`
 }
 
-/** 构造失败返回（约定 Code 为 0） by:Leftyer dt:2024-08-06 */
+/** 构造失败返回（约定 Code 为 0） */
 func Fail(message string) APIResult {
 	return APIResult{Code: 0, Message: message}
 }
 
-/** 全部持久化实体的标识根基（22 个仓储文件引用） by:Leftyer dt:2024-08-06 */
+/** 全部持久化实体的标识根基（22 个仓储文件引用） */
 type BaseIdEntity struct {
 	Id string `db:"id" json:"id"`
 }
 
-/** 分页载体，不落库（db:"-"） by:Leftyer dt:2024-08-06 */
+/** 分页载体，不落库（db:"-"） */
 type BasePageEntity struct {
 	BaseIdEntity
 	Page_Index int `db:"-" json:"pageIndex,omitempty"`
 	Page_Size  int `db:"-" json:"pageSize,omitempty"`
 }
 
-/** 审计字段与查询补齐基类，所有 Sys* 结构体内嵌 IsDeleted 不进 JSON，软删标记不外泄到接口  by:Leftyer dt:2024-08-06 */
+/** 审计字段与查询补齐基类，所有 Sys* 结构体内嵌 IsDeleted 不进 JSON，软删标记不外泄到接口 */
 type BaseEntity struct {
 	BasePageEntity
 	CTime     string `db:"ctime" json:"ctime"`
@@ -84,7 +84,7 @@ type BaseEntity struct {
 	SortType   string   `db:"-" json:"sortType,omitempty"`
 }
 
-/** 查询结构体的审计字段影子层  by:Leftyer dt:2024-08-06 */
+/** 查询结构体的审计字段影子层 */
 type QueryAuditShadow struct {
 	Id     string `db:"-" json:"id,omitempty"`
 	CTime  string `db:"-" json:"ctime,omitempty"`
@@ -92,13 +92,13 @@ type QueryAuditShadow struct {
 	Remark string `db:"-" json:"remark,omitempty"`
 }
 
-/** [T] 泛型分页返回：List 是指针切片，Total 来自 COUNT(*) by:Leftyer dt:2024-08-06 */
+/** [T] 泛型分页返回：List 是指针切片，Total 来自 COUNT(*) */
 type PageResult[T any] struct {
 	List  []*T  `json:"list"`
 	Total int64 `json:"total"`
 }
 
-/** 轻量版本比较：-1 更旧、0 相同、1 更新，容忍前缀 v 与 -beta 之类后缀 by:Leftyer dt:2024-08-06 */
+/** 轻量版本比较：-1 更旧、0 相同、1 更新，容忍前缀 v 与 -beta 之类后缀 */
 func CompareVersion(cur, latest string) int {
 	cp, lp := versionParts(cur), versionParts(latest)
 	for i := range max(len(cp), len(lp)) {
@@ -119,7 +119,7 @@ func CompareVersion(cur, latest string) int {
 	return 0
 }
 
-/** 逐段取前导数字：v0.4.29 / 0.4.29 / 0.4.29-beta 都解析成 [0 4 29] by:Leftyer dt:2024-08-06 */
+/** 逐段取前导数字：v0.4.29 / 0.4.29 / 0.4.29-beta 都解析成 [0 4 29] */
 func versionParts(v string) []int {
 	v = strings.TrimPrefix(strings.TrimPrefix(v, `v`), `V`)
 	raw := strings.Split(v, `.`)
@@ -140,7 +140,7 @@ func versionParts(v string) []int {
 	return out
 }
 
-/** 任意值转字符串，nil 安全；实现 Stringer 的走其方法，否则回退 %v by:Leftyer dt:2024-08-06 */
+/** 任意值转字符串，nil 安全；实现 Stringer 的走其方法，否则回退 %v */
 func ToString(v any) string {
 	if v == nil {
 		return ``
@@ -157,7 +157,7 @@ func ToString(v any) string {
 	}
 }
 
-/** 历史字符串转义工具，已被仓储层的 $N 参数化查询取代 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用；nil 转义为 NULL 而不是空串 by:Leftyer dt:2024-08-06 */
+/** 历史字符串转义工具，已被仓储层的 $N 参数化查询取代 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用；nil 转义为 NULL 而不是空串 */
 func SqlQuote(v any) string {
 	if v == nil {
 		return `NULL`

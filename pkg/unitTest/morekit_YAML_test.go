@@ -1,4 +1,4 @@
-/** morekit_YAML_test.go YAML Duration 字符串、纳秒与非法输入验证 by:Leftyer dt:2024-08-06 */
+/** morekit_YAML_test.go YAML Duration 字符串、纳秒与非法输入验证 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-/** 验证时长字符串、纳秒整数、非法字符串和空字符串 by:Leftyer dt:2024-08-06 */
+/** 验证时长字符串、纳秒整数、非法字符串和空字符串 */
 func TestYAMLDuration(t *testing.T) {
 	tests := []struct {
 		name    string

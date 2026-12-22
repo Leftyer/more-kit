@@ -1,4 +1,4 @@
-/** morekit_service_sys_user.go 账号域服务门面 by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys_user.go 账号域服务门面 */
 
 package morekit
 
@@ -17,23 +17,23 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 账号域服务 by:Leftyer dt:2024-08-06 */
+/** 账号域服务 */
 type SysUserService struct{}
 
-/** 构造函数 by:Leftyer dt:2024-08-06 */
+/** 构造函数 */
 func ManSysUserService() *SysUserService {
 	return &SysUserService{}
 }
 
-/** 超管账号类型，与 buildSysUserWhere 的 IgnoreRoot 过滤口径保持一致 by:Leftyer dt:2024-08-06 */
+/** 超管账号类型，与 buildSysUserWhere 的 IgnoreRoot 过滤口径保持一致 */
 const rootAccountType = 1
 
-/** 判定保留账号 by:Leftyer dt:2024-08-06 */
+/** 判定保留账号 */
 func isRootUser(accountType int, id string) bool {
 	return accountType == rootAccountType || kitrepository.IgnoreRootsUser(id)
 }
 
-/** 指针切片回填保留标记（分页出参），前端据此收起删除入口 by:Leftyer dt:2024-08-06 */
+/** 指针切片回填保留标记（分页出参），前端据此收起删除入口 */
 func fillProtectedUsers(list []*kitrepository.SysUserDto) []*kitrepository.SysUserDto {
 	for _, u := range list {
 		if u != nil {
@@ -43,7 +43,7 @@ func fillProtectedUsers(list []*kitrepository.SysUserDto) []*kitrepository.SysUs
 	return list
 }
 
-/** 值切片回填保留标记（列表出参），保持出参类型与改造前一致 by:Leftyer dt:2024-08-06 */
+/** 值切片回填保留标记（列表出参），保持出参类型与改造前一致 */
 func fillProtectedValues(list []kitrepository.SysUserDto) []kitrepository.SysUserDto {
 	for i := range list {
 		list[i].Protected = isRootUser(list[i].AccountType, list[i].Id)
@@ -51,14 +51,14 @@ func fillProtectedValues(list []kitrepository.SysUserDto) []kitrepository.SysUse
 	return list
 }
 
-/** 单条出参：回填保留标记，出参类型与改造前一致 by:Leftyer dt:2024-08-06 */
+/** 单条出参：回填保留标记，出参类型与改造前一致 */
 func toUserDto(user *kitrepository.SysUser) kitrepository.SysUserDto {
 	dto := kitmapper.MapperSingle[*kitrepository.SysUser, *kitrepository.SysUserDto](user)
 	dto.Protected = isRootUser(dto.AccountType, dto.Id)
 	return *dto
 }
 
-/** 手机号脱敏：保留前三位与后四位，长度不足七位原样返回 by:Leftyer dt:2024-08-06 */
+/** 手机号脱敏：保留前三位与后四位，长度不足七位原样返回 */
 func maskPhone(phone string) string {
 	if len(phone) <= 7 {
 		return phone
@@ -66,7 +66,7 @@ func maskPhone(phone string) string {
 	return phone[:3] + `****` + phone[len(phone)-4:]
 }
 
-/** 无人员菜单查看权限时的降级视图：只回本人一条，手机号打码 by:Leftyer dt:2024-08-06 */
+/** 无人员菜单查看权限时的降级视图：只回本人一条，手机号打码 */
 func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
 	u := kitrepository.CurrentUser(ctx)
 	if u == nil || u.UserId() == `` {
@@ -82,10 +82,10 @@ func selfOnlyUser(ctx context.Context) (kitrepository.SysUserDto, error) {
 	return dto, nil
 }
 
-/** 人员全量读的独立动作位：与菜单 VIEW 解耦，回填菜单不再等同可读全量 by:Leftyer dt:2026-12-20 */
+/** 人员全量读的独立动作位：与菜单 VIEW 解耦，回填菜单不再等同可读全量 */
 const actCodeReadAll = `READALL`
 
-/** 口令强度下限：8 字节、同时含字母与数字；只做底线约束，策略仍由宿主在此基础上加严 by:Leftyer dt:2026-12-20 */
+/** 口令强度下限：8 字节、同时含字母与数字；只做底线约束，策略仍由宿主在此基础上加严 */
 func validateAccountPwd(pwd string) error {
 	if pwd == `` {
 		return errors.New(`密码不能为空`)
@@ -108,12 +108,12 @@ func validateAccountPwd(pwd string) error {
 	return nil
 }
 
-/** 人员域读权限：需 UserInfoView|READALL 才允许读全量，菜单 VIEW 不再等同于可读全量 by:Leftyer dt:2026-12-20 */
+/** 人员域读权限：需 UserInfoView|READALL 才允许读全量，菜单 VIEW 不再等同于可读全量 */
 func allowFullUserRead(ctx context.Context) bool {
 	return hasPermis(ctx, `UserInfoView`, actCodeReadAll)
 }
 
-/** 降级态禁止按他人主键或账号名取单条：直接拒绝而非静默替换成本人，避免前端张冠李戴 by:Leftyer dt:2024-08-06 */
+/** 降级态禁止按他人主键或账号名取单条：直接拒绝而非静默替换成本人，避免前端张冠李戴 */
 func denyOtherUser(ctx context.Context, query kitrepository.SysUserQuery) error {
 	u := kitrepository.CurrentUser(ctx)
 	if u == nil || u.UserId() == `` {
@@ -125,7 +125,7 @@ func denyOtherUser(ctx context.Context, query kitrepository.SysUserQuery) error 
 	return nil
 }
 
-/** 单条查询：按需忽略根账号过滤，返回前清除口令字段；无读权限只回本人，且拒绝点名查他人 by:Leftyer dt:2024-08-06 */
+/** 单条查询：按需忽略根账号过滤，返回前清除口令字段；无读权限只回本人，且拒绝点名查他人 */
 func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	if !allowFullUserRead(ctx) {
 		if err := denyOtherUser(ctx, query); err != nil {
@@ -150,7 +150,7 @@ func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitreposito
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: toUserDto(user)}
 }
 
-/** 列表查询；无读权限只回本人 by:Leftyer dt:2024-08-06 */
+/** 列表查询；无读权限只回本人 */
 func (s *SysUserService) GetSysUserList(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	if !allowFullUserRead(ctx) {
 		dto, err := selfOnlyUser(ctx)
@@ -171,7 +171,7 @@ func (s *SysUserService) GetSysUserList(ctx context.Context, query kitrepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: fillProtectedValues(kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](list))}
 }
 
-/** 只查总数；无读权限降级为 1（仅本人） by:Leftyer dt:2024-08-06 */
+/** 只查总数；无读权限降级为 1（仅本人） */
 func (s *SysUserService) GetSysUserCount(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	if !allowFullUserRead(ctx) {
 		if _, err := selfOnlyUser(ctx); err != nil {
@@ -188,7 +188,7 @@ func (s *SysUserService) GetSysUserCount(ctx context.Context, query kitrepositor
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
 }
 
-/** 分页查询；无读权限降级为单页单条（仅本人，手机号打码） by:Leftyer dt:2024-08-06 */
+/** 分页查询；无读权限降级为单页单条（仅本人，手机号打码） */
 func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository.SysUserQuery) kitutility.APIResult {
 	if !allowFullUserRead(ctx) {
 		dto, err := selfOnlyUser(ctx)
@@ -209,7 +209,7 @@ func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitutility.PageResult[kitrepository.SysUserDto]{List: fillProtectedUsers(kitmapper.MapperBatch[*kitrepository.SysUser, *kitrepository.SysUserDto](pageRes.List)), Total: pageRes.Total}}
 }
 
-/** 新增账号：落库前先做 Bcrypt 哈希；系统上下文调用留痕，供审计追溯免登录写入 by:Leftyer dt:2024-08-06 */
+/** 新增账号：落库前先做 Bcrypt 哈希；系统上下文调用留痕，供审计追溯免登录写入 */
 func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
 	if kitrepository.IsSystemContext(ctx) {
 		Logger(`[sysctx] AddSysUser 以系统上下文执行，跳过登录态授权校验`)
@@ -248,7 +248,7 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserDto](user)}
 }
 
-/** 编辑账号：按字段合并，口令留空则保留原哈希 isActive 有 0/1 业务语义（0=禁用），不能按非零判断，仍以请求值为准；其余字段只在非空/非零时覆盖 by:Leftyer dt:2024-08-06 */
+/** 编辑账号：按字段合并，口令留空则保留原哈希 isActive 有 0/1 业务语义（0=禁用），不能按非零判断，仍以请求值为准；其余字段只在非空/非零时覆盖 */
 func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysUserDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -319,7 +319,7 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserDto](updateUser)}
 }
 
-/** 删除账号：先按表内 accounttype 拦保留账号，再软删除 by:Leftyer dt:2024-08-06 */
+/** 删除账号：先按表内 accounttype 拦保留账号，再软删除 */
 func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
@@ -350,7 +350,7 @@ func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutilit
 	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
 }
 
-/** 批量删除：先按 accounttype 剔除保留账号，剩空列表直接拒绝 by:Leftyer dt:2024-08-06 */
+/** 批量删除：先按 accounttype 剔除保留账号，剩空列表直接拒绝 */
 func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeDelete); err != nil {
 		return fail(err.Error())
@@ -406,7 +406,7 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
 }
 
-/** 按 userid IN 一次清掉 sys_user_org_role，避免删用户后绑定仍指向它 by:Leftyer dt:2024-08-06 */
+/** 按 userid IN 一次清掉 sys_user_org_role，避免删用户后绑定仍指向它 */
 func clearUserBindsByUsers(ctx context.Context, userIds []string) error {
 	if len(userIds) == 0 {
 		return nil
@@ -426,17 +426,17 @@ func clearUserBindsByUsers(ctx context.Context, userIds []string) error {
 	return repo.BatchRemove(ctx, ids)
 }
 
-/** morekit_service_sys_user_org_role.go 用户-组织-角色绑定服务门面 by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys_user_org_role.go 用户-组织-角色绑定服务门面 */
 
-/** 用户-组织-角色绑定服务 by:Leftyer dt:2024-08-06 */
+/** 用户-组织-角色绑定服务 */
 type SysUserOrgRoleService struct{}
 
-/** 构造函数 by:Leftyer dt:2024-08-06 */
+/** 构造函数 */
 func ManSysUserOrgRoleService() *SysUserOrgRoleService {
 	return &SysUserOrgRoleService{}
 }
 
-/** 单条查询：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 单条查询：需 UserInfoView|VIEW */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleSingle(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `UserInfoView`); err != nil {
 		return fail(err.Error())
@@ -444,7 +444,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleSingle(ctx context.Context, que
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`)
 }
 
-/** 列表查询：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 列表查询：需 UserInfoView|VIEW */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleList(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `UserInfoView`); err != nil {
 		return fail(err.Error())
@@ -452,7 +452,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleList(ctx context.Context, query
 	return kitrepository.CrudGetList(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`, ``, ``)
 }
 
-/** 只查总数：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 只查总数：需 UserInfoView|VIEW */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleCount(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `UserInfoView`); err != nil {
 		return fail(err.Error())
@@ -460,7 +460,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleCount(ctx context.Context, quer
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`)
 }
 
-/** 分页查询：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 分页查询：需 UserInfoView|VIEW */
 func (s *SysUserOrgRoleService) GetSysUserOrgRolePage(ctx context.Context, query kitrepository.SysUserOrgRoleQuery) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `UserInfoView`); err != nil {
 		return fail(err.Error())
@@ -468,7 +468,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRolePage(ctx context.Context, query
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), query, `关联记录`)
 }
 
-/** 按用户查绑定：本人绑定放行，查他人需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 按用户查绑定：本人绑定放行，查他人需 UserInfoView|VIEW */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByUser(ctx context.Context, userId string) kitutility.APIResult {
 	if userId == `` {
 		return fail(`用户ID不能为空`)
@@ -487,7 +487,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByUser(ctx context.Context, use
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/** 按组织查绑定：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 按组织查绑定：需 UserInfoView|VIEW */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByOrg(ctx context.Context, orgId string) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `UserInfoView`); err != nil {
 		return fail(err.Error())
@@ -504,7 +504,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByOrg(ctx context.Context, orgI
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/** 按角色查绑定：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
+/** 按角色查绑定：需 UserInfoView|VIEW */
 func (s *SysUserOrgRoleService) GetSysUserOrgRoleByRole(ctx context.Context, roleId string) kitutility.APIResult {
 	if err := requireReadPermis(ctx, `UserInfoView`); err != nil {
 		return fail(err.Error())
@@ -521,7 +521,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByRole(ctx context.Context, rol
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
 }
 
-/** 新增绑定 by:Leftyer dt:2024-08-06 */
+/** 新增绑定 */
 func (s *SysUserOrgRoleService) AddSysUserOrgRole(ctx context.Context, dto kitrepository.SysUserOrgRoleDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -536,7 +536,7 @@ func (s *SysUserOrgRoleService) AddSysUserOrgRole(ctx context.Context, dto kitre
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor)}
 }
 
-/** 批量新增绑定 by:Leftyer dt:2024-08-06 */
+/** 批量新增绑定 */
 func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos []kitrepository.SysUserOrgRoleDto) kitutility.APIResult {
 	if len(dtos) == 0 {
 		return fail(`关联数据不能为空`)
@@ -592,7 +592,7 @@ func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos
 	return kitutility.APIResult{Code: 1, Message: `批量新增成功`}
 }
 
-/** 编辑绑定 by:Leftyer dt:2024-08-06 */
+/** 编辑绑定 */
 func (s *SysUserOrgRoleService) EditSysUserOrgRole(ctx context.Context, dto kitrepository.SysUserOrgRoleDto) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -626,7 +626,7 @@ func (s *SysUserOrgRoleService) EditSysUserOrgRole(ctx context.Context, dto kitr
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor)}
 }
 
-/** 删除绑定 by:Leftyer dt:2024-08-06 */
+/** 删除绑定 */
 func (s *SysUserOrgRoleService) RemoveSysUserOrgRole(ctx context.Context, id string) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -634,7 +634,7 @@ func (s *SysUserOrgRoleService) RemoveSysUserOrgRole(ctx context.Context, id str
 	return kitrepository.CrudRemove(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), id, `关联记录`)
 }
 
-/** 清空该用户的全部绑定（软删），一次 BatchRemove 不掉半截 by:Leftyer dt:2024-08-06 */
+/** 清空该用户的全部绑定（软删），一次 BatchRemove 不掉半截 */
 func (s *SysUserOrgRoleService) ClearByUser(ctx context.Context, userId string) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -660,7 +660,7 @@ func (s *SysUserOrgRoleService) ClearByUser(ctx context.Context, userId string) 
 	return kitutility.APIResult{Code: 1, Message: `清除成功`}
 }
 
-/** 批量删除绑定 by:Leftyer dt:2024-08-06 */
+/** 批量删除绑定 */
 func (s *SysUserOrgRoleService) BatchRemoveSysUserOrgRole(ctx context.Context, ids []string) kitutility.APIResult {
 	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
@@ -668,9 +668,9 @@ func (s *SysUserOrgRoleService) BatchRemoveSysUserOrgRole(ctx context.Context, i
 	return kitrepository.CrudBatchRemove(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), ids, `关联记录`)
 }
 
-/** 重新绑定：先清旧绑定再按笛卡尔积插入，两库共用一套 $N 占位符与一个事务 by:Leftyer dt:2024-08-06 */
+/** 重新绑定：先清旧绑定再按笛卡尔积插入，两库共用一套 $N 占位符与一个事务 */
 func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId string, orgIds []string, roleIds []string) kitutility.APIResult {
-	/** 重绑定等于改写他人组织与角色，必须与同组写方法一样过授权 by:Leftyer dt:2024-08-06 */
+	/** 重绑定等于改写他人组织与角色，必须与同组写方法一样过授权 */
 	if err := requirePermis(ctx, `UserInfoView`, actCodeEdit); err != nil {
 		return fail(err.Error())
 	}

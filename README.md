@@ -491,6 +491,18 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 ## 变更记录
 
+### v0.7.35 变更
+
+注释红线收口与死代码清理，无行为变更，宿主无需改代码。
+
+| 位置 | 变更 | 宿主影响 |
+| ---- | ---- | ---- |
+| 注释 | 128 个 Go 文件里 1841 处 `/** ... by:Leftyer dt:YYYY-MM-DD */` 尾缀全部移除，统一为 `/** 中文职责 */`；`//` 仍只留 `//go:build`、`//go:embed` 两条编译指令 | 无 |
+| 导出面 | 删除彻底零引用的两个门面包装 `EncMachineKeyHex`、`LangGoInstallCandidates`；底层 `kitencryption.MachineKeyHex`（`kitdb` 派生库口令用）与 `kitlang.GoInstallCandidates`（`FindGoCommand` 与单测用）保留 | 宿主未调用，无影响 |
+| 残留 | 删除 `.workbuddy/` 下的历史评审报告，仓库只留源码、文档与门禁脚本 | 无 |
+
+验收：`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 全绿（`pkg/unitTest` 6.9s）。
+
 ### v0.7.34 变更
 
 跨 v0.6.5 之后的 122 个提交：拆出 http / shell 两个子模块、PG 双连接（后续已删除，库口径回归一仓一库）、种子与授权收口、跨仓门禁入仓。
@@ -1157,8 +1169,8 @@ IAM 门面与启动装配 4 处，第 1 处是一段**永远为 nil 的错误判
 
 | 位置 | 形式 | 示例 |
 | ---- | ---- | ---- |
-| 文件头 | `/* <真实文件名> <中文一句话职责> by:Leftyer dt:YYYY-MM-DD */` | `/* kitrepository.go 泛型仓储：查询 / 分页 / 增删改与反射字段缓存 by:Leftyer dt:2024-08-06 */` |
-| 符号 | `/* <Symbol> <中文职责> by:Leftyer dt:... */` | `/* GetPage 分页查询，用 COUNT(*) OVER() 一次取总数 by:Leftyer dt:2024-08-06 */` |
+| 文件头 | `/** <真实文件名> <中文一句话职责> */` | `/* kitrepository.go 泛型仓储：查询 / 分页 / 增删改与反射字段缓存 */` |
+| 符号 | `/** <Symbol> <中文职责> */` | `/* GetPage 分页查询，用 COUNT(*) OVER() 一次取总数 */` |
 | 多行 | `/*` + 续行 ` * ` | `SaveApprovalFlow` / `QueryAuditShadow` |
 | 分区横幅 | `/*---------------  中文  ---------------*/` | `/*---------------  数据库  ---------------*/` |
 
@@ -1166,7 +1178,7 @@ IAM 门面与启动装配 4 处，第 1 处是一段**永远为 nil 的错误判
 
 > **2024-08-06 反转**：上面「不再出现 `/**`」一条作废，全仓统一为 `/** */`。上表四类形式的 `/*` 一律读作 `/**`；单星 `/* */` 不再使用，`//` 仍只留 `//go:build`、`//go:embed`（宿主另加 `//go:embed all:frontend/dist`、`/// <reference />`）；JSX 注释写作 `{/** */}`；字符串内的 `/*`（`import.meta.glob` 通配、`eslint` ignores、SQL 注释检查字面量）保持原样。
 
-翻译范围：`internal/*` 360 行英文散文全部中文化（`kitdb` 40 行、`kitfile` 32 行、`kitencryption` 30 行、`kitrepository` 160 行、其余零散），`pkg/morekit` 服务层说明同步中文化。**例外**：`pkg/morekit` 门面层保留 `/* Encryption-Md5 by:Leftyer ... */` 这类「模块-函数名」纯标识标签——它们只重复函数名、语义由被调用的 `internal` 实现承载，翻译过来是重复信息，故不动。
+翻译范围：`internal/*` 360 行英文散文全部中文化（`kitdb` 40 行、`kitfile` 32 行、`kitencryption` 30 行、`kitrepository` 160 行、其余零散），`pkg/morekit` 服务层说明同步中文化。**例外**：`pkg/morekit` 门面层保留 `/** Encryption-Md5 */` 这类「模块-函数名」纯标识标签——它们只重复函数名、语义由被调用的 `internal` 实现承载，翻译过来是重复信息，故不动。
 
 校验：`gofmt -l` 0 报警，`go build ./...`、`go vet ./...` 通过，`go test ./...` 四个测试包（`internal/kitmapper`、`internal/kitrepository`、`internal/kittextedit`、`pkg/unitTest`）全绿。
 
@@ -1335,11 +1347,11 @@ app.RegisterService(application.NewService(kitwails.ManDefaultBoxService(app, bo
 
 必须带 `-IncludeLibs`：不带时 `$goTargets` 只含 5 宿主 + `more-stocker`（6 仓），`[5b]` 的 lint 实跑、配置同源断言与 Go 门禁都不覆盖门户与十库；带参才覆盖 16 个 Go 仓。前端门禁的 12 项 `safe-delete` 报错是沙箱清空 dist 的批量删除阈值噪音，用 `npx vite build --emptyOutDir false` 等效验证即可，不要为消除它改门禁脚本。批量替换类改动（模块前缀、命名空间、生成器路径）做完先做两步即时校验再跑总闸：`more-empty\tools\gen-kit-types.ps1` 实跑一次，`check-sync.ps1 -SkipFront -SkipTest` 跑一次静态段——各约半分钟，把「脚本正文被写坏 / 门禁正则漏改」从跑完总闸才发现提前到替换当场发现。
 
-前端依赖升级只跑 `ncu -u -x '@swc/core'`：`@swc/core` 固定 `1.15.47` 是技术钉版，1.16.x 起改为先 materialize 原生绑定到用户安全缓存目录，本机进程 SID 与缓存目录所有者不一致，11 个 `plugin-react-swc` 仓会全部构建失败；升级前须先解决缓存目录所有权，门禁 `[4c]` 有 11 条断言钉死该版本。 by:Leftyer dt:2024-08-06
+前端依赖升级只跑 `ncu -u -x '@swc/core'`：`@swc/core` 固定 `1.15.47` 是技术钉版，1.16.x 起改为先 materialize 原生绑定到用户安全缓存目录，本机进程 SID 与缓存目录所有者不一致，11 个 `plugin-react-swc` 仓会全部构建失败；升级前须先解决缓存目录所有权，门禁 `[4c]` 有 11 条断言钉死该版本。
 
-CI 只覆盖 6 仓：`more-kit`/`more-api`/`more-web` 跑 Go 段，`more-empty`/`more-daily`/`more-ui` 跑前端段，其余 12 仓不补流水线——跨仓总闸要在 18 仓同级目录跑，单仓克隆跑不了；`more-web` 后端要拉私有 `more-api`，CI 里按 `GIT_TOKEN` 条件注入凭据，平台没给密钥就会显式失败。发布门禁仍在本地 `check-sync.ps1 -IncludeLibs`，CI 只做单仓冒烟，不拿没在 CI 上跑绿的 yml 冒充覆盖。 by:Leftyer dt:2024-08-06
+CI 只覆盖 6 仓：`more-kit`/`more-api`/`more-web` 跑 Go 段，`more-empty`/`more-daily`/`more-ui` 跑前端段，其余 12 仓不补流水线——跨仓总闸要在 18 仓同级目录跑，单仓克隆跑不了；`more-web` 后端要拉私有 `more-api`，CI 里按 `GIT_TOKEN` 条件注入凭据，平台没给密钥就会显式失败。发布门禁仍在本地 `check-sync.ps1 -IncludeLibs`，CI 只做单仓冒烟，不拿没在 CI 上跑绿的 yml 冒充覆盖。
 
-本轮发布验收的实测证据（提交号、门禁摘要、遗留判定）见 `more体系-发布验收证据.md`，文件名不带日期，按发布批次归档，与工作报告同目录。 by:Leftyer dt:2024-08-06
+本轮发布验收的实测证据（提交号、门禁摘要、遗留判定）见 `more体系-发布验收证据.md`，文件名不带日期，按发布批次归档，与工作报告同目录。
 
 ## 开发速查
 
@@ -1356,7 +1368,7 @@ go test ./pkg/unitTest -v
 - 头像上限 2 MB（`AvatarMaxBytes`）：后端按 `file.Size` 预检后拒绝，前端同步拦截，不做静默截断
 - 产品名唯一来源 `domains.ProductName`，`UniqueID` 统一 `leftyer.<ProductName>`，前端经 `sys_dict` 的 `PRODUCTNAME` 下发
 
-编码红线：`/** */` 块注释，禁 `//` 行注释（仅 `//go:embed`、`//go:build`、`// indirect`、swag `// @`）；禁内联 style；禁废弃属性（`bordered` → `variant`）；代码紧凑，单行 `if` 可省 `{}`，lambda 不换行，非必须的 Promise 加 `void`；三方库固定版本，`@leftyer/ui` 保持 `latest`。 by:Leftyer dt:2024-08-06
+编码红线：`/** */` 块注释，禁 `//` 行注释（仅 `//go:embed`、`//go:build`、`// indirect`、swag `// @`）；禁内联 style；禁废弃属性（`bordered` → `variant`）；代码紧凑，单行 `if` 可省 `{}`，lambda 不换行，非必须的 Promise 加 `void`；三方库固定版本，`@leftyer/ui` 保持 `latest`。
 
 ## 命名与发布
 

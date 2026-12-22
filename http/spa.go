@@ -1,4 +1,4 @@
-/** spa.go 前端单页回落：命中真实文件就返回，否则回落 index.html，越界路径一律不读盘 by:Leftyer dt:2024-08-06 */
+/** spa.go 前端单页回落：命中真实文件就返回，否则回落 index.html，越界路径一律不读盘 */
 
 package morehttp
 
@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-/** 生成 SPA 回落处理器；apiPrefix 下的未知路径仍返回接口不存在 by:Leftyer dt:2024-08-06 */
+/** 生成 SPA 回落处理器；apiPrefix 下的未知路径仍返回接口不存在 */
 func SPA(dir, indexPath, apiPrefix string) gin.HandlerFunc {
 	files := http.FileServerFS(os.DirFS(dir))
 	index := indexPath
@@ -32,7 +32,7 @@ func SPA(dir, indexPath, apiPrefix string) gin.HandlerFunc {
 	}
 }
 
-/** 判断 URL 是否指向站点内的普通文件：.. 段、反斜杠、绝对路径、符号链接一律拒绝，解析后仍须落在 dist 内 by:Leftyer dt:2026-12-20 */
+/** 判断 URL 是否指向站点内的普通文件：.. 段、反斜杠、绝对路径、符号链接一律拒绝，解析后仍须落在 dist 内 */
 func SafeAsset(urlPath, dir string) bool {
 	if urlPath == `` || strings.Contains(urlPath, `..`) || strings.Contains(urlPath, `\`) {
 		return false

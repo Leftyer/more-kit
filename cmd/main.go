@@ -1,4 +1,4 @@
-/** main.go 命令行入口 by:Leftyer dt:2024-08-06 */
+/** main.go 命令行入口 */
 
 package main
 
@@ -9,19 +9,19 @@ import (
 	"runtime/debug"
 )
 
-/** 子命令名同时作为 cmds 的 key 与 switch 分支 by:Leftyer dt:2024-08-06 */
+/** 子命令名同时作为 cmds 的 key 与 switch 分支 */
 const (
 	cmdNameVersion = `version`
 	cmdNameHelp    = `help`
 )
 
-/** 把 FlagSet 与 handler 绑在一起  by:Leftyer dt:2024-08-06 */
+/** 把 FlagSet 与 handler 绑在一起 */
 type cmdSpec struct {
 	fs  *flag.FlagSet
 	run func(*flag.FlagSet)
 }
 
-/** CLI 子命令注册表 by:Leftyer dt:2024-08-06 */
+/** CLI 子命令注册表 */
 var cmds = map[string]cmdSpec{
 	`device`:     {flag.NewFlagSet(`device`, flag.ExitOnError), runDevice},
 	`folder`:     {flag.NewFlagSet(`folder`, flag.ExitOnError), runFolder},
@@ -36,18 +36,18 @@ var cmds = map[string]cmdSpec{
 	`kitrepo`:    {flag.NewFlagSet(`kitrepo`, flag.ExitOnError), runKitRepo},
 }
 
-/** 为 device 与 mapper 子命令注册各自 flag by:Leftyer dt:2024-08-06 */
+/** 为 device 与 mapper 子命令注册各自 flag */
 func init() {
 	defineDeviceFlags(cmds[`device`].fs)
 	defineMapperFlags(cmds[`mapper`].fs)
 }
 
-/** 执行 run 并以返回码退出 by:Leftyer dt:2024-08-06 */
+/** 执行 run 并以返回码退出 */
 func main() {
 	os.Exit(run())
 }
 
-/** 承载子命令分发与退出码，panic 在此转成带堆栈的 stderr 输出与退出码 2 by:Leftyer dt:2024-08-06 */
+/** 承载子命令分发与退出码，panic 在此转成带堆栈的 stderr 输出与退出码 2 */
 func run() (code int) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -79,7 +79,7 @@ func run() (code int) {
 	return 0
 }
 
-/** 解析布尔标志；如果没有显式的标志，只有 name==def 为真时才成立 by:Leftyer dt:2024-08-06 */
+/** 解析布尔标志；如果没有显式的标志，只有 name==def 为真时才成立 */
 func boolFlag(fs *flag.FlagSet, name, def string) bool {
 	f := fs.Lookup(name)
 	if f == nil {

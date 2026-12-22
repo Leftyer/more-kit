@@ -1,4 +1,4 @@
-/** morekit_service_sys_action.go 权限位（操作点）服务门面 by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys_action.go 权限位（操作点）服务门面 */
 
 package morekit
 
@@ -13,33 +13,33 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 权限位服务封装 by:Leftyer dt:2024-08-06 */
+/** 权限位服务封装 */
 type SysActionService struct{}
 
-/** 构造函数 by:Leftyer dt:2024-08-06 */
+/** 构造函数 */
 func ManSysActionService() *SysActionService { return &SysActionService{} }
 
-/** 转调通用单条查询 by:Leftyer dt:2024-08-06 */
+/** 转调通用单条查询 */
 func (s *SysActionService) GetSysActionSingle(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
-/** 默认按 sortorder 升序（历史列名，无下划线） by:Leftyer dt:2024-08-06 */
+/** 默认按 sortorder 升序（历史列名，无下划线） */
 func (s *SysActionService) GetSysActionList(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetList(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`, `sortorder`, orderAsc)
 }
 
-/** 只查总数 by:Leftyer dt:2024-08-06 */
+/** 只查总数 */
 func (s *SysActionService) GetSysActionCount(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetCount(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
-/** 分页查询操作列表 by:Leftyer dt:2024-08-06 */
+/** 分页查询操作列表 */
 func (s *SysActionService) GetSysActionPage(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysActionRepo(kitrepository.DBManager), query, `操作`)
 }
 
-/** 按（资源类型, 分组类型）复合键聚合 SortField 直接写 'grouptype,sortorder'（历史列名，不要改名） 这是操作域里唯一不用通用查询形态的列表 by:Leftyer dt:2024-08-06 */
+/** 按（资源类型, 分组类型）复合键聚合 SortField 直接写 'grouptype,sortorder'（历史列名，不要改名） 这是操作域里唯一不用通用查询形态的列表 */
 func (s *SysActionService) GetSysActionGrouped(ctx context.Context, query kitrepository.SysActionQuery) kitutility.APIResult {
 	dto := kitmapper.MapperSingle[kitrepository.SysActionQuery, kitrepository.SysActionDto](query)
 	dto.SortField = `grouptype,sortorder`
@@ -69,10 +69,10 @@ func (s *SysActionService) GetSysActionGrouped(ctx context.Context, query kitrep
 	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: groups}
 }
 
-/** 权限位上限：位掩码按 2 倍递推，越过此值继续左移会与既有位重叠或回绕成负数 by:Leftyer dt:2024-08-06 */
+/** 权限位上限：位掩码按 2 倍递推，越过此值继续左移会与既有位重叠或回绕成负数 */
 const maxActionBit = 1 << 30
 
-/** 新增操作： 唯一性范围是（操作编码, 资源类型, 分组类型） 权限位按同组最大值乘 2 递推，排序号顺延；位运算留在服务层，不进仓储 用内置 max 计算排序号 by:Leftyer dt:2024-08-06 */
+/** 新增操作： 唯一性范围是（操作编码, 资源类型, 分组类型） 权限位按同组最大值乘 2 递推，排序号顺延；位运算留在服务层，不进仓储 用内置 max 计算排序号 */
 func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
 	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeAdd); err != nil {
@@ -115,7 +115,7 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
 }
 
-/** 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 by:Leftyer dt:2024-08-06 */
+/** 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 */
 func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.SysActionDto) kitutility.APIResult {
 	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeEdit); err != nil {
@@ -186,7 +186,7 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
 }
 
-/** 软删除，删完清掉引用该操作的授权位 by:Leftyer dt:2024-08-06 */
+/** 软删除，删完清掉引用该操作的授权位 */
 func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitutility.APIResult {
 	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeDelete); err != nil {
@@ -202,7 +202,7 @@ func (s *SysActionService) RemoveSysAction(ctx context.Context, id string) kitut
 	return res
 }
 
-/** 批量软删除，删完整批清掉引用这些操作的授权位 by:Leftyer dt:2024-08-06 */
+/** 批量软删除，删完整批清掉引用这些操作的授权位 */
 func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []string) kitutility.APIResult {
 	defer InvalidatePermisDict()
 	if err := requirePermis(ctx, `ActionInfoView`, actCodeDelete); err != nil {
@@ -218,7 +218,7 @@ func (s *SysActionService) BatchRemoveSysAction(ctx context.Context, ids []strin
 	return res
 }
 
-/** 按 actionid IN 一次清掉授权行，避免删操作后矩阵里留着点不动的位 by:Leftyer dt:2024-08-06 */
+/** 按 actionid IN 一次清掉授权行，避免删操作后矩阵里留着点不动的位 */
 func clearRolePermisByActions(ctx context.Context, actionIds []string) error {
 	if len(actionIds) == 0 {
 		return nil

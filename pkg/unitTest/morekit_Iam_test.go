@@ -1,4 +1,4 @@
-/** morekit_Iam_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** morekit_Iam_test.go 同域测试合并 */
 
 package unitTest
 
@@ -13,7 +13,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 改账号撞到别人要拒绝，否则两条同账号记录只有一条能登录 by:Leftyer dt:2024-08-06 */
+/** 改账号撞到别人要拒绝，否则两条同账号记录只有一条能登录 */
 func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -26,7 +26,7 @@ func TestEditSysUserRejectsDuplicatedAccount(t *testing.T) {
 	}
 }
 
-/** 账号名保持自身原值不算重名，其余字段照常落库 by:Leftyer dt:2024-08-06 */
+/** 账号名保持自身原值不算重名，其余字段照常落库 */
 func TestEditSysUserAcceptsOwnAccount(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -45,7 +45,7 @@ func TestEditSysUserAcceptsOwnAccount(t *testing.T) {
 	}
 }
 
-/** 同角色同菜单同操作只能一条，重复插会让权限计数翻倍 by:Leftyer dt:2024-08-06 */
+/** 同角色同菜单同操作只能一条，重复插会让权限计数翻倍 */
 func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -68,7 +68,7 @@ func TestAddSysRolePermisRejectsDuplicate(t *testing.T) {
 	}
 }
 
-/** 头像超过 morekit.AvatarMaxBytes 必须拒绝，文案点明上限，避免 base64 把接口与界面拖死 by:Leftyer dt:2024-08-06 */
+/** 头像超过 morekit.AvatarMaxBytes 必须拒绝，文案点明上限，避免 base64 把接口与界面拖死 */
 func TestUpAvatarRejectsOversize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
@@ -82,7 +82,7 @@ func TestUpAvatarRejectsOversize(t *testing.T) {
 	}
 }
 
-/** 正常体积头像仍能落盘并回填字段 by:Leftyer dt:2024-08-06 */
+/** 正常体积头像仍能落盘并回填字段 */
 func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 	withServiceDB(t)
 	withAvatarCache(t)
@@ -101,7 +101,7 @@ func TestUpAvatarAcceptsNormalSize(t *testing.T) {
 	}
 }
 
-/** 新旧密码相同直接拒绝，免得白算一次 bcrypt by:Leftyer dt:2024-08-06 */
+/** 新旧密码相同直接拒绝，免得白算一次 bcrypt */
 func TestUpPwdRejectsSamePassword(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -123,7 +123,7 @@ func TestUpPwdRejectsSamePassword(t *testing.T) {
 	}
 }
 
-/** 同一份数据多次查询顺序必须一致（orgMap 遍历无序，曾每次刷新都在跳） by:Leftyer dt:2024-08-06 */
+/** 同一份数据多次查询顺序必须一致（orgMap 遍历无序，曾每次刷新都在跳） */
 func TestGetUserOrgListStableOrder(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())

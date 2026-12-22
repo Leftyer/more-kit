@@ -1,4 +1,4 @@
-/** biz_approval_flow.go 审批链定义仓储 by:Leftyer dt:2024-08-06 */
+/** biz_approval_flow.go 审批链定义仓储 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表实体：审批流定义 by:Leftyer dt:2024-08-06 */
+/** 表实体：审批流定义 */
 type BizApprovalFlow struct {
 	kitutility.BaseEntity
 	FlowName string `db:"flow_name" json:"flowName"`
@@ -21,7 +21,7 @@ type BizApprovalFlow struct {
 	Operator string `db:"operator"   json:"operator"`
 }
 
-/** 查询模型：附加查询条件与操作人补齐载荷 by:Leftyer dt:2024-08-06 */
+/** 查询模型：附加查询条件与操作人补齐载荷 */
 type BizApprovalFlowDto struct {
 	BizApprovalFlow
 	FlowNameLike string     `db:"-" json:"flowNameLike,omitempty"`
@@ -31,7 +31,7 @@ type BizApprovalFlowDto struct {
 	OperatorInfo SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** 查询包装：审计字段与常用过滤字段影子声明为可选 by:Leftyer dt:2024-08-06 */
+/** 查询包装：审计字段与常用过滤字段影子声明为可选 */
 type BizApprovalFlowQuery struct {
 	BizApprovalFlowDto
 	kitutility.QueryAuditShadow
@@ -42,23 +42,23 @@ type BizApprovalFlowQuery struct {
 	Operator string `db:"-" json:"operator,omitempty"`
 }
 
-/** 审批流仓储接口 by:Leftyer dt:2024-08-06 */
+/** 审批流仓储接口 */
 type IBizApprovalFlowRepo interface {
 	IBaseRepository[BizApprovalFlow, BizApprovalFlowDto]
 }
 
-/** 审批流仓储实现 by:Leftyer dt:2024-08-06 */
+/** 审批流仓储实现 */
 type bizApprovalFlowRepo struct {
 	*BaseRepository[BizApprovalFlow, BizApprovalFlowDto]
 }
 
-/** 构造审批流仓储 by:Leftyer dt:2024-08-06 */
+/** 构造审批流仓储 */
 func BizApprovalFlowRepo(db kitdb.DBer) IBizApprovalFlowRepo {
 	base := BaseRepo[BizApprovalFlow](db, `biz_approval_flow`, buildBizApprovalFlowWhere)
 	return &bizApprovalFlowRepo{BaseRepository: base}
 }
 
-/** 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
+/** 拼 WHERE 条件与占位参数（$1,$2...） */
 func buildBizApprovalFlowWhere(dto BizApprovalFlowDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`flow_name`, dto.FlowName).Like(`flow_name`, dto.FlowNameLike)
@@ -68,7 +68,7 @@ func buildBizApprovalFlowWhere(dto BizApprovalFlowDto, sb *strings.Builder) ([]a
 	return w.args, nil
 }
 
-/** 经用户仓储补齐审批流列表的操作人信息 by:Leftyer dt:2024-08-06 */
+/** 经用户仓储补齐审批流列表的操作人信息 */
 func BizApprovalFlowEnrichInfo(ctx context.Context, list []*BizApprovalFlowDto) {
 	if len(list) == 0 {
 		return

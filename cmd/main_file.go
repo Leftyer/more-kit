@@ -1,4 +1,4 @@
-/** main_file.go 文件子命令 by:Leftyer dt:2024-08-06 */
+/** main_file.go 文件子命令 */
 
 package main
 
@@ -11,13 +11,13 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 文件上传的调用示例文案 by:Leftyer dt:2024-08-06 */
+/** 文件上传的调用示例文案 */
 var fileUploadUsage = `Example usage in code:
 result, err := morekit.FileUploadWithConfig(cfg, subDir, fileHeader)
 if err != nil { log.Fatal(err) }
 fmt.Printf("Saved: %s\n", result.SavedName)`
 
-/** 文件夹 by:Leftyer dt:2024-08-06 */
+/** 文件夹 */
 func runFolder(fs *flag.FlagSet) {
 	var (
 		cmd = fs.String(`c`, ``, `sub-command: copy|exist|clear`)
@@ -69,13 +69,13 @@ func runFolder(fs *flag.FlagSet) {
 	}
 }
 
-/** 文件 by:Leftyer dt:2024-08-06 */
+/** 文件 */
 const (
 	fileOpRead  = `read`
 	fileOpWrite = `write`
 )
 
-/** 分发文件与目录子命令并输出结果 by:Leftyer dt:2024-08-06 */
+/** 分发文件与目录子命令并输出结果 */
 func runFile(fs *flag.FlagSet) {
 	var (
 		cmd      = fs.String(`c`, ``, `sub-command: copy|exist|read|readlarge|write|upload|buildname`)
@@ -165,7 +165,7 @@ func runFile(fs *flag.FlagSet) {
 	}
 }
 
-/** Json by:Leftyer dt:2024-08-06 */
+/** Json */
 func runJson(fs *flag.FlagSet) {
 	type sample struct {
 		Name string `json:"name"`
@@ -207,7 +207,7 @@ func runJson(fs *flag.FlagSet) {
 	}
 }
 
-/** Gob by:Leftyer dt:2024-08-06 */
+/** Gob */
 func runGob(fs *flag.FlagSet) {
 	type sample struct {
 		Name string

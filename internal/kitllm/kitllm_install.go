@@ -1,4 +1,4 @@
-/** kitllm_install.go Ollama 安装检测、服务启动与模型验证 by:Leftyer dt:2024-08-06 */
+/** kitllm_install.go Ollama 安装检测、服务启动与模型验证 */
 
 package kitllm
 
@@ -20,22 +20,22 @@ import (
 )
 
 const (
-	/** 本机默认服务地址，调用方未传 baseURL 时使用 by:Leftyer dt:2024-08-06 */
+	/** 本机默认服务地址，调用方未传 baseURL 时使用 */
 	defaultOllamaBaseURL = `http://127.0.0.1:11434`
-	/** Ollama 启动后轮询服务就绪的间隔 by:Leftyer dt:2024-08-06 */
+	/** Ollama 启动后轮询服务就绪的间隔 */
 	pollIntervalMs = 500
 )
 
 var (
-	/** Ollama 官网基址；安装页、线上模型列表与 Tag 页共用同一域名，测试可替换成本地桩 by:Leftyer dt:2024-08-06 */
+	/** Ollama 官网基址；安装页、线上模型列表与 Tag 页共用同一域名，测试可替换成本地桩 */
 	ollamaBaseURL = `https://ollama.com`
-	/** 官方下载页，CheckOllama 未安装时下发给宿主 by:Leftyer dt:2024-08-06 */
+	/** 官方下载页，CheckOllama 未安装时下发给宿主 */
 	ollamaInstallURL = ollamaBaseURL + `/download`
 )
 
 var logf = log.Printf
 
-/** 注入宿主日志；仅在初始化阶段调用，nil 恢复标准日志 by:Leftyer dt:2024-08-06 */
+/** 注入宿主日志；仅在初始化阶段调用，nil 恢复标准日志 */
 func SetLogger(logger func(format string, args ...any)) {
 	if logger == nil {
 		logf = log.Printf
@@ -44,7 +44,7 @@ func SetLogger(logger func(format string, args ...any)) {
 	logf = logger
 }
 
-/** 检测 Ollama 命令行安装状态与 API 服务状态 by:Leftyer dt:2024-08-06 */
+/** 检测 Ollama 命令行安装状态与 API 服务状态 */
 func CheckOllama(ctx context.Context, baseURL string) OllamaStatus {
 	binary := findOllamaBinary()
 	status := OllamaStatus{Installed: binary != ``, InstallURL: ollamaInstallURL}
@@ -84,7 +84,7 @@ func CheckOllama(ctx context.Context, baseURL string) OllamaStatus {
 	return status
 }
 
-/** Windows 一键安装 Ollama，安装后启动服务并重新检测 by:Leftyer dt:2024-08-06 */
+/** Windows 一键安装 Ollama，安装后启动服务并重新检测 */
 func InstallOllama(ctx context.Context, baseURL string) OllamaStatus {
 	if runtime.GOOS != `windows` {
 		status := CheckOllama(ctx, baseURL)
@@ -130,7 +130,7 @@ func InstallOllama(ctx context.Context, baseURL string) OllamaStatus {
 	return status
 }
 
-/** 验证模型可非交互运行，验证结束后立即释放内存 by:Leftyer dt:2024-08-06 */
+/** 验证模型可非交互运行，验证结束后立即释放内存 */
 func ValidateOllamaModel(ctx context.Context, baseURL, model string) error {
 	binary := findOllamaBinary()
 	model = strings.TrimSpace(model)
@@ -162,7 +162,7 @@ func ValidateOllamaModel(ctx context.Context, baseURL, model string) error {
 	return nil
 }
 
-/** 查找 PATH 与 Windows 默认安装目录中的 Ollama by:Leftyer dt:2024-08-06 */
+/** 查找 PATH 与 Windows 默认安装目录中的 Ollama */
 func findOllamaBinary() string {
 	if path, err := exec.LookPath(`ollama`); err == nil {
 		return path
@@ -188,7 +188,7 @@ func findOllamaBinary() string {
 	return ``
 }
 
-/** 限制命令错误摘要长度，避免日志与提示膨胀 by:Leftyer dt:2024-08-06 */
+/** 限制命令错误摘要长度，避免日志与提示膨胀 */
 func truncateRunes(value string, limit int) string {
 	runes := []rune(strings.TrimSpace(value))
 	if len(runes) <= limit {

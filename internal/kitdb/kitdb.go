@@ -1,4 +1,4 @@
-/** kitdb.go 数据库处理（PostgreSQL/SQLite） by:Leftyer dt:2024-08-06 */
+/** kitdb.go 数据库处理（PostgreSQL/SQLite） */
 
 package kitdb
 
@@ -12,13 +12,13 @@ import (
 	"strings"
 )
 
-/** 数据库类型常量 by:Leftyer dt:2024-08-06 */
+/** 数据库类型常量 */
 const (
 	DBTypePostgreSQL = `postgresql`
 	DBTypeSQLite     = `sqlite`
 )
 
-/** 数据库连接配置 by:Leftyer dt:2024-08-06 */
+/** 数据库连接配置 */
 type DBConfig struct {
 	DBType      string /** 数据库类型：postgresql 或 sqlite */
 	ConnStr     string /** 连接串 */
@@ -28,7 +28,7 @@ type DBConfig struct {
 	MaxIdleConn int    /** Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
 }
 
-/** 数据库操作统一接口 by:Leftyer dt:2024-08-06 */
+/** 数据库操作统一接口 */
 type DBer interface {
 	Raw() any
 
@@ -42,7 +42,7 @@ type DBer interface {
 	Close() error
 }
 
-/** 列元信息 by:Leftyer dt:2024-08-06 */
+/** 列元信息 */
 type ColumnInfo struct {
 	Name         string
 	DataType     string
@@ -52,12 +52,12 @@ type ColumnInfo struct {
 	Position     int
 }
 
-/** 写操作结果 by:Leftyer dt:2024-08-06 */
+/** 写操作结果 */
 type DBResult interface {
 	RowsAffected() (int64, error)
 }
 
-/** 多行结果集 by:Leftyer dt:2024-08-06 */
+/** 多行结果集 */
 type Rows interface {
 	Next() bool
 	Scan(dest ...any) error
@@ -65,12 +65,12 @@ type Rows interface {
 	Err() error
 }
 
-/** 单行结果 by:Leftyer dt:2024-08-06 */
+/** 单行结果 */
 type Row interface {
 	Scan(dest ...any) error
 }
 
-/** 按配置开库并返回统一接口 by:Leftyer dt:2024-08-06 */
+/** 按配置开库并返回统一接口 */
 func DBCore(cfg DBConfig) (DBer, error) {
 	switch cfg.DBType {
 	case DBTypePostgreSQL:
@@ -82,16 +82,16 @@ func DBCore(cfg DBConfig) (DBer, error) {
 	}
 }
 
-/** 匹配 PostgreSQL 的 $n 占位符 by:Leftyer dt:2024-08-06 */
+/** 匹配 PostgreSQL 的 $n 占位符 */
 var sqlArgRegex = regexp.MustCompile(`\$(\d+)`)
 
-/** 密钥、哈希与令牌的识别口径：32 位以上连续 hex/base64 视为敏感串 by:Leftyer dt:2026-12-20 */
+/** 密钥、哈希与令牌的识别口径：32 位以上连续 hex/base64 视为敏感串 */
 var secretArgRegex = regexp.MustCompile(`^[A-Za-z0-9+/=_\-]{32,}$`)
 
-/** 手机号与证件号识别口径：11 位数字且以 1 开头 by:Leftyer dt:2026-12-20 */
+/** 手机号与证件号识别口径：11 位数字且以 1 开头 */
 var phoneArgRegex = regexp.MustCompile(`^1\d{10}$`)
 
-/** 审计日志用 SQL 还原：保留可直接执行的形态，但密钥、哈希、手机号一律脱敏，避免日志本身成为泄漏源 by:Leftyer dt:2026-12-20 */
+/** 审计日志用 SQL 还原：保留可直接执行的形态，但密钥、哈希、手机号一律脱敏，避免日志本身成为泄漏源 */
 func LogSql(sql string, args ...any) string {
 	return sqlArgRegex.ReplaceAllStringFunc(sql, func(m string) string {
 		i, _ := strconv.Atoi(m[1:])
@@ -109,7 +109,7 @@ func LogSql(sql string, args ...any) string {
 	})
 }
 
-/** 单个字符串参数的脱敏：敏感串整体掩码，手机号保留前 3 后 4，超长文本截断并标注原长 by:Leftyer dt:2026-12-20 */
+/** 单个字符串参数的脱敏：敏感串整体掩码，手机号保留前 3 后 4，超长文本截断并标注原长 */
 func maskArg(v string) string {
 	switch {
 	case secretArgRegex.MatchString(v) && !phoneArgRegex.MatchString(v):
@@ -123,7 +123,7 @@ func maskArg(v string) string {
 	return v
 }
 
-/** 生成 $1,$2,... 的占位符串，个数为 n* by:Leftyer dt:2024-08-06 */
+/** 生成 $1,$2,... 的占位符串，个数为 n* */
 func Placeholders(n int) string {
 	if n <= 0 {
 		return ``
@@ -135,7 +135,7 @@ func Placeholders(n int) string {
 	return strings.Join(items, `,`)
 }
 
-/** DataBase-SortedValues 按键排序返回字段名与对应值 by:Leftyer dt:2024-08-06 */
+/** DataBase-SortedValues 按键排序返回字段名与对应值 */
 func SortedValues(data map[string]any) ([]string, []any) {
 	fields := slices.Sorted(maps.Keys(data))
 	values := make([]any, len(fields))
@@ -145,7 +145,7 @@ func SortedValues(data map[string]any) ([]string, []any) {
 	return fields, values
 }
 
-/** DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型 by:Leftyer dt:2024-08-06 */
+/** DataBase-ColumnTypeOfMeta 按列元数据类型名映射 SQL 列类型 */
 func ColumnTypeOfMeta(metaType string) string {
 	switch metaType {
 	case `number`:
@@ -156,7 +156,7 @@ func ColumnTypeOfMeta(metaType string) string {
 	return `TEXT`
 }
 
-/** DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型 by:Leftyer dt:2024-08-06 */
+/** DataBase-ColumnTypeOfValue 根据 Go 值推断 SQL 列类型 */
 func ColumnTypeOfValue(value any) string {
 	switch value.(type) {
 	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:

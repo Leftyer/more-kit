@@ -1,4 +1,4 @@
-/** sys_category.go 分类字典仓储（sys_category 邻接表树） by:Leftyer dt:2024-08-06 */
+/** sys_category.go 分类字典仓储（sys_category 邻接表树） */
 
 package kitrepository
 
@@ -9,7 +9,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表实体：按 parentid 组织的邻接表分类节点 by:Leftyer dt:2024-08-06 */
+/** 表实体：按 parentid 组织的邻接表分类节点 */
 type SysCategory struct {
 	kitutility.BaseEntity
 	Title          string `db:"title" json:"title"`
@@ -21,7 +21,7 @@ type SysCategory struct {
 	ParentId       string `db:"parentid" json:"parentId"`
 }
 
-/** 查询模型：模糊匹配字段、分类类型 IN 与父级 IN 批量过滤 by:Leftyer dt:2024-08-06 */
+/** 查询模型：模糊匹配字段、分类类型 IN 与父级 IN 批量过滤 */
 type SysCategoryDto struct {
 	SysCategory
 	TitleLike      string   `db:"-" json:"titleLike,omitempty"`
@@ -30,7 +30,7 @@ type SysCategoryDto struct {
 	ParentIdIn     []string `db:"-" json:"parentIdIn,omitempty"`
 }
 
-/** 查询包装 by:Leftyer dt:2024-08-06 */
+/** 查询包装 */
 type SysCategoryQuery struct {
 	SysCategoryDto
 	kitutility.QueryAuditShadow
@@ -45,23 +45,23 @@ type SysCategoryQuery struct {
 	OrgId          string   `db:"-" json:"orgId,omitempty"`
 }
 
-/** 分类字典仓储接口 by:Leftyer dt:2024-08-06 */
+/** 分类字典仓储接口 */
 type ISysCategoryRepo interface {
 	IBaseRepository[SysCategory, SysCategoryDto]
 }
 
-/** 分类字典仓储实现 by:Leftyer dt:2024-08-06 */
+/** 分类字典仓储实现 */
 type sysCategoryRepo struct {
 	*BaseRepository[SysCategory, SysCategoryDto]
 }
 
-/** 构造分类字典仓储 by:Leftyer dt:2024-08-06 */
+/** 构造分类字典仓储 */
 func SysCategoryRepo(db kitdb.DBer) ISysCategoryRepo {
 	base := BaseRepo[SysCategory](db, `sys_category`, buildSysCategoryWhere)
 	return &sysCategoryRepo{BaseRepository: base}
 }
 
-/** 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
+/** 拼 WHERE 条件与占位参数（$1,$2...） */
 func buildSysCategoryWhere(dto SysCategoryDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Ints(`categorytype`, dto.CategoryTypeIn)
