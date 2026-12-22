@@ -605,7 +605,7 @@ foreach ($repo in @($repos) + $portalRepos + $libRepos) {
 }
 Check 'InitConfig 每仓单写' ($initDup.Count -eq 0) "重复定义：$($initDup -join ', ')"
 
-<# 单库防回归：每个宿主只开一个以 ProductName 命名的库，sys_*、审批域与业务表同库。
+<# 单库防回归：每个宿主只开一个以 domains.DBName（=仓库目录名）命名的库，sys_*、审批域与业务表同库。
    双库一旦回流，container.xml 之外还会多一个业务库文件，此处直接红。
    by:Leftyer dt:2024-08-06 #>
 $singleHosts = @('more', 'more-empty', 'more-daily', 'more-stocker') + $libRepos
@@ -618,7 +618,7 @@ foreach ($repo in $singleHosts) {
     if (-not (Test-Path -LiteralPath $f)) { $dualLeft += "$repo 无 repository.go"; continue }
     $src = ReadText $f
     if ($src -match 'BizDBName') { $dualLeft += "$repo 仍声明 BizDBName" }
-    if ($src -notmatch 'DBName:\s+domains\.ProductName') { $dualLeft += "$repo DBName 未用 ProductName" }
+    if ($src -notmatch 'DBName:\s+domains\.DBName') { $dualLeft += "$repo DBName 未用 domains.DBName" }
     if ((Test-Path -LiteralPath $d) -and (ReadText $d) -match 'PublicDB\s+morekit\.DBer') { $dualLeft += "$repo 全局配置仍声明 PublicDB" }
 }
 Check '宿主单库且只留 DBManager 句柄' ($dualLeft.Count -eq 0) "双库回流：$($dualLeft -join ', ')"

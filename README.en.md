@@ -95,3 +95,22 @@ It asserts: single database per host with `DBManager` as the only handle, one `I
 - **`shell` and `http` are separate modules**: tag them as `shell/vX.Y.Z` and `http/vX.Y.Z`, or `go get` fails
 - **Release order is fixed**: kit → api → web → ui → hosts; skipping breaks `go.sum`
 - **Do not run `swag init`** downstream: generated CRUD routes get wiped
+
+## Naming and release
+
+| Item | Value |
+| --- | --- |
+| Module | `github.com/Leftyer/more-kit` (a library, no exe; sample entries live in `cmd\`) |
+| Submodules | `github.com/Leftyer/more-kit/http`, `github.com/Leftyer/more-kit/shell` |
+| Tags | main module `vX.Y.Z`; submodules carry their directory prefix: `http/vX.Y.Z`, `shell/vX.Y.Z` |
+
+```bash
+go build ./... && go vet ./... && gofmt -l .      # build and format gate
+set CGO_ENABLED=1 & go test ./...                 # full test suite
+GOWORK=off go build ./http/... ./shell/...        # build the submodules alone
+
+git tag -a v0.3.0 -m "Release v0.3.0"             # tag a release
+git push origin v0.3.0                            # push the tag: origin fans out to GitHub and Gitee
+git tag -a http/v0.3.0 -m "Release http v0.3.0"   # submodule tags always carry the directory prefix
+git push origin http/v0.3.0
+```

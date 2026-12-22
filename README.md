@@ -1357,3 +1357,22 @@ go test ./pkg/unitTest -v
 - 产品名唯一来源 `domains.ProductName`，`UniqueID` 统一 `leftyer.<ProductName>`，前端经 `sys_dict` 的 `PRODUCTNAME` 下发
 
 编码红线：`/** */` 块注释，禁 `//` 行注释（仅 `//go:embed`、`//go:build`、`// indirect`、swag `// @`）；禁内联 style；禁废弃属性（`bordered` → `variant`）；代码紧凑，单行 `if` 可省 `{}`，lambda 不换行，非必须的 Promise 加 `void`；三方库固定版本，`@leftyer/ui` 保持 `latest`。 by:Leftyer dt:2024-08-06
+
+## 命名与发布
+
+| 项 | 值 |
+| --- | --- |
+| 模块 | `github.com/Leftyer/more-kit`（库，不产 exe；示例入口在 `cmd\`） |
+| 子模块 | `github.com/Leftyer/more-kit/http`、`github.com/Leftyer/more-kit/shell` |
+| 标签 | 主模块 `vX.Y.Z`，子模块带目录前缀：`http/vX.Y.Z`、`shell/vX.Y.Z` |
+
+```bash
+go build ./... && go vet ./... && gofmt -l .      # 编译与格式门禁
+set CGO_ENABLED=1 & go test ./...                 # 全量单测
+GOWORK=off go build ./http/... ./shell/...        # 子模块单独构建
+
+git tag -a v0.3.0 -m "Release v0.3.0"             # 打版本标签
+git push origin v0.3.0                            # 推送标签：origin 同时打 GitHub 与 Gitee
+git tag -a http/v0.3.0 -m "Release http v0.3.0"   # 子模块标签必须带目录前缀
+git push origin http/v0.3.0
+```
