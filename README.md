@@ -491,6 +491,19 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 ## 变更记录
 
+### v0.7.36 变更
+
+RBAC 引擎下沉 `internal/kitauthz`：判定逻辑与两级缓存搬进内部包，`pkg/morekit` 只留同名转发入口，**导出符号与注释形态零改动**，宿主无需修改。
+
+| 位置 | 变更 | 宿主影响 |
+| ---- | ---- | ---- |
+| 新增 `internal/kitauthz` | `PermisItem`、`AdminRoleCodes`、`RootAccountType` 三个真源，加 `IsAdminRole`（精确匹配）/`IsProtectedRole`（去空格转小写）、`IsRootUser`、`IsRootRoles`、`PermisCacheTTL`/`InvalidatePermisCache`/`ItemsCached`、`PermisDictTTL`/`InvalidatePermisDict`/`LoadPermisDict`、`Items`、`ActCodeView`、`RequireRootOrSystem`、`PermisMatched`、`RequirePermis`、`HasPermis`、`RequireReadPermis`、`RequireActionCode` | 宿主不直接引用内部包，无感 |
+| 门面转转发层 | `morekit_service_sys_role_permis.go` 的引擎块改为同名转发（`currentPermisItems`/`invalidatePermisCache`/`requirePermis`/`hasPermis`/`requireReadPermis`/`RequireRootOrSystem`/`requireRootOrSystem`/`RequireActionCode`/`InvalidatePermisDict`），`PermisItem` 变类型别名，`actCodeView` 指 `kitauthz.ActCodeView` | 调用点零改动，`PermisItem` 字段与方法不变 |
+| 依赖解耦 | 内部包通过可注入的 `kitauthz.Logger` 与 `kitauthz.RoleIDs` 取日志与当前角色，门面 `init` 里注入，避免 `internal → pkg` 反向依赖 | 无 |
+| 集合收口 | 删掉门面 `rootRoleCodes`，`isRoot` 改转发 `kitauthz.IsRootRoles`，`isRootUser` 转发 `kitauthz.IsRootUser`，`rootAccountType` 变 `kitauthz.RootAccountType` 别名，`EnsureRoleMenuGrants` 改用 `kitauthz.IsProtectedRole` | 判定口径（精确匹配 / 去空格转小写）逐项保持 |
+| 门禁同步 | `tools/check-sync.ps1` 的「kit 无角色短路授权」断言路径改指 `internal/kitauthz/kitauthz.go` | 无 |
+| 结果 | `go build`/`go vet`/`gofmt -s -l`/`go test`（`pkg/unitTest` 6.4s）/`golangci-lint`（0 issues）/`check-sync.ps1`（0 项失败）全绿；19 宿主仓 `go build ./...` 回归通过 | 无破坏性变更 |
+
 ### v0.7.35 变更
 
 只做结构与口径收口，**未删除任何导出符号、未改任何注释形态**（`/** … by:Leftyer dt:… */` 与 `dt` 原值保留）。

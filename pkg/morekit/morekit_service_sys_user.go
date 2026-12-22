@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Leftyer/more-kit/internal/kitauthz"
 	"github.com/Leftyer/more-kit/internal/kitencryption"
 	"github.com/Leftyer/more-kit/internal/kitmapper"
 	"github.com/Leftyer/more-kit/internal/kitrepository"
@@ -22,13 +23,11 @@ func ManSysUserService() *SysUserService {
 	return &SysUserService{}
 }
 
-/** 超管账号类型，与 buildSysUserWhere 的 IgnoreRoot 过滤口径保持一致 by:Leftyer dt:2024-08-06 */
-const rootAccountType = 1
+/** 超管账号类型真源在 internal/kitauthz.RootAccountType，门面保留常量名供既有调用 by:Leftyer dt:2026-12-22 */
+const rootAccountType = kitauthz.RootAccountType
 
-/** 判定保留账号 by:Leftyer dt:2024-08-06 */
-func isRootUser(accountType int, id string) bool {
-	return accountType == rootAccountType || kitrepository.IgnoreRootsUser(id)
-}
+/** 判定保留账号，转发 kitauthz.IsRootUser by:Leftyer dt:2026-12-22 */
+func isRootUser(accountType int, id string) bool { return kitauthz.IsRootUser(accountType, id) }
 
 /** 指针切片回填保留标记（分页出参），前端据此收起删除入口 by:Leftyer dt:2024-08-06 */
 func fillProtectedUsers(list []*kitrepository.SysUserDto) []*kitrepository.SysUserDto {

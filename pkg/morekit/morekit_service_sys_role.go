@@ -1,4 +1,4 @@
-/** morekit_service_sys_role.go 角色服务门面 by:Leftyer dt:2024-08-06 */
+/** morekit_service_sys_role.go 角色服务门面；授权判定引擎已下沉 internal/kitauthz，此处只做同名转发 by:Leftyer dt:2026-12-22 */
 
 package morekit
 
@@ -6,62 +6,12 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"sync"
-	"sync/atomic"
-	"time"
 
+	"github.com/Leftyer/more-kit/internal/kitauthz"
 	"github.com/Leftyer/more-kit/internal/kitmapper"
 	"github.com/Leftyer/more-kit/internal/kitrepository"
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
-
-/** 权限项缓存兜底有效期：授权写入会立刻把缓存清空，TTL 只负责回收长期不访问的键 by:Leftyer dt:2026-12-20 */
-const permisCacheTTL = 10 * time.Second
-
-/** 权限项缓存：每个请求链里 requirePermis 常被连续调用多次，按账号缓存避免同一份授权反复查库 by:Leftyer dt:2026-12-20 */
-var (
-	permisCacheMu sync.RWMutex
-	permisCache   = make(map[string]permisCacheEntry, 64)
-	permisEpoch   atomic.Uint64
-)
-
-/** 单账号的授权项快照，纪元不一致即视为失效 by:Leftyer dt:2026-12-20 */
-type permisCacheEntry struct {
-	items  []PermisItem
-	expire time.Time
-	epoch  uint64
-}
-
-/** 授权写入成功后调用：清空全部缓存并推进纪元，避免读到旧授权 by:Leftyer dt:2026-12-20 */
-func invalidatePermisCache() {
-	permisEpoch.Add(1)
-	permisCacheMu.Lock()
-	clear(permisCache)
-	permisCacheMu.Unlock()
-}
-
-/** 带缓存的授权项读取：系统上下文与无身份调用不进缓存，避免污染真实账号 by:Leftyer dt:2026-12-20 */
-func currentPermisItemsCached(ctx context.Context) ([]PermisItem, error) {
-	u := kitrepository.CurrentUser(ctx)
-	if u == nil || u.UserId() == `` || kitrepository.IsSystemContext(ctx) {
-		return currentPermisItems(ctx)
-	}
-	key, epoch := u.UserId(), permisEpoch.Load()
-	permisCacheMu.RLock()
-	entry, ok := permisCache[key]
-	permisCacheMu.RUnlock()
-	if ok && entry.epoch == epoch && time.Now().Before(entry.expire) {
-		return entry.items, nil
-	}
-	items, err := currentPermisItems(ctx)
-	if err != nil {
-		return nil, err
-	}
-	permisCacheMu.Lock()
-	permisCache[key] = permisCacheEntry{items: items, expire: time.Now().Add(permisCacheTTL), epoch: epoch}
-	permisCacheMu.Unlock()
-	return items, nil
-}
 
 /** ========================== 角色域 + 保留角色守卫 ========================== */
 
@@ -229,7 +179,7 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 
 /** 保留角色判定 by:Leftyer dt:2024-08-06 */
 func rootRoleCode(roleCode, id string) bool {
-	return rootRoleCodes[roleCode] || kitrepository.IgnoreRootsRole(id)
+	return kitauthz.IsAdminRole(roleCode) || kitrepository.IgnoreRootsRole(id)
 }
 
 /** 删除角色 by:Leftyer dt:2024-08-06 */

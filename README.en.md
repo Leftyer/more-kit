@@ -118,6 +118,19 @@ git push origin http/v0.3.0
 
 ## Changelog
 
+### v0.7.36
+
+RBAC engine moved down to `internal/kitauthz`: the decision logic and both caches now live in the internal package while `pkg/morekit` keeps same-name forwarders. **No exported symbol removed, no comment form changed**, hosts need no edits.
+
+| Location | Change | Host impact |
+| ---- | ---- | ---- |
+| New `internal/kitauthz` | Single sources `PermisItem`, `AdminRoleCodes`, `RootAccountType` plus `IsAdminRole` (exact) / `IsProtectedRole` (trim + lower), `IsRootUser`, `IsRootRoles`, `PermisCacheTTL`/`InvalidatePermisCache`/`ItemsCached`, `PermisDictTTL`/`InvalidatePermisDict`/`LoadPermisDict`, `Items`, `ActCodeView`, `RequireRootOrSystem`, `PermisMatched`, `RequirePermis`, `HasPermis`, `RequireReadPermis`, `RequireActionCode` | Hosts never import internal packages, no visible change |
+| Facade becomes forwarders | Engine block in `morekit_service_sys_role_permis.go` replaced by same-name forwarders; `PermisItem` becomes a type alias; `actCodeView` points at `kitauthz.ActCodeView` | Call sites untouched, `PermisItem` shape unchanged |
+| Dependency decoupling | The internal package takes `kitauthz.Logger` and `kitauthz.RoleIDs` as injections wired in the facade `init`, so `internal` never depends on `pkg` | None |
+| Set consolidation | Facade `rootRoleCodes` deleted; `isRoot` forwards to `kitauthz.IsRootRoles`, `isRootUser` to `kitauthz.IsRootUser`, `rootAccountType` becomes an alias of `kitauthz.RootAccountType`, `EnsureRoleMenuGrants` uses `kitauthz.IsProtectedRole` | Matching semantics (exact / trim+lower) preserved item by item |
+| Gate sync | `tools/check-sync.ps1` short-circuit assertion now reads `internal/kitauthz/kitauthz.go` | None |
+| Result | `go build`/`go vet`/`gofmt -s -l`/`go test` (`pkg/unitTest` 6.4s)/`golangci-lint` (0 issues)/`check-sync.ps1` (0 failures) all green; `go build ./...` regression across 19 host repos passes | No breaking change |
+
 ### v0.7.35
 
 Structure and single-source cleanup only: **no exported symbol was removed and no comment form was changed** (`/** … by:Leftyer dt:… */` and every original `dt` value are preserved).

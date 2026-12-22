@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/Leftyer/more-kit/internal/kitauthz"
 	"github.com/Leftyer/more-kit/internal/kitmapper"
 	"github.com/Leftyer/more-kit/internal/kitrepository"
 	"github.com/Leftyer/more-kit/internal/kitutility"
@@ -17,8 +18,7 @@ type GlobalService struct{}
 /** 通用分页单页上限，直接引用 kitrepository.MaxPageSize，全生态只此一处口径 by:Leftyer dt:2026-12-22 */
 const maxPageSize = kitrepository.MaxPageSize
 
-/** 拥有管理权限的角色编码，isRoot 共用同一份集合 by:Leftyer dt:2024-08-06 */
-var rootRoleCodes = map[string]bool{`super_admin`: true, `admin`: true, `root`: true}
+/** 拥有管理权限的角色编码集中在 internal/kitauthz.AdminRoleCodes，门面不再自持第二份集合 by:Leftyer dt:2026-12-22 */
 
 /** 构造全局服务实例 by:Leftyer dt:2024-08-06 */
 func ManGlobalService() *GlobalService {
@@ -137,23 +137,8 @@ func Log(ctx context.Context, msg string, logLevel int, logType int, title ...st
 	}
 }
 
-/** 判断角色编码是否属于管理角色（super_admin / admin / root），走 sqlite by:Leftyer dt:2024-08-06 */
-func isRoot(ctx context.Context, roleIds []string) bool {
-	if len(roleIds) == 0 {
-		return false
-	}
-	list, err := kitrepository.SysRoleRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysRoleDto{IdIn: roleIds})
-	if err != nil {
-		Logger(`[isRoot] 查角色失败: %v`, err)
-		return false
-	}
-	for _, r := range list {
-		if rootRoleCodes[r.RoleCode] {
-			return true
-		}
-	}
-	return false
-}
+/** 判断角色编码是否属于管理角色（super_admin / admin / root），单一下沉到 internal/kitauthz by:Leftyer dt:2026-12-22 */
+func isRoot(ctx context.Context, roleIds []string) bool { return kitauthz.IsRootRoles(ctx, roleIds) }
 
 /** 按邻接表列定义做通用分页查询；workspace 非空时追加工区过滤 by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetList(ctx context.Context, tag string, page, pageSize int, keyword, workspace string) kitutility.APIResult {
