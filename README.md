@@ -493,12 +493,12 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 ### v0.7.34 变更
 
-跨 v0.6.5 之后的 122 个提交：拆出 http / shell 两个子模块、PG 公共库与私有库双连接、种子与授权收口、跨仓门禁入仓。
+跨 v0.6.5 之后的 122 个提交：拆出 http / shell 两个子模块、PG 双连接（后续已删除，库口径回归一仓一库）、种子与授权收口、跨仓门禁入仓。
 
 | 位置 | 变更 | 宿主影响 |
 | ---- | ---- | ---- |
 | 模块路径 | 主模块迁至 `github.com/Leftyer/more-kit`，新增子模块 `github.com/Leftyer/more-kit/http`（引擎装配、CORS、SPA 回落、开关门禁、优雅关闭）与 `github.com/Leftyer/more-kit/shell`（桌面壳装配、静态托管回落、标准服务清单） | `go.mod` 的 `require` 与 import 前缀全部改写；wails / gin 只留在子模块，主模块回到框架无关 |
-| `BootstrapConfig` | 新增 `PublicConnStr` / `BizConnStr` 与默认 `PublicDBPassword`：`sys_*` 与审批单实例落公共库，宿主自有表落私有库；`BizConnStr` 留空即单库 | 单库宿主不传新字段行为不变；分库宿主分别给两条连接串 |
+| `BootstrapConfig` | 曾加入 `PublicConnStr` / `BizConnStr` 与 `PublicDBPassword` 的双库接入；全仓无人使用，已整体删除，连接串字段收敛为 `ConnStr`，公共库常量、`BizDB`、`InitBizData`、公共表搬迁一并移除 | 库名固定取 `domains.ProductName`，一仓一库；PG 模式只填 `DBType=postgresql` + `ConnStr` |
 | 种子 | `SeedSysData` / `SeedApprovalMenus` / `SeedModuleReset` / `SeedModuleResetWith` / `SeedSpecs` 下沉到本仓，宿主可合并自有种子并保留产品名 | 宿主自带的种子副本可删，改调本仓入口 |
 | 表结构 | 新增 `DBInitSysSchema`，`SchemaVersion` 写入 `sys_schema_version`，启动校验不一致直接拒绝启动 | 老库升级前需重建或迁移，否则起不来 |
 | 审批 | `ManBizApprovalService` 服务族落地；审批开关运行期生效，`SyncApprovalMenus` 同步菜单与授权 | 关闭审批开关不再残留审批菜单与授权 |

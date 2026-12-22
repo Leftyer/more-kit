@@ -17,13 +17,7 @@ import (
 /** 注入 sqlite 版 DBManager（单例接线） by:Leftyer dt:2024-08-06 */
 func SetDBManager(db DBer) { kitrepository.SetDBManager(db) }
 
-/** 私有业务库句柄：只放宿主自有表，公共库仍走 kitrepository.DBManager by:Leftyer dt:2026-12-16 */
-var BizDB DBer
-
-/** 注入私有业务库句柄，宿主自有表统一取该连接 by:Leftyer dt:2026-12-16 */
-func SetBizDBManager(db DBer) { BizDB = db }
-
-/** 公共库句柄：sys_* 与审批域专用，模块重置与系统维护一律走这里 by:Leftyer dt:2026-12-16 */
+/** 数据库句柄：每仓一份独立库，sys_* 与宿主自有表同库 by:Leftyer dt:2026-12-22 */
 func SysDB() DBer { return kitrepository.DBManager }
 
 /** 注入 postgresql 版 DBManager（双数据库方言支持） by:Leftyer dt:2024-08-06 */
