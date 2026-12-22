@@ -1,4 +1,4 @@
-/** morekit_File_test.go 同域测试合并 */
+/** morekit_File_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -15,18 +15,18 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 文件用例的工作目录名与 bench 标记 */
+/** 文件用例的工作目录名与 bench 标记 by:Leftyer dt:2024-08-06 */
 const (
 	fileBenchDir = `bench`
 	fileNewDir   = `new`
 )
 
-/** 创建用例共用的临时目录 */
+/** 创建用例共用的临时目录 by:Leftyer dt:2024-08-06 */
 func init() {
 	_ = os.MkdirAll(tmp, 0o755)
 }
 
-/** TestUnit-DirExists */
+/** TestUnit-DirExists by:Leftyer dt:2024-08-06 */
 func TestDirExists(t *testing.T) {
 	fmt.Println(`========== TestDirExists Begin ==========`)
 	fmt.Println(`FolderPath:=>`, tmp)
@@ -34,7 +34,7 @@ func TestDirExists(t *testing.T) {
 	fmt.Println(`========== TestDirExists End ==========`)
 }
 
-/** TestBenchmark-DirExists */
+/** TestBenchmark-DirExists by:Leftyer dt:2024-08-06 */
 func BenchmarkDirExists(b *testing.B) {
 	fmt.Println(`========== BenchmarkDirExists Begin ==========`)
 	_ = os.MkdirAll(tmp, 0o755)
@@ -45,7 +45,7 @@ func BenchmarkDirExists(b *testing.B) {
 	fmt.Println(`========== BenchmarkDirExists End ==========`)
 }
 
-/** TestUnit-FolderCopy */
+/** TestUnit-FolderCopy by:Leftyer dt:2024-08-06 */
 func TestFolderCopy(t *testing.T) {
 	fmt.Println(`========== TestFolderCopy Begin ==========`)
 	src := filepath.Join(tmp, `input`)
@@ -62,7 +62,7 @@ func TestFolderCopy(t *testing.T) {
 	fmt.Println(`========== TestFolderCopy End ==========`)
 }
 
-/** TestBenchmark-FolderCopy */
+/** TestBenchmark-FolderCopy by:Leftyer dt:2024-08-06 */
 func BenchmarkFolderCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderCopy Begin ==========`)
 	src := filepath.Join(tmp, `benchSrc`)
@@ -76,7 +76,7 @@ func BenchmarkFolderCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderCopy End ==========`)
 }
 
-/** TestUnit-FolderClear */
+/** TestUnit-FolderClear by:Leftyer dt:2024-08-06 */
 func TestFolderClear(t *testing.T) {
 	fmt.Println(`========== TestFolderClear Begin ==========`)
 	target := filepath.Join(tmp, `output`)
@@ -103,7 +103,7 @@ func TestFolderClear(t *testing.T) {
 	fmt.Println(`========== TestFolderClear End ==========`)
 }
 
-/** TestBenchmark-FolderClear */
+/** TestBenchmark-FolderClear by:Leftyer dt:2024-08-06 */
 func BenchmarkFolderClear(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderClear Begin ==========`)
 	src := filepath.Join(tmp, `benchClear`)
@@ -118,7 +118,7 @@ func BenchmarkFolderClear(b *testing.B) {
 	fmt.Println(`========== BenchmarkFolderClear End ==========`)
 }
 
-/** TestUnit-PathExists */
+/** TestUnit-PathExists by:Leftyer dt:2024-08-06 */
 func TestPathExists(t *testing.T) {
 	fmt.Println(`========== TestPathExists Begin ==========`)
 	f := filepath.Join(tmp, `test.txt`)
@@ -129,7 +129,7 @@ func TestPathExists(t *testing.T) {
 	fmt.Println(`========== TestPathExists End ==========`)
 }
 
-/** TestBenchmark-PathExists */
+/** TestBenchmark-PathExists by:Leftyer dt:2024-08-06 */
 func BenchmarkPathExists(b *testing.B) {
 	fmt.Println(`========== BenchmarkPathExists Begin ==========`)
 	f := filepath.Join(tmp, `benchExist.txt`)
@@ -142,7 +142,7 @@ func BenchmarkPathExists(b *testing.B) {
 	fmt.Println(`========== BenchmarkPathExists End ==========`)
 }
 
-/** TestUnit-FileCopy */
+/** TestUnit-FileCopy by:Leftyer dt:2024-08-06 */
 func TestFileCopy(t *testing.T) {
 	fmt.Println(`========== TestFileCopy Begin ==========`)
 	src := filepath.Join(tmp, `test.txt`)
@@ -158,7 +158,7 @@ func TestFileCopy(t *testing.T) {
 	fmt.Println(`========== TestFileCopy End ==========`)
 }
 
-/** TestBenchmark-FileCopy */
+/** TestBenchmark-FileCopy by:Leftyer dt:2024-08-06 */
 func BenchmarkFileCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileCopy Begin ==========`)
 	src := filepath.Join(tmp, `benchSrc.txt`)
@@ -172,7 +172,7 @@ func BenchmarkFileCopy(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileCopy End ==========`)
 }
 
-/** TestUnit-FileRead */
+/** TestUnit-FileRead by:Leftyer dt:2024-08-06 */
 func TestFileRead(t *testing.T) {
 	fmt.Println(`========== TestFileRead Begin ==========`)
 	f := filepath.Join(tmp, `test.txt`)
@@ -191,7 +191,7 @@ func TestFileRead(t *testing.T) {
 	fmt.Println(`========== TestFileRead End ==========`)
 }
 
-/** TestBenchmark-FileRead */
+/** TestBenchmark-FileRead by:Leftyer dt:2024-08-06 */
 func BenchmarkFileRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileRead Begin ==========`)
 	f := filepath.Join(tmp, `benchRead.txt`)
@@ -204,11 +204,11 @@ func BenchmarkFileRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileRead End ==========`)
 }
 
-/** TestUnit-FileReadLarge */
+/** TestUnit-FileReadLarge by:Leftyer dt:2024-08-06 */
 func TestFileReadLarge(t *testing.T) {
 	fmt.Println(`========== TestFileReadLarge Begin ==========`)
 	f := filepath.Join(tmp, `large_test.txt`)
-	/** 写入测试长文本 */
+	/** 写入测试长文本 by:Leftyer dt:2024-08-06 */
 	_ = os.WriteFile(f, []byte(`测试大文件分块读取内容
 	第一行文本内容
 	第二行测试数据
@@ -223,7 +223,7 @@ func TestFileReadLarge(t *testing.T) {
 	fmt.Println(`========== TestFileReadLarge End ==========`)
 }
 
-/** TestBenchmark-FileReadLarge */
+/** TestBenchmark-FileReadLarge by:Leftyer dt:2024-08-06 */
 func BenchmarkFileReadLarge(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileReadLarge Begin ==========`)
 	f := filepath.Join(tmp, `bench_large.txt`)
@@ -236,7 +236,7 @@ func BenchmarkFileReadLarge(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileReadLarge End ==========`)
 }
 
-/** TestUnit-FileWrite */
+/** TestUnit-FileWrite by:Leftyer dt:2024-08-06 */
 func TestFileWrite(t *testing.T) {
 	fmt.Println(`========== TestFileWrite Begin ==========`)
 	f := filepath.Join(tmp, `test.txt`)
@@ -251,7 +251,7 @@ func TestFileWrite(t *testing.T) {
 	fmt.Println(`========== TestFileWrite End ==========`)
 }
 
-/** TestBenchmark-FileWrite */
+/** TestBenchmark-FileWrite by:Leftyer dt:2024-08-06 */
 func BenchmarkFileWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileWrite Begin ==========`)
 	f := filepath.Join(tmp, `benchWrite.txt`)
@@ -263,7 +263,7 @@ func BenchmarkFileWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileWrite End ==========`)
 }
 
-/** TestUnit-BuildFileName */
+/** TestUnit-BuildFileName by:Leftyer dt:2024-08-06 */
 func TestBuildFileName(t *testing.T) {
 	fmt.Println(`========== TestBuildFileName Begin ==========`)
 
@@ -276,7 +276,7 @@ func TestBuildFileName(t *testing.T) {
 	fmt.Println(`========== TestBuildFileName End ==========`)
 }
 
-/** TestBenchmark-BuildFileName */
+/** TestBenchmark-BuildFileName by:Leftyer dt:2024-08-06 */
 func BenchmarkBuildFileName(b *testing.B) {
 	fmt.Println(`========== BenchmarkBuildFileName Begin ==========`)
 	for b.Loop() {
@@ -285,7 +285,7 @@ func BenchmarkBuildFileName(b *testing.B) {
 	fmt.Println(`========== BenchmarkBuildFileName End ==========`)
 }
 
-/** TestUnit-JsonRead */
+/** TestUnit-JsonRead by:Leftyer dt:2024-08-06 */
 func TestJsonRead(t *testing.T) {
 	fmt.Println(`========== TestJsonRead Begin ==========`)
 	f := filepath.Join(tmp, `test.json`)
@@ -304,7 +304,7 @@ func TestJsonRead(t *testing.T) {
 	fmt.Println(`========== TestJsonRead End ==========`)
 }
 
-/** TestBenchmark-JsonRead */
+/** TestBenchmark-JsonRead by:Leftyer dt:2024-08-06 */
 func BenchmarkJsonRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonRead Begin ==========`)
 	f := filepath.Join(tmp, `benchRead.json`)
@@ -321,7 +321,7 @@ func BenchmarkJsonRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonRead End ==========`)
 }
 
-/** TestUnit-JsonWrite */
+/** TestUnit-JsonWrite by:Leftyer dt:2024-08-06 */
 func TestJsonWrite(t *testing.T) {
 	fmt.Println(`========== TestJsonWrite Begin ==========`)
 	f := filepath.Join(tmp, `test.json`)
@@ -337,7 +337,7 @@ func TestJsonWrite(t *testing.T) {
 	fmt.Println(`========== TestJsonWrite End ==========`)
 }
 
-/** TestBenchmark-JsonWrite */
+/** TestBenchmark-JsonWrite by:Leftyer dt:2024-08-06 */
 func BenchmarkJsonWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonWrite Begin ==========`)
 	f := filepath.Join(tmp, `benchWrite.json`)
@@ -354,7 +354,7 @@ func BenchmarkJsonWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkJsonWrite End ==========`)
 }
 
-/** TestUnit-GobWrite */
+/** TestUnit-GobWrite by:Leftyer dt:2024-08-06 */
 func TestGobWrite(t *testing.T) {
 	fmt.Println(`========== TestGobWrite Begin ==========`)
 	f := filepath.Join(tmp, `test.gob`)
@@ -366,7 +366,7 @@ func TestGobWrite(t *testing.T) {
 	fmt.Println(`========== TestGobWrite End ==========`)
 }
 
-/** TestUnit-GobRead */
+/** TestUnit-GobRead by:Leftyer dt:2024-08-06 */
 func TestGobRead(t *testing.T) {
 	fmt.Println(`========== TestGobRead Begin ==========`)
 	f := filepath.Join(tmp, `test.gob`)
@@ -380,7 +380,7 @@ func TestGobRead(t *testing.T) {
 	fmt.Println(`========== TestGobRead End ==========`)
 }
 
-/** TestBenchmark-GobWrite */
+/** TestBenchmark-GobWrite by:Leftyer dt:2024-08-06 */
 func BenchmarkGobWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobWrite Begin ==========`)
 	f := filepath.Join(tmp, `benchWrite.gob`)
@@ -393,7 +393,7 @@ func BenchmarkGobWrite(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobWrite End ==========`)
 }
 
-/** TestBenchmark-GobRead */
+/** TestBenchmark-GobRead by:Leftyer dt:2024-08-06 */
 func BenchmarkGobRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobRead Begin ==========`)
 	f := filepath.Join(tmp, `benchRead.gob`)
@@ -406,7 +406,7 @@ func BenchmarkGobRead(b *testing.B) {
 	fmt.Println(`========== BenchmarkGobRead End ==========`)
 }
 
-/** 构造真实 multipart 表单，返回可用的 FileHeader（手工构造的 FileHeader 没有底层数据无法 Open） */
+/** 构造真实 multipart 表单，返回可用的 FileHeader（手工构造的 FileHeader 没有底层数据无法 Open） by:Leftyer dt:2024-08-06 */
 func newFormFile(t testing.TB, field, filename string, content []byte) *multipart.FileHeader {
 	t.Helper()
 	var buf bytes.Buffer
@@ -433,7 +433,7 @@ func newFormFile(t testing.TB, field, filename string, content []byte) *multipar
 	return fhs[0]
 }
 
-/** TestUnit-FileUpload */
+/** TestUnit-FileUpload by:Leftyer dt:2024-08-06 */
 func TestFileUpload(t *testing.T) {
 	fmt.Println(`========== TestFileUpload Begin ==========`)
 	uploadRoot := filepath.Join(tmp, `Uploads`)
@@ -450,7 +450,7 @@ func TestFileUpload(t *testing.T) {
 	fmt.Println(`========== TestFileUpload End ==========`)
 }
 
-/** TestBenchmark-FileUpload */
+/** TestBenchmark-FileUpload by:Leftyer dt:2024-08-06 */
 func BenchmarkFileUpload(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileUpload Begin ==========`)
 	uploadRoot := filepath.Join(tmp, `Uploads`)
@@ -464,7 +464,7 @@ func BenchmarkFileUpload(b *testing.B) {
 	fmt.Println(`========== BenchmarkFileUpload End ==========`)
 }
 
-/** TestUnit-SafeFileName */
+/** TestUnit-SafeFileName by:Leftyer dt:2024-08-06 */
 func TestSafeFileName(t *testing.T) {
 	fmt.Println(`========== TestSafeFileName Begin ==========`)
 	cases := map[string]string{`a/b:c*d?e"f<g>h|i`: `a_b_c_d_e_f_g_h_i`, ``: `export`, `正常名字.dfd`: `正常名字.dfd`, `..`: `export`, `...`: `export`, ` .. `: `export`, `a.`: `a`, `report`: `report`}
@@ -476,7 +476,7 @@ func TestSafeFileName(t *testing.T) {
 	fmt.Println(`========== TestSafeFileName End ==========`)
 }
 
-/** 验证原子写入、普通文件存在性和文本类型特判 */
+/** 验证原子写入、普通文件存在性和文本类型特判 by:Leftyer dt:2024-08-06 */
 func TestFileAtomicAndProbe(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, `main.go`)
@@ -500,7 +500,7 @@ func TestFileAtomicAndProbe(t *testing.T) {
 	}
 }
 
-/** 验证正常读取、路径越界、类型、大小与二进制限制 */
+/** 验证正常读取、路径越界、类型、大小与二进制限制 by:Leftyer dt:2024-08-06 */
 func TestFileReadProjectTextFile(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, `main.go`)
@@ -530,7 +530,7 @@ func TestFileReadProjectTextFile(t *testing.T) {
 	}
 }
 
-/** Windows 设备名与纯点名一律回退 export，正常名保持原样 */
+/** Windows 设备名与纯点名一律回退 export，正常名保持原样 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameReserved(t *testing.T) {
 	cases := map[string]string{`CON`: `export`, `con.txt`: `export`, `COM1`: `export`, `LPT9.csv`: `export`, `..`: `export`, `  .  `: `export`, ``: `export`, `报表`: `报表`, `a:b*c?.xlsx`: `a_b_c_.xlsx`, `console.xlsx`: `console.xlsx`}
 	for in, want := range cases {
@@ -540,7 +540,7 @@ func TestSafeFileNameReserved(t *testing.T) {
 	}
 }
 
-/** 子目录越界必须在上传前被拒 */
+/** 子目录越界必须在上传前被拒 by:Leftyer dt:2024-08-06 */
 func TestUploadFileRejectsEscape(t *testing.T) {
 	cfg := morekit.FileConfig{UploadRoot: t.TempDir()}
 	for _, sub := range []string{`../escape`, `a/../../b`} {
@@ -559,7 +559,7 @@ func TestUploadFileRejectsEscape(t *testing.T) {
 	}
 }
 
-/** UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） */
+/** UploadMode=1 强制小文件路径要能落盘且内容完整（流式直写，不整块驻留） by:Leftyer dt:2024-08-06 */
 func TestUploadSmallFileStreamed(t *testing.T) {
 	root := t.TempDir()
 	cfg := morekit.FileConfig{UploadRoot: root, UploadMode: 1}
@@ -577,7 +577,7 @@ func TestUploadSmallFileStreamed(t *testing.T) {
 	}
 }
 
-/** maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 */
+/** maxBytes=0 表示不限制大小，不能把任何正数字节的文件都判超限 by:Leftyer dt:2024-08-06 */
 func TestReadProjectTextFileUnlimited(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, `note.go`)
@@ -592,7 +592,7 @@ func TestReadProjectTextFileUnlimited(t *testing.T) {
 	}
 }
 
-/** 用内存 multipart 造一个 *multipart.FileHeader */
+/** 用内存 multipart 造一个 *multipart.FileHeader by:Leftyer dt:2024-08-06 */
 func newUploadHeader(t *testing.T, name string, data []byte) *multipart.FileHeader {
 	t.Helper()
 	body := new(bytes.Buffer)
@@ -615,7 +615,7 @@ func newUploadHeader(t *testing.T, name string, data []byte) *multipart.FileHead
 	return form.File[`file`][0]
 }
 
-/** 超长文件名按上限截主体、保留扩展名，避免落盘时整段被文件系统拒掉 */
+/** 超长文件名按上限截主体、保留扩展名，避免落盘时整段被文件系统拒掉 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameClipsLongName(t *testing.T) {
 	long := strings.Repeat(`长`, 300) + `.txt`
 	got := kitfile.SafeFileName(long)
@@ -627,7 +627,7 @@ func TestSafeFileNameClipsLongName(t *testing.T) {
 	}
 }
 
-/** 控制字符会被 Win32 判非法名，必须整段清掉 */
+/** 控制字符会被 Win32 判非法名，必须整段清掉 by:Leftyer dt:2024-08-06 */
 func TestSafeFileNameStripsControlChars(t *testing.T) {
 	got := kitfile.SafeFileName("报\x00告\x01.txt")
 	if strings.ContainsAny(got, "\x00\x01") {
@@ -638,7 +638,7 @@ func TestSafeFileNameStripsControlChars(t *testing.T) {
 	}
 }
 
-/** 项目里的 README.md 与 .gitignore 都属于可编辑文本 */
+/** 项目里的 README.md 与 .gitignore 都属于可编辑文本 by:Leftyer dt:2024-08-06 */
 func TestIsTextFileCoversDocsAndDotfiles(t *testing.T) {
 	for _, name := range []string{`README.md`, `notes.txt`, `build.ps1`, `.gitignore`, `.npmrc`, `go.mod`} {
 		if !kitfile.IsTextFile(name) {

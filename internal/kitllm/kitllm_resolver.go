@@ -1,4 +1,4 @@
-/** kitllm_resolver.go 模型角色路由与重复配置校验 */
+/** kitllm_resolver.go 模型角色路由与重复配置校验 by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -7,17 +7,17 @@ import (
 	"fmt"
 )
 
-/** 角色解析结果；Entry 为整条模型配置，调用方无需再按角色查表 */
+/** 角色解析结果；Entry 为整条模型配置，调用方无需再按角色查表 by:Leftyer dt:2024-08-06 */
 type ResolvedModel struct {
 	Entry ModelEntry
 }
 
-/** 模型解析器 */
+/** 模型解析器 by:Leftyer dt:2024-08-06 */
 type Resolver struct {
 	byRole map[string]ResolvedModel
 }
 
-/** 装配内存路由，不访问模型服务；可用性由单项验证或执行前检查确认 */
+/** 装配内存路由，不访问模型服务；可用性由单项验证或执行前检查确认 by:Leftyer dt:2024-08-06 */
 func NewResolver(_ context.Context, models []ModelEntry) (*Resolver, error) {
 	r := &Resolver{byRole: make(map[string]ResolvedModel)}
 	for _, m := range models {
@@ -31,7 +31,7 @@ func NewResolver(_ context.Context, models []ModelEntry) (*Resolver, error) {
 	return r, nil
 }
 
-/** 未配置的角色直接返回错误，不回落到默认模型 */
+/** 未配置的角色直接返回错误，不回落到默认模型 by:Leftyer dt:2024-08-06 */
 func (r *Resolver) ForRole(role string) (ResolvedModel, error) {
 	m, ok := r.byRole[role]
 	if !ok {

@@ -1,4 +1,4 @@
-/** morekit_manager.go 管理器运行时配置与系统/审批类型别名门面 */
+/** morekit_manager.go 管理器运行时配置与系统/审批类型别名门面 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -14,40 +14,40 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 注入 sqlite 版 DBManager（单例接线） */
+/** 注入 sqlite 版 DBManager（单例接线） by:Leftyer dt:2024-08-06 */
 func SetDBManager(db DBer) { kitrepository.SetDBManager(db) }
 
-/** 数据库句柄：每仓一份独立库，sys_* 与宿主自有表同库 */
+/** 数据库句柄：每仓一份独立库，sys_* 与宿主自有表同库 by:Leftyer dt:2026-12-22 */
 func SysDB() DBer { return kitrepository.DBManager }
 
-/** 注入 postgresql 版 DBManager（双数据库方言支持） */
+/** 注入 postgresql 版 DBManager（双数据库方言支持） by:Leftyer dt:2024-08-06 */
 func SetPGDBManager(db DBer) { kitrepository.SetPGDBManager(db) }
 
-/** 写入全局登录上下文（桌面端单用户专用，API 端请用 WithCurrentUser） */
+/** 写入全局登录上下文（桌面端单用户专用，API 端请用 WithCurrentUser） by:Leftyer dt:2024-08-06 */
 func SetCurrentUserInfo(u *SysUserQuery) { kitrepository.SetCurrentUserInfo(u) }
 
-/** 读取全局登录快照；API 端请改用 CurrentUser(ctx) 以隔离并发身份 */
+/** 读取全局登录快照；API 端请改用 CurrentUser(ctx) 以隔离并发身份 by:Leftyer dt:2024-08-06 */
 func GetCurrentUserInfo() *SysUserQuery { return kitrepository.GetCurrentUserInfo() }
 
-/** 写入请求级当前用户，API 端按 JWT 注入后服务内部优先取它 */
+/** 写入请求级当前用户，API 端按 JWT 注入后服务内部优先取它 by:Leftyer dt:2024-08-06 */
 func WithCurrentUser(ctx context.Context, u *SysUserQuery) context.Context {
 	return kitrepository.WithCurrentUser(ctx, u)
 }
 
-/** 读取当前用户：ctx 优先，全局兜底；系统上下文只认 ctx */
+/** 读取当前用户：ctx 优先，全局兜底；系统上下文只认 ctx by:Leftyer dt:2024-08-06 */
 func CurrentUser(ctx context.Context) *SysUserQuery { return kitrepository.CurrentUser(ctx) }
 
-/** 标记 ctx 为系统调用：授权在无登录态下放行，且不继承进程级登录快照；匿名注册等准入必须使用 */
+/** 标记 ctx 为系统调用：授权在无登录态下放行，且不继承进程级登录快照；匿名注册等准入必须使用 by:Leftyer dt:2024-08-06 */
 func SystemContext(ctx context.Context) context.Context { return kitrepository.SystemContext(ctx) }
 
-/** 类型别名再导出，宿主无需直接导入 kitrepository */
+/** 类型别名再导出，宿主无需直接导入 kitrepository by:Leftyer dt:2024-08-06 */
 type ColumnMeta = kitrepository.ColumnMeta
 
-/** 注入分类表邻接表列定义，供 SysCategory 动态查询；与注册表共用写锁 */
+/** 注入分类表邻接表列定义，供 SysCategory 动态查询；与注册表共用写锁 by:Leftyer dt:2024-08-06 */
 func SetCategoryColumnMap(m map[string][]ColumnMeta) { kitrepository.SetCategoryColumns(m) }
 
-/**---------------  系统域类型导出 --------------- */
-/** IAM 域类型的再导出面。 全部是类型别名（=）而非新结构体，内存布局仍在 kitrepository。 */
+/**---------------  系统域类型导出 --------------- by:Leftyer dt:2024-08-06 */
+/** IAM 域类型的再导出面。 全部是类型别名（=）而非新结构体，内存布局仍在 kitrepository。 by:Leftyer dt:2024-08-06 */
 type (
 	SysAction           = kitrepository.SysAction
 	SysActionDto        = kitrepository.SysActionDto
@@ -78,7 +78,7 @@ type (
 	SysUserOrgRoleQuery = kitrepository.SysUserOrgRoleQuery
 )
 
-/** 审批流类型的再导出面。 由启动期 EnableApproval 开关控制；精简部署下相关表可能不存在。 */
+/** 审批流类型的再导出面。 由启动期 EnableApproval 开关控制；精简部署下相关表可能不存在。 by:Leftyer dt:2024-08-06 */
 type (
 	BizApproval              = kitrepository.BizApproval
 	BizApprovalDto           = kitrepository.BizApprovalDto
@@ -97,7 +97,7 @@ type (
 	BizApprovalTaskQuery     = kitrepository.BizApprovalTaskQuery
 )
 
-/** 运行期可改写的开关走原子量，其余只在启动期赋值 */
+/** 运行期可改写的开关走原子量，其余只在启动期赋值 by:Leftyer dt:2024-08-06 */
 var (
 	CachePath   string
 	Version     = `v1.0.0`
@@ -105,44 +105,44 @@ var (
 	EnableShare = true
 )
 
-/** 默认走标准库 log.Printf，可用 SetManagerLogger 替换 */
+/** 默认走标准库 log.Printf，可用 SetManagerLogger 替换 by:Leftyer dt:2024-08-06 */
 var Logger = log.Printf
 
-/** 设置缓存根目录，AppDataPath 据此解析 */
+/** 设置缓存根目录，AppDataPath 据此解析 by:Leftyer dt:2024-08-06 */
 func SetCachePath(p string) { CachePath = p }
 
-/** 设置应用版本号，CheckLatestVersion 会与 sys_dict 中的值比对 */
+/** 设置应用版本号，CheckLatestVersion 会与 sys_dict 中的值比对 by:Leftyer dt:2024-08-06 */
 func SetVersion(v string) { Version = v }
 
-/** 控制是否发起网络请求（含 CheckLatestVersion），离线模式直接返回 */
+/** 控制是否发起网络请求（含 CheckLatestVersion），离线模式直接返回 by:Leftyer dt:2024-08-06 */
 func SetIsOnline(b bool) { IsOnline = b }
 
-/** 开关领域功能；审批关闭时不需要 BizApproval 相关表，运行期切换走原子写 */
+/** 开关领域功能；审批关闭时不需要 BizApproval 相关表，运行期切换走原子写 by:Leftyer dt:2024-08-06 */
 func SetFeatureFlags(share, approval bool) {
 	EnableShare = share
 	approvalOn.Store(approval)
 }
 
-/** 读审批开关，运行期切换即时可见 */
+/** 读审批开关，运行期切换即时可见 by:Leftyer dt:2024-08-06 */
 func ApprovalEnabled() bool { return approvalOn.Load() }
 
-/** 审批开关的原子镜像；宿主不改它，只经 SetFeatureFlags 写 */
+/** 审批开关的原子镜像；宿主不改它，只经 SetFeatureFlags 写 by:Leftyer dt:2024-08-06 */
 var approvalOn atomic.Bool
 
-/** 开关类字典变更后的重载钩子；未注册表示宿主不支持热生效 */
+/** 开关类字典变更后的重载钩子；未注册表示宿主不支持热生效 by:Leftyer dt:2024-08-06 */
 var (
 	featureHookMu sync.RWMutex
 	featureHook   func(context.Context) error
 )
 
-/** 注册开关重载器，宿主启动后注入，参数为当前上下文 */
+/** 注册开关重载器，宿主启动后注入，参数为当前上下文 by:Leftyer dt:2024-08-06 */
 func SetFeatureFlagHook(fn func(context.Context) error) {
 	featureHookMu.Lock()
 	defer featureHookMu.Unlock()
 	featureHook = fn
 }
 
-/** 触发一次开关重载；未注册钩子直接返回 nil */
+/** 触发一次开关重载；未注册钩子直接返回 nil by:Leftyer dt:2024-08-06 */
 func ReloadFeatureFlags(ctx context.Context) error {
 	featureHookMu.RLock()
 	fn := featureHook
@@ -153,7 +153,7 @@ func ReloadFeatureFlags(ctx context.Context) error {
 	return fn(ctx)
 }
 
-/** 字典写入命中审批键时即时重载，其余键直接跳过 */
+/** 字典写入命中审批键时即时重载，其余键直接跳过 by:Leftyer dt:2024-08-06 */
 func reloadApprovalFlag(ctx context.Context, dickey string) error {
 	if dickey != approvalFlagKey {
 		return nil
@@ -161,7 +161,7 @@ func reloadApprovalFlag(ctx context.Context, dickey string) error {
 	return ReloadFeatureFlags(ctx)
 }
 
-/** 替换日志函数；传 nil 时保留默认 log.Printf，避免下游调用点空指针 */
+/** 替换日志函数；传 nil 时保留默认 log.Printf，避免下游调用点空指针 by:Leftyer dt:2024-08-06 */
 func SetManagerLogger(fn func(format string, args ...any)) {
 	if fn == nil {
 		Logger = log.Printf
@@ -170,7 +170,7 @@ func SetManagerLogger(fn func(format string, args ...any)) {
 	Logger = fn
 }
 
-/** 走 PG 查 sys_dict（不是 sqlite）。 IsOnline=false 时直接短路，不触网。 'LASTESTVERSION' 少一个 T，但线上库就是这条记录，代码里不要改拼写。 */
+/** 走 PG 查 sys_dict（不是 sqlite）。 IsOnline=false 时直接短路，不触网。 'LASTESTVERSION' 少一个 T，但线上库就是这条记录，代码里不要改拼写。 by:Leftyer dt:2024-08-06 */
 func CheckLatestVersion(ctx context.Context, currentVersion string) (latestVersion string, hasUpdate bool, err error) {
 	if !IsOnline {
 		return ``, false, fmt.Errorf(`当前离线，无法检查更新`)

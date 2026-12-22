@@ -1,4 +1,4 @@
-/** service_sys_test.go 同域测试合并 */
+/** service_sys_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 写入一个分类节点并返回实体 */
+/** 写入一个分类节点并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedCategory(t *testing.T, title, parentId string, cateType int) *kitrepository.SysCategory {
 	t.Helper()
 	cate := &kitrepository.SysCategory{Title: title, Icon: `icon`, Tag: title, CategoryType: cateType, CategoryStatus: 1, ParentId: parentId}
@@ -21,7 +21,7 @@ func kitSeedCategory(t *testing.T, title, parentId string, cateType int) *kitrep
 	return cate
 }
 
-/** 父级不存在时必须报错；旧实现吞掉 NotFound 静默放行 */
+/** 父级不存在时必须报错；旧实现吞掉 NotFound 静默放行 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -34,7 +34,7 @@ func TestEditSysCategoryRejectsDanglingParent(t *testing.T) {
 	}
 }
 
-/** 表里已有环时上溯必须按步数上限退出，不能挂住请求 */
+/** 表里已有环时上溯必须按步数上限退出，不能挂住请求 by:Leftyer dt:2024-08-06 */
 func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -63,7 +63,7 @@ func TestEditSysCategoryBreaksOnDirtyRing(t *testing.T) {
 	}
 }
 
-/** 删除菜单节点后不能留孤儿授权 */
+/** 删除菜单节点后不能留孤儿授权 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -91,7 +91,7 @@ func TestRemoveSysCategoryClearsRolePermis(t *testing.T) {
 	}
 }
 
-/** 用户不存在时不得伪造空快照返回成功 */
+/** 用户不存在时不得伪造空快照返回成功 by:Leftyer dt:2024-08-06 */
 func TestSyncCurrentUserInfoRejectsMissingUser(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -112,7 +112,7 @@ func TestSyncCurrentUserInfoRejectsMissingUser(t *testing.T) {
 	}
 }
 
-/** 直接写一条字典项，绕过门面的排序与查重 */
+/** 直接写一条字典项，绕过门面的排序与查重 by:Leftyer dt:2024-08-06 */
 func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepository.SysDict {
 	t.Helper()
 	dict := &kitrepository.SysDict{Dickey: dickey, DicVal: dicVal, DicType: dicType, SortOrder: 1}
@@ -122,7 +122,7 @@ func kitSeedDict(t *testing.T, dickey, dicVal string, dicType int) *kitrepositor
 	return dict
 }
 
-/** 键带首尾空格落库去空白，纯空格键与纯空格值都拒绝 */
+/** 键带首尾空格落库去空白，纯空格键与纯空格值都拒绝 by:Leftyer dt:2024-08-06 */
 func TestAddSysDictTrimsKey(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -145,7 +145,7 @@ func TestAddSysDictTrimsKey(t *testing.T) {
 	}
 }
 
-/** 保留键单删被拒、批删自动跳过，普通键照常删 */
+/** 保留键单删被拒、批删自动跳过，普通键照常删 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysDictReserve(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -178,7 +178,7 @@ func TestRemoveSysDictReserve(t *testing.T) {
 	}
 }
 
-/** 保留键禁止改名但允许改值，普通键改名照常 */
+/** 保留键禁止改名但允许改值，普通键改名照常 by:Leftyer dt:2024-08-06 */
 func TestEditSysDictReserveKey(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -208,7 +208,7 @@ func TestEditSysDictReserveKey(t *testing.T) {
 	}
 }
 
-/** 写入一个组织节点并返回实体 */
+/** 写入一个组织节点并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 	t.Helper()
 	org := &kitrepository.SysOrg{OrgCode: code, OrgName: code + `名`, ParentId: parentId, SortOrder: 1}
@@ -218,7 +218,7 @@ func kitSeedOrg(t *testing.T, code, parentId string) *kitrepository.SysOrg {
 	return org
 }
 
-/** 父级不存在时必须报错 */
+/** 父级不存在时必须报错 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsDanglingParent(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -230,7 +230,7 @@ func TestEditSysOrgRejectsDanglingParent(t *testing.T) {
 	}
 }
 
-/** 父级选到自己的子孙必须拒绝 */
+/** 父级选到自己的子孙必须拒绝 by:Leftyer dt:2024-08-06 */
 func TestEditSysOrgRejectsCycle(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -243,7 +243,7 @@ func TestEditSysOrgRejectsCycle(t *testing.T) {
 	}
 }
 
-/** 删组织后用户绑定必须一起清掉，不能留着指向已删组织 */
+/** 删组织后用户绑定必须一起清掉，不能留着指向已删组织 by:Leftyer dt:2024-08-06 */
 func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -270,7 +270,7 @@ func TestRemoveSysOrgClearsUserBinds(t *testing.T) {
 	}
 }
 
-/** 批量删除一次查子节点，命中任一子节点整批拒绝 */
+/** 批量删除一次查子节点，命中任一子节点整批拒绝 by:Leftyer dt:2024-08-06 */
 func TestBatchRemoveSysOrgChecksChildrenOnce(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -289,7 +289,7 @@ func TestBatchRemoveSysOrgChecksChildrenOnce(t *testing.T) {
 	}
 }
 
-/** 直接写入一条操作，绕过服务层以便造重复位 */
+/** 直接写入一条操作，绕过服务层以便造重复位 by:Leftyer dt:2024-08-06 */
 func kitSeedAction(t *testing.T, code string, resourceType, groupType int, bit int64) *kitrepository.SysAction {
 	t.Helper()
 	act := &kitrepository.SysAction{ActCode: code, ActName: code + `名`, ResourceType: resourceType, GroupType: groupType, BitFlag: bit, SortOrder: 1}
@@ -299,7 +299,7 @@ func kitSeedAction(t *testing.T, code string, resourceType, groupType int, bit i
 	return act
 }
 
-/** 空白编码/名称要被拒，带首尾空格的编码去空白后查重 */
+/** 空白编码/名称要被拒，带首尾空格的编码去空白后查重 by:Leftyer dt:2024-08-06 */
 func TestAddSysActionRejectsBlank(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -313,7 +313,7 @@ func TestAddSysActionRejectsBlank(t *testing.T) {
 	}
 }
 
-/** 同资源同分组内权限位撞车必须拒绝，否则勾一个等于勾两个 */
+/** 同资源同分组内权限位撞车必须拒绝，否则勾一个等于勾两个 by:Leftyer dt:2024-08-06 */
 func TestEditSysActionRejectsBitConflict(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -335,7 +335,7 @@ func TestEditSysActionRejectsBitConflict(t *testing.T) {
 	_ = first
 }
 
-/** 无数据时返回空数组而不是 null，宿主直接 map 不会抛错 */
+/** 无数据时返回空数组而不是 null，宿主直接 map 不会抛错 by:Leftyer dt:2024-08-06 */
 func TestGetSysActionGroupedEmptyIsArray(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)

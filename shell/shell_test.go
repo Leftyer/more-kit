@@ -1,4 +1,4 @@
-/** shell_test.go 静态托管回落与标准服务回归 */
+/** shell_test.go 静态托管回落与标准服务回归 by:Leftyer dt:2024-08-06 */
 
 package moreshell
 
@@ -8,16 +8,16 @@ import (
 	"testing"
 )
 
-/** 记录最终落到静态服务的路径 */
+/** 记录最终落到静态服务的路径 by:Leftyer dt:2024-08-06 */
 type stubHandler struct{ got string }
 
-/** 记录路径 */
+/** 记录路径 by:Leftyer dt:2024-08-06 */
 func (s *stubHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.got = r.URL.Path
 	w.WriteHeader(http.StatusOK)
 }
 
-/** 无扩展名才回落 */
+/** 无扩展名才回落 by:Leftyer dt:2024-08-06 */
 func TestShouldFallback(t *testing.T) {
 	cases := []struct {
 		path string
@@ -40,7 +40,7 @@ func TestShouldFallback(t *testing.T) {
 	}
 }
 
-/** 路由回落与直通 */
+/** 路由回落与直通 by:Leftyer dt:2024-08-06 */
 func TestSPAHandler(t *testing.T) {
 	for _, target := range []string{`/orders/42`, `/home`, `/settings/profile`} {
 		stub := &stubHandler{}
@@ -58,7 +58,7 @@ func TestSPAHandler(t *testing.T) {
 	}
 }
 
-/** 底座服务数量稳定 */
+/** 底座服务数量稳定 by:Leftyer dt:2024-08-06 */
 func TestStandardServices(t *testing.T) {
 	if got := len(StandardServices()); got != 17 {
 		t.Fatalf(`底座服务应为 17 个，实际 %d`, got)

@@ -1,4 +1,4 @@
-/** kitllm_chat_provider.go 对话流式解析：Ollama NDJSON 与 OpenAI 兼容 SSE */
+/** kitllm_chat_provider.go 对话流式解析：Ollama NDJSON 与 OpenAI 兼容 SSE by:Leftyer dt:2024-08-06 */
 
 package kitllm
 
@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-/** Ollama /api/chat 请求体 */
+/** Ollama /api/chat 请求体 by:Leftyer dt:2024-08-06 */
 type chatRequest struct {
 	Model     string         `json:"model"`
 	Messages  []Message      `json:"messages"`
@@ -26,7 +26,7 @@ type chatRequest struct {
 	Think     *bool          `json:"think,omitempty"`
 }
 
-/** Ollama NDJSON 单行响应 */
+/** Ollama NDJSON 单行响应 by:Leftyer dt:2024-08-06 */
 type ollamaChunk struct {
 	Message struct {
 		Role      string     `json:"role"`
@@ -41,7 +41,7 @@ type ollamaChunk struct {
 	EvalCount       int    `json:"eval_count"`
 }
 
-/** 解析 Ollama /api/chat NDJSON */
+/** 解析 Ollama /api/chat NDJSON by:Leftyer dt:2024-08-06 */
 func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Message, tools []Tool, format any, opts map[string]any, keepAlive string, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)
@@ -106,7 +106,7 @@ func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Mes
 	return fmt.Errorf(`响应流提前结束：Ollama 模型 %s 未返回 done 帧: %w`, model, io.ErrUnexpectedEOF)
 }
 
-/** OpenAI /v1/chat/completions 请求体 */
+/** OpenAI /v1/chat/completions 请求体 by:Leftyer dt:2024-08-06 */
 type openAIRequest struct {
 	Model              string            `json:"model"`
 	Messages           []Message         `json:"messages"`
@@ -122,7 +122,7 @@ type openAIRequest struct {
 	ChatTemplateKwargs map[string]any    `json:"chat_template_kwargs,omitempty"`
 }
 
-/** OpenAI SSE 单行响应 */
+/** OpenAI SSE 单行响应 by:Leftyer dt:2024-08-06 */
 type openAIChunk struct {
 	Choices []struct {
 		Delta struct {
@@ -138,7 +138,7 @@ type openAIChunk struct {
 	} `json:"error"`
 }
 
-/** 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 */
+/** 解析 DeepSeek、Kimi、goinfer 等 OpenAI 兼容 SSE 响应 by:Leftyer dt:2024-08-06 */
 func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messages []Message, tools []Tool, format any, opts map[string]any, onFrame func(Frame) error) error {
 	if format != nil && len(tools) > 0 {
 		return errors.New(`llm: format 与 tools 互斥`)

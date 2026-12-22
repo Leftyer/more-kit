@@ -1,4 +1,4 @@
-/** main_utility.go 工具子命令 */
+/** main_utility.go 工具子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** Utility */
+/** Utility by:Leftyer dt:2024-08-06 */
 func runUtility(fs *flag.FlagSet) {
 	var (
 		cmd     = fs.String(`c`, ``, `sub-command: appdata-path`)
@@ -20,7 +20,7 @@ func runUtility(fs *flag.FlagSet) {
 
 	switch *cmd {
 
-	/**-------------------- Tool Begin -------------------- */
+	/**-------------------- Tool Begin -------------------- by:Leftyer dt:2024-08-06 */
 	case `appdata-path`:
 		if *appName == `` {
 			fmt.Println(`utility appdata-path: need -n appName`)
@@ -32,7 +32,7 @@ func runUtility(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println(`appdata-path →`, path)
-	/**-------------------- Tool End -------------------- */
+	/**-------------------- Tool End -------------------- by:Leftyer dt:2024-08-06 */
 
 	default:
 		fmt.Println(`utility: need -c <cmd>

@@ -1,4 +1,4 @@
-/** morekit_Mapper_test.go 同域测试合并 */
+/** morekit_Mapper_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -23,7 +23,7 @@ type TestTarget struct {
 	Age  int
 }
 
-/** TestUnit-MapperSingle */
+/** TestUnit-MapperSingle by:Leftyer dt:2024-08-06 */
 func TestMapperSingle(t *testing.T) {
 	fmt.Println(`========== MapperSingle Begin ==========`)
 	src := TestSource{Id: `t_001`, Name: `test`, Age: 22}
@@ -35,7 +35,7 @@ func TestMapperSingle(t *testing.T) {
 	fmt.Println(`========== MapperSingle End ==========`)
 }
 
-/** TestBenchmark-MapperSingle */
+/** TestBenchmark-MapperSingle by:Leftyer dt:2024-08-06 */
 func BenchmarkMapperSingle(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperSingle Begin ==========`)
 	src := TestSource{Id: `t_001`, Name: repoBenchTable, Age: 99}
@@ -45,7 +45,7 @@ func BenchmarkMapperSingle(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperSingle End ==========`)
 }
 
-/** TestUnit-MapperBatch */
+/** TestUnit-MapperBatch by:Leftyer dt:2024-08-06 */
 func TestMapperBatch(t *testing.T) {
 	fmt.Println(`========== MapperBatch Begin ==========`)
 	srcList := []TestSource{
@@ -60,7 +60,7 @@ func TestMapperBatch(t *testing.T) {
 	fmt.Println(`========== MapperBatch End ==========`)
 }
 
-/** TestBenchmark-MapperBatch */
+/** TestBenchmark-MapperBatch by:Leftyer dt:2024-08-06 */
 func BenchmarkMapperBatch(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperBatch Begin ==========`)
 	srcList := []TestSource{
@@ -74,13 +74,13 @@ func BenchmarkMapperBatch(b *testing.B) {
 	fmt.Println(`========== BenchmarkMapperBatch End ==========`)
 }
 
-/** 最小测试模型，内嵌 BaseEntity */
+/** 最小测试模型，内嵌 BaseEntity by:Leftyer dt:2024-08-06 */
 type repoTestEntity struct {
 	morekit.BaseEntity
 	Name string `db:"name" json:"name"`
 }
 
-/** 查询模型，NameLike/SortField/SortType 是不落库的投影维度 */
+/** 查询模型，NameLike/SortField/SortType 是不落库的投影维度 by:Leftyer dt:2024-08-06 */
 type repoTestDto struct {
 	repoTestEntity
 	NameLike  string `db:"-" json:"nameLike,omitempty"`
@@ -88,7 +88,7 @@ type repoTestDto struct {
 	SortType  string `db:"-" json:"sortType,omitempty"`
 }
 
-/** 构建测试条件 */
+/** 构建测试条件 by:Leftyer dt:2024-08-06 */
 func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	var (
 		params []any
@@ -108,7 +108,7 @@ func buildRepoTestWhere(dto repoTestDto, sb *strings.Builder) ([]any, error) {
 	return params, nil
 }
 
-/** 建临时 sqlite 目录并初始化 repo_test 表，返回指定类型的仓储 */
+/** 建临时 sqlite 目录并初始化 repo_test 表，返回指定类型的仓储 by:Leftyer dt:2024-08-06 */
 func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestDto] {
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `repo_test`, ConnStr: t.TempDir()}
 	db, err := morekit.DBCore(cfg)
@@ -125,13 +125,13 @@ func newRepoTest(t *testing.T) *morekit.BaseRepository[repoTestEntity, repoTestD
 	return morekit.BaseRepo[repoTestEntity](db, `repo_test`, buildRepoTestWhere)
 }
 
-/** 全生命周期用例 Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove */
+/** 全生命周期用例 Add/GetCount/GetSingle/GetList/GetPage/Edit/Remove by:Leftyer dt:2024-08-06 */
 func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository Begin ==========`)
 	repo := newRepoTest(t)
 	ctx := kitrepository.SystemContext(context.Background())
 
-	/** 新增 */
+	/** 新增 by:Leftyer dt:2024-08-06 */
 	m1 := &repoTestEntity{Name: `张三`}
 	if err := repo.Add(ctx, m1); err != nil {
 		t.Fatalf(`Add fail: %v`, err)
@@ -144,12 +144,12 @@ func TestRepository(t *testing.T) {
 		t.Fatalf(`Add fail: %v`, err)
 	}
 
-	/** 统计 */
+	/** 统计 by:Leftyer dt:2024-08-06 */
 	if total, err := repo.GetCount(ctx, repoTestDto{}); err != nil || total != 2 {
 		t.Fatalf(`GetCount=%d err=%v want 2`, total, err)
 	}
 
-	/** 单条查询 */
+	/** 单条查询 by:Leftyer dt:2024-08-06 */
 	dto := repoTestDto{Id: m1.Id}
 	one, err := repo.GetSingle(ctx, dto)
 	if err != nil {
@@ -159,7 +159,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf(`GetSingle name=%q want 张三`, one.Name)
 	}
 
-	/** 列表查询：NameLike 只命中 m1 */
+	/** 列表查询：NameLike 只命中 m1 by:Leftyer dt:2024-08-06 */
 	list, err := repo.GetList(ctx, repoTestDto{NameLike: `张`})
 	if err != nil {
 		t.Fatalf(`GetList fail: %v`, err)
@@ -168,7 +168,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf(`GetList len=%d want 1`, len(list))
 	}
 
-	/** 分页查询 */
+	/** 分页查询 by:Leftyer dt:2024-08-06 */
 	pageDto := repoTestDto{Page_Index: 1, Page_Size: 10}
 	page, err := repo.GetPage(ctx, pageDto)
 	if err != nil {
@@ -178,7 +178,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf(`GetPage total=%d len=%d want 2/2`, page.Total, len(page.List))
 	}
 
-	/** 编辑：改 m1 名称 */
+	/** 编辑：改 m1 名称 by:Leftyer dt:2024-08-06 */
 	m1.Name = `张三改`
 	if err := repo.Edit(ctx, m1); err != nil {
 		t.Fatalf(`Edit fail: %v`, err)
@@ -188,7 +188,7 @@ func TestRepository(t *testing.T) {
 		t.Fatalf(`Edit 后 name=%q want 张三改`, one.Name)
 	}
 
-	/** 删除：删 m2，期望总数剩 1 */
+	/** 删除：删 m2，期望总数剩 1 by:Leftyer dt:2024-08-06 */
 	if err := repo.Remove(ctx, m2.Id); err != nil {
 		t.Fatalf(`Remove fail: %v`, err)
 	}
@@ -199,7 +199,7 @@ func TestRepository(t *testing.T) {
 	fmt.Println(`========== TestRepository End ==========`)
 }
 
-/** 条件构建用例 */
+/** 条件构建用例 by:Leftyer dt:2024-08-06 */
 func TestBuildWhere(t *testing.T) {
 	var sb strings.Builder
 	params := morekit.BuildWhere(`id1`, []string{`a`, `b`}, `2024-08-06`, `2024-08-06`, &sb)
@@ -224,7 +224,7 @@ func TestBuildWhere(t *testing.T) {
 	}
 }
 
-/** 仓储基准测试 */
+/** 仓储基准测试 by:Leftyer dt:2024-08-06 */
 func BenchmarkRepository(b *testing.B) {
 	fmt.Println(`========== BenchmarkRepository Begin ==========`)
 	cfg := morekit.DBConfig{DBType: morekit.DBTypeSQLite, DBName: `repo_bench`, ConnStr: b.TempDir()}

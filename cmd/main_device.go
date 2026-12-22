@@ -1,4 +1,4 @@
-/** main_device.go 设备子命令 */
+/** main_device.go 设备子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 设备信息 */
+/** 设备信息 by:Leftyer dt:2024-08-06 */
 func defineDeviceFlags(fs *flag.FlagSet) {
 	fs.Bool(`id`, false, `get device HostID`)
 	fs.Bool(`name`, false, `get hostname`)
@@ -30,7 +30,7 @@ func defineDeviceFlags(fs *flag.FlagSet) {
 	fs.String(`dir`, ``, `working directory for external executable`)
 }
 
-/** 设备 */
+/** 设备 by:Leftyer dt:2024-08-06 */
 func runDevice(fs *flag.FlagSet) {
 	_ = fs.Parse(os.Args[2:])
 	if exe := fs.Lookup(`exe`).Value.String(); exe != `` {
@@ -84,7 +84,7 @@ func runDevice(fs *flag.FlagSet) {
 	}
 }
 
-/** 按空白切分命令行参数串 */
+/** 按空白切分命令行参数串 by:Leftyer dt:2024-08-06 */
 func splitArgs(s string) []string {
 	return strings.Fields(s)
 }

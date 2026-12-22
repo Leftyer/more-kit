@@ -1,4 +1,4 @@
-/** kittextedit_apply.go 结构化文本修改的顺序应用与幂等处理 */
+/** kittextedit_apply.go 结构化文本修改的顺序应用与幂等处理 by:Leftyer dt:2024-08-06 */
 
 package kittextedit
 
@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-/** 在内存中按顺序应用修改，所有锚点通过后才允许写盘 */
+/** 在内存中按顺序应用修改，所有锚点通过后才允许写盘 by:Leftyer dt:2024-08-06 */
 func Apply(data []byte, edits []Edit) (string, int, error) {
 	text := string(data)
 	changed := 0

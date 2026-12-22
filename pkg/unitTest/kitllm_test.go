@@ -1,4 +1,4 @@
-/** kitllm_test.go 同域测试合并 */
+/** kitllm_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -17,7 +17,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** Ollama 出错也回 200，错误在 body 的 error 字段，必须报错 */
+/** Ollama 出错也回 200，错误在 body 的 error 字段，必须报错 by:Leftyer dt:2024-08-06 */
 func TestKitLLMListModelsErrorFrame(t *testing.T) {
 	url, _ := llmServer(t, ctJSON, `{"error":"ollama service unavailable"}`)
 	if _, err := kitllm.ListModels(kitrepository.SystemContext(context.Background()), `ollama`, url, ``); err == nil || !strings.Contains(err.Error(), `ollama service unavailable`) {
@@ -25,14 +25,14 @@ func TestKitLLMListModelsErrorFrame(t *testing.T) {
 	}
 }
 
-/** 空地址直接拒绝，不去拼一个残缺 URL */
+/** 空地址直接拒绝，不去拼一个残缺 URL by:Leftyer dt:2024-08-06 */
 func TestKitLLMListModelsRejectsEmptyBase(t *testing.T) {
 	if _, err := kitllm.ListModels(kitrepository.SystemContext(context.Background()), `deepseek`, `   `, `k`); err == nil || !strings.Contains(err.Error(), `模型服务地址不能为空`) {
 		t.Fatalf(`期望拒绝空地址，实际 %v`, err)
 	}
 }
 
-/** baseURL 已带 /v1 时只能拼 /models，不能拼成 /v1/v1/models */
+/** baseURL 已带 /v1 时只能拼 /models，不能拼成 /v1/v1/models by:Leftyer dt:2024-08-06 */
 func TestKitLLMListModelsCloudV1Base(t *testing.T) {
 	var path, auth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -46,7 +46,7 @@ func TestKitLLMListModelsCloudV1Base(t *testing.T) {
 	}
 }
 
-/** 卸载接口 200 + error 帧同样要报错 */
+/** 卸载接口 200 + error 帧同样要报错 by:Leftyer dt:2024-08-06 */
 func TestKitLLMUnloadErrorFrame(t *testing.T) {
 	url, _ := llmServer(t, ctJSON, `{"error":"model 'gone' not found"}`)
 	if err := kitllm.UnloadOllamaModel(kitrepository.SystemContext(context.Background()), url, `gone`); err == nil || !strings.Contains(err.Error(), `not found`) {
@@ -54,7 +54,7 @@ func TestKitLLMUnloadErrorFrame(t *testing.T) {
 	}
 }
 
-/** 删除不存在的模型回 200 + error 帧，必须报错 */
+/** 删除不存在的模型回 200 + error 帧，必须报错 by:Leftyer dt:2024-08-06 */
 func TestKitLLMDeleteModelErrorFrame(t *testing.T) {
 	url, _ := llmServer(t, ctJSON, `{"error":"model 'gone' not found"}`)
 	if err := kitllm.DeleteModel(kitrepository.SystemContext(context.Background()), url, `gone`); err == nil || !strings.Contains(err.Error(), `not found`) {
@@ -62,7 +62,7 @@ func TestKitLLMDeleteModelErrorFrame(t *testing.T) {
 	}
 }
 
-/** 空模型名不发请求直接拒绝 */
+/** 空模型名不发请求直接拒绝 by:Leftyer dt:2024-08-06 */
 func TestKitLLMDeleteModelRejectsEmptyName(t *testing.T) {
 	if err := kitllm.DeleteModel(kitrepository.SystemContext(context.Background()), `http://127.0.0.1:1`, `  `); err == nil || !strings.Contains(err.Error(), `模型名为空`) {
 		t.Fatalf(`期望拒绝空模型名，实际 %v`, err)
@@ -74,7 +74,7 @@ const (
 	ctJSON = `application/json`
 )
 
-/** 起假模型服务：返回固定正文，并回传最后一次请求体 */
+/** 起假模型服务：返回固定正文，并回传最后一次请求体 by:Leftyer dt:2024-08-06 */
 func llmServer(t *testing.T, contentType, payload string) (string, *map[string]any) {
 	t.Helper()
 	got := map[string]any{}
@@ -88,7 +88,7 @@ func llmServer(t *testing.T, contentType, payload string) (string, *map[string]a
 	return srv.URL, &got
 }
 
-/** 只发 finish_reason 就关流的服务，正文完整必须按成功返回 */
+/** 只发 finish_reason 就关流的服务，正文完整必须按成功返回 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatFinishWithoutDone(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `data: {"choices":[{"delta":{"content":"你"}}]}
 
@@ -101,7 +101,7 @@ data: {"choices":[{"delta":{"content":"好"},"finish_reason":"stop"}]}
 	}
 }
 
-/** 既无内容也无 finish 时必须报流中断 */
+/** 既无内容也无 finish 时必须报流中断 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatEmptyStream(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, ``)
 	if _, err := kitllm.Chat(kitrepository.SystemContext(context.Background()), `deepseek`, url, `k`, `m`, []kitllm.Message{{Role: `user`, Content: `hi`}}, nil, nil, ``); err == nil {
@@ -109,7 +109,7 @@ func TestKitLLMChatEmptyStream(t *testing.T) {
 	}
 }
 
-/** 宿主经 YAML/JSON 传 float64 时 max_tokens 与 temperature 不能丢 */
+/** 宿主经 YAML/JSON 传 float64 时 max_tokens 与 temperature 不能丢 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOptionNumeric(t *testing.T) {
 	url, got := llmServer(t, ctSSE, `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]} data: [DONE]`)
 	opts := map[string]any{`num_predict`: float64(128), `temperature`: json.Number(`0.7`)}
@@ -124,7 +124,7 @@ func TestKitLLMChatOptionNumeric(t *testing.T) {
 	}
 }
 
-/** 下载中断时 Ollama 只回一帧 error，不能当成下载完成 */
+/** 下载中断时 Ollama 只回一帧 error，不能当成下载完成 by:Leftyer dt:2024-08-06 */
 func TestKitLLMPullModelErrorChunk(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `{"status":"pulling manifest"} {"error":"pull model manifest: file does not exist"}`)
 	progress := 0
@@ -134,7 +134,7 @@ func TestKitLLMPullModelErrorChunk(t *testing.T) {
 	}
 }
 
-/** 默认关闭思考，opts 显式 think=true 时必须放行 */
+/** 默认关闭思考，opts 显式 think=true 时必须放行 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOllamaThink(t *testing.T) {
 	payload := `{"message":{"content":"ok"},"done":false} {"message":{"content":""},"done":true,"done_reason":"stop","prompt_eval_count":3,"eval_count":2}`
 	for _, want := range []bool{false, true} {
@@ -150,7 +150,7 @@ func TestKitLLMChatOllamaThink(t *testing.T) {
 	}
 }
 
-/** 思考内容走 message.thinking，必须作为 reasoning 帧单独推出 */
+/** 思考内容走 message.thinking，必须作为 reasoning 帧单独推出 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatOllamaReasoningFrames(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `{"message":{"thinking":"先想"},"done":false} {"message":{"content":"答案"},"done":false} {"message":{"content":""},"done":true,"done_reason":"stop","prompt_eval_count":5,"eval_count":3}`)
 	var reasoning, text []string
@@ -167,7 +167,7 @@ func TestKitLLMChatOllamaReasoningFrames(t *testing.T) {
 	}
 }
 
-/** 无 done 帧就断流时必须报错并带模型名 */
+/** 无 done 帧就断流时必须报错并带模型名 by:Leftyer dt:2024-08-06 */
 func TestKitLLMChatStreamMissingDone(t *testing.T) {
 	url, _ := llmServer(t, ctSSE, `{"message":{"content":"半"},"done":false}`)
 	err := kitllm.ChatStream(kitrepository.SystemContext(context.Background()), `ollama`, url, ``, `qwen3`,
@@ -177,13 +177,13 @@ func TestKitLLMChatStreamMissingDone(t *testing.T) {
 	}
 }
 
-/** LLM 用例固定的 provider 与消息角色 */
+/** LLM 用例固定的 provider 与消息角色 by:Leftyer dt:2024-08-06 */
 const (
 	llmProviderOllama = `ollama`
 	llmRoleUser       = `user`
 )
 
-/** 验证同一角色不能指向多个模型 */
+/** 验证同一角色不能指向多个模型 by:Leftyer dt:2024-08-06 */
 func TestLLMResolverRejectsDuplicateRole(t *testing.T) {
 	models := []morekit.LLMModelEntry{
 		{Name: `first`, Roles: []string{`planner`}},
@@ -195,7 +195,7 @@ func TestLLMResolverRejectsDuplicateRole(t *testing.T) {
 	}
 }
 
-/** 验证未配置角色不会回落到其他模型 */
+/** 验证未配置角色不会回落到其他模型 by:Leftyer dt:2024-08-06 */
 func TestLLMResolverRequiresConfiguredRole(t *testing.T) {
 	resolver, err := morekit.LLMNewResolver(kitrepository.SystemContext(context.Background()), nil)
 	if err != nil {
@@ -207,7 +207,7 @@ func TestLLMResolverRequiresConfiguredRole(t *testing.T) {
 	}
 }
 
-/** 验证通用帧不携带宿主任务字段且保留负载 */
+/** 验证通用帧不携带宿主任务字段且保留负载 by:Leftyer dt:2024-08-06 */
 func TestLLMFrameFields(t *testing.T) {
 	usage := morekit.LLMTokenUsage{InputTokens: 3, OutputTokens: 5}
 	frame := morekit.LLMFrame{Type: `usage`, Delta: `增量`, Data: usage}
@@ -216,7 +216,7 @@ func TestLLMFrameFields(t *testing.T) {
 	}
 }
 
-/** 验证两个 Provider 都在联网前拒绝互斥参数 */
+/** 验证两个 Provider 都在联网前拒绝互斥参数 by:Leftyer dt:2024-08-06 */
 func TestLLMChatStreamRejectsFormatWithTools(t *testing.T) {
 	for _, provider := range []string{llmProviderOllama, `deepseek`} {
 		t.Run(provider, func(t *testing.T) {
@@ -228,7 +228,7 @@ func TestLLMChatStreamRejectsFormatWithTools(t *testing.T) {
 	}
 }
 
-/** 验证 NDJSON 文本、结束原因与服务端 Token 用量 */
+/** 验证 NDJSON 文本、结束原因与服务端 Token 用量 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOllama(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != `/api/chat` {
@@ -252,7 +252,7 @@ func TestLLMChatOllama(t *testing.T) {
 	}
 }
 
-/** 验证 SSE 文本、结束原因、usage 与 DONE 终止 */
+/** 验证 SSE 文本、结束原因、usage 与 DONE 终止 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOpenAI(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != `/v1/chat/completions` ||
@@ -274,7 +274,7 @@ func TestLLMChatOpenAI(t *testing.T) {
 	}
 }
 
-/** 验证思考型模型的 reasoning_content 被单独聚合，正文与思考互不污染 */
+/** 验证思考型模型的 reasoning_content 被单独聚合，正文与思考互不污染 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOpenAIReasoningContent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(`Content-Type`, `text/event-stream`)
@@ -299,7 +299,7 @@ func TestLLMChatOpenAIReasoningContent(t *testing.T) {
 	}
 }
 
-/** 验证 NDJSON 与 SSE 都原样上报工具调用 */
+/** 验证 NDJSON 与 SSE 都原样上报工具调用 by:Leftyer dt:2024-08-06 */
 func TestLLMChatStreamToolCalls(t *testing.T) {
 	for _, provider := range []string{llmProviderOllama, `deepseek`} {
 		t.Run(provider, func(t *testing.T) {
@@ -334,7 +334,7 @@ func TestLLMChatStreamToolCalls(t *testing.T) {
 	}
 }
 
-/** 验证服务端无用量时按消息与回复字符数估算 */
+/** 验证服务端无用量时按消息与回复字符数估算 by:Leftyer dt:2024-08-06 */
 func TestLLMChatEstimatesUsage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintln(w, `{"message":{"content":"好"},"done":true,"done_reason":"stop"}`)
@@ -349,7 +349,7 @@ func TestLLMChatEstimatesUsage(t *testing.T) {
 	}
 }
 
-/** 验证线上模型库与前端约定的小写字段契约 */
+/** 验证线上模型库与前端约定的小写字段契约 by:Leftyer dt:2024-08-06 */
 func TestLLMOnlineModelsJSONContract(t *testing.T) {
 	raw, err := json.Marshal(morekit.LLMOnlineModelsResult{List: []string{`qwen3`}, HasMore: true})
 	if err != nil {
@@ -361,7 +361,7 @@ func TestLLMOnlineModelsJSONContract(t *testing.T) {
 	}
 }
 
-/** 验证 reasoning_effort=off 时请求体携带关闭思考的多厂商兼容字段 */
+/** 验证 reasoning_effort=off 时请求体携带关闭思考的多厂商兼容字段 by:Leftyer dt:2024-08-06 */
 func TestLLMChatOpenAIDisableThinking(t *testing.T) {
 	var body map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -1,4 +1,4 @@
-/** main_encryption.go 加密子命令 */
+/** main_encryption.go 加密子命令 by:Leftyer dt:2024-08-06 */
 
 package main
 
@@ -10,7 +10,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/**验证必需参数 */
+/**验证必需参数 by:Leftyer dt:2024-08-06 */
 func need(usage string, vals ...string) {
 	for _, v := range vals {
 		if v == `` {
@@ -20,7 +20,7 @@ func need(usage string, vals ...string) {
 	}
 }
 
-/** 出错时退出 */
+/** 出错时退出 by:Leftyer dt:2024-08-06 */
 func must(label string, err error) {
 	if err != nil {
 		fmt.Println(label, `err:`, err)
@@ -28,13 +28,13 @@ func must(label string, err error) {
 	}
 }
 
-/** 是 -c 的帮助文案，新增算法时必须在这里追加，否则用户看不到该子命令 */
+/** 是 -c 的帮助文案，新增算法时必须在这里追加，否则用户看不到该子命令 by:Leftyer dt:2024-08-06 */
 const encryptionSubCommands = `sub-command: enc-md5|enc-sha1|enc-sha256|enc-sha512|enc-hmac-sha256|enc-hmac-sha512|
 enc-base64|dec-base64|enc-base64url|dec-base64url|enc-url|dec-url|
 enc-aes-gcm|dec-aes-gcm|enc-aes-cbc|dec-aes-cbc|enc-des|dec-des|enc-rsa-gen|enc-rsa-enc|
 dec-rsa|enc-rsa-sign|enc-rsa-verify|enc-arg2id|ver-arg2id|enc-bcrypt|ver-bcrypt`
 
-/** 所有加密/哈希/编码操作的子命令分发器 */
+/** 所有加密/哈希/编码操作的子命令分发器 by:Leftyer dt:2024-08-06 */
 func runEncryption(fs *flag.FlagSet) {
 	var (
 		cmd    = fs.String(`c`, ``, encryptionSubCommands)
@@ -49,7 +49,7 @@ func runEncryption(fs *flag.FlagSet) {
 
 	switch *cmd {
 
-	/**-------------------- Hash Begin -------------------- */
+	/**-------------------- Hash Begin -------------------- by:Leftyer dt:2024-08-06 */
 	case `enc-md5`:
 		need(`enc-md5: need -s string`, *str)
 		fmt.Println(`md5 →`, morekit.EncMd5(*str))
@@ -73,9 +73,9 @@ func runEncryption(fs *flag.FlagSet) {
 	case `enc-hmac-sha512`:
 		need(`enc-hmac-sha512: need -s string -k key`, *str, *key)
 		fmt.Println(`hmac-sha512 →`, morekit.EncHmacSha512(*str, *key))
-	/**-------------------- Hash End -------------------- */
+	/**-------------------- Hash End -------------------- by:Leftyer dt:2024-08-06 */
 
-	/**-------------------- Encoding Begin -------------------- */
+	/**-------------------- Encoding Begin -------------------- by:Leftyer dt:2024-08-06 */
 	case `enc-base64`:
 		need(`enc-base64: need -s string`, *str)
 		fmt.Println(`base64 →`, morekit.EncBase64Encode(*str))
@@ -105,9 +105,9 @@ func runEncryption(fs *flag.FlagSet) {
 		out, err := morekit.EncUrlDecode(*str)
 		must(`dec-url`, err)
 		fmt.Println(`dec-url →`, out)
-	/**-------------------- Encoding End -------------------- */
+	/**-------------------- Encoding End -------------------- by:Leftyer dt:2024-08-06 */
 
-	/**-------------------- Symmetric Encryption Begin -------------------- */
+	/**-------------------- Symmetric Encryption Begin -------------------- by:Leftyer dt:2024-08-06 */
 	case `enc-aes-gcm`:
 		need(`enc-aes-gcm: need -s plaintext -k key(16/24/32 bytes)`, *str, *key)
 		out, err := morekit.EncAesGcmEncrypt(*str, *key)
@@ -143,9 +143,9 @@ func runEncryption(fs *flag.FlagSet) {
 		out, err := morekit.EncDesDecrypt(*str, *key)
 		must(`dec-des`, err)
 		fmt.Println(`dec-des →`, out)
-	/**-------------------- Symmetric Encryption End -------------------- */
+	/**-------------------- Symmetric Encryption End -------------------- by:Leftyer dt:2024-08-06 */
 
-	/**-------------------- RSA Begin -------------------- */
+	/**-------------------- RSA Begin -------------------- by:Leftyer dt:2024-08-06 */
 	case `enc-rsa-gen`:
 		pri, pub, err := morekit.EncRsaGenerateKey(*bits)
 		must(`enc-rsa-gen`, err)
@@ -179,9 +179,9 @@ func runEncryption(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println(`rsa-verify → true`)
-	/**-------------------- RSA End -------------------- */
+	/**-------------------- RSA End -------------------- by:Leftyer dt:2024-08-06 */
 
-	/**-------------------- Password Hash Begin -------------------- */
+	/**-------------------- Password Hash Begin -------------------- by:Leftyer dt:2024-08-06 */
 	case `enc-arg2id`:
 		need(`enc-arg2id: need -s password`, *str)
 		out, err := morekit.EncArgon2idHash(*str)
@@ -210,7 +210,7 @@ func runEncryption(fs *flag.FlagSet) {
 			os.Exit(1)
 		}
 		fmt.Println(`bcrypt-verify → true`)
-	/**-------------------- Password Hash End -------------------- */
+	/**-------------------- Password Hash End -------------------- by:Leftyer dt:2024-08-06 */
 
 	default:
 		fmt.Println(`encryption: need -c <cmd>

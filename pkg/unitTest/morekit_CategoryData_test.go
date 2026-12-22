@@ -1,4 +1,4 @@
-/** morekit_CategoryData_test.go 同域测试合并 */
+/** morekit_CategoryData_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -14,7 +14,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 建一张动态表并写入 n 行，返回表名 */
+/** 建一张动态表并写入 n 行，返回表名 by:Leftyer dt:2024-08-06 */
 func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 	t.Helper()
 	morekit.SetCategoryColumnMap(map[string][]kitrepository.ColumnMeta{tag: {{Key: `name`, Title: `名称`, Type: `string`}}})
@@ -25,7 +25,7 @@ func kitSeedDynTable(t *testing.T, ctx context.Context, tag string, n int) {
 	}
 }
 
-/** 宿主传超大 pageSize 时按 500 封顶，不把整表拉进内存 */
+/** 宿主传超大 pageSize 时按 500 封顶，不把整表拉进内存 by:Leftyer dt:2024-08-06 */
 func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -47,7 +47,7 @@ func TestGetCategoryDataPageSizeCapped(t *testing.T) {
 	}
 }
 
-/** 编辑不存在的记录必须报错，不能返回假成功 */
+/** 编辑不存在的记录必须报错，不能返回假成功 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataMissingRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -61,7 +61,7 @@ func TestEditCategoryDataMissingRow(t *testing.T) {
 	}
 }
 
-/** 已软删的行不能再被编辑 */
+/** 已软删的行不能再被编辑 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -75,7 +75,7 @@ func TestEditCategoryDataRejectsDeletedRow(t *testing.T) {
 	}
 }
 
-/** 多选里带重复 id 时按去重后的行数比可见行数，不能整体报错 */
+/** 多选里带重复 id 时按去重后的行数比可见行数，不能整体报错 by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -93,7 +93,7 @@ func TestRemoveCategoryDataDedupIDs(t *testing.T) {
 	}
 }
 
-/** 取动态表首行 id */
+/** 取动态表首行 id by:Leftyer dt:2024-08-06 */
 func kitDynFirstID(t *testing.T, ctx context.Context, tag string) string {
 	t.Helper()
 	var id string
@@ -103,7 +103,7 @@ func kitDynFirstID(t *testing.T, ctx context.Context, tag string) string {
 	return id
 }
 
-/** 单行删除必须真的把 isdeleted 置 1 并刷新 utime */
+/** 单行删除必须真的把 isdeleted 置 1 并刷新 utime by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -128,7 +128,7 @@ func TestRemoveCategoryDataAffectsRow(t *testing.T) {
 	}
 }
 
-/** 带工区时不能越过工区删别的数据 */
+/** 带工区时不能越过工区删别的数据 by:Leftyer dt:2024-08-06 */
 func TestRemoveCategoryDataScopedByWorkspace(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -146,7 +146,7 @@ func TestRemoveCategoryDataScopedByWorkspace(t *testing.T) {
 	}
 }
 
-/** 取动态表首行的完整映射，供整行回传场景使用 */
+/** 取动态表首行的完整映射，供整行回传场景使用 by:Leftyer dt:2024-08-06 */
 func kitDynRow(t *testing.T, ctx context.Context, tag string) map[string]any {
 	t.Helper()
 	res := kitrepository.GetCategoryDataList(ctx, tag, 1, 10, ``, ``)
@@ -164,7 +164,7 @@ func kitDynRow(t *testing.T, ctx context.Context, tag string) map[string]any {
 	return list[0]
 }
 
-/** 宿主整行回传时 id/ctime/isdeleted 不能进 SET 子句 */
+/** 宿主整行回传时 id/ctime/isdeleted 不能进 SET 子句 by:Leftyer dt:2024-08-06 */
 func TestEditCategoryDataIgnoresReservedColumns(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -192,7 +192,7 @@ func TestEditCategoryDataIgnoresReservedColumns(t *testing.T) {
 	}
 }
 
-/** 新增不能往调用方的 map 里塞 id/ctime 等审计列 */
+/** 新增不能往调用方的 map 里塞 id/ctime 等审计列 by:Leftyer dt:2024-08-06 */
 func TestAddCategoryDataKeepsCallerMap(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -206,7 +206,7 @@ func TestAddCategoryDataKeepsCallerMap(t *testing.T) {
 	}
 }
 
-/** 同一秒写入的多行，翻页结果必须稳定且不重复 */
+/** 同一秒写入的多行，翻页结果必须稳定且不重复 by:Leftyer dt:2024-08-06 */
 func TestCategoryPageOrderStable(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -236,7 +236,7 @@ func TestCategoryPageOrderStable(t *testing.T) {
 	}
 }
 
-/** 宿主回传 "ID"/"Workspace" 这类大小写变体不能建表失败，也不能覆盖仓储生成的值 */
+/** 宿主回传 "ID"/"Workspace" 这类大小写变体不能建表失败，也不能覆盖仓储生成的值 by:Leftyer dt:2024-08-06 */
 func TestCategoryAddCaseInsensitiveReserved(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
@@ -261,7 +261,7 @@ func TestCategoryAddCaseInsensitiveReserved(t *testing.T) {
 	}
 }
 
-/** 导出的 JSON 带着 workspace/id 再导入不能报“字段不匹配” */
+/** 导出的 JSON 带着 workspace/id 再导入不能报“字段不匹配” by:Leftyer dt:2024-08-06 */
 func TestCategoryImportRoundTripExport(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)

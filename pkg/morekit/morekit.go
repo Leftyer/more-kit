@@ -1,4 +1,4 @@
-/** morekit.go 核心 */
+/** morekit.go 核心 by:Leftyer dt:2024-08-06 */
 
 package morekit
 
@@ -13,28 +13,28 @@ import (
 )
 
 type (
-	/** 支持 YAML 时长字符串与纳秒整数 */
+	/** 支持 YAML 时长字符串与纳秒整数 by:Leftyer dt:2024-08-06 */
 	Duration = kityaml.Duration
 
-	/** Entity-APIResult */
+	/** Entity-APIResult by:Leftyer dt:2024-08-06 */
 	APIResult = kitutility.APIResult
 
-	/** Entity-BaseIdEntity */
+	/** Entity-BaseIdEntity by:Leftyer dt:2024-08-06 */
 	BaseIdEntity = kitutility.BaseIdEntity
 
-	/** Entity-BasePageEntity */
+	/** Entity-BasePageEntity by:Leftyer dt:2024-08-06 */
 	BasePageEntity = kitutility.BasePageEntity
 
-	/** Entity-BaseEntity */
+	/** Entity-BaseEntity by:Leftyer dt:2024-08-06 */
 	BaseEntity = kitutility.BaseEntity
 
-	/** Entity-PageResult */
+	/** Entity-PageResult by:Leftyer dt:2024-08-06 */
 	PageResult[T any] = kitutility.PageResult[T]
 )
 
-/** morekit_api_reply.go 门面对外统一的 API 回复文案与排序默认值 */
+/** morekit_api_reply.go 门面对外统一的 API 回复文案与排序默认值 by:Leftyer dt:2024-08-06 */
 
-/** 回复文案在 20 多个服务门面里重复出现，统一在此维护，避免同一动作在不同接口返回不同措辞 */
+/** 回复文案在 20 多个服务门面里重复出现，统一在此维护，避免同一动作在不同接口返回不同措辞 by:Leftyer dt:2024-08-06 */
 const (
 	msgQueryOK       = `查询成功`
 	msgCreateOK      = `新增成功`
@@ -44,14 +44,14 @@ const (
 	msgFetchOK       = `获取成功`
 )
 
-/** 列表查询的默认排序列与方向，DB 列名是 snake_case，不能改成驼峰 */
+/** 列表查询的默认排序列与方向，DB 列名是 snake_case，不能改成驼峰 by:Leftyer dt:2024-08-06 */
 const (
 	colCTime  = `ctime`
 	orderAsc  = `asc`
 	orderDesc = `desc`
 )
 
-/** 各业务实体在 CRUD 门面中的统一名称，避免同文件内多次重复中文字面量 */
+/** 各业务实体在 CRUD 门面中的统一名称，避免同文件内多次重复中文字面量 by:Leftyer dt:2024-08-06 */
 const (
 	entityApprovalFlow     = `审批链`
 	entityApprovalFlowNode = `审批链节点`
@@ -59,21 +59,21 @@ const (
 	entitySysLog           = `日志`
 )
 
-/** morekit_version.go 当前版本写入 sys_dict */
+/** morekit_version.go 当前版本写入 sys_dict by:Leftyer dt:2024-08-06 */
 
-/** 版本字典行的固定主键与键名 */
+/** 版本字典行的固定主键与键名 by:Leftyer dt:2024-08-06 */
 const (
 	versionDictID  = `01KZZBE993ZS327WF0SNHW1X7A`
 	versionDictKey = `CurrtVersion`
 )
 
-/** 是 sys_* 与业务表审计时间字段的统一格式，全仓唯一真源，禁止再写字面量 */
+/** 是 sys_* 与业务表审计时间字段的统一格式，全仓唯一真源，禁止再写字面量 by:Leftyer dt:2026-12-15 */
 const TimeLayout = kitrepository.TimeLayout
 
-/** 返回 TimeLayout 格式的当前时间，替代各处 time.Now().Format 字面量 */
+/** 返回 TimeLayout 格式的当前时间，替代各处 time.Now().Format 字面量 by:Leftyer dt:2026-12-15 */
 func Now() string { return time.Now().Format(TimeLayout) }
 
-/** 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 */
+/** 将当前版本幂等写入 sys_dict(CurrtVersion)，PostgreSQL/SQLite 通用；空版本直接拒绝 by:Leftyer dt:2024-08-06 */
 func DBUpVersion(ctx context.Context, db DBer, version string) error {
 	if version == `` {
 		return fmt.Errorf(`当前版本不能为空`)

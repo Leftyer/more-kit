@@ -1,4 +1,4 @@
-/** cors.go 跨域配置：* 走 AllowAllOrigins，其余按白名单 */
+/** cors.go 跨域配置：* 走 AllowAllOrigins，其余按白名单 by:Leftyer dt:2024-08-06 */
 
 package morehttp
 
@@ -8,7 +8,7 @@ import (
 	"github.com/gin-contrib/cors"
 )
 
-/** 生成跨域配置 */
+/** 生成跨域配置 by:Leftyer dt:2024-08-06 */
 func BuildCORS(origins []string) cors.Config {
 	conf := cors.Config{
 		AllowMethods:  []string{`GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`},

@@ -1,4 +1,4 @@
-/** morekit_Encoding_test.go 同域测试合并 */
+/** morekit_Encoding_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -18,16 +18,16 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** TestUnit-DecodeText */
+/** TestUnit-DecodeText by:Leftyer dt:2024-08-06 */
 func TestDecodeText(t *testing.T) {
 	fmt.Println(`========== TestDecodeText Begin ==========`)
 
-	/** UTF-8 带 BOM */
+	/** UTF-8 带 BOM by:Leftyer dt:2024-08-06 */
 	if s, err := morekit.DecodeText([]byte{0xEF, 0xBB, 0xBF, 'h', 'i'}); err != nil || s != `hi` {
 		t.Fatalf(`UTF-8 BOM 解码失败: %q, %v`, s, err)
 	}
 
-	/** GBK 中文 round-trip */
+	/** GBK 中文 round-trip by:Leftyer dt:2024-08-06 */
 	gbk, err := morekit.EncodeGBK(`中文测试`)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +40,7 @@ func TestDecodeText(t *testing.T) {
 	fmt.Println(`========== TestDecodeText End ==========`)
 }
 
-/** TestUnit-EncodeGBK */
+/** TestUnit-EncodeGBK by:Leftyer dt:2024-08-06 */
 func TestEncodeGBK(t *testing.T) {
 	fmt.Println(`========== TestEncodeGBK Begin ==========`)
 	b, err := morekit.EncodeGBK(`中文`)
@@ -51,7 +51,7 @@ func TestEncodeGBK(t *testing.T) {
 	fmt.Println(`========== TestEncodeGBK End ==========`)
 }
 
-/** 按给定字节序把字符串编成 UTF-16 码元，并在头部拼上对应 BOM */
+/** 按给定字节序把字符串编成 UTF-16 码元，并在头部拼上对应 BOM by:Leftyer dt:2024-08-06 */
 func kitUTF16Bytes(s string, order binary.ByteOrder) []byte {
 	units := utf16.Encode([]rune(s))
 	raw := make([]byte, 2+len(units)*2)
@@ -66,7 +66,7 @@ func kitUTF16Bytes(s string, order binary.ByteOrder) []byte {
 	return raw
 }
 
-/** 记事本“Unicode”与“Unicode big endian”两种 BOM 都要解出原文 */
+/** 记事本“Unicode”与“Unicode big endian”两种 BOM 都要解出原文 by:Leftyer dt:2024-08-06 */
 func TestDecodeTextUTF16BOM(t *testing.T) {
 	const want = `中文测试 A1`
 	for _, order := range []binary.ByteOrder{binary.LittleEndian, binary.BigEndian} {
@@ -80,7 +80,7 @@ func TestDecodeTextUTF16BOM(t *testing.T) {
 	}
 }
 
-/** UTF-16 主体字节数为奇数时必须报错，不能悄悄丢弃末尾字节 */
+/** UTF-16 主体字节数为奇数时必须报错，不能悄悄丢弃末尾字节 by:Leftyer dt:2024-08-06 */
 func TestDecodeTextUTF16OddBytes(t *testing.T) {
 	raw := append([]byte{0xFF, 0xFE}, []byte(`abc`)...)
 	if _, err := morekit.DecodeText(raw); err == nil {
@@ -88,10 +88,10 @@ func TestDecodeTextUTF16OddBytes(t *testing.T) {
 	}
 }
 
-/** 语言探测用例固定跑在 windows 分支上 */
+/** 语言探测用例固定跑在 windows 分支上 by:Leftyer dt:2024-08-06 */
 const langOSWindows = `windows`
 
-/** 创建仅供定位测试使用的平台 Go 可执行文件占位 */
+/** 创建仅供定位测试使用的平台 Go 可执行文件占位 by:Leftyer dt:2024-08-06 */
 func writeFakeGo(t *testing.T, dir string) string {
 	t.Helper()
 	name := `go`
@@ -108,7 +108,7 @@ func writeFakeGo(t *testing.T, dir string) string {
 	return path
 }
 
-/** 验证 PATH 命中优先于 GOROOT */
+/** 验证 PATH 命中优先于 GOROOT by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandPATH(t *testing.T) {
 	dir := t.TempDir()
 	want := writeFakeGo(t, dir)
@@ -120,7 +120,7 @@ func TestLangFindGoCommandPATH(t *testing.T) {
 	}
 }
 
-/** 验证 PATH 未命中时读取显式 GOROOT */
+/** 验证 PATH 未命中时读取显式 GOROOT by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandGOROOT(t *testing.T) {
 	root := t.TempDir()
 	want := writeFakeGo(t, filepath.Join(root, `bin`))
@@ -132,7 +132,7 @@ func TestLangFindGoCommandGOROOT(t *testing.T) {
 	}
 }
 
-/** 验证 PATH 与 GOROOT 未命中后使用 Windows 默认目录 */
+/** 验证 PATH 与 GOROOT 未命中后使用 Windows 默认目录 by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandDefault(t *testing.T) {
 	if runtime.GOOS != langOSWindows {
 		t.Skip(`当前用例验证 Windows 默认目录分支`)
@@ -149,7 +149,7 @@ func TestLangFindGoCommandDefault(t *testing.T) {
 	}
 }
 
-/** 验证全部未命中时返回包含 PATH 或 GOROOT 的错误 */
+/** 验证全部未命中时返回包含 PATH 或 GOROOT 的错误 by:Leftyer dt:2024-08-06 */
 func TestLangFindGoCommandNotFound(t *testing.T) {
 	if runtime.GOOS != langOSWindows {
 		t.Skip(`当前用例通过清空 Windows 环境变量构造全部未命中`)
@@ -165,7 +165,7 @@ func TestLangFindGoCommandNotFound(t *testing.T) {
 	}
 }
 
-/** 把 PKCS1 私钥转成 openssl genpkey 风格的 PKCS8 PEM */
+/** 把 PKCS1 私钥转成 openssl genpkey 风格的 PKCS8 PEM by:Leftyer dt:2024-08-06 */
 func encPKCS8PEM(t *testing.T, priPEM string) string {
 	t.Helper()
 	block, _ := pem.Decode([]byte(priPEM))
@@ -183,7 +183,7 @@ func encPKCS8PEM(t *testing.T, priPEM string) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: `PRIVATE KEY`, Bytes: der}))
 }
 
-/** 生成 "RSA PUBLIC KEY" 块，老工具链出的就是这种 */
+/** 生成 "RSA PUBLIC KEY" 块，老工具链出的就是这种 by:Leftyer dt:2024-08-06 */
 func encPKCS1PubPEM(t *testing.T, priPEM string) string {
 	t.Helper()
 	block, _ := pem.Decode([]byte(priPEM))
@@ -194,7 +194,7 @@ func encPKCS1PubPEM(t *testing.T, priPEM string) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: `RSA PUBLIC KEY`, Bytes: x509.MarshalPKCS1PublicKey(&key.PublicKey)}))
 }
 
-/** 签名与解密必须用同一套私钥解析，PKCS8 不能只验解密 */
+/** 签名与解密必须用同一套私钥解析，PKCS8 不能只验解密 by:Leftyer dt:2024-08-06 */
 func TestKitEncryptionRSASignPKCS8(t *testing.T) {
 	pri, pub, err := kitencryption.RsaGenerateKey(2048)
 	if err != nil {
@@ -217,7 +217,7 @@ func TestKitEncryptionRSASignPKCS8(t *testing.T) {
 	}
 }
 
-/** PKCS1 公钥块也要能加密与验签，不能只认 PKIX */
+/** PKCS1 公钥块也要能加密与验签，不能只认 PKIX by:Leftyer dt:2024-08-06 */
 func TestKitEncryptionRSAPKCS1Pub(t *testing.T) {
 	pri, pub, err := kitencryption.RsaGenerateKey(2048)
 	if err != nil {
@@ -243,7 +243,7 @@ func TestKitEncryptionRSAPKCS1Pub(t *testing.T) {
 	}
 }
 
-/** 非 argon2id 变体要明确报错，不能笼统当成密码错 */
+/** 非 argon2id 变体要明确报错，不能笼统当成密码错 by:Leftyer dt:2024-08-06 */
 func TestKitEncryptionArgon2RejectsVariant(t *testing.T) {
 	hash, err := kitencryption.Argon2idHash(`pwd`)
 	if err != nil {

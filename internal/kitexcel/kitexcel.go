@@ -1,4 +1,4 @@
-/** kitexcel.go Excel 导出辅助 */
+/** kitexcel.go Excel 导出辅助 by:Leftyer dt:2024-08-06 */
 
 package kitexcel
 
@@ -8,7 +8,7 @@ import (
 	excelize "github.com/xuri/excelize/v2"
 )
 
-/** 新建工作簿，写入目标工作表并在 A1 起写表头 */
+/** 新建工作簿，写入目标工作表并在 A1 起写表头 by:Leftyer dt:2024-08-06 */
 func NewFile(sheet string, header []any) *excelize.File {
 	f := excelize.NewFile()
 	if sheet == `` || sheet == `Sheet1` {
@@ -26,7 +26,7 @@ func NewFile(sheet string, header []any) *excelize.File {
 	return f
 }
 
-/** 设置单列列宽 */
+/** 设置单列列宽 by:Leftyer dt:2024-08-06 */
 func SetColWidth(f *excelize.File, sheet string, col, width int) {
 	if col <= 0 || width <= 0 {
 		return
@@ -38,12 +38,12 @@ func SetColWidth(f *excelize.File, sheet string, col, width int) {
 	_ = f.SetColWidth(sheet, colName, colName, float64(width))
 }
 
-/** 从 A 列写入一行数据 */
+/** 从 A 列写入一行数据 by:Leftyer dt:2024-08-06 */
 func SetRow(f *excelize.File, sheet string, row int, vals []any) error {
 	return f.SetSheetRow(sheet, fmt.Sprintf(`A%d`, row), &vals)
 }
 
-/** 经缓冲区把工作簿序列化成字节 */
+/** 经缓冲区把工作簿序列化成字节 by:Leftyer dt:2024-08-06 */
 func WriteBytes(f *excelize.File) ([]byte, error) {
 	buf, err := f.WriteToBuffer()
 	if err != nil {
@@ -52,7 +52,7 @@ func WriteBytes(f *excelize.File) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-/** 一步出 xlsx 字节 */
+/** 一步出 xlsx 字节 by:Leftyer dt:2024-08-06 */
 func Build(sheet string, header []any, rows [][]any, widths []int) ([]byte, error) {
 	if sheet == `` {
 		sheet = `Sheet1`
@@ -75,7 +75,7 @@ func Build(sheet string, header []any, rows [][]any, widths []int) ([]byte, erro
 	return WriteBytes(f)
 }
 
-/** 按实际行列回写工作表 dimension，缺失会让 read_only 模式只读到首行 */
+/** 按实际行列回写工作表 dimension，缺失会让 read_only 模式只读到首行 by:Leftyer dt:2024-08-06 */
 func setDimension(f *excelize.File, sheet string, cols, lastRow int) {
 	if cols < 1 || lastRow < 1 {
 		return

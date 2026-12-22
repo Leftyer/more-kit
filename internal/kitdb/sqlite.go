@@ -1,4 +1,4 @@
-/** sqlite.go SQLite 驱动适配层 */
+/** sqlite.go SQLite 驱动适配层 by:Leftyer dt:2024-08-06 */
 
 package kitdb
 
@@ -18,10 +18,10 @@ import (
 	_ "github.com/thinkgos/go-sqlcipher"
 )
 
-/** 历史全生态库口令：仅用于打开存量库并原子换钥，禁止新库使用 */
+/** 历史全生态库口令：仅用于打开存量库并原子换钥，禁止新库使用 by:Leftyer dt:2026-12-20 */
 const legacyDBPassword = kitencryption.LegacyKey
 
-/** 库口令解析：历史常量换成机器主密钥，其余原样透传 */
+/** 库口令解析：历史常量换成机器主密钥，其余原样透传 by:Leftyer dt:2026-12-20 */
 func resolveDBPassword(password string) (string, error) {
 	if password != legacyDBPassword {
 		return password, nil
@@ -29,18 +29,18 @@ func resolveDBPassword(password string) (string, error) {
 	return kitencryption.MachineKeyHex()
 }
 
-/** 表名白名单 */
+/** 表名白名单 by:Leftyer dt:2024-08-06 */
 var tableNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-/** 数据库名白名单 */
+/** 数据库名白名单 by:Leftyer dt:2024-08-06 */
 var dbNamePattern = regexp.MustCompile(`^[A-Za-z0-9_\-]+$`)
 
-/** SQLite 连接持有者 */
+/** SQLite 连接持有者 by:Leftyer dt:2024-08-06 */
 type sqliteDB struct {
 	db *sql.DB
 }
 
-/** 拼装连接串 */
+/** 拼装连接串 by:Leftyer dt:2024-08-06 */
 func buildDsn(dbPath, dbName, password string) string {
 	dsn := filepath.Join(dbPath, dbName+`.db`)
 	if password != `` {
@@ -50,7 +50,7 @@ func buildDsn(dbPath, dbName, password string) string {
 	return dsn + `?_journal_mode=WAL&_busy_timeout=5000`
 }
 
-/** 打开 SQLite 库并按需建目录 */
+/** 打开 SQLite 库并按需建目录 by:Leftyer dt:2024-08-06 */
 func openSQLite(cfg DBConfig) (DBer, error) {
 	if cfg.DBName == `` {
 		return nil, fmt.Errorf(`SQLite 数据库名不能为空`)
@@ -100,7 +100,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	if effective == legacyDBPassword {
 		return nil, fmt.Errorf(`打开 SQLite 库失败: %w`, probeErr)
 	}
-	/** 存量库仍是历史口令：用历史口令打开后原子换钥，换钥失败必须上抛，不能静默留在旧钥 */
+	/** 存量库仍是历史口令：用历史口令打开后原子换钥，换钥失败必须上抛，不能静默留在旧钥 by:Leftyer dt:2026-12-20 */
 	legacyDB, err := openSQLiteHandle(cfg, dbPath, legacyDBPassword)
 	if err != nil {
 		return nil, err
@@ -125,7 +125,7 @@ func openSQLite(cfg DBConfig) (DBer, error) {
 	return db, nil
 }
 
-/** 连接串里的口令会被驱动带进错误文本，返回前必须抹掉，否则日志即泄漏源 */
+/** 连接串里的口令会被驱动带进错误文本，返回前必须抹掉，否则日志即泄漏源 by:Leftyer dt:2026-12-20 */
 func redactDBError(err error, password string) error {
 	if err == nil || password == `` {
 		return nil
@@ -135,13 +135,13 @@ func redactDBError(err error, password string) error {
 	return fmt.Errorf(`%s`, strings.ReplaceAll(msg, key, `***`))
 }
 
-/** 校验口令能否真正打开库：Ping 不校验密钥，必须读一次 sqlite_master */
+/** 校验口令能否真正打开库：Ping 不校验密钥，必须读一次 sqlite_master by:Leftyer dt:2026-12-20 */
 func probeSQLite(ctx context.Context, db *sql.DB) error {
 	var n int
 	return db.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master`).Scan(&n)
 }
 
-/** 按口令开一个 sqlite 句柄并设置连接池参数 */
+/** 按口令开一个 sqlite 句柄并设置连接池参数 by:Leftyer dt:2026-12-20 */
 func openSQLiteHandle(cfg DBConfig, dbPath, password string) (*sqliteDB, error) {
 	db, err := sql.Open(`sqlite3`, buildDsn(dbPath, cfg.DBName, password))
 	if err != nil {
@@ -161,14 +161,14 @@ func openSQLiteHandle(cfg DBConfig, dbPath, password string) (*sqliteDB, error) 
 	return &sqliteDB{db: db}, nil
 }
 
-/** SQLCipher 换钥：与 _pragma_key 同口径传 hex 口令，写完由调用方重开复核 */
+/** SQLCipher 换钥：与 _pragma_key 同口径传 hex 口令，写完由调用方重开复核 by:Leftyer dt:2026-12-20 */
 func rekeySQLite(ctx context.Context, db *sql.DB, password string) error {
 	key := strings.ReplaceAll(hex.EncodeToString([]byte(password)), `'`, `''`)
 	_, err := db.ExecContext(ctx, `PRAGMA rekey = '`+key+`'`)
 	return err
 }
 
-/** 只读安装目录下的兜底数据目录 */
+/** 只读安装目录下的兜底数据目录 by:Leftyer dt:2024-08-06 */
 func defaultSQLiteDir() string {
 	dir, err := os.UserConfigDir()
 	if err != nil || dir == `` {
@@ -177,10 +177,10 @@ func defaultSQLiteDir() string {
 	return filepath.Join(dir, `morekit`, `data`)
 }
 
-/** sqliteDB.Raw 返回底层 *sql.DB */
+/** sqliteDB.Raw 返回底层 *sql.DB by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Raw() any { return d.db }
 
-/** 把 WAL 归并进主库 */
+/** 把 WAL 归并进主库 by:Leftyer dt:2024-08-06 */
 func Checkpoint(ctx context.Context, db DBer) error {
 	var busy, logPages, checked int
 	if err := db.QueryRow(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &logPages, &checked); err != nil {
@@ -192,7 +192,7 @@ func Checkpoint(ctx context.Context, db DBer) error {
 	return nil
 }
 
-/** sqliteDB.Close 关库 */
+/** sqliteDB.Close 关库 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Close() error {
 	if err := Checkpoint(context.Background(), d); err != nil && logger != nil {
 		logger(`[DB][Close] %v`, err)
@@ -200,12 +200,12 @@ func (d *sqliteDB) Close() error {
 	return d.db.Close()
 }
 
-/** 只读查询能力 */
+/** 只读查询能力 by:Leftyer dt:2024-08-06 */
 type sqlQueryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-/** 取全部用户表名 */
+/** 取全部用户表名 by:Leftyer dt:2024-08-06 */
 func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
 	rows, err := q.QueryContext(ctx, `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
 	if err != nil {
@@ -224,7 +224,7 @@ func sqliteTableNames(ctx context.Context, q sqlQueryer) ([]string, error) {
 	return list, rows.Err()
 }
 
-/** 用 pragma table_info 取列元信息 */
+/** 用 pragma table_info 取列元信息 by:Leftyer dt:2024-08-06 */
 func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]ColumnInfo, error) {
 	if !tableNamePattern.MatchString(tbl) {
 		return nil, fmt.Errorf(`无效的表名 %q`, tbl)
@@ -252,27 +252,27 @@ func sqliteTableColumns(ctx context.Context, q sqlQueryer, tbl string) ([]Column
 	return list, rows.Err()
 }
 
-/** sqliteDB.GetTableNames 取全部用户表名 */
+/** sqliteDB.GetTableNames 取全部用户表名 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) GetTableNames(ctx context.Context) ([]string, error) {
 	return sqliteTableNames(ctx, d.db)
 }
 
-/** sqliteDB.GetTableColumns 用 pragma table_info 取列元信息 */
+/** sqliteDB.GetTableColumns 用 pragma table_info 取列元信息 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) GetTableColumns(ctx context.Context, tbl string) ([]ColumnInfo, error) {
 	return sqliteTableColumns(ctx, d.db, tbl)
 }
 
-/** sqliteDB.Exec 执行写语句 */
+/** sqliteDB.Exec 执行写语句 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Exec(ctx context.Context, query string, args ...any) (DBResult, error) {
 	return d.db.ExecContext(ctx, query, args...)
 }
 
-/** sqliteDB.Query 执行查询 */
+/** sqliteDB.Query 执行查询 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) Query(ctx context.Context, query string, args ...any) (Rows, error) {
 	return d.db.QueryContext(ctx, query, args...)
 }
 
-/** sqliteDB.QueryRow 查询单行 */
+/** sqliteDB.QueryRow 查询单行 by:Leftyer dt:2024-08-06 */
 func (d *sqliteDB) QueryRow(ctx context.Context, query string, args ...any) Row {
 	return d.db.QueryRowContext(ctx, query, args...)
 }

@@ -1,4 +1,4 @@
-/** morekit_Template_test.go 同域测试合并 */
+/** morekit_Template_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -12,7 +12,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** TestUnit-TplLoad */
+/** TestUnit-TplLoad by:Leftyer dt:2024-08-06 */
 func TestTplLoad(t *testing.T) {
 	fmt.Println(`========== TestTplLoad Begin ==========`)
 	tplFile := filepath.Join(tmp, `test.tpl`)
@@ -41,7 +41,7 @@ func TestTplLoad(t *testing.T) {
 	fmt.Println(`========== TestTplLoad End ==========`)
 }
 
-/** TestBenchmark-TplLoad */
+/** TestBenchmark-TplLoad by:Leftyer dt:2024-08-06 */
 func BenchmarkTplLoad(b *testing.B) {
 	fmt.Println(`========== BenchmarkTplLoad Begin ==========`)
 
@@ -63,7 +63,7 @@ func BenchmarkTplLoad(b *testing.B) {
 	fmt.Println(`========== BenchmarkTplLoad End ==========`)
 }
 
-/** 验证代码块剥离、未闭合拒绝和占位符拦截 */
+/** 验证代码块剥离、未闭合拒绝和占位符拦截 by:Leftyer dt:2024-08-06 */
 func TestTextEditParse(t *testing.T) {
 	raw := "```json\n{\"edits\":[{\"mode\":\"replace\",\"old\":\"old\",\"new\":\"new\"}]}\n```"
 	edits, err := morekit.TextEditParse(raw)
@@ -79,7 +79,7 @@ func TestTextEditParse(t *testing.T) {
 	}
 }
 
-/** 验证唯一锚点冲突、精确替换与 append 幂等 */
+/** 验证唯一锚点冲突、精确替换与 append 幂等 by:Leftyer dt:2024-08-06 */
 func TestTextEditApply(t *testing.T) {
 	conflict := []morekit.TextEdit{{Mode: `replace`, Old: `same`, New: fileNewDir}}
 	if _, _, err := morekit.TextEditApply([]byte(`same same`), conflict); err == nil || !strings.Contains(err.Error(), `出现 2 次`) {
@@ -96,7 +96,7 @@ func TestTextEditApply(t *testing.T) {
 	}
 }
 
-/** 验证纯新增任务禁止 replace，并允许合法 append */
+/** 验证纯新增任务禁止 replace，并允许合法 append by:Leftyer dt:2024-08-06 */
 func TestTextEditValidateAtPath(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, `main.go`), []byte("package sample\n"), 0o644); err != nil {
@@ -112,10 +112,10 @@ func TestTextEditValidateAtPath(t *testing.T) {
 	}
 }
 
-/** 版本号用例的统一期望值 */
+/** 版本号用例的统一期望值 by:Leftyer dt:2024-08-06 */
 const utilityTestVersion = `1.0.0`
 
-/** TestUnit-AppDataPath */
+/** TestUnit-AppDataPath by:Leftyer dt:2024-08-06 */
 func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath Begin ==========`)
 	app := `Test`
@@ -128,7 +128,7 @@ func TestAppDataPath(t *testing.T) {
 	fmt.Println(`========== TestAppDataPath End ==========`)
 }
 
-/** TestBenchmark-AppDataPath */
+/** TestBenchmark-AppDataPath by:Leftyer dt:2024-08-06 */
 func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath Begin ==========`)
 	app := `benchApp`
@@ -138,7 +138,7 @@ func BenchmarkAppDataPath(b *testing.B) {
 	fmt.Println(`========== BenchmarkAppDataPath End ==========`)
 }
 
-/** 版本比较 */
+/** 版本比较 by:Leftyer dt:2024-08-06 */
 func TestCompareVersion(t *testing.T) {
 	fmt.Println(`========== TestCompareVersion Begin ==========`)
 	cases := []struct {

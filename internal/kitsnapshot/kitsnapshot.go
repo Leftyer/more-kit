@@ -1,4 +1,4 @@
-/** kitsnapshot.go 通用键值状态快照契约 */
+/** kitsnapshot.go 通用键值状态快照契约 by:Leftyer dt:2024-08-06 */
 
 package kitsnapshot
 
@@ -7,13 +7,13 @@ import (
 	"fmt"
 )
 
-/** 通用 key → bytes 状态快照存储；Load 返回 nil 表示键不存在 */
+/** 通用 key → bytes 状态快照存储；Load 返回 nil 表示键不存在 by:Leftyer dt:2024-08-06 */
 type Store interface {
 	Load(key string) ([]byte, error)
 	Save(key string, value []byte) error
 }
 
-/** 读取快照；键不存在返回空切片而非错误 */
+/** 读取快照；键不存在返回空切片而非错误 by:Leftyer dt:2024-08-06 */
 func LoadOrEmpty(store Store, key string) ([]byte, error) {
 	value, err := store.Load(key)
 	if err != nil {
@@ -25,7 +25,7 @@ func LoadOrEmpty(store Store, key string) ([]byte, error) {
 	return value, nil
 }
 
-/** 读取并反序列化快照 */
+/** 读取并反序列化快照 by:Leftyer dt:2024-08-06 */
 func LoadJSON[T any](store Store, key string) (T, error) {
 	var zero T
 	raw, err := LoadOrEmpty(store, key)
@@ -41,7 +41,7 @@ func LoadJSON[T any](store Store, key string) (T, error) {
 	return zero, nil
 }
 
-/** 序列化并写入快照 */
+/** 序列化并写入快照 by:Leftyer dt:2024-08-06 */
 func SaveJSON[T any](store Store, key string, value T) error {
 	raw, err := json.Marshal(value)
 	if err != nil {
@@ -53,7 +53,7 @@ func SaveJSON[T any](store Store, key string, value T) error {
 	return nil
 }
 
-/** 键不存在时执行 apply 并写入标记 */
+/** 键不存在时执行 apply 并写入标记 by:Leftyer dt:2024-08-06 */
 func InitOnce(store Store, key string, apply func() error) (bool, error) {
 	if key == `` {
 		return false, fmt.Errorf(`snapshot: 快照键不能为空`)

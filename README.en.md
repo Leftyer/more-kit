@@ -86,7 +86,6 @@ It asserts: single database per host with `DBManager` as the only handle, one `I
 ## 6. Conventions
 
 - `/** */` only; `//` limited to `//go:embed`, `//go:build`, `// indirect`
-- No author/date suffix in comments: a comment ends with the responsibility text, never `by:... dt:...`
 - Comments never repeat the identifier name; `=====` section comments carry no signature
 - Every public API is documented, or it does not ship
 - SQL must run identically on PostgreSQL and SQLite: no `NOW()`, no default-value constraints

@@ -1,4 +1,4 @@
-/** morekit_Export_test.go 同域测试合并 */
+/** morekit_Export_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -16,12 +16,12 @@ import (
 	excelize "github.com/xuri/excelize/v2"
 )
 
-/** 构造包含逗号和单引号的固定导出样本 */
+/** 构造包含逗号和单引号的固定导出样本 by:Leftyer dt:2024-08-06 */
 func exportTestRequest(format string) morekit.ExportRequest {
 	return morekit.ExportRequest{Format: format, Title: `report/客户`, Sheet: `Data`, Columns: []morekit.ExportColumn{{Key: `name`, Title: `姓名`, Width: 18}, {Key: `note`, Title: `备注`, Width: 30}}, Rows: []map[string]any{{`name`: `Alice`, `note`: `O'Reilly,Inc`}}}
 }
 
-/** 验证四种格式均生成正确文件签名、正文和安全文件名 */
+/** 验证四种格式均生成正确文件签名、正文和安全文件名 by:Leftyer dt:2024-08-06 */
 func TestExportFourFormats(t *testing.T) {
 	formats := morekit.ExportFormats()
 	list, ok := formats.Data.([]morekit.ExportFormatInfo)
@@ -60,7 +60,7 @@ func TestExportFourFormats(t *testing.T) {
 	}
 }
 
-/** 验证空 rows、内存导出和另存为两条交付路径 */
+/** 验证空 rows、内存导出和另存为两条交付路径 by:Leftyer dt:2024-08-06 */
 func TestExportEmptyRowsAndSave(t *testing.T) {
 	req := exportTestRequest(`sql`)
 	req.Rows = nil
@@ -80,7 +80,7 @@ func TestExportEmptyRowsAndSave(t *testing.T) {
 	}
 }
 
-/** 指定表名导出时不得残留默认空表 Sheet1，列宽按 1 基生效 */
+/** 指定表名导出时不得残留默认空表 Sheet1，列宽按 1 基生效 by:Leftyer dt:2024-08-06 */
 func TestExcelBuildSingleSheet(t *testing.T) {
 	data, err := morekit.ExcelBuild(`明细`, []any{`名称`, `数量`}, [][]any{{`a`, 2}}, []int{20, 10})
 	if err != nil {
@@ -107,7 +107,7 @@ func TestExcelBuildSingleSheet(t *testing.T) {
 	}
 }
 
-/** 另存为走原子写：目标目录里不能残留临时文件，内容与内存导出一致 */
+/** 另存为走原子写：目标目录里不能残留临时文件，内容与内存导出一致 by:Leftyer dt:2024-08-06 */
 func TestExportAndSaveAtomic(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, `报表.csv`)
@@ -132,7 +132,7 @@ func TestExportAndSaveAtomic(t *testing.T) {
 	}
 }
 
-/** 非法端口按占用处理，可用端口必须落在预设段内 */
+/** 非法端口按占用处理，可用端口必须落在预设段内 by:Leftyer dt:2024-08-06 */
 func TestNetworkPortGuards(t *testing.T) {
 	for _, port := range []int{0, -1, 65536} {
 		if !morekit.NetworkIsPortActivate(port) {
@@ -145,7 +145,7 @@ func TestNetworkPortGuards(t *testing.T) {
 	}
 }
 
-/** TestUnit-NetworkIsPortActivate */
+/** TestUnit-NetworkIsPortActivate by:Leftyer dt:2024-08-06 */
 func TestNetworkIsPortActivate(t *testing.T) {
 	fmt.Println(`========== TestNetworkIsPortActivate Begin ==========`)
 	port := 80
@@ -157,7 +157,7 @@ func TestNetworkIsPortActivate(t *testing.T) {
 	fmt.Println(`========== TestNetworkIsPortActivate End ==========`)
 }
 
-/** TestUnit-NetworkGetFreePort */
+/** TestUnit-NetworkGetFreePort by:Leftyer dt:2024-08-06 */
 func TestNetworkGetFreePort(t *testing.T) {
 	fmt.Println(`========== TestNetworkGetFreePort Begin ==========`)
 	p := morekit.NetworkGetFreePort()

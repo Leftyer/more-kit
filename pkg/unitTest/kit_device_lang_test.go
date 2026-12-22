@@ -1,4 +1,4 @@
-/** kit_device_lang_test.go 同域测试合并 */
+/** kit_device_lang_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -13,7 +13,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitlang"
 )
 
-/** IP / MAC 列表不得含重复项 */
+/** IP / MAC 列表不得含重复项 by:Leftyer dt:2024-08-06 */
 func TestKitDeviceListNoDup(t *testing.T) {
 	for _, list := range [][]string{kitdevice.GetIPList(), kitdevice.GetMACList()} {
 		seen := make(map[string]struct{}, len(list))
@@ -26,7 +26,7 @@ func TestKitDeviceListNoDup(t *testing.T) {
 	}
 }
 
-/** 同一台机器多次取标识必须一致 */
+/** 同一台机器多次取标识必须一致 by:Leftyer dt:2024-08-06 */
 func TestKitDeviceIDStable(t *testing.T) {
 	first := kitdevice.GetDeviceId()
 	if first == `` {
@@ -40,7 +40,7 @@ func TestKitDeviceIDStable(t *testing.T) {
 	}
 }
 
-/** 候选路径不得含空串或残缺根，且都以 bin/go(.exe) 结尾 */
+/** 候选路径不得含空串或残缺根，且都以 bin/go(.exe) 结尾 by:Leftyer dt:2024-08-06 */
 func TestKitLangGoInstallCandidates(t *testing.T) {
 	name := `go`
 	if runtime.GOOS == `windows` {
@@ -60,7 +60,7 @@ func TestKitLangGoInstallCandidates(t *testing.T) {
 	}
 }
 
-/** Windows 下必须包含 Program Files (x86) 分支，32 位安装器只落在这里 */
+/** Windows 下必须包含 Program Files (x86) 分支，32 位安装器只落在这里 by:Leftyer dt:2024-08-06 */
 func TestKitLangGoInstallCandidatesX86(t *testing.T) {
 	if runtime.GOOS != `windows` {
 		t.Skip(`仅 Windows 校验`)

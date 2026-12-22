@@ -1,4 +1,4 @@
-/** morekit_ApprovalNodeRule_test.go 同域测试合并 */
+/** morekit_ApprovalNodeRule_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 开关从开改成关后，库里残留的审批菜单与角色授权都要被清掉 */
+/** 开关从开改成关后，库里残留的审批菜单与角色授权都要被清掉 by:Leftyer dt:2024-08-06 */
 func TestPruneApprovalMenusRemovesRows(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := openSchemaDB(t)
@@ -48,7 +48,7 @@ func TestPruneApprovalMenusRemovesRows(t *testing.T) {
 		t.Fatalf(`审批菜单的角色授权应被清空，实际剩 %d 条`, permis)
 	}
 
-	/** 幂等：再跑一次不报错，且不会把非审批菜单带走 */
+	/** 幂等：再跑一次不报错，且不会把非审批菜单带走 by:Leftyer dt:2024-08-06 */
 	if err := morekit.PruneApprovalMenus(ctx, db); err != nil {
 		t.Fatalf(`重复清理应幂等: %v`, err)
 	}
@@ -61,7 +61,7 @@ func TestPruneApprovalMenusRemovesRows(t *testing.T) {
 	}
 }
 
-/** 审批方式为组织却只配人员，必须被拒，否则 ResolveApprovers 解析为空 */
+/** 审批方式为组织却只配人员，必须被拒，否则 ResolveApprovers 解析为空 by:Leftyer dt:2024-08-06 */
 func TestAddNodeRejectsMismatchedApproverType(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -75,7 +75,7 @@ func TestAddNodeRejectsMismatchedApproverType(t *testing.T) {
 	}
 }
 
-/** 发起节点改成审批节点、又没配任何审批人时必须被拒 */
+/** 发起节点改成审批节点、又没配任何审批人时必须被拒 by:Leftyer dt:2024-08-06 */
 func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -94,7 +94,7 @@ func TestEditNodeRejectsApproveWithoutApprover(t *testing.T) {
 	}
 }
 
-/** 挂在不存在的审批链上写节点必须被拒，避免产生永远解析不到的孤儿节点 */
+/** 挂在不存在的审批链上写节点必须被拒，避免产生永远解析不到的孤儿节点 by:Leftyer dt:2024-08-06 */
 func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 	withBizServiceDB(t)
 	res := morekit.ManBizApprovalFlowNodeService().AddBizApprovalFlowNode(kitrepository.SystemContext(context.Background()), kitrepository.BizApprovalFlowNodeDto{FlowId: `no-such-flow`, NodeName: `部门审批`, NodeId: `node_2`, NodeType: 2, ApproverType: 2, UserIds: `u1`})
@@ -106,7 +106,7 @@ func TestAddNodeRejectsUnknownFlow(t *testing.T) {
 	}
 }
 
-/** 审批方式由混合改成人员后，组织侧残留 id 必须被清掉，否则组织成员仍会被算成审批人 */
+/** 审批方式由混合改成人员后，组织侧残留 id 必须被清掉，否则组织成员仍会被算成审批人 by:Leftyer dt:2024-08-06 */
 func TestEditNodeClearsStaleSideIds(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -134,7 +134,7 @@ func TestEditNodeClearsStaleSideIds(t *testing.T) {
 	}
 }
 
-/** 临时切换当前操作人，用例结束还原 */
+/** 临时切换当前操作人，用例结束还原 by:Leftyer dt:2024-08-06 */
 func kitAsUser(t *testing.T, id string) {
 	t.Helper()
 	prev := kitrepository.GetCurrentUserInfo()
@@ -143,7 +143,7 @@ func kitAsUser(t *testing.T, id string) {
 	t.Cleanup(func() { kitrepository.SetCurrentUserInfo(prev) })
 }
 
-/** 打开审批开关建库，用例结束还原开关 */
+/** 打开审批开关建库，用例结束还原开关 by:Leftyer dt:2024-08-06 */
 func kitWithApproval(t *testing.T) {
 	t.Helper()
 	withBizServiceDB(t)
@@ -152,7 +152,7 @@ func kitWithApproval(t *testing.T) {
 	t.Cleanup(func() { morekit.SetFeatureFlags(morekit.EnableShare, prev) })
 }
 
-/** 热重载只改审批位，宿主已开的共享位不能被抹成 false */
+/** 热重载只改审批位，宿主已开的共享位不能被抹成 false by:Leftyer dt:2024-08-06 */
 func TestLoadApprovalSwitchKeepsShare(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	db := withBizServiceDB(t)
@@ -172,7 +172,7 @@ func TestLoadApprovalSwitchKeepsShare(t *testing.T) {
 	}
 }
 
-/** 建两条审批节点的链，返回链 id */
+/** 建两条审批节点的链，返回链 id by:Leftyer dt:2024-08-06 */
 func kitSeedTwoStepFlow(t *testing.T, ctx context.Context, name, first, second string) string {
 	t.Helper()
 	flowId := kitSeedApprovalFlow(t, ctx, name)
@@ -189,7 +189,7 @@ func kitSeedTwoStepFlow(t *testing.T, ctx context.Context, name, first, second s
 	return flowId
 }
 
-/** 取指定审批人在某节点上的待办 id */
+/** 取指定审批人在某节点上的待办 id by:Leftyer dt:2024-08-06 */
 func kitTaskIdOf(t *testing.T, ctx context.Context, approvalId, approver string) string {
 	t.Helper()
 	list, err := kitrepository.BizApprovalTaskRepo(kitrepository.DBManager).GetList(ctx, kitrepository.BizApprovalTaskDto{ApprovalId: approvalId, Approvaler: approver, TaskStatus: 1})
@@ -202,7 +202,7 @@ func kitTaskIdOf(t *testing.T, ctx context.Context, approvalId, approver string)
 	return list[0].Id
 }
 
-/** 两级审批全链路：提交生成待办→一级通过流转→二级通过整体通过 */
+/** 两级审批全链路：提交生成待办→一级通过流转→二级通过整体通过 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowSubmitApprovePass(t *testing.T) {
 	kitWithApproval(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -260,7 +260,7 @@ func TestApprovalFlowSubmitApprovePass(t *testing.T) {
 	}
 }
 
-/** 一级驳回即终结实例，二级待办不得再生成 */
+/** 一级驳回即终结实例，二级待办不得再生成 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowRejectEndsInstance(t *testing.T) {
 	kitWithApproval(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -296,7 +296,7 @@ func TestApprovalFlowRejectEndsInstance(t *testing.T) {
 	}
 }
 
-/** 越权撤回被拒，本人撤回后实例置撤销且待办全关 */
+/** 越权撤回被拒，本人撤回后实例置撤销且待办全关 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowWithdrawPermission(t *testing.T) {
 	kitWithApproval(t)
 	ctx := kitrepository.SystemContext(context.Background())
@@ -332,7 +332,7 @@ func TestApprovalFlowWithdrawPermission(t *testing.T) {
 	}
 }
 
-/** 开关关闭时提交与待办查询都直接挡回，不落到建表异常 */
+/** 开关关闭时提交与待办查询都直接挡回，不落到建表异常 by:Leftyer dt:2024-08-06 */
 func TestApprovalFlowBlockedWhenSwitchOff(t *testing.T) {
 	withBizServiceDB(t)
 	prev := morekit.ApprovalEnabled()
@@ -348,7 +348,7 @@ func TestApprovalFlowBlockedWhenSwitchOff(t *testing.T) {
 	}
 }
 
-/** 整链保存时混合节点缺一侧也要在事务内被拒 */
+/** 整链保存时混合节点缺一侧也要在事务内被拒 by:Leftyer dt:2024-08-06 */
 func TestSaveFlowRejectsMixedNodeWithoutBothSides(t *testing.T) {
 	withBizServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())

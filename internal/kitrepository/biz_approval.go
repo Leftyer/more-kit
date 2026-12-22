@@ -1,4 +1,4 @@
-/** biz_approval.go 审批单主体仓储 */
+/** biz_approval.go 审批单主体仓储 by:Leftyer dt:2024-08-06 */
 
 package kitrepository
 
@@ -11,7 +11,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 表实体：业务审批实例 */
+/** 表实体：业务审批实例 by:Leftyer dt:2024-08-06 */
 type BizApproval struct {
 	kitutility.BaseEntity
 	BizId           string `db:"biz_id"               json:"bizId"`
@@ -26,7 +26,7 @@ type BizApproval struct {
 	Operator        string `db:"operator"             json:"operator"`
 }
 
-/** 查询模型：附加查询条件与关联补齐载荷 */
+/** 查询模型：附加查询条件与关联补齐载荷 by:Leftyer dt:2024-08-06 */
 type BizApprovalDto struct {
 	BizApproval
 	BizIdIn           []string   `db:"-" json:"bizIdIn,omitempty"`
@@ -42,7 +42,7 @@ type BizApprovalDto struct {
 	OperatorInfo      SysUserDto `db:"-" json:"operatorInfo"`
 }
 
-/** 查询包装：审计字段与常用过滤字段影子声明为可选，前端只传需要的条件 */
+/** 查询包装：审计字段与常用过滤字段影子声明为可选，前端只传需要的条件 by:Leftyer dt:2024-08-06 */
 type BizApprovalQuery struct {
 	BizApprovalDto
 	kitutility.QueryAuditShadow
@@ -54,23 +54,23 @@ type BizApprovalQuery struct {
 	Operator       string `db:"-" json:"operator,omitempty"`
 }
 
-/** 业务审批仓储接口 */
+/** 业务审批仓储接口 by:Leftyer dt:2024-08-06 */
 type IBizApprovalRepo interface {
 	IBaseRepository[BizApproval, BizApprovalDto]
 }
 
-/** 业务审批仓储实现 */
+/** 业务审批仓储实现 by:Leftyer dt:2024-08-06 */
 type bizApprovalRepo struct {
 	*BaseRepository[BizApproval, BizApprovalDto]
 }
 
-/** 构造业务审批仓储 */
+/** 构造业务审批仓储 by:Leftyer dt:2024-08-06 */
 func BizApprovalRepo(db kitdb.DBer) IBizApprovalRepo {
 	base := BaseRepo[BizApproval](db, `biz_approval`, buildBizApprovalWhere)
 	return &bizApprovalRepo{BaseRepository: base}
 }
 
-/** 拼 WHERE 条件与占位参数（$1,$2...） */
+/** 拼 WHERE 条件与占位参数（$1,$2...） by:Leftyer dt:2024-08-06 */
 func buildBizApprovalWhere(dto BizApprovalDto, sb *strings.Builder) ([]any, error) {
 	w := NewWhereFrom(sb, BuildWhere(dto.Id, dto.IdIn, dto.BeginCTime, dto.EndCTime, sb))
 	w.Str(`biz_id`, dto.BizId).In(`biz_id`, dto.BizIdIn).Like(`biz_id`, dto.BizIdLike)
@@ -85,7 +85,7 @@ func buildBizApprovalWhere(dto BizApprovalDto, sb *strings.Builder) ([]any, erro
 	return w.args, nil
 }
 
-/** 经用户仓储补齐审批列表的操作人信息 */
+/** 经用户仓储补齐审批列表的操作人信息 by:Leftyer dt:2024-08-06 */
 func BizApprovalEnrichInfo(ctx context.Context, list []*BizApprovalDto) {
 	if len(list) == 0 {
 		return

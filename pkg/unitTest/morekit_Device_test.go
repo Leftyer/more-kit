@@ -1,4 +1,4 @@
-/** morekit_Device_test.go 同域测试合并 */
+/** morekit_Device_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
@@ -15,10 +15,10 @@ import (
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 断言 GOOS 时用的平台名 */
+/** 断言 GOOS 时用的平台名 by:Leftyer dt:2024-08-06 */
 const deviceOSWindows = `windows`
 
-/** TestUnit-DeviceGetInfo */
+/** TestUnit-DeviceGetInfo by:Leftyer dt:2024-08-06 */
 func TestDeviceGetInfo(t *testing.T) {
 	fmt.Println(`========== DeviceGetInfo Begin ==========`)
 	info := morekit.DeviceGetInfo()
@@ -29,7 +29,7 @@ func TestDeviceGetInfo(t *testing.T) {
 	fmt.Println(`========== DeviceGetInfo End ==========`)
 }
 
-/** TestBenchmark-DeviceGetInfo */
+/** TestBenchmark-DeviceGetInfo by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetInfo(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetInfo Begin ==========`)
 	for b.Loop() {
@@ -38,7 +38,7 @@ func BenchmarkDeviceGetInfo(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetInfo End ==========`)
 }
 
-/** TestUnit-DeviceGetId */
+/** TestUnit-DeviceGetId by:Leftyer dt:2024-08-06 */
 func TestDeviceGetId(t *testing.T) {
 	fmt.Println(`========== DeviceGetId Begin ==========`)
 	id := morekit.DeviceGetId()
@@ -49,7 +49,7 @@ func TestDeviceGetId(t *testing.T) {
 	fmt.Println(`========== DeviceGetId End ==========`)
 }
 
-/** TestBenchmark-DeviceGetId */
+/** TestBenchmark-DeviceGetId by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetId(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetId Begin ==========`)
 	for b.Loop() {
@@ -58,7 +58,7 @@ func BenchmarkDeviceGetId(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetId End ==========`)
 }
 
-/** TestUnit-DeviceGetName */
+/** TestUnit-DeviceGetName by:Leftyer dt:2024-08-06 */
 func TestDeviceGetName(t *testing.T) {
 	fmt.Println(`========== DeviceGetName Begin ==========`)
 	name := morekit.DeviceGetName()
@@ -69,7 +69,7 @@ func TestDeviceGetName(t *testing.T) {
 	fmt.Println(`========== DeviceGetName End ==========`)
 }
 
-/** TestBenchmark-DeviceGetName */
+/** TestBenchmark-DeviceGetName by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetName(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetName Begin ==========`)
 	for b.Loop() {
@@ -78,7 +78,7 @@ func BenchmarkDeviceGetName(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetName End ==========`)
 }
 
-/** TestUnit-DeviceGetBootTime */
+/** TestUnit-DeviceGetBootTime by:Leftyer dt:2024-08-06 */
 func TestDeviceGetBootTime(t *testing.T) {
 	fmt.Println(`========== DeviceGetBootTime Begin ==========`)
 	bt := morekit.DeviceGetBootTime()
@@ -89,7 +89,7 @@ func TestDeviceGetBootTime(t *testing.T) {
 	fmt.Println(`========== DeviceGetBootTime End ==========`)
 }
 
-/** TestBenchmark-DeviceGetBootTime */
+/** TestBenchmark-DeviceGetBootTime by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetBootTime(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetBootTime Begin ==========`)
 	for b.Loop() {
@@ -98,7 +98,7 @@ func BenchmarkDeviceGetBootTime(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetBootTime End ==========`)
 }
 
-/** TestUnit-DeviceGetBIOSUUID */
+/** TestUnit-DeviceGetBIOSUUID by:Leftyer dt:2024-08-06 */
 func TestDeviceGetBIOSUUID(t *testing.T) {
 	fmt.Println(`========== DeviceGetBIOSUUID Begin ==========`)
 	uuid := morekit.DeviceGetBIOSUUID()
@@ -109,7 +109,7 @@ func TestDeviceGetBIOSUUID(t *testing.T) {
 	fmt.Println(`========== DeviceGetBIOSUUID End ==========`)
 }
 
-/** TestBenchmark-DeviceGetBIOSUUID */
+/** TestBenchmark-DeviceGetBIOSUUID by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetBIOSUUID(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetBIOSUUID Begin ==========`)
 	for b.Loop() {
@@ -118,7 +118,7 @@ func BenchmarkDeviceGetBIOSUUID(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetBIOSUUID End ==========`)
 }
 
-/** TestUnit-DeviceGetCPUName */
+/** TestUnit-DeviceGetCPUName by:Leftyer dt:2024-08-06 */
 func TestDeviceGetCPUName(t *testing.T) {
 	fmt.Println(`========== DeviceGetCPUName Begin ==========`)
 	name := morekit.DeviceGetCPUName()
@@ -129,7 +129,7 @@ func TestDeviceGetCPUName(t *testing.T) {
 	fmt.Println(`========== DeviceGetCPUName End ==========`)
 }
 
-/** TestBenchmark-DeviceGetCPUName */
+/** TestBenchmark-DeviceGetCPUName by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetCPUName(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetCPUName Begin ==========`)
 	for b.Loop() {
@@ -138,7 +138,7 @@ func BenchmarkDeviceGetCPUName(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetCPUName End ==========`)
 }
 
-/** TestUnit-DeviceGetCPUCores */
+/** TestUnit-DeviceGetCPUCores by:Leftyer dt:2024-08-06 */
 func TestDeviceGetCPUCores(t *testing.T) {
 	fmt.Println(`========== DeviceGetCPUCores Begin ==========`)
 	cores := morekit.DeviceGetCPUCores()
@@ -149,7 +149,7 @@ func TestDeviceGetCPUCores(t *testing.T) {
 	fmt.Println(`========== DeviceGetCPUCores End ==========`)
 }
 
-/** TestBenchmark-DeviceGetCPUCores */
+/** TestBenchmark-DeviceGetCPUCores by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetCPUCores(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetCPUCores Begin ==========`)
 	for b.Loop() {
@@ -158,7 +158,7 @@ func BenchmarkDeviceGetCPUCores(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetCPUCores End ==========`)
 }
 
-/** TestUnit-DeviceGetMemoryGB */
+/** TestUnit-DeviceGetMemoryGB by:Leftyer dt:2024-08-06 */
 func TestDeviceGetMemoryGB(t *testing.T) {
 	fmt.Println(`========== DeviceGetMemoryGB Begin ==========`)
 	gb := morekit.DeviceGetMemoryGB()
@@ -169,7 +169,7 @@ func TestDeviceGetMemoryGB(t *testing.T) {
 	fmt.Println(`========== DeviceGetMemoryGB End ==========`)
 }
 
-/** TestBenchmark-DeviceGetMemoryGB */
+/** TestBenchmark-DeviceGetMemoryGB by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetMemoryGB(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetMemoryGB Begin ==========`)
 	for b.Loop() {
@@ -178,7 +178,7 @@ func BenchmarkDeviceGetMemoryGB(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetMemoryGB End ==========`)
 }
 
-/** TestUnit-DeviceGetDiskTotalGB */
+/** TestUnit-DeviceGetDiskTotalGB by:Leftyer dt:2024-08-06 */
 func TestDeviceGetDiskTotalGB(t *testing.T) {
 	fmt.Println(`========== DeviceGetDiskTotalGB Begin ==========`)
 	gb := morekit.DeviceGetDiskTotalGB()
@@ -189,7 +189,7 @@ func TestDeviceGetDiskTotalGB(t *testing.T) {
 	fmt.Println(`========== DeviceGetDiskTotalGB End ==========`)
 }
 
-/** TestBenchmark-DeviceGetDiskTotalGB */
+/** TestBenchmark-DeviceGetDiskTotalGB by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetDiskTotalGB(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetDiskTotalGB Begin ==========`)
 	for b.Loop() {
@@ -198,7 +198,7 @@ func BenchmarkDeviceGetDiskTotalGB(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetDiskTotalGB End ==========`)
 }
 
-/** TestUnit-DeviceGetIPList */
+/** TestUnit-DeviceGetIPList by:Leftyer dt:2024-08-06 */
 func TestDeviceGetIPList(t *testing.T) {
 	fmt.Println(`========== DeviceGetIPList Begin ==========`)
 	list := morekit.DeviceGetIPList()
@@ -209,7 +209,7 @@ func TestDeviceGetIPList(t *testing.T) {
 	fmt.Println(`========== DeviceGetIPList End ==========`)
 }
 
-/** TestBenchmark-DeviceGetIPList */
+/** TestBenchmark-DeviceGetIPList by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetIPList(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetIPList Begin ==========`)
 	for b.Loop() {
@@ -218,7 +218,7 @@ func BenchmarkDeviceGetIPList(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetIPList End ==========`)
 }
 
-/** TestUnit-DeviceGetMACList */
+/** TestUnit-DeviceGetMACList by:Leftyer dt:2024-08-06 */
 func TestDeviceGetMACList(t *testing.T) {
 	fmt.Println(`========== DeviceGetMACList Begin ==========`)
 	list := morekit.DeviceGetMACList()
@@ -229,7 +229,7 @@ func TestDeviceGetMACList(t *testing.T) {
 	fmt.Println(`========== DeviceGetMACList End ==========`)
 }
 
-/** TestBenchmark-DeviceGetMACList */
+/** TestBenchmark-DeviceGetMACList by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetMACList(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetMACList Begin ==========`)
 	for b.Loop() {
@@ -238,7 +238,7 @@ func BenchmarkDeviceGetMACList(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetMACList End ==========`)
 }
 
-/** TestUnit-DeviceGetDefaultIP */
+/** TestUnit-DeviceGetDefaultIP by:Leftyer dt:2024-08-06 */
 func TestDeviceGetDefaultIP(t *testing.T) {
 	fmt.Println(`========== DeviceGetDefaultIP Begin ==========`)
 	ip := morekit.DeviceGetDefaultIP()
@@ -249,7 +249,7 @@ func TestDeviceGetDefaultIP(t *testing.T) {
 	fmt.Println(`========== DeviceGetDefaultIP End ==========`)
 }
 
-/** TestBenchmark-DeviceGetDefaultIP */
+/** TestBenchmark-DeviceGetDefaultIP by:Leftyer dt:2024-08-06 */
 func BenchmarkDeviceGetDefaultIP(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetDefaultIP Begin ==========`)
 	for b.Loop() {
@@ -258,7 +258,7 @@ func BenchmarkDeviceGetDefaultIP(b *testing.B) {
 	fmt.Println(`========== BenchmarkDeviceGetDefaultIP End ==========`)
 }
 
-/** TestUnit-ProcessStart */
+/** TestUnit-ProcessStart by:Leftyer dt:2024-08-06 */
 func TestProcessStart(t *testing.T) {
 	fmt.Println(`========== ProcessStart Begin ==========`)
 	var exePath string
@@ -278,7 +278,7 @@ func TestProcessStart(t *testing.T) {
 	fmt.Println(`========== ProcessStart End ==========`)
 }
 
-/** TestBenchmark-ProcessStart */
+/** TestBenchmark-ProcessStart by:Leftyer dt:2024-08-06 */
 func BenchmarkProcessStart(b *testing.B) {
 	fmt.Println(`========== BenchmarkProcessStart Begin ==========`)
 	var exePath string
@@ -294,15 +294,15 @@ func BenchmarkProcessStart(b *testing.B) {
 	fmt.Println(`========== BenchmarkProcessStart End ==========`)
 }
 
-/** 以共享内存 SQLite 验证公共快照接口 */
+/** 以共享内存 SQLite 验证公共快照接口 by:Leftyer dt:2024-08-06 */
 type memorySnapshotDB struct {
 	db *sql.DB
 }
 
-/** */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Raw() any { return m.db }
 
-/** */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) GetTableNames(ctx context.Context) ([]string, error) {
 	rows, err := m.db.QueryContext(ctx, `SELECT name FROM sqlite_master WHERE type = 'table';`)
 	if err != nil {
@@ -320,30 +320,30 @@ func (m *memorySnapshotDB) GetTableNames(ctx context.Context) ([]string, error) 
 	return names, rows.Err()
 }
 
-/** */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) GetTableColumns(ctx context.Context, table string) ([]kitdb.ColumnInfo, error) {
 	return nil, fmt.Errorf(`快照测试不需要读取表字段`)
 }
 
-/** */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Exec(ctx context.Context, query string, args ...any) (kitdb.DBResult, error) {
 	return m.db.ExecContext(ctx, query, args...)
 }
 
-/** */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Query(ctx context.Context, query string, args ...any) (kitdb.Rows, error) {
 	return m.db.QueryContext(ctx, query, args...)
 }
 
-/** */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) QueryRow(ctx context.Context, query string, args ...any) kitdb.Row {
 	return m.db.QueryRowContext(ctx, query, args...)
 }
 
-/** */
+/** by:Leftyer dt:2024-08-06 */
 func (m *memorySnapshotDB) Close() error { return m.db.Close() }
 
-/** 覆盖默认表、缺失键、UPSERT 往返和空快照语义 */
+/** 覆盖默认表、缺失键、UPSERT 往返和空快照语义 by:Leftyer dt:2024-08-06 */
 func TestSnapshotSQLiteStore(t *testing.T) {
 	rawDB, err := sql.Open(`sqlite3`, `file:snapshot_test?mode=memory&cache=shared`)
 	if err != nil {

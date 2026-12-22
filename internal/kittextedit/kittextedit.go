@@ -1,4 +1,4 @@
-/** kittextedit.go 结构化文本修改单契约与解析 */
+/** kittextedit.go 结构化文本修改单契约与解析 by:Leftyer dt:2024-08-06 */
 
 package kittextedit
 
@@ -8,20 +8,20 @@ import (
 	"strings"
 )
 
-/** 编辑模式取值同时出现在校验与套用两边，新增模式时两处都要处理 */
+/** 编辑模式取值同时出现在校验与套用两边，新增模式时两处都要处理 by:Leftyer dt:2024-08-06 */
 const (
 	modeReplace = `replace`
 	modeAppend  = `append`
 )
 
-/** 是依据真实文件生成的一次精确替换或末尾追加 */
+/** 是依据真实文件生成的一次精确替换或末尾追加 by:Leftyer dt:2024-08-06 */
 type Edit struct {
 	Mode string
 	Old  string
 	New  string
 }
 
-/** 拒绝规划说明或上游引用被当成真实代码执行 */
+/** 拒绝规划说明或上游引用被当成真实代码执行 by:Leftyer dt:2024-08-06 */
 func ContainsPlaceholder(value string) bool {
 	lower := strings.ToLower(strings.TrimSpace(value))
 	for _, marker := range []string{
@@ -35,7 +35,7 @@ func ContainsPlaceholder(value string) bool {
 	return false
 }
 
-/** 只接受完整 JSON 修改单，并区分空字符串删除与缺失 new 字段 */
+/** 只接受完整 JSON 修改单，并区分空字符串删除与缺失 new 字段 by:Leftyer dt:2024-08-06 */
 func Parse(raw string) ([]Edit, error) {
 	raw = strings.TrimSpace(raw)
 	if strings.HasPrefix(raw, "```") {
