@@ -491,6 +491,20 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 ## 变更记录
 
+### v0.7.35 变更
+
+只做结构与口径收口，**未删除任何导出符号、未改任何注释形态**（`/** … by:Leftyer dt:… */` 与 `dt` 原值保留）。
+
+| 位置 | 变更 | 宿主影响 |
+| ---- | ---- | ---- |
+| `pkg/morekit` 文件拆分 | 20 个混装文件按已有分区注释拆为 32 个单模块文件：`sys_role` → `sys_role` + `sys_role_permis`、`sys_user` → `sys_user` + `sys_user_org_role`、`biz_approval` → `biz_approval` + `_task` + `_record`、`biz_approval_flow` → `flow` + `flow_node`、`bootstrap` → `bootstrap` + `approval_switch` + `seed`、`sys_category` → `sys_category` + `sys_org`、`file` → `file` + `device`、`global_service` → `global_service` + `sys_helper`、`morekit.go` → 核心 + `api_reply` + `version` | 包路径与导出符号不变，仅文件位置变化，宿主无需改动 |
+| 常量单一来源 | `kitrepository` 导出 `MaxPageSize` / `MsgQueryOK` / `ColCTime` 作为唯一真源，门面常量与动态表分页（`categoryMaxPageSize`）全部改为引用 | 值不变（`500` / `查询成功` / `ctime`），宿主无需改动 |
+| 失败结果收口 | 门面里直接写的 `kitutility.APIResult{Code: 0, …}` 统一改走 `fail(…)`；`DBUpVersion` 改用 `Now()`，不再重复 `time.Now().Format(TimeLayout)` | 行为等价 |
+| 去重收口 | 新增泛型 `kitutility.UniqueNonEmpty[T comparable]`，`kitrepository.dedupNonEmpty` 转调它，语义（丢空串、保首次顺序、预分配）逐项对齐 | 内部实现，无 API 变化 |
+| 单测文件归一 | `pkg/unitTest` 下 19 个驼峰文件改为全小写下划线并去掉 `morekit_` 前缀（`morekit_DB_test.go` → `db_test.go`），文件头注释同步新名 | 只改文件名，测试函数名与用例不变 |
+| 用量审计入仓 | 新增 `tools/audit-usage.ps1`：按「宿主 Go / 宿主前端 TS / more-api 路由注册 / `cmd` 示例 / `pkg/unitTest`」五源统计全部 1018 个导出符号，产出 `report/more-kit-usage-audit.md` | 只读工具，删符号前先在本地跑一遍 |
+| 结果 | 审计结论：路由在用 116、宿主 Go 在用 221、前端绑定在用 60、单测在用 492、示例在用 4、宿主零引用 125；其中 122 个宿主零引用符号在本仓内部仍有实现级调用，真正「宿主与本仓双零」只有 2 个作者保留的门面函数 | 本轮不删任何符号，故无破坏性变更 |
+
 ### v0.7.34 变更
 
 跨 v0.6.5 之后的 122 个提交：拆出 http / shell 两个子模块、PG 双连接（后续已删除，库口径回归一仓一库）、种子与授权收口、跨仓门禁入仓。
@@ -1347,6 +1361,8 @@ CI 只覆盖 6 仓：`more-kit`/`more-api`/`more-web` 跑 Go 段，`more-empty`/
 go build ./... && go vet ./... && gofmt -l .
 go test ./...
 go test ./pkg/unitTest -v
+pwsh -NoProfile -File tools/audit-usage.ps1      # 五源用量审计，产出 report/more-kit-usage-audit.md
+pwsh -NoProfile -File tools/check-sync.ps1       # 跨仓不变量门禁（加 -IncludeLibs 纳入十一库）
 ```
 
 - `pkg/unitTest` 不读 `.env`，需要手动注入 `EnvConfig` 才能跑全量用例

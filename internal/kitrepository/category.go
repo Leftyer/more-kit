@@ -73,8 +73,8 @@ func categoryKeywordColumns(tag string) []string {
 	return keys
 }
 
-/** 动态表分页上限，与仓储层分页口径保持一致，防止宿主传超大 pageSize 拖垮单查询 by:Leftyer dt:2024-08-06 */
-const categoryMaxPageSize = 500
+/** 动态表分页上限，直接引用仓储层 MaxPageSize，防止宿主传超大 pageSize 拖垮单查询 by:Leftyer dt:2026-12-22 */
+const categoryMaxPageSize = MaxPageSize
 
 /** 动态表分页查询：按 tag 隔离表、按工区与关键字过滤，返回行映射与总数 by:Leftyer dt:2024-08-06 */
 func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, keyword, workspace string) kitutility.APIResult {
@@ -186,7 +186,7 @@ func addCategoryDataWithDB(ctx context.Context, db kitdb.DBer, tag string, data 
 	}
 	now := time.Now().Format(TimeLayout)
 	row[`id`] = uuid.NewV7().String()
-	row[colCTime] = now
+	row[ColCTime] = now
 	row[colUTime] = now
 	row[colIsDeleted] = 0
 	fields, values := kitdb.SortedValues(row)
@@ -389,8 +389,8 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 		return fmt.Errorf(`无效的数据表名`)
 	}
 
-	definitions := []string{`"id" TEXT PRIMARY KEY`, fmt.Sprintf(`"%s" TEXT`, colCTime), fmt.Sprintf(`"%s" TEXT`, colUTime), fmt.Sprintf(`"%s" INTEGER DEFAULT 0`, colIsDeleted), `"remark" TEXT`, `"workspace" TEXT`}
-	known := map[string]bool{`id`: true, colCTime: true, colUTime: true, colIsDeleted: true, `remark`: true, `workspace`: true}
+	definitions := []string{`"id" TEXT PRIMARY KEY`, fmt.Sprintf(`"%s" TEXT`, ColCTime), fmt.Sprintf(`"%s" TEXT`, colUTime), fmt.Sprintf(`"%s" INTEGER DEFAULT 0`, colIsDeleted), `"remark" TEXT`, `"workspace" TEXT`}
+	known := map[string]bool{`id`: true, ColCTime: true, colUTime: true, colIsDeleted: true, `remark`: true, `workspace`: true}
 	for _, column := range CategoryColumns(tag) {
 		if key := strings.ToLower(column.Key); identifierPattern.MatchString(column.Key) && !known[key] {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnTypeOfMeta(column.Type)))
@@ -429,7 +429,7 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 }
 
 /** 动态表由仓储自己维护的列，宿主整行回传时不能进 SET 子句 by:Leftyer dt:2024-08-06 */
-var categoryReservedColumns = map[string]bool{`id`: true, colCTime: true, colUTime: true, colIsDeleted: true, `workspace`: true}
+var categoryReservedColumns = map[string]bool{`id`: true, ColCTime: true, colUTime: true, colIsDeleted: true, `workspace`: true}
 
 /** 导入文件体积上限，避免一次把超大文件整读进内存 by:Leftyer dt:2024-08-06 */
 const categoryImportMaxBytes = 32 << 20

@@ -1,4 +1,4 @@
-/** kitdb_tx.go DBer 事务包装处理 by:Leftyer dt:2024-08-06 */
+/** kitdb_tx.go DBer 事务包装处理；pgTxDB 与 sqlTxDB 刻意不抽象：两种方言分别对照 pgx / database/sql 行为，合并会遮蔽差异 by:Leftyer dt:2026-12-22 */
 
 package kitdb
 

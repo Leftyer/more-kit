@@ -99,7 +99,7 @@ func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo IBaseRepositor
 	for _, fn := range post {
 		fn([]*D{result})
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
+	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: result}
 }
 
 /** 列表查询：sortField 为空时用仓储默认排序 仅当 DTO 具备 SortField/SortType 两个字符串字段时，setSort 才反射写入 by:Leftyer dt:2024-08-06 */
@@ -116,7 +116,7 @@ func CrudGetList[T any, D any, Q any](ctx context.Context, repo IBaseRepository[
 	for _, fn := range post {
 		fn(result)
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
+	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: result}
 }
 
 /** 只查总数，不走补齐与 post 钩子 by:Leftyer dt:2024-08-06 */
@@ -126,7 +126,7 @@ func CrudGetCount[T any, D any, Q any](ctx context.Context, repo IBaseRepository
 	if err != nil {
 		return kitutility.Fail(`统计` + name + `数量失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
+	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: total}
 }
 
 /** 分页查询，返回 kitutility.PageResult[D] post 钩子在转换之后、封装 APIResult 之前触发 by:Leftyer dt:2024-08-06 */
@@ -140,7 +140,7 @@ func CrudGetPage[T any, D any, Q any](ctx context.Context, repo IBaseRepository[
 	for _, fn := range post {
 		fn(result.List)
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: result}
+	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: result}
 }
 
 /** 软删除单条，记录不存在时返回友好提示 by:Leftyer dt:2024-08-06 */
@@ -185,19 +185,5 @@ func setSort(dto any, field, typ string) {
 	}
 }
 
-/** 过滤空串并按首次出现顺序去重，供各 EnrichInfo 批量补齐前收集 id 整页审计/审批列表常是同几个人，不去重会让占位符个数顶穿 sqlite 单语句参数上限 by:Leftyer dt:2024-08-06 */
-func dedupNonEmpty(ids []string) []string {
-	seen := make(map[string]struct{}, len(ids))
-	out := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if id == `` {
-			continue
-		}
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		out = append(out, id)
-	}
-	return out
-}
+/** 过滤空串并按首次出现顺序去重，供各 EnrichInfo 批量补齐前收集 id；整页审计/审批列表常是同几个人，不去重会让占位符个数顶穿 sqlite 单语句参数上限 by:Leftyer dt:2026-12-22 */
+func dedupNonEmpty(ids []string) []string { return kitutility.UniqueNonEmpty(ids, ``) }

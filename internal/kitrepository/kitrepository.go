@@ -23,16 +23,16 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** 通用列名与列类型：SQL 拼接、列过滤、前端渲染组件都按这组值判断 by:Leftyer dt:2024-08-06 */
+/** 通用列名与列类型：SQL 拼接、列过滤、前端渲染组件都按这组值判断；ColCTime 是全生态唯一真源 by:Leftyer dt:2026-12-22 */
 const (
-	colCTime      = `ctime`
+	ColCTime      = `ctime`
 	colUTime      = `utime`
 	colIsDeleted  = `isdeleted`
 	colTypeString = `string`
 )
 
-/** 单条查询的统一成功文案，与 pkg/morekit 的 msgQueryOK 保持同一措辞 by:Leftyer dt:2024-08-06 */
-const msgQueryOK = `查询成功`
+/** 单条查询的统一成功文案：全生态唯一真源，pkg/morekit 只引用本常量，禁止再写字面量 by:Leftyer dt:2026-12-22 */
+const MsgQueryOK = `查询成功`
 
 /** 审计时间字段的统一格式，动态表与业务表共用 by:Leftyer dt:2024-08-06 */
 const TimeLayout = `2006-01-02 15:04:05`
@@ -164,8 +164,8 @@ func (b *BaseRepository[T, DTO]) GetList(ctx context.Context, dto DTO) ([]*T, er
 		return nil, ErrInvalidPagination
 	}
 	if idx > 0 && size > 0 {
-		if size > maxPageSize {
-			size = maxPageSize
+		if size > MaxPageSize {
+			size = MaxPageSize
 		}
 		if idx > maxPageIndex {
 			idx = maxPageIndex
@@ -208,8 +208,8 @@ func (b *BaseRepository[T, DTO]) GetPage(ctx context.Context, dto DTO) (kitutili
 	switch {
 	case size <= 0:
 		size = defaultPageSize
-	case size > maxPageSize:
-		size = maxPageSize
+	case size > MaxPageSize:
+		size = MaxPageSize
 	}
 	offset := (idx - 1) * size
 	args = append(args, size, offset)
@@ -346,8 +346,8 @@ func (b *BaseRepository[T, DTO]) Remove(ctx context.Context, id string) error {
 /** 单条 IN 的 id 上限；SQLite 默认只允许 999 个绑定变量，留出 utime 的位置 by:Leftyer dt:2024-08-06 */
 const batchRemoveChunk = 400
 
-/** 通用分页单页上限，防前端传超大 pageSize 一次拉全表 by:Leftyer dt:2024-08-06 */
-const maxPageSize = 500
+/** 通用分页单页上限：全生态唯一真源，门面与动态表分页都引用它，防前端传超大 pageSize 一次拉全表 by:Leftyer dt:2026-12-22 */
+const MaxPageSize = 500
 
 /** 分页缺省每页条数 by:Leftyer dt:2024-08-06 */
 const defaultPageSize = 8
@@ -751,14 +751,14 @@ func (b *BaseRepository[T, DTO]) expandFieldsForInsert(model *T) ([]string, []an
 	idField, ctimeField := base.FieldByName(`Id`), base.FieldByName(`CTime`)
 	utimeField, deletedField := base.FieldByName(`UTime`), base.FieldByName(`IsDeleted`)
 
-	fields := []string{`id`, colCTime, colUTime, colIsDeleted}
+	fields := []string{`id`, ColCTime, colUTime, colIsDeleted}
 	values := []any{
 		idField.String(), ctimeField.String(), utimeField.String(), deletedField.Int(),
 	}
 
 	walkDBFields(rv, func(tag string, value reflect.Value) {
 		switch tag {
-		case `id`, colCTime, colUTime, colIsDeleted:
+		case `id`, ColCTime, colUTime, colIsDeleted:
 			return
 		}
 		fields = append(fields, tag)
@@ -778,7 +778,7 @@ func (b *BaseRepository[T, DTO]) expandFieldsForUpdate(model *T) ([]string, []an
 	sets, values := []string{}, []any{}
 	walkDBFields(rv, func(tag string, value reflect.Value) {
 		switch tag {
-		case `id`, colCTime, colIsDeleted:
+		case `id`, ColCTime, colIsDeleted:
 			return
 		}
 		sets = append(sets, tag+` = $`+strconv.Itoa(len(values)+1))

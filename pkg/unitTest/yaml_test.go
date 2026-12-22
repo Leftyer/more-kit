@@ -1,4 +1,4 @@
-/** morekit_YAML_test.go YAML Duration 字符串、纳秒与非法输入验证 by:Leftyer dt:2024-08-06 */
+/** yaml_test.go YAML Duration 字符串、纳秒与非法输入验证 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 

@@ -79,6 +79,7 @@ morekit mapper -batch
 ```powershell
 pwsh -File more-kit\tools\check-sync.ps1                # default scope
 pwsh -File more-kit\tools\check-sync.ps1 -IncludeLibs   # include L2 / L3 repositories
+pwsh -File more-kit\tools\audit-usage.ps1               # five-source symbol audit -> report/more-kit-usage-audit.md
 ```
 
 It asserts: single database per host with `DBManager` as the only handle, one `InitConfig` per repository, comment style (no `//` outside legal directives), date sentinels, `latest` dependency specs, `@leftyer/ui` version parity with `more-ui`, and naming of `ProductName` / `UniqueID`.
@@ -114,3 +115,19 @@ git push origin v0.3.0                            # push the tag: origin fans ou
 git tag -a http/v0.3.0 -m "Release http v0.3.0"   # submodule tags always carry the directory prefix
 git push origin http/v0.3.0
 ```
+
+## Changelog
+
+### v0.7.35
+
+Structure and single-source cleanup only: **no exported symbol was removed and no comment form was changed** (`/** … by:Leftyer dt:… */` and every original `dt` value are preserved).
+
+| Area | Change | Host impact |
+| --- | --- | --- |
+| `pkg/morekit` file layout | 20 mixed files split along their existing section comments into 32 single-module files (`sys_role` → `sys_role` + `sys_role_permis`, `sys_user` → `sys_user` + `sys_user_org_role`, `biz_approval` → `biz_approval` + `_task` + `_record`, `biz_approval_flow` → `flow` + `flow_node`, `bootstrap` → `bootstrap` + `approval_switch` + `seed`, `sys_category` → `sys_category` + `sys_org`, `file` → `file` + `device`, `global_service` → `global_service` + `sys_helper`, `morekit.go` → core + `api_reply` + `version`) | Package path and exported symbols unchanged; only file locations move |
+| Constants | `kitrepository` now owns `MaxPageSize` / `MsgQueryOK` / `ColCTime` as the single source; facade constants and `categoryMaxPageSize` reference them | Values unchanged (`500` / `查询成功` / `ctime`) |
+| Failure results | Inline `kitutility.APIResult{Code: 0, …}` in facades now go through `fail(…)`; `DBUpVersion` reuses `Now()` instead of repeating `time.Now().Format(TimeLayout)` | Behaviour identical |
+| Dedupe | New generic `kitutility.UniqueNonEmpty[T comparable]`; `kitrepository.dedupNonEmpty` delegates to it with matching semantics (drop empty, keep first order, preallocate) | Internal only, no API change |
+| Test file names | 19 camelCase files in `pkg/unitTest` renamed to lower snake case without the `morekit_` prefix (`morekit_DB_test.go` → `db_test.go`), file headers updated | File names only; test functions untouched |
+| Usage audit | New `tools/audit-usage.ps1` counts all 1018 exported symbols across five sources (host Go, host TS bindings, `more-api` route registration, `cmd` samples, `pkg/unitTest`) and writes `report/more-kit-usage-audit.md` | Read-only tool; run it before deleting anything |
+| Outcome | 116 used by routes, 221 by host Go, 60 by frontend bindings, 492 by unit tests, 4 by samples, 125 unused by hosts — of which 122 are still called inside this repo, leaving only 2 deliberately kept facade helpers | Nothing deleted this round, so no breaking change |

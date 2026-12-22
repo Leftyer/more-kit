@@ -1,4 +1,4 @@
-/** morekit_Encoding_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
+/** encoding_test.go 同域测试合并 by:Leftyer dt:2024-08-06 */
 
 package unitTest
 
