@@ -509,14 +509,16 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 ### v0.7.38 变更
 
-承接 v0.7.37 的结构治理，**导出符号、注释形态、宿主调用面依旧零改动**；三笔提交，全量门禁逐笔跑绿。
+承接 v0.7.37 的结构治理，**导出符号、注释形态、宿主调用面依旧零改动**；三笔代码提交 + 一笔 docs 校准（共 4 笔），全量门禁逐笔跑绿。
 
 | 位置 | 变更 | 宿主影响 |
 | ---- | ---- | ---- |
 | `pkg/morekit/morekit_sys_helper.go` | 新增泛型 `removeByQuery[T,D]`：按查询取列表 → 收主键 → `BatchRemove`，空列表不调删除；`clearRolePermisByActions`/`clearRolePermisByMenus`/`clearUserBindsByOrgs`/`clearUserBindsByUsers`/`clearRoleAssets` 五份内联副本各缩为一行调用（`clearRoleAssets` 由五段缩为两次调用） | 内部收敛，无 API 变化 |
 | 服务层 `else` 收口 | 9 处 `return` 后接 `else`/`else if` 拆为顺序判断（`sys_category` 4、`sys_org` 2、`sys_user` 1、`kitfile.IsFolderExist` 1、`kitllm` 拉取进度帧 1），`BatchRemoveSysUser` 的 `rootSet` 与 `found` 两轮遍历合一 | 返回文案逐条不变 |
 | `shell/go.mod` | 主模块依赖由 `v0.7.34` 对齐到 `v0.7.37`（落后两个版本），`GOWORK=off` 下 `go build`/`go vet` 通过 | 子模块构建与主模块同版 |
-| 结果 | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` 全绿；19 宿主仓 `go build ./...` 回归通过（`gdfkit/build/ios` 同前，既有平台差异）；累计 **4 笔提交 / 12 文件 +95 −109**（含本次 README 口径校准） | 无破坏性变更 |
+| 结果 | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` 全绿；19 宿主仓 `go build ./...` 回归通过（`gdfkit/build/ios` 同前，既有平台差异）；累计 **三笔代码提交 + 一笔 docs / 12 文件 +95 −109**（统计锚定发布点 `c52bbd8`） | 无破坏性变更 |
+
+> 发布后收口（`c52bbd8` 之后、不改 `v0.7.38` 标签）：`shell/go.mod` 对齐当期 tag `v0.7.38`；`tools/check-sync.ps1` 补 `go mod tidy -diff` 盲区（五宿主 + `more-stocker` + `http`/`shell`，强制 `GOWORK=off`）并加 pwsh 7 fail-fast；`.workflow/ci.yml` 的 `shell` 步骤补 `gofmt` 与 `tidy -diff`；`more-stocker` 补 `.gitattributes` 强制 LF（此前是全生态唯一 CRLF 仓，`tidy -diff` 必红）。
 
 ### v0.7.36 变更
 
@@ -1431,4 +1433,8 @@ git tag -a v0.3.0 -m "Release v0.3.0"             # 打版本标签
 git push origin v0.3.0                            # 推送标签：origin 同时打 GitHub 与 Gitee
 git tag -a http/v0.3.0 -m "Release http v0.3.0"   # 子模块标签必须带目录前缀
 git push origin http/v0.3.0
+
+GOWORK=off go get github.com/Leftyer/more-kit@v0.3.0   # 发布后对齐子模块：shell 必须跟当期 tag 同版
+GOWORK=off go mod tidy                                 # 否则 tidy -diff 与 check-sync 会红
+git -C shell commit -am "chore: shell 对齐 v0.3.0"
 ```

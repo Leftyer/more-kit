@@ -114,6 +114,10 @@ git tag -a v0.3.0 -m "Release v0.3.0"             # tag a release
 git push origin v0.3.0                            # push the tag: origin fans out to GitHub and Gitee
 git tag -a http/v0.3.0 -m "Release http v0.3.0"   # submodule tags always carry the directory prefix
 git push origin http/v0.3.0
+
+GOWORK=off go get github.com/Leftyer/more-kit@v0.3.0   # after release: shell must track the current tag
+GOWORK=off go mod tidy                                 # otherwise tidy -diff and check-sync go red
+git -C shell commit -am "chore: shell align v0.3.0"
 ```
 
 ## Changelog
@@ -136,14 +140,16 @@ A pure structural pass. **No exported symbol removed, no comment form changed (`
 
 ### v0.7.38
 
-Continuation of the v0.7.37 pass. **No exported symbol, comment form or host call site touched**; three commits, gates green after each.
+Continuation of the v0.7.37 pass. **No exported symbol, comment form or host call site touched**; three code commits plus one docs commit (four in total), gates green after each.
 
 | Location | Change | Host impact |
 | ---- | ---- | ---- |
 | `pkg/morekit/morekit_sys_helper.go` | New generic `removeByQuery[T,D]`: list by query → collect primary keys → `BatchRemove`, skipping the delete on an empty list; the five inline copies in `clearRolePermisByActions`/`clearRolePermisByMenus`/`clearUserBindsByOrgs`/`clearUserBindsByUsers`/`clearRoleAssets` collapse to one call each (`clearRoleAssets` from five blocks to two calls) | Internal only |
 | Service `else` cleanup | 9 `return`-then-`else`/`else if` sites flattened into sequential checks (`sys_category` 4, `sys_org` 2, `sys_user` 1, `kitfile.IsFolderExist` 1, `kitllm` pull-progress frame 1); `BatchRemoveSysUser` now fills `rootSet` and `found` in a single pass | Response messages unchanged |
 | `shell/go.mod` | Main-module dependency aligned from `v0.7.34` to `v0.7.37` (two releases behind); `go build`/`go vet` pass with `GOWORK=off` | Submodule builds against the current main module |
-| Result | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` all green; `go build ./...` regression across 19 host repos passes (`gdfkit/build/ios` same pre-existing platform difference); totals **4 commits / 12 files +95 −109** (README wording calibration included) | No breaking change |
+| Result | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` all green; `go build ./...` regression across 19 host repos passes (`gdfkit/build/ios` same pre-existing platform difference); totals **three code commits plus one docs commit / 12 files +95 −109** (anchored at release point `c52bbd8`) | No breaking change |
+
+> Post-release cleanup (after `c52bbd8`, tag `v0.7.38` untouched): `shell/go.mod` aligned to the current tag `v0.7.38`; `tools/check-sync.ps1` covers the `go mod tidy -diff` blind spot (five hosts + `more-stocker` + `http`/`shell`, always `GOWORK=off`) and fails fast on pwsh below 7; the `shell` step in `.workflow/ci.yml` now runs `gofmt` and `tidy -diff`; `more-stocker` gained `.gitattributes` forcing LF (it was the only CRLF repo in the ecosystem, so `tidy -diff` always went red).
 
 ### v0.7.36
 
