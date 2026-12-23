@@ -5,7 +5,7 @@ package morekit
 import (
 	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -217,7 +217,7 @@ func SeedSysData(ctx context.Context, db DBer, conf SeedConfig) error {
 	for table := range specs {
 		rest = append(rest, table)
 	}
-	sort.Strings(rest)
+	slices.Sort(rest)
 	for _, table := range rest {
 		if err := DBExecAll(ctx, db, `SeedSysData-`+table, specs[table]...); err != nil {
 			return fmt.Errorf(`初始化 %s 表失败: %w`, table, err)

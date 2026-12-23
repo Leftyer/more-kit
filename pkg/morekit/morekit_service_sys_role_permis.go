@@ -252,7 +252,6 @@ const (
 	actCodeAdd      = `ADD`
 	actCodeEdit     = `EDIT`
 	actCodeDelete   = `DELETE`
-	actCodeUpload   = `UPLOAD`
 	actCodeDownload = `DOWNLOAD`
 )
 

@@ -157,7 +157,7 @@ func ToString(v any) string {
 	}
 }
 
-/** 历史字符串转义工具，已被仓储层的 $N 参数化查询取代 仅为 runHelp/种子脚本保留，新的 WHERE 构建禁止使用；nil 转义为 NULL 而不是空串 by:Leftyer dt:2024-08-06 */
+/** 导出场景的 SQL 字面量转义（kitexport 拼 INSERT/UPDATE 值用），不得用于 WHERE 构建——条件一律走 $N 参数化；nil 转义为 NULL 而不是空串 by:Leftyer dt:2024-08-06 */
 func SqlQuote(v any) string {
 	if v == nil {
 		return `NULL`
