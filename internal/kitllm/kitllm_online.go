@@ -173,9 +173,11 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 			Completed int64  `json:"completed"`
 			Error     string `json:"error"`
 		}
-		if err := dec.Decode(&chunk); err == io.EOF {
+		err := dec.Decode(&chunk)
+		if err == io.EOF {
 			return nil
-		} else if err != nil {
+		}
+		if err != nil {
 			return fmt.Errorf(`解析拉取模型 %s 的进度帧: %w`, name, err)
 		}
 		if chunk.Error != `` {

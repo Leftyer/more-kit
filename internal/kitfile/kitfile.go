@@ -45,12 +45,14 @@ type UploadResult struct {
 
 /** 确保目录存在，缺失则创建；isClear=1 时先清空原有内容 by:Leftyer dt:2024-08-06 */
 func IsFolderExist(path string, isClear int) bool {
-	if st, err := os.Stat(path); err != nil {
+	st, err := os.Stat(path)
+	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return os.MkdirAll(path, dirPerm) == nil
 		}
 		return false
-	} else if !st.IsDir() {
+	}
+	if !st.IsDir() {
 		return false
 	}
 

@@ -232,9 +232,11 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 	user.AccountPwd = hashPwd
 
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
-	if list, err := repo.GetList(ctx, kitrepository.SysUserDto{AccountNo: user.AccountNo}); err != nil {
+	list, err := repo.GetList(ctx, kitrepository.SysUserDto{AccountNo: user.AccountNo})
+	if err != nil {
 		return fail(`校验账号失败：` + err.Error())
-	} else if len(list) > 0 {
+	}
+	if len(list) > 0 {
 		return fail(`账号已存在，请更换后重试`)
 	}
 	if err := repo.Add(ctx, user); err != nil {
@@ -360,14 +362,12 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 		return fail(`查询用户失败：` + err.Error())
 	}
 	rootSet := make(map[string]struct{}, len(users))
-	for _, u := range users {
-		if isRootUser(u.AccountType, u.Id) {
-			rootSet[u.Id] = struct{}{}
-		}
-	}
 	found := make(map[string]struct{}, len(users))
 	for _, u := range users {
 		found[u.Id] = struct{}{}
+		if isRootUser(u.AccountType, u.Id) {
+			rootSet[u.Id] = struct{}{}
+		}
 	}
 	filtered := make([]string, 0, len(ids))
 	for _, id := range ids {

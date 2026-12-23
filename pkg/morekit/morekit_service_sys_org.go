@@ -180,9 +180,11 @@ func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.
 	}
 	repo := kitrepository.SysOrgRepo(kitrepository.DBManager)
 
-	if children, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentId: id}); err != nil {
+	children, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentId: id})
+	if err != nil {
 		return fail(`检查子组织失败：` + err.Error())
-	} else if len(children) > 0 {
+	}
+	if len(children) > 0 {
 		return fail(`该组织下存在子组织，无法删除`)
 	}
 
@@ -207,9 +209,11 @@ func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kit
 		return fail(`组织ID列表不能为空`)
 	}
 	repo := kitrepository.SysOrgRepo(kitrepository.DBManager)
-	if children, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentIdIn: ids}); err != nil {
+	children, err := repo.GetList(ctx, kitrepository.SysOrgDto{ParentIdIn: ids})
+	if err != nil {
 		return fail(`检查子组织失败：` + err.Error())
-	} else if len(children) > 0 {
+	}
+	if len(children) > 0 {
 		return fail(`组织 ` + children[0].ParentId + ` 下存在子组织，无法删除`)
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {

@@ -97,9 +97,11 @@ func (s *SysCategoryService) AddSysCategory(ctx context.Context, dto kitreposito
 	if dto.CategoryType > 0 {
 		tagQuery.CategoryType = dto.CategoryType
 	}
-	if list, err := repo.GetList(ctx, tagQuery); err != nil {
+	list, err := repo.GetList(ctx, tagQuery)
+	if err != nil {
 		return fail(`校验标识失败：` + err.Error())
-	} else if len(list) > 0 {
+	}
+	if len(list) > 0 {
 		return fail(`标识Tag已存在，请更换后重试`)
 	}
 
@@ -177,13 +179,13 @@ func (s *SysCategoryService) EditSysCategory(ctx context.Context, dto kitreposit
 		if dto.CategoryType > 0 {
 			tagQuery.CategoryType = dto.CategoryType
 		}
-		if list, err := repo.GetList(ctx, tagQuery); err != nil {
+		list, err := repo.GetList(ctx, tagQuery)
+		if err != nil {
 			return fail(`校验标识失败：` + err.Error())
-		} else {
-			for _, e := range list {
-				if e.Id != dto.Id {
-					return fail(`标识Tag已存在，请更换后重试`)
-				}
+		}
+		for _, e := range list {
+			if e.Id != dto.Id {
+				return fail(`标识Tag已存在，请更换后重试`)
 			}
 		}
 	}
@@ -205,9 +207,11 @@ func (s *SysCategoryService) RemoveSysCategory(ctx context.Context, id string) k
 		return fail(`分类ID不能为空`)
 	}
 	repo := kitrepository.SysCategoryRepo(kitrepository.DBManager)
-	if list, err := repo.GetList(ctx, kitrepository.SysCategoryDto{ParentId: id}); err != nil {
+	list, err := repo.GetList(ctx, kitrepository.SysCategoryDto{ParentId: id})
+	if err != nil {
 		return fail(`检查子分类失败：` + err.Error())
-	} else if len(list) > 0 {
+	}
+	if len(list) > 0 {
 		return fail(`该分类下存在子分类，无法删除`)
 	}
 	if err := repo.Remove(ctx, id); err != nil {
@@ -232,9 +236,11 @@ func (s *SysCategoryService) BatchRemoveSysCategory(ctx context.Context, ids []s
 		return fail(`分类ID列表不能为空`)
 	}
 	repo := kitrepository.SysCategoryRepo(kitrepository.DBManager)
-	if list, err := repo.GetList(ctx, kitrepository.SysCategoryDto{ParentIdIn: ids}); err != nil {
+	list, err := repo.GetList(ctx, kitrepository.SysCategoryDto{ParentIdIn: ids})
+	if err != nil {
 		return fail(`检查子分类失败：` + err.Error())
-	} else if len(list) > 0 {
+	}
+	if len(list) > 0 {
 		return fail(`分类 ` + list[0].ParentId + ` 下存在子分类，无法删除`)
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {
