@@ -60,12 +60,12 @@ func TestKitSchemaScopeFilter(t *testing.T) {
 
 /** 表名去重、作用域不串味，单表 DDL 能取全 by:Leftyer dt:2024-08-06 */
 func TestKitSchemaTables(t *testing.T) {
-	seen := make(map[string]bool)
+	seen := make(map[string]struct{})
 	for _, table := range kitschema.Tables(kitschema.ScopeSys) {
-		if seen[table] {
+		if _, dup := seen[table]; dup {
 			t.Fatalf(`表名重复: %s`, table)
 		}
-		seen[table] = true
+		seen[table] = struct{}{}
 		if !strings.HasPrefix(table, `sys_`) {
 			t.Fatalf(`sys 作用域混入非系统表: %s`, table)
 		}

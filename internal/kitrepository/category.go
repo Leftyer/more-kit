@@ -156,7 +156,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	if err := rows.Err(); err != nil {
 		return kitutility.APIResult{Code: 0, Message: dbFailMessage(err)}
 	}
-	return kitutility.APIResult{Code: 1, Message: `ok`, Data: map[string]any{`list`: list, `total`: total}}
+	return kitutility.OK(`ok`, map[string]any{`list`: list, `total`: total})
 }
 
 /** ==================== 通用新增 ==================== by:Leftyer dt:2026-12-23 */
@@ -194,7 +194,7 @@ func addCategoryDataWithDB(ctx context.Context, db kitdb.DBer, tag string, data 
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: dbFailMessage(err)}
 	}
-	return kitutility.APIResult{Code: 1, Message: `新增成功`}
+	return kitutility.OK(`新增成功`, nil)
 }
 
 /** 导入：读文件、解析行，再逐行复用 AddCategoryData 落库 by:Leftyer dt:2024-08-06 */
@@ -228,7 +228,7 @@ func ImportCategoryData(ctx context.Context, tag, filePath, workspace string) ki
 	if err != nil {
 		return kitutility.APIResult{Code: 0, Message: dbFailMessage(err)}
 	}
-	return kitutility.APIResult{Code: 1, Message: fmt.Sprintf(`导入成功，共 %d 条`, len(rows))}
+	return kitutility.OK(fmt.Sprintf(`导入成功，共 %d 条`, len(rows)), nil)
 }
 
 /** 按扩展名分流（.json/.csv/.xlsx），CSV 自动识别 UTF-8 或 GBK by:Leftyer dt:2024-08-06 */
@@ -317,7 +317,7 @@ func normalizeCategoryRows(tag string, rows []map[string]any) ([]map[string]any,
 	for i, source := range rows {
 		row := make(map[string]any, len(source))
 		for key, value := range source {
-			if categoryReservedColumns[strings.ToLower(key)] || strings.EqualFold(key, `remark`) {
+			if _, reserved := categoryReservedColumns[strings.ToLower(key)]; reserved || strings.EqualFold(key, `remark`) {
 				continue
 			}
 			normalized, ok := categoryColumnKey(tag, strings.TrimSpace(strings.TrimPrefix(key, "\uFEFF")))
@@ -390,18 +390,19 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 	}
 
 	definitions := []string{`"id" TEXT PRIMARY KEY`, fmt.Sprintf(`"%s" TEXT`, ColCTime), fmt.Sprintf(`"%s" TEXT`, colUTime), fmt.Sprintf(`"%s" INTEGER DEFAULT 0`, colIsDeleted), `"remark" TEXT`, `"workspace" TEXT`}
-	known := map[string]bool{`id`: true, ColCTime: true, colUTime: true, colIsDeleted: true, `remark`: true, `workspace`: true}
+	known := map[string]struct{}{`id`: {}, ColCTime: {}, colUTime: {}, colIsDeleted: {}, `remark`: {}, `workspace`: {}}
 	for _, column := range CategoryColumns(tag) {
-		if key := strings.ToLower(column.Key); identifierPattern.MatchString(column.Key) && !known[key] {
+		key := strings.ToLower(column.Key)
+		if _, defined := known[key]; identifierPattern.MatchString(column.Key) && !defined {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, column.Key, kitdb.ColumnTypeOfMeta(column.Type)))
-			known[key] = true
+			known[key] = struct{}{}
 		}
 	}
 	for name, value := range data {
 		lower := strings.ToLower(name)
-		if identifierPattern.MatchString(name) && !known[lower] {
+		if _, defined := known[lower]; identifierPattern.MatchString(name) && !defined {
 			definitions = append(definitions, fmt.Sprintf(`"%s" %s`, name, kitdb.ColumnTypeOfValue(value)))
-			known[lower] = true
+			known[lower] = struct{}{}
 		}
 	}
 	if _, err := db.Exec(ctx, fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (%s)`, tag, strings.Join(definitions, `, `))); err != nil {
@@ -412,24 +413,25 @@ func ensureCategoryTableWithDB(ctx context.Context, db kitdb.DBer, tag string, d
 	if err != nil {
 		return fmt.Errorf(`读取动态数据表 %s 的列定义: %w`, tag, err)
 	}
-	existing := make(map[string]bool, len(columns))
+	existing := make(map[string]struct{}, len(columns))
 	for _, column := range columns {
-		existing[strings.ToLower(column.Name)] = true
+		existing[strings.ToLower(column.Name)] = struct{}{}
 	}
 	for name, value := range data {
-		if !identifierPattern.MatchString(name) || existing[strings.ToLower(name)] {
+		lower := strings.ToLower(name)
+		if _, exist := existing[lower]; !identifierPattern.MatchString(name) || exist {
 			continue
 		}
 		if _, err := db.Exec(ctx, fmt.Sprintf(`ALTER TABLE %s ADD COLUMN %s %s`, tag, quoteIdent(name), kitdb.ColumnTypeOfValue(value))); err != nil {
 			return fmt.Errorf(`动态数据表 %s 追加列 %s: %w`, tag, name, err)
 		}
-		existing[strings.ToLower(name)] = true
+		existing[lower] = struct{}{}
 	}
 	return nil
 }
 
 /** 动态表由仓储自己维护的列，宿主整行回传时不能进 SET 子句 by:Leftyer dt:2024-08-06 */
-var categoryReservedColumns = map[string]bool{`id`: true, ColCTime: true, colUTime: true, colIsDeleted: true, `workspace`: true}
+var categoryReservedColumns = map[string]struct{}{`id`: {}, ColCTime: {}, colUTime: {}, colIsDeleted: {}, `workspace`: {}}
 
 /** 导入文件体积上限，避免一次把超大文件整读进内存 by:Leftyer dt:2024-08-06 */
 const categoryImportMaxBytes = 32 << 20
@@ -438,7 +440,7 @@ const categoryImportMaxBytes = 32 << 20
 func stripCategoryReserved(data map[string]any) map[string]any {
 	clean := make(map[string]any, len(data))
 	for key, value := range data {
-		if categoryReservedColumns[strings.ToLower(key)] {
+		if _, reserved := categoryReservedColumns[strings.ToLower(key)]; reserved {
 			continue
 		}
 		clean[key] = value
@@ -490,7 +492,7 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	if affected == 0 {
 		return kitutility.APIResult{Code: 0, Message: `当前记录不存在或已删除，请刷新列表后重试`}
 	}
-	return kitutility.APIResult{Code: 1, Message: `编辑成功`}
+	return kitutility.OK(`编辑成功`, nil)
 }
 
 /** ==================== 通用删除（逻辑删除） ==================== by:Leftyer dt:2026-12-23 */
@@ -506,16 +508,16 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 		return kitutility.APIResult{Code: 0, Message: `ID 列表不能为空`}
 	}
 	uniq := make([]string, 0, len(ids))
-	seen := make(map[string]bool, len(ids))
+	seen := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
 		id = strings.TrimSpace(id)
 		if id == `` {
 			return kitutility.APIResult{Code: 0, Message: `ID 不能为空`}
 		}
-		if seen[id] {
+		if _, dup := seen[id]; dup {
 			continue
 		}
-		seen[id] = true
+		seen[id] = struct{}{}
 		uniq = append(uniq, id)
 	}
 	ids = uniq
@@ -577,5 +579,5 @@ func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace
 		}
 		return kitutility.APIResult{Code: 0, Message: dbFailMessage(err)}
 	}
-	return kitutility.APIResult{Code: 1, Message: `删除成功`}
+	return kitutility.OK(`删除成功`, nil)
 }

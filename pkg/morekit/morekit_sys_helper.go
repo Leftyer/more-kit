@@ -8,6 +8,7 @@ import (
 
 	"github.com/Leftyer/more-kit/internal/kitmapper"
 	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 /** 按查询批量删除：先按条件取列表再 BatchRemove，空列表直接跳过；5 个 clear* 子记录清理共用同一实现 by:Leftyer dt:2026-12-23 */
@@ -58,15 +59,7 @@ func GetSysCategoryListByType(ctx context.Context, categoryType int) ([]SysCateg
 
 /** 跨仓回填原语：按 id 批量取用户 DTO 返回 id → DTO 的映射，供 SyncCurrentUserInfo 与审计日志使用 by:Leftyer dt:2024-08-06 */
 func GetSysUserDtoMapByIds(ctx context.Context, ids []string) (map[string]SysUserDto, error) {
-	clean := make([]string, 0, len(ids))
-	seen := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		if id == `` || seen[id] {
-			continue
-		}
-		seen[id] = true
-		clean = append(clean, id)
-	}
+	clean := kitutility.UniqueNonEmpty(ids, ``)
 	if len(clean) == 0 {
 		return map[string]SysUserDto{}, nil
 	}

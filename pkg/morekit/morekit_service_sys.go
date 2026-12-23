@@ -167,7 +167,7 @@ func (s *SysService) LoginAsync(ctx context.Context, query kitrepository.SysUser
 	kitrepository.SetCurrentUserInfo(&result)
 
 	LogInfo(ctx, fmt.Sprintf(`⌈%s⌋登录成功-%s`, result.AccountNo, result.LastLoginTime), 1, `登录日志`)
-	return kitutility.APIResult{Code: 1, Message: `登录成功`, Data: result}
+	return kitutility.OK(`登录成功`, result)
 }
 
 var avatarIdPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
@@ -214,7 +214,7 @@ func (s *SysService) UpPwd(ctx context.Context, userId, oldPwd, newPwd string) k
 
 	LogInfo(ctx, fmt.Sprintf(`⌈%s⌋修改密码成功`, user.AccountNo), 2, `操作日志`)
 	/** 改密不清全局快照：快照只承载身份与权限项、不参与密码校验，清掉会让桌面端后续写操作全部被拒；作废旧会话由 JWT 版本号负责 by:Leftyer dt:2024-08-06 */
-	return kitutility.APIResult{Code: 1, Message: `密码修改成功`}
+	return kitutility.OK(`密码修改成功`, nil)
 }
 
 /** 头像写入 CachePath/Avatar，同时更新 user.Avatar 字段 by:Leftyer dt:2024-08-06 */
@@ -264,7 +264,7 @@ func (s *SysService) UpAvatar(ctx context.Context, userId string, fileData []byt
 	}
 
 	LogInfo(ctx, fmt.Sprintf(`⌈%s⌋修改头像成功`, user.AccountNo), 2, `操作日志`)
-	return kitutility.APIResult{Code: 1, Message: `头像修改成功`, Data: user.Avatar}
+	return kitutility.OK(`头像修改成功`, user.Avatar)
 }
 
 /** 头像扩展名到 MIME 的固定映射，避免每次请求重建 map by:Leftyer dt:2024-08-06 */
@@ -295,7 +295,7 @@ func (s *SysService) GetAvatar(ctx context.Context, filename string) kitutility.
 	if mime == `` {
 		mime = `application/octet-stream`
 	}
-	return kitutility.APIResult{Code: 1, Data: fmt.Sprintf(`data:%s;base64,%s`, mime, base64.StdEncoding.EncodeToString(data))}
+	return kitutility.OK(``, fmt.Sprintf(`data:%s;base64,%s`, mime, base64.StdEncoding.EncodeToString(data)))
 }
 
 /** 包一层 getOrgListByUserId 的对外方法 by:Leftyer dt:2024-08-06 */
@@ -304,7 +304,7 @@ func (s *SysService) GetUserOrgList(ctx context.Context, userId string) kitutili
 	if len(result) == 0 {
 		return fail(`暂无数据`)
 	}
-	return kitutility.APIResult{Code: 1, Message: `用户组织获取成功`, Data: result}
+	return kitutility.OK(`用户组织获取成功`, result)
 }
 
 /** 查用户所属组织 by:Leftyer dt:2024-08-06 */
@@ -389,13 +389,9 @@ func getMenuIdsByRoleIds(ctx context.Context, roleIds []string) []string {
 		Logger(`[getMenuIdsByRoleIds] 查权限失败: %v`, err)
 		return []string{}
 	}
-	seen := make(map[string]bool, len(perms))
-	result := make([]string, 0, len(perms))
+	menuIds := make([]string, 0, len(perms))
 	for _, p := range perms {
-		if p.MenuId != `` && !seen[p.MenuId] {
-			seen[p.MenuId] = true
-			result = append(result, p.MenuId)
-		}
+		menuIds = append(menuIds, p.MenuId)
 	}
-	return result
+	return kitutility.UniqueNonEmpty(menuIds, ``)
 }

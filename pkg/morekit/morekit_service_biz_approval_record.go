@@ -69,7 +69,7 @@ func (s *BizApprovalRecordService) AddBizApprovalRecord(ctx context.Context, dto
 	if err := repo.Add(ctx, record); err != nil {
 		return fail(`新增审批记录失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalRecord, kitrepository.BizApprovalRecordDto](record)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalRecord, kitrepository.BizApprovalRecordDto](record))
 }
 
 /** 编辑记录：6 个维度零值回填（含业务号、节点号、审批人），查重排除自身 by:Leftyer dt:2024-08-06 */
@@ -114,7 +114,7 @@ func (s *BizApprovalRecordService) EditBizApprovalRecord(ctx context.Context, dt
 	if err := repo.Edit(ctx, record); err != nil {
 		return fail(`编辑审批记录失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalRecord, kitrepository.BizApprovalRecordDto](record)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalRecord, kitrepository.BizApprovalRecordDto](record))
 }
 
 /** 软删除 by:Leftyer dt:2024-08-06 */

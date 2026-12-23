@@ -68,7 +68,7 @@ func (s *BizApprovalTaskService) AddBizApprovalTask(ctx context.Context, dto kit
 	if err := repo.Add(ctx, task); err != nil {
 		return fail(`新增审批任务失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task))
 }
 
 /** 编辑待办：7 个维度零值回填（含审批号、节点号、审批人），查重排除自身 by:Leftyer dt:2024-08-06 */
@@ -116,7 +116,7 @@ func (s *BizApprovalTaskService) EditBizApprovalTask(ctx context.Context, dto ki
 	if err := repo.Edit(ctx, task); err != nil {
 		return fail(`编辑审批任务失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalTask, kitrepository.BizApprovalTaskDto](task))
 }
 
 /** 软删除 by:Leftyer dt:2024-08-06 */

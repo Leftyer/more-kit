@@ -62,12 +62,12 @@ type ExportFormatInfo struct {
 
 /** 返回 Excel、CSV、JSON、SQL 的扩展名和 MIME 描述 by:Leftyer dt:2024-08-06 */
 func ExportFormats() kitutility.APIResult {
-	return kitutility.APIResult{Code: 1, Message: `查询成功`, Data: []ExportFormatInfo{
+	return kitutility.OK(`查询成功`, []ExportFormatInfo{
 		{Value: `excel`, Label: `Excel（.xlsx）`, Ext: exportXLSX, Mime: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`},
 		{Value: exportCSV, Label: `CSV（.csv）`, Ext: exportCSV, Mime: `text/csv; charset=utf-8`},
 		{Value: exportJSON, Label: `JSON（.json）`, Ext: exportJSON, Mime: `application/json; charset=utf-8`},
 		{Value: exportSQL, Label: `SQL（.sql）`, Ext: exportSQL, Mime: `application/sql; charset=utf-8`},
-	}}
+	})
 }
 
 /** 按 Format 生成对应格式的内存文件 by:Leftyer dt:2024-08-06 */
@@ -105,7 +105,7 @@ func Export(req ExportRequest) kitutility.APIResult {
 	if err != nil {
 		return kitutility.Fail(`导出失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `导出成功`, Data: ExportResult{FileName: fmt.Sprintf(`%s.%s`, kitfile.SafeFileName(req.Title), ext), MimeType: mime, Data: data}}
+	return kitutility.OK(`导出成功`, ExportResult{FileName: fmt.Sprintf(`%s.%s`, kitfile.SafeFileName(req.Title), ext), MimeType: mime, Data: data})
 }
 
 /** 在 destPath 非空时写入磁盘，为空时返回内存数据 by:Leftyer dt:2024-08-06 */
@@ -119,12 +119,12 @@ func ExportAndSave(req ExportRequest, destPath string) kitutility.APIResult {
 		return kitutility.Fail(`生成文件数据为空`)
 	}
 	if destPath == `` {
-		return kitutility.APIResult{Code: 1, Message: `导出成功`, Data: result}
+		return kitutility.OK(`导出成功`, result)
 	}
 	if err := kitfile.WriteAtomic(destPath, result.Data, 0o644); err != nil {
 		return kitutility.Fail(`写入文件失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `保存成功`, Data: map[string]string{`path`: destPath}}
+	return kitutility.OK(`保存成功`, map[string]string{`path`: destPath})
 }
 
 /** 按列顺序生成 Excel 表头、数据行和列宽 by:Leftyer dt:2024-08-06 */

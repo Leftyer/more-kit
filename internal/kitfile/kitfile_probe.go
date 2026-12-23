@@ -9,15 +9,15 @@ import (
 )
 
 /** 允许读取和修改的项目文本文件扩展名 by:Leftyer dt:2024-08-06 */
-var TextExts = map[string]bool{
-	`.go`: true, `.js`: true, `.ts`: true, `.tsx`: true, `.jsx`: true, `.py`: true,
-	`.java`: true, `.c`: true, `.cpp`: true, `.h`: true, `.cs`: true, `.rs`: true,
-	`.php`: true, `.rb`: true, `.swift`: true, `.kt`: true, `.vue`: true, `.sh`: true,
-	`.yaml`: true, `.yml`: true, `.json`: true, `.properties`: true, `.toml`: true,
-	`.ini`: true, `.conf`: true, `.cfg`: true, `.xml`: true, `.sql`: true,
-	`.html`: true, `.css`: true, `.scss`: true, `.env`: true,
-	`.md`: true, `.markdown`: true, `.txt`: true, `.log`: true, `.csv`: true, `.tsv`: true,
-	`.bat`: true, `.cmd`: true, `.ps1`: true, `.gradle`: true, `.mod`: true,
+var TextExts = map[string]struct{}{
+	`.go`: {}, `.js`: {}, `.ts`: {}, `.tsx`: {}, `.jsx`: {}, `.py`: {},
+	`.java`: {}, `.c`: {}, `.cpp`: {}, `.h`: {}, `.cs`: {}, `.rs`: {},
+	`.php`: {}, `.rb`: {}, `.swift`: {}, `.kt`: {}, `.vue`: {}, `.sh`: {},
+	`.yaml`: {}, `.yml`: {}, `.json`: {}, `.properties`: {}, `.toml`: {},
+	`.ini`: {}, `.conf`: {}, `.cfg`: {}, `.xml`: {}, `.sql`: {},
+	`.html`: {}, `.css`: {}, `.scss`: {}, `.env`: {},
+	`.md`: {}, `.markdown`: {}, `.txt`: {}, `.log`: {}, `.csv`: {}, `.tsv`: {},
+	`.bat`: {}, `.cmd`: {}, `.ps1`: {}, `.gradle`: {}, `.mod`: {},
 }
 
 /** 判断路径是否存在且不是目录 by:Leftyer dt:2024-08-06 */
@@ -34,5 +34,6 @@ func IsTextFile(name string) bool {
 	if strings.HasPrefix(name, `.`) && !strings.Contains(name[1:], `.`) {
 		return true
 	}
-	return TextExts[strings.ToLower(filepath.Ext(name))]
+	_, ok := TextExts[strings.ToLower(filepath.Ext(name))]
+	return ok
 }

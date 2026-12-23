@@ -71,7 +71,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByUser(ctx context.Context, use
 	if err != nil {
 		return fail(`查询用户关联失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
+	return kitutility.OK(msgQueryOK, kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list))
 }
 
 /** 按组织查绑定：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
@@ -88,7 +88,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByOrg(ctx context.Context, orgI
 	if err != nil {
 		return fail(`查询组织关联失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
+	return kitutility.OK(msgQueryOK, kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list))
 }
 
 /** 按角色查绑定：需 UserInfoView|VIEW by:Leftyer dt:2024-08-06 */
@@ -105,7 +105,7 @@ func (s *SysUserOrgRoleService) GetSysUserOrgRoleByRole(ctx context.Context, rol
 	if err != nil {
 		return fail(`查询角色关联失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list)}
+	return kitutility.OK(msgQueryOK, kitmapper.MapperBatch[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](list))
 }
 
 /** 新增绑定 by:Leftyer dt:2024-08-06 */
@@ -120,7 +120,7 @@ func (s *SysUserOrgRoleService) AddSysUserOrgRole(ctx context.Context, dto kitre
 	if err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).Add(ctx, uor); err != nil {
 		return fail(`新增关联失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor))
 }
 
 /** 批量新增绑定 by:Leftyer dt:2024-08-06 */
@@ -137,33 +137,27 @@ func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos
 		userIds = append(userIds, d.UserId)
 	}
 
-	exists := make(map[string]bool)
-	uniq := make([]string, 0, len(userIds))
-	for _, id := range userIds {
-		if !exists[`u|`+id] {
-			exists[`u|`+id] = true
-			uniq = append(uniq, id)
-		}
-	}
+	uniq := kitutility.UniqueNonEmpty(userIds, ``)
 	oldList, err := repo.GetList(ctx, kitrepository.SysUserOrgRoleDto{UserIdIn: uniq})
 	if err != nil {
 		return fail(`查询已有绑定失败：` + err.Error())
 	}
+	exists := make(map[string]struct{}, len(oldList))
 	for _, uor := range oldList {
-		exists[uor.UserId+`|`+uor.OrgId+`|`+uor.RoleId] = true
+		exists[uor.UserId+`|`+uor.OrgId+`|`+uor.RoleId] = struct{}{}
 	}
 
 	pending := make([]*kitrepository.SysUserOrgRole, 0, len(dtos))
 	for _, d := range dtos {
 		key := d.UserId + `|` + d.OrgId + `|` + d.RoleId
-		if exists[key] {
+		if _, bound := exists[key]; bound {
 			continue
 		}
-		exists[key] = true
+		exists[key] = struct{}{}
 		pending = append(pending, kitmapper.MapperSingle[kitrepository.SysUserOrgRoleDto, *kitrepository.SysUserOrgRole](d))
 	}
 	if len(pending) == 0 {
-		return kitutility.APIResult{Code: 1, Message: `批量新增成功（无新增）`}
+		return kitutility.OK(`批量新增成功（无新增）`, nil)
 	}
 	if err := kitdb.Transact(ctx, kitrepository.DBManager, func(tx kitdb.DBer) error {
 		txRepo := kitrepository.SysUserOrgRoleRepo(tx)
@@ -176,7 +170,7 @@ func (s *SysUserOrgRoleService) BatchAddSysUserOrgRole(ctx context.Context, dtos
 	}); err != nil {
 		return fail(`批量新增失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `批量新增成功`}
+	return kitutility.OK(`批量新增成功`, nil)
 }
 
 /** 编辑绑定 by:Leftyer dt:2024-08-06 */
@@ -210,7 +204,7 @@ func (s *SysUserOrgRoleService) EditSysUserOrgRole(ctx context.Context, dto kitr
 	if err := repo.Edit(ctx, uor); err != nil {
 		return fail(`编辑失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysUserOrgRole, kitrepository.SysUserOrgRoleDto](uor))
 }
 
 /** 删除绑定 by:Leftyer dt:2024-08-06 */
@@ -239,12 +233,12 @@ func (s *SysUserOrgRoleService) ClearByUser(ctx context.Context, userId string) 
 		ids = append(ids, uor.Id)
 	}
 	if len(ids) == 0 {
-		return kitutility.APIResult{Code: 1, Message: `清除成功`}
+		return kitutility.OK(`清除成功`, nil)
 	}
 	if err := repo.BatchRemove(ctx, ids); err != nil {
 		return fail(`清除失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `清除成功`}
+	return kitutility.OK(`清除成功`, nil)
 }
 
 /** 批量删除绑定 by:Leftyer dt:2024-08-06 */
@@ -277,24 +271,24 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 		return fail(`查询旧关联失败：` + err.Error())
 	}
 
-	existingSet := make(map[string]bool)
+	existingSet := make(map[string]struct{})
 	for _, uor := range oldList {
 		if uor.IsDeleted == 0 {
-			existingSet[uor.OrgId+`|`+uor.RoleId] = true
+			existingSet[uor.OrgId+`|`+uor.RoleId] = struct{}{}
 		}
 	}
 
 	type pair struct{ orgId, roleId string }
 	toInsert := make([]pair, 0, len(orgIds)*len(roleIds))
-	seen := make(map[string]bool)
+	seen := make(map[string]struct{})
 	for _, orgId := range orgIds {
 		for _, roleId := range roleIds {
 			key := orgId + `|` + roleId
-			if seen[key] {
+			if _, dup := seen[key]; dup {
 				continue
 			}
-			seen[key] = true
-			if existingSet[key] {
+			seen[key] = struct{}{}
+			if _, bound := existingSet[key]; bound {
 				continue
 			}
 			toInsert = append(toInsert, pair{orgId: orgId, roleId: roleId})
@@ -302,12 +296,12 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 	}
 	toRemove := make([]string, 0, len(oldList))
 	for _, uor := range oldList {
-		if uor.IsDeleted == 0 && !seen[uor.OrgId+`|`+uor.RoleId] {
+		if _, kept := seen[uor.OrgId+`|`+uor.RoleId]; uor.IsDeleted == 0 && !kept {
 			toRemove = append(toRemove, uor.Id)
 		}
 	}
 	if len(toInsert) == 0 && len(toRemove) == 0 {
-		return kitutility.APIResult{Code: 1, Message: `绑定成功（无变更）`}
+		return kitutility.OK(`绑定成功（无变更）`, nil)
 	}
 
 	now := Now()
@@ -337,5 +331,5 @@ func (s *SysUserOrgRoleService) BindUserOrgRoles(ctx context.Context, userId str
 	if err != nil {
 		return fail(err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `绑定成功`}
+	return kitutility.OK(`绑定成功`, nil)
 }

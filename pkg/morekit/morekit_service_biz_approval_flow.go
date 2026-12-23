@@ -77,7 +77,7 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(ctx context.Context, dto kit
 	if err := repo.Add(ctx, flow); err != nil {
 		return fail(`新增审批链失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow))
 }
 
 /** 编辑流程：组织/业务类型/流程类型/操作人零值回填，维度变了才重查重 by:Leftyer dt:2024-08-06 */
@@ -124,7 +124,7 @@ func (s *BizApprovalFlowService) EditBizApprovalFlow(ctx context.Context, dto ki
 	if err := repo.Edit(ctx, flow); err != nil {
 		return fail(`编辑审批链失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalFlow, kitrepository.BizApprovalFlowDto](flow))
 }
 
 /** 软删除 by:Leftyer dt:2024-08-06 */
@@ -257,7 +257,7 @@ func (s *BizApprovalFlowService) SaveApprovalFlow(ctx context.Context, flow kitr
 	if err != nil {
 		return fail(err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `保存成功`, Data: flowId}
+	return kitutility.OK(`保存成功`, flowId)
 }
 
 /** 审批方式取值，与 biz_approval_flow_node.approver_type 的库注释一致 by:Leftyer dt:2024-08-06 */
@@ -350,13 +350,14 @@ func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId st
 		return out
 	}
 
-	userIdSet := make(map[string]bool)
+	userIdSet := make(map[string]struct{})
 	userIds := make([]string, 0)
 	appendUser := func(id string) {
-		if id != `` && !userIdSet[id] {
-			userIdSet[id] = true
-			userIds = append(userIds, id)
+		if _, dup := userIdSet[id]; id == `` || dup {
+			return
 		}
+		userIdSet[id] = struct{}{}
+		userIds = append(userIds, id)
 	}
 
 	if target.OrgIds != `` && target.ApproverType != approverTypeUser {
@@ -383,5 +384,5 @@ func (s *BizApprovalFlowService) ResolveApprovers(ctx context.Context, flowId st
 		return fail(`查询审批人信息失败：` + err.Error())
 	}
 	kitrepository.CleanSysUserPwd(users...)
-	return kitutility.APIResult{Code: 1, Message: `解析成功`, Data: kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](users)}
+	return kitutility.OK(`解析成功`, kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](users))
 }

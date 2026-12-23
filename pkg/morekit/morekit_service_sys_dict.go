@@ -39,10 +39,13 @@ func (s *SysDictService) GetSysDictPage(ctx context.Context, query kitrepository
 }
 
 /** 启动流程依赖的字典键 by:Leftyer dt:2024-08-06 */
-var dictReservedKeys = map[string]bool{`LASTESTVERSION`: true, `PRODUCTNAME`: true}
+var dictReservedKeys = map[string]struct{}{`LASTESTVERSION`: {}, `PRODUCTNAME`: {}}
 
 /** 判定是否启动期保留键 by:Leftyer dt:2024-08-06 */
-func isReservedDictKey(dickey string) bool { return dictReservedKeys[dickey] }
+func isReservedDictKey(dickey string) bool {
+	_, reserved := dictReservedKeys[dickey]
+	return reserved
+}
 
 /** 开关类字典写入后即时重载，失败只追加提示不回滚已保存的字典 by:Leftyer dt:2024-08-06 */
 func withFlagReload(ctx context.Context, res kitutility.APIResult, dickey string) kitutility.APIResult {
@@ -83,7 +86,7 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 	if err := repo.Add(ctx, dict); err != nil {
 		return fail(`新增字典失败：` + err.Error())
 	}
-	return withFlagReload(ctx, kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}, dto.Dickey)
+	return withFlagReload(ctx, kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)), dto.Dickey)
 }
 
 /** 编辑字典：类型与排序号零值回填旧值，键或类型变了才重查重 by:Leftyer dt:2024-08-06 */
@@ -132,7 +135,7 @@ func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysD
 	if err := repo.Edit(ctx, dict); err != nil {
 		return fail(`编辑字典失败：` + err.Error())
 	}
-	return withFlagReload(ctx, kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)}, dto.Dickey)
+	return withFlagReload(ctx, kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysDict, kitrepository.SysDictDto](dict)), dto.Dickey)
 }
 
 /** 软删除；启动期保留键禁止删除，否则版本检查与系统信息直接失效 by:Leftyer dt:2024-08-06 */

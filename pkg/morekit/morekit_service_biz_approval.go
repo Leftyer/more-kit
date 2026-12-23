@@ -70,7 +70,7 @@ func (s *BizApprovalService) AddBizApproval(ctx context.Context, dto kitreposito
 	if err := repo.Add(ctx, approval); err != nil {
 		return fail(`新增审批信息失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApproval, kitrepository.BizApprovalDto](approval)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.BizApproval, kitrepository.BizApprovalDto](approval))
 }
 
 /** 编辑审批：7 个维度零值回填（含业务号、流程号），查重排除自身 by:Leftyer dt:2024-08-06 */
@@ -122,7 +122,7 @@ func (s *BizApprovalService) EditBizApproval(ctx context.Context, dto kitreposit
 	if err := repo.Edit(ctx, approval); err != nil {
 		return fail(`编辑审批信息失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApproval, kitrepository.BizApprovalDto](approval)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.BizApproval, kitrepository.BizApprovalDto](approval))
 }
 
 /** 软删除 by:Leftyer dt:2024-08-06 */
@@ -238,7 +238,7 @@ func (s *BizApprovalService) SubmitBizApproval(ctx context.Context, bizId string
 	if err != nil {
 		return fail(err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `已提交审批`, Data: map[string]any{`approvalId`: approvalId, `flowName`: flow.FlowName}}
+	return kitutility.OK(`已提交审批`, map[string]any{`approvalId`: approvalId, `flowName`: flow.FlowName})
 }
 
 /** 处理一条待办：留痕后判定同节点是否还有待办，无则流转下一节点或整体通过 by:Leftyer dt:2024-08-06 */
@@ -277,9 +277,9 @@ func (s *BizApprovalService) ApproveBizApprovalTask(ctx context.Context, taskId 
 		return fail(err.Error())
 	}
 	if agree {
-		return kitutility.APIResult{Code: 1, Message: `审批已通过`}
+		return kitutility.OK(`审批已通过`, nil)
 	}
-	return kitutility.APIResult{Code: 1, Message: `已驳回`}
+	return kitutility.OK(`已驳回`, nil)
 }
 
 /** 提交人撤回审批：实例置撤销、关闭全部待办并留痕，仅本人或管理角色可撤 by:Leftyer dt:2024-08-06 */
@@ -326,7 +326,7 @@ func (s *BizApprovalService) WithdrawBizApproval(ctx context.Context, bizId, com
 	if err != nil {
 		return fail(err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `审批已撤回`}
+	return kitutility.OK(`审批已撤回`, nil)
 }
 
 /** 我的待办/已办分页：审批人强制为当前账号，前端只需给出状态 by:Leftyer dt:2024-08-06 */
@@ -384,9 +384,9 @@ func (s *BizApprovalService) GetBizApprovalProgress(ctx context.Context, bizId s
 		}
 		slices.SortFunc(nodes, func(a, b *kitrepository.BizApprovalFlowNode) int { return cmp.Compare(a.SortOrder, b.SortOrder) })
 	}
-	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{
+	return kitutility.OK(msgFetchOK, map[string]any{
 		`approval`: approval, `tasks`: tasks, `records`: records, `nodes`: nodes,
-	}}
+	})
 }
 
 /** 单条任务的处理事务：更新任务、留痕、驳回即终结，同意则看同节点余量再决定推进或通过 by:Leftyer dt:2024-08-06 */
@@ -524,13 +524,14 @@ func nextApproveNode(ctx context.Context, db kitdb.DBer, approval *kitrepository
 
 /** 按节点审批方式展开审批人：1 组织、2 人员、3 混合、0（历史数据）两侧合并 by:Leftyer dt:2024-08-06 */
 func resolveNodeApprovers(ctx context.Context, db kitdb.DBer, node *kitrepository.BizApprovalFlowNode) ([]string, error) {
-	seen := make(map[string]bool)
+	seen := make(map[string]struct{})
 	out := make([]string, 0)
 	add := func(id string) {
-		if id != `` && !seen[id] {
-			seen[id] = true
-			out = append(out, id)
+		if _, dup := seen[id]; id == `` || dup {
+			return
 		}
+		seen[id] = struct{}{}
+		out = append(out, id)
 	}
 	if node.OrgIds != `` && node.ApproverType != approverTypeUser {
 		rels, err := kitrepository.SysUserOrgRoleRepo(db).GetList(ctx, kitrepository.SysUserOrgRoleDto{OrgIdIn: splitApproverIds(node.OrgIds)})

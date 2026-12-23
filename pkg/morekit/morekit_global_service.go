@@ -27,7 +27,7 @@ func ManGlobalService() *GlobalService {
 
 /** 读取运行时缓存路径（AppDataPath 据此解析） by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetCachePath(ctx context.Context) kitutility.APIResult {
-	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: CachePath}
+	return kitutility.OK(msgFetchOK, CachePath)
 }
 
 /** 先查本地 sys_dict（离线可用），在线时才回落到 PG by:Leftyer dt:2024-08-06 */
@@ -50,12 +50,12 @@ func (s *GlobalService) GetSysInfo(ctx context.Context) kitutility.APIResult {
 			Logger(`[GetSysInfo] 配置查询失败: %v`, err)
 		}
 	}
-	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{`currentVersion`: Version, `productName`: productName}}
+	return kitutility.OK(msgFetchOK, map[string]any{`currentVersion`: Version, `productName`: productName})
 }
 
 /** 返回运行时开关（共享 / 审批） by:Leftyer dt:2024-08-06 */
 func (s *GlobalService) GetFeatureFlags(ctx context.Context) kitutility.APIResult {
-	return kitutility.APIResult{Code: 1, Message: msgFetchOK, Data: map[string]any{`enableShare`: EnableShare, `enableApproval`: ApprovalEnabled()}}
+	return kitutility.OK(msgFetchOK, map[string]any{`enableShare`: EnableShare, `enableApproval`: ApprovalEnabled()})
 }
 
 /** 转调版本检查函数，结果封装为 APIResult by:Leftyer dt:2024-08-06 */
@@ -64,7 +64,7 @@ func (s *GlobalService) CheckLatestVersion(ctx context.Context) kitutility.APIRe
 	if err != nil {
 		return fail(`检查新版本失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `检查成功`, Data: map[string]any{`currentVersion`: Version, `latestVersion`: latestVersion, `hasUpdate`: hasUpdate}}
+	return kitutility.OK(`检查成功`, map[string]any{`currentVersion`: Version, `latestVersion`: latestVersion, `hasUpdate`: hasUpdate})
 }
 
 /** 刷新当前操作人快照 by:Leftyer dt:2024-08-06 */
@@ -93,7 +93,7 @@ func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitreposi
 	result.Roles, result.Orgs, result.RoleNames, result.OrgNames = roles, orgs, roleNames, orgNames
 	result.OrgList = getOrgListByUserId(ctx, user.Id)
 	kitrepository.SetCurrentUserInfo(&result)
-	return kitutility.APIResult{Code: 1, Message: `同步成功`, Data: result}
+	return kitutility.OK(`同步成功`, result)
 }
 
 /** 快捷构造失败结果，收敛到 kitutility.Fail 单一实现（Code 为 0 的约定） by:Leftyer dt:2026-12-23 */
@@ -206,7 +206,7 @@ func (s *GlobalService) GetColumns(ctx context.Context, tag string) kitutility.A
 	if cols == nil {
 		return fail(`未知的 category tag`)
 	}
-	return kitutility.APIResult{Code: 1, Message: `ok`, Data: map[string]any{`columns`: cols}}
+	return kitutility.OK(`ok`, map[string]any{`columns`: cols})
 }
 
 /** 内部 fail 的导出别名，最终仍落到 kitutility.Fail by:Leftyer dt:2026-12-23 */

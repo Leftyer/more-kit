@@ -77,7 +77,7 @@ func SQL(scopes ...string) ([]string, error) {
 	}
 	out := make([]string, 0, len(statements))
 	for _, stmt := range statements {
-		if wanted != nil && !wanted[ScopeOf(stmt.Table)] {
+		if _, inScope := wanted[ScopeOf(stmt.Table)]; wanted != nil && !inScope {
 			continue
 		}
 		out = append(out, stmt.SQL)
@@ -91,13 +91,19 @@ func Tables(scope string) []string {
 	if err != nil {
 		return nil
 	}
-	seen := make(map[string]bool)
+	seen := make(map[string]struct{})
 	var out []string
 	for _, stmt := range statements {
-		if stmt.Table == `` || (wanted != nil && !wanted[ScopeOf(stmt.Table)]) || seen[stmt.Table] {
+		if stmt.Table == `` {
 			continue
 		}
-		seen[stmt.Table] = true
+		if _, dup := seen[stmt.Table]; dup {
+			continue
+		}
+		if _, inScope := wanted[ScopeOf(stmt.Table)]; wanted != nil && !inScope {
+			continue
+		}
+		seen[stmt.Table] = struct{}{}
 		out = append(out, stmt.Table)
 	}
 	return out
@@ -116,7 +122,7 @@ func SQLForTable(table string) []string {
 }
 
 /** 校验作用域参数；空参数表示全部 by:Leftyer dt:2024-08-06 */
-func scopeSet(scopes ...string) (map[string]bool, error) {
+func scopeSet(scopes ...string) (map[string]struct{}, error) {
 	filtered := make([]string, 0, len(scopes))
 	for _, scope := range scopes {
 		if scope != `` {
@@ -126,11 +132,11 @@ func scopeSet(scopes ...string) (map[string]bool, error) {
 	if len(filtered) == 0 {
 		return nil, nil
 	}
-	wanted := make(map[string]bool, len(filtered))
+	wanted := make(map[string]struct{}, len(filtered))
 	for _, scope := range filtered {
 		switch scope {
 		case ScopeSys, ScopeBiz:
-			wanted[scope] = true
+			wanted[scope] = struct{}{}
 		default:
 			return nil, fmt.Errorf(`kitschema: 未知作用域 %q`, scope)
 		}

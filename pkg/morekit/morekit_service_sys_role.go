@@ -37,7 +37,7 @@ func (s *SysRoleService) GetSysRoleSingle(ctx context.Context, query kitreposito
 		}
 		return fail(`查询角色失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role)}
+	return kitutility.OK(msgQueryOK, kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role))
 }
 
 /** 列表查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
@@ -53,7 +53,7 @@ func (s *SysRoleService) GetSysRoleList(ctx context.Context, query kitrepository
 	if err != nil {
 		return fail(`获取角色列表失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysRole, kitrepository.SysRoleDto](list)}
+	return kitutility.OK(msgQueryOK, kitmapper.MapperBatch[*kitrepository.SysRole, kitrepository.SysRoleDto](list))
 }
 
 /** 只查总数：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
@@ -67,7 +67,7 @@ func (s *SysRoleService) GetSysRoleCount(ctx context.Context, query kitrepositor
 	if err != nil {
 		return fail(`统计角色数量失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
+	return kitutility.OK(msgQueryOK, total)
 }
 
 /** 分页查询：需 RoleInfoView|VIEW by:Leftyer dt:2024-08-06 */
@@ -81,7 +81,7 @@ func (s *SysRoleService) GetSysRolePage(ctx context.Context, query kitrepository
 	if err != nil {
 		return fail(`分页查询角色失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitutility.PageResult[kitrepository.SysRoleDto]{List: kitmapper.MapperBatch[*kitrepository.SysRole, *kitrepository.SysRoleDto](pageRes.List), Total: pageRes.Total}}
+	return kitutility.OK(msgQueryOK, kitutility.PageResult[kitrepository.SysRoleDto]{List: kitmapper.MapperBatch[*kitrepository.SysRole, *kitrepository.SysRoleDto](pageRes.List), Total: pageRes.Total})
 }
 
 /** 新增角色 by:Leftyer dt:2024-08-06 */
@@ -118,7 +118,7 @@ func (s *SysRoleService) AddSysRole(ctx context.Context, dto kitrepository.SysRo
 	if err := repo.Add(ctx, role); err != nil {
 		return fail(`新增角色失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](role))
 }
 
 /** 编辑角色 by:Leftyer dt:2024-08-06 */
@@ -166,7 +166,7 @@ func (s *SysRoleService) EditSysRole(ctx context.Context, dto kitrepository.SysR
 	if err := repo.Edit(ctx, updateRole); err != nil {
 		return fail(`编辑角色失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](updateRole)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysRole, kitrepository.SysRoleDto](updateRole))
 }
 
 /** 保留角色判定 by:Leftyer dt:2024-08-06 */
@@ -203,7 +203,7 @@ func (s *SysRoleService) RemoveSysRole(ctx context.Context, id string) kitutilit
 	if err := clearRoleAssets(ctx, []string{id}); err != nil {
 		return fail(`角色已删除，但清理授权或用户绑定失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
+	return kitutility.OK(msgDeleteOK, nil)
 }
 
 /** 批量删除 by:Leftyer dt:2024-08-06 */
@@ -246,7 +246,7 @@ func (s *SysRoleService) BatchRemoveSysRole(ctx context.Context, ids []string) k
 	if err := clearRoleAssets(ctx, filtered); err != nil {
 		return fail(`角色已删除，但清理授权或用户绑定失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
+	return kitutility.OK(msgBatchDeleteOK, nil)
 }
 
 /** 一次清掉角色授权与用户-角色绑定，避免删角色后矩阵与用户权限里留下悬空引用 by:Leftyer dt:2024-08-06 */

@@ -14,6 +14,20 @@ import (
 	"strings"
 )
 
+/** 统一发请求并校验状态码：非 2xx 限长读错误体后连同状态码一起转 error，调用方只关心成功分支 by:Leftyer dt:2026-12-23 */
+func send(req *http.Request, failPrefix string) (*http.Response, error) {
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf(`%s: %w`, failPrefix, err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		defer func() { _ = resp.Body.Close() }()
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, fmt.Errorf(`%s，http %d: %s`, failPrefix, resp.StatusCode, string(errBody))
+	}
+	return resp, nil
+}
+
 /** Ollama /api/chat 请求体 by:Leftyer dt:2024-08-06 */
 type chatRequest struct {
 	Model     string         `json:"model"`
@@ -60,15 +74,11 @@ func chatStreamOllama(ctx context.Context, baseURL, model string, messages []Mes
 		return fmt.Errorf(`构建 Ollama 对话请求: %w`, err)
 	}
 	req.Header.Set(`Content-Type`, `application/json`)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := send(req, fmt.Sprintf(`请求 Ollama 对话接口（模型 %s）`, model))
 	if err != nil {
-		return fmt.Errorf(`请求 Ollama 对话接口（模型 %s）: %w`, model, err)
+		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf(`http %d: %s`, resp.StatusCode, string(errBody))
-	}
 	dec := json.NewDecoder(resp.Body)
 	for {
 		var chunk ollamaChunk
@@ -189,15 +199,11 @@ func chatStreamOpenAI(ctx context.Context, baseURL, apiKey, model string, messag
 	req.Header.Set(`Content-Type`, `application/json`)
 	req.Header.Set(`Authorization`, `Bearer `+apiKey)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := send(req, fmt.Sprintf(`请求 OpenAI 对话接口 %s`, url))
 	if err != nil {
-		return fmt.Errorf(`请求 OpenAI 对话接口 %s: %w`, url, err)
+		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf(`http %d: %s`, resp.StatusCode, string(errBody))
-	}
 
 	br := bufio.NewReaderSize(resp.Body, 64*1024)
 	sawFinish := false

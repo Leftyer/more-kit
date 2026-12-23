@@ -99,7 +99,7 @@ func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo IBaseRepositor
 	for _, fn := range post {
 		fn([]*D{result})
 	}
-	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: result}
+	return kitutility.OK(MsgQueryOK, result)
 }
 
 /** 列表查询：sortField 为空时用仓储默认排序 仅当 DTO 具备 SortField/SortType 两个字符串字段时，setSort 才反射写入 by:Leftyer dt:2024-08-06 */
@@ -116,7 +116,7 @@ func CrudGetList[T any, D any, Q any](ctx context.Context, repo IBaseRepository[
 	for _, fn := range post {
 		fn(result)
 	}
-	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: result}
+	return kitutility.OK(MsgQueryOK, result)
 }
 
 /** 只查总数，不走补齐与 post 钩子 by:Leftyer dt:2024-08-06 */
@@ -126,7 +126,7 @@ func CrudGetCount[T any, D any, Q any](ctx context.Context, repo IBaseRepository
 	if err != nil {
 		return kitutility.Fail(`统计` + name + `数量失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: total}
+	return kitutility.OK(MsgQueryOK, total)
 }
 
 /** 分页查询，返回 kitutility.PageResult[D] post 钩子在转换之后、封装 APIResult 之前触发 by:Leftyer dt:2024-08-06 */
@@ -140,7 +140,7 @@ func CrudGetPage[T any, D any, Q any](ctx context.Context, repo IBaseRepository[
 	for _, fn := range post {
 		fn(result.List)
 	}
-	return kitutility.APIResult{Code: 1, Message: MsgQueryOK, Data: result}
+	return kitutility.OK(MsgQueryOK, result)
 }
 
 /** 软删除单条，记录不存在时返回友好提示 by:Leftyer dt:2024-08-06 */
@@ -154,7 +154,7 @@ func CrudRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, D], i
 		}
 		return kitutility.Fail(`删除` + name + `失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `删除成功`}
+	return kitutility.OK(`删除成功`, nil)
 }
 
 /** 批量软删除，分别处理记录不存在与空列表两个哨兵错误 by:Leftyer dt:2024-08-06 */
@@ -171,7 +171,7 @@ func CrudBatchRemove[T any, D any](ctx context.Context, repo IBaseRepository[T, 
 		}
 		return kitutility.Fail(`批量删除` + name + `失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `批量删除成功`}
+	return kitutility.OK(`批量删除成功`, nil)
 }
 
 /** 反射写入 DTO 的排序字段，字段缺失或不可写时静默跳过 依赖历史字段名 SortField/SortType，不要改名 by:Leftyer dt:2024-08-06 */

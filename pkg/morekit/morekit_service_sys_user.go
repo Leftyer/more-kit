@@ -131,7 +131,7 @@ func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitreposito
 		if err != nil {
 			return fail(err.Error())
 		}
-		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: dto}
+		return kitutility.OK(msgQueryOK, dto)
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
@@ -143,7 +143,7 @@ func (s *SysUserService) GetSysUserSingle(ctx context.Context, query kitreposito
 		return fail(`查询用户失败：` + err.Error())
 	}
 	kitrepository.CleanSysUserPwd(user)
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: toUserDto(user)}
+	return kitutility.OK(msgQueryOK, toUserDto(user))
 }
 
 /** 列表查询；无读权限只回本人 by:Leftyer dt:2024-08-06 */
@@ -153,7 +153,7 @@ func (s *SysUserService) GetSysUserList(ctx context.Context, query kitrepository
 		if err != nil {
 			return fail(err.Error())
 		}
-		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: []kitrepository.SysUserDto{dto}}
+		return kitutility.OK(msgQueryOK, []kitrepository.SysUserDto{dto})
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
@@ -164,7 +164,7 @@ func (s *SysUserService) GetSysUserList(ctx context.Context, query kitrepository
 	for _, user := range list {
 		kitrepository.CleanSysUserPwd(user)
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: fillProtectedValues(kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](list))}
+	return kitutility.OK(msgQueryOK, fillProtectedValues(kitmapper.MapperBatch[*kitrepository.SysUser, kitrepository.SysUserDto](list)))
 }
 
 /** 只查总数；无读权限降级为 1（仅本人） by:Leftyer dt:2024-08-06 */
@@ -173,7 +173,7 @@ func (s *SysUserService) GetSysUserCount(ctx context.Context, query kitrepositor
 		if _, err := selfOnlyUser(ctx); err != nil {
 			return fail(err.Error())
 		}
-		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: 1}
+		return kitutility.OK(msgQueryOK, 1)
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
@@ -181,7 +181,7 @@ func (s *SysUserService) GetSysUserCount(ctx context.Context, query kitrepositor
 	if err != nil {
 		return fail(`统计用户数量失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: total}
+	return kitutility.OK(msgQueryOK, total)
 }
 
 /** 分页查询；无读权限降级为单页单条（仅本人，手机号打码） by:Leftyer dt:2024-08-06 */
@@ -191,7 +191,7 @@ func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository
 		if err != nil {
 			return fail(err.Error())
 		}
-		return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitutility.PageResult[kitrepository.SysUserDto]{List: []*kitrepository.SysUserDto{&dto}, Total: 1}}
+		return kitutility.OK(msgQueryOK, kitutility.PageResult[kitrepository.SysUserDto]{List: []*kitrepository.SysUserDto{&dto}, Total: 1})
 	}
 	dto := kitmapper.MapperSingle[kitrepository.SysUserQuery, kitrepository.SysUserDto](query)
 	dto.IgnoreRoot = true
@@ -202,7 +202,7 @@ func (s *SysUserService) GetSysUserPage(ctx context.Context, query kitrepository
 	for _, user := range pageRes.List {
 		kitrepository.CleanSysUserPwd(user)
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitutility.PageResult[kitrepository.SysUserDto]{List: fillProtectedUsers(kitmapper.MapperBatch[*kitrepository.SysUser, *kitrepository.SysUserDto](pageRes.List)), Total: pageRes.Total}}
+	return kitutility.OK(msgQueryOK, kitutility.PageResult[kitrepository.SysUserDto]{List: fillProtectedUsers(kitmapper.MapperBatch[*kitrepository.SysUser, *kitrepository.SysUserDto](pageRes.List)), Total: pageRes.Total})
 }
 
 /** 新增账号：落库前先做 Bcrypt 哈希；系统上下文调用留痕，供审计追溯免登录写入 by:Leftyer dt:2024-08-06 */
@@ -243,7 +243,7 @@ func (s *SysUserService) AddSysUser(ctx context.Context, dto kitrepository.SysUs
 		return fail(`新增用户失败：` + err.Error())
 	}
 	kitrepository.CleanSysUserPwd(user)
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserDto](user)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserDto](user))
 }
 
 /** 编辑账号：按字段合并，口令留空则保留原哈希 isActive 有 0/1 业务语义（0=禁用），不能按非零判断，仍以请求值为准；其余字段只在非空/非零时覆盖 by:Leftyer dt:2024-08-06 */
@@ -314,7 +314,7 @@ func (s *SysUserService) EditSysUser(ctx context.Context, dto kitrepository.SysU
 		return fail(`编辑用户失败：` + err.Error())
 	}
 	kitrepository.CleanSysUserPwd(updateUser)
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserDto](updateUser)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysUser, kitrepository.SysUserDto](updateUser))
 }
 
 /** 删除账号：先按表内 accounttype 拦保留账号，再软删除 by:Leftyer dt:2024-08-06 */
@@ -345,7 +345,7 @@ func (s *SysUserService) RemoveSysUser(ctx context.Context, id string) kitutilit
 	if err := clearUserBindsByUsers(ctx, []string{id}); err != nil {
 		return fail(`用户已删除，但清理组织角色绑定失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
+	return kitutility.OK(msgDeleteOK, nil)
 }
 
 /** 批量删除：先按 accounttype 剔除保留账号，剩空列表直接拒绝 by:Leftyer dt:2024-08-06 */
@@ -399,7 +399,7 @@ func (s *SysUserService) BatchRemoveSysUser(ctx context.Context, ids []string) k
 	if err := clearUserBindsByUsers(ctx, filtered); err != nil {
 		return fail(`用户已删除，但清理组织角色绑定失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
+	return kitutility.OK(msgBatchDeleteOK, nil)
 }
 
 /** 按 userid IN 一次清掉 sys_user_org_role，避免删用户后绑定仍指向它 by:Leftyer dt:2024-08-06 */

@@ -99,7 +99,7 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context,
 	if err := repo.Add(ctx, node); err != nil {
 		return fail(`新增审批链节点失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlowNode, kitrepository.BizApprovalFlowNodeDto](node)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalFlowNode, kitrepository.BizApprovalFlowNodeDto](node))
 }
 
 /** 编辑节点：7 个维度零值回填（含流程号、节点号），查重排除自身 by:Leftyer dt:2024-08-06 */
@@ -170,7 +170,7 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(ctx context.Context
 	if err := repo.Edit(ctx, node); err != nil {
 		return fail(`编辑审批链节点失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.BizApprovalFlowNode, kitrepository.BizApprovalFlowNodeDto](node)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.BizApprovalFlowNode, kitrepository.BizApprovalFlowNodeDto](node))
 }
 
 /** 软删除 by:Leftyer dt:2024-08-06 */

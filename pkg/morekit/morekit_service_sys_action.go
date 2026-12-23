@@ -66,7 +66,7 @@ func (s *SysActionService) GetSysActionGrouped(ctx context.Context, query kitrep
 		}
 		g.Items = append(g.Items, a)
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: groups}
+	return kitutility.OK(msgQueryOK, groups)
 }
 
 /** 权限位上限：位掩码按 2 倍递推，越过此值继续左移会与既有位重叠或回绕成负数 by:Leftyer dt:2024-08-06 */
@@ -108,7 +108,7 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	if err := repo.Add(ctx, act); err != nil {
 		return fail(`新增操作失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act))
 }
 
 /** 编辑操作：零值字段回填旧记录，仅当唯一键维度变化时才重新查重 by:Leftyer dt:2024-08-06 */
@@ -175,7 +175,7 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	if err := repo.Edit(ctx, act); err != nil {
 		return fail(`编辑操作失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysAction, kitrepository.SysActionDto](act))
 }
 
 /** 软删除，删完清掉引用该操作的授权位 by:Leftyer dt:2024-08-06 */

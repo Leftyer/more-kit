@@ -117,7 +117,7 @@ func (s *SysLogService) addSysLog(ctx context.Context, dto kitrepository.SysLogD
 	if err := kitrepository.SysLogRepo(kitrepository.DBManager).Add(ctx, log); err != nil {
 		return fail(`新增日志失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log))
 }
 
 /** 审计内容补录：只允许超级管理员或系统上下文，普通账号即便持有菜单编辑权限也不得改写历史审计文本 by:Leftyer dt:2024-08-06 */
@@ -157,7 +157,7 @@ func (s *SysLogService) EditSysLog(ctx context.Context, dto kitrepository.SysLog
 	if err := repo.Edit(ctx, log); err != nil {
 		return fail(`编辑日志失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysLog, kitrepository.SysLogDto](log))
 }
 
 /** 软删除：仅保留账号、且仅限超出保留窗口的记录 by:Leftyer dt:2024-08-06 */

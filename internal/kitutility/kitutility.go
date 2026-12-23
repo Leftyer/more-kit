@@ -57,6 +57,11 @@ func Fail(message string) APIResult {
 	return APIResult{Code: 0, Message: message}
 }
 
+/** 构造成功返回（约定 Code 为 1），与 Fail 成对，避免各处手写结构体字面量 by:Leftyer dt:2026-12-23 */
+func OK(message string, data any) APIResult {
+	return APIResult{Code: 1, Message: message, Data: data}
+}
+
 /** 全部持久化实体的标识根基（22 个仓储文件引用） by:Leftyer dt:2024-08-06 */
 type BaseIdEntity struct {
 	Id string `db:"id" json:"id"`

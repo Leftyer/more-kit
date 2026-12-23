@@ -78,16 +78,16 @@ func dbInitSchema(ctx context.Context, db DBer, scopes ...string) error {
 /** 逐表执行 DELETE -> 内置 DDL 补建（IF NOT EXISTS，不修改既有结构）-> 宿主种子 SQL。 by:Leftyer dt:2024-08-06 */
 func DBResetTables(ctx context.Context, db DBer, tables []string, seeds map[string][]string) ([]string, error) {
 	done := make([]string, 0, len(tables))
-	seen := make(map[string]bool, len(tables))
+	seen := make(map[string]struct{}, len(tables))
 	valid := make([]string, 0, len(tables))
 	for _, table := range tables {
 		if !resetTablePattern.MatchString(table) {
 			return done, fmt.Errorf(`无效的表名 %q`, table)
 		}
-		if seen[table] {
+		if _, dup := seen[table]; dup {
 			continue
 		}
-		seen[table] = true
+		seen[table] = struct{}{}
 		valid = append(valid, table)
 	}
 	if len(valid) == 0 {

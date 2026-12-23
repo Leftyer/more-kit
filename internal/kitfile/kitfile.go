@@ -430,10 +430,10 @@ func BuildFileName(ext string) string {
 }
 
 /** Windows 设备名，落到磁盘上会变成对设备的访问而不是文件 by:Leftyer dt:2024-08-06 */
-var winReservedNames = map[string]bool{
-	`CON`: true, `PRN`: true, `AUX`: true, `NUL`: true,
-	`COM1`: true, `COM2`: true, `COM3`: true, `COM4`: true, `COM5`: true, `COM6`: true, `COM7`: true, `COM8`: true, `COM9`: true,
-	`LPT1`: true, `LPT2`: true, `LPT3`: true, `LPT4`: true, `LPT5`: true, `LPT6`: true, `LPT7`: true, `LPT8`: true, `LPT9`: true,
+var winReservedNames = map[string]struct{}{
+	`CON`: {}, `PRN`: {}, `AUX`: {}, `NUL`: {},
+	`COM1`: {}, `COM2`: {}, `COM3`: {}, `COM4`: {}, `COM5`: {}, `COM6`: {}, `COM7`: {}, `COM8`: {}, `COM9`: {},
+	`LPT1`: {}, `LPT2`: {}, `LPT3`: {}, `LPT4`: {}, `LPT5`: {}, `LPT6`: {}, `LPT7`: {}, `LPT8`: {}, `LPT9`: {},
 }
 
 /** 单段文件名长度上限：Windows 单段 255，留出 ".part" 与临时前缀的余量 by:Leftyer dt:2024-08-06 */
@@ -453,7 +453,8 @@ func SafeFileName(name string) string {
 	if name == `` || strings.Trim(name, `.`) == `` {
 		return `export`
 	}
-	if base, _, _ := strings.Cut(name, `.`); winReservedNames[strings.ToUpper(base)] {
+	base, _, _ := strings.Cut(name, `.`)
+	if _, reserved := winReservedNames[strings.ToUpper(base)]; reserved {
 		return `export`
 	}
 	return clipFileName(name)

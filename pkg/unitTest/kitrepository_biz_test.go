@@ -246,16 +246,16 @@ func seedApproverFixture(t *testing.T, db morekit.DBer, approverType int, orgIds
 }
 
 /** 调 ResolveApprovers 并取出补齐后的审批人 id 集合 by:Leftyer dt:2024-08-06 */
-func resolveApproverIds(t *testing.T, flowId string) (map[string]bool, kitutility.APIResult) {
+func resolveApproverIds(t *testing.T, flowId string) (map[string]struct{}, kitutility.APIResult) {
 	t.Helper()
 	res := morekit.ManBizApprovalFlowService().ResolveApprovers(kitrepository.SystemContext(context.Background()), flowId)
-	got := make(map[string]bool)
+	got := make(map[string]struct{})
 	users, ok := res.Data.([]kitrepository.SysUserDto)
 	if !ok {
 		return got, res
 	}
 	for _, u := range users {
-		got[u.Id] = true
+		got[u.Id] = struct{}{}
 	}
 	return got, res
 }
@@ -269,10 +269,10 @@ func TestResolveApproversHonorsApproverType(t *testing.T) {
 	if res.Code != 1 {
 		t.Fatalf(`解析审批人失败: %s`, res.Message)
 	}
-	if !got[explicit] {
+	if _, explicitIn := got[explicit]; !explicitIn {
 		t.Fatalf(`显式指定的人员必须在审批人里`)
 	}
-	if got[inOrg] {
+	if _, orgIn := got[inOrg]; orgIn {
 		t.Fatalf(`人员型节点不得把组织成员算成审批人`)
 	}
 }
@@ -286,7 +286,9 @@ func TestResolveApproversMixedType(t *testing.T) {
 	if res.Code != 1 {
 		t.Fatalf(`解析审批人失败: %s`, res.Message)
 	}
-	if !got[inOrg] || !got[explicit] {
+	_, orgIn := got[inOrg]
+	_, explicitIn := got[explicit]
+	if !orgIn || !explicitIn {
 		t.Fatalf(`混合型节点应并入组织成员与显式人员，实际 %v`, got)
 	}
 }

@@ -63,9 +63,11 @@
 
 ---
 
-## 三、待你定档的 6 项（都写了补丁，批一句就落地）
+## 三、6 项补丁（A/B/C/F 已落地，D/E 复核后保留）
 
 ### A. kitllm 的 HTTP 样板抽公共函数（−18 行，4 处收敛）
+
+**已落地**：`send(req, failPrefix)` 落在 `internal/kitllm/kitllm_chat_provider.go`，`chatStreamOllama`、`chatStreamOpenAI`、`PullModel`、`DeleteModel` 四处改调；`PullModel`/`DeleteModel` 文案统一为 `前缀，http %d: <响应体>`。带自定义超时的 client（`onlineListClient`/`tagsClient`/`showClient`）刻意不收口。
 
 现状 4 处重复同一段：`http.DefaultClient.Do` → 判 `StatusCode` → `io.ReadAll(io.LimitReader(body, 4096))` → `http %d: %s`
 （`kitllm_chat_provider.go:63/192`、`kitllm_online.go:152/207`）。建议在 `kitllm_chat_provider.go` 顶部加：
@@ -89,7 +91,9 @@ func send(req *http.Request, failPrefix string) (*http.Response, error) {
 调用点：`resp, err := send(req, fmt.Sprintf("请求 Ollama 对话接口（模型 %s）", model))`。
 注意：`PullModel`/`DeleteModel` 现有文案是「下载失败，HTTP 状态: %d」「删除模型 %s 失败，HTTP 状态: %d」，收敛后统一成 `http %d: %s`——**宿主可见的错误文案会变**，所以单独问你一句。
 
-### B. `APIResult` 成功构造加 `ok()`（96 处，−190 行左右）
+### B. `APIResult` 成功构造加 `OK()`（96 处）
+
+**已落地**：`kitutility.OK(message, data)` 作为 `Fail` 的对称面，19 个文件 96 处手写 `APIResult{Code: 1…}` 全部收敛（含 3 处多行字面量）；全仓仅 `kitutility.OK` 自身保留结构体字面量。
 
 现状 `kitutility.APIResult{Code: 1, Message: "xxx", Data: yyy}` 手写 96 处。建议在 `internal/kitutility` 增加（`Fail` 的对称面）：
 
@@ -102,19 +106,19 @@ func OK(message string, data any) APIResult { return APIResult{Code: 1, Message:
 
 ### C. `cmd/main_encryption.go` 的 `runEncryption` 187 行
 
-一个 `switch` 里塞了 encrypt/decrypt/gob/json/文件/文本 六个分支，是全仓最长函数（第二名 131 行）。建议按子命令拆成 `runEncryptionFile`/`runEncryptionText`/`runEncryptionGob`/`runEncryptionJson`——**要新增文件，按红线不擅自建**。若你倾向单文件，也可在同一文件内拆函数（不新增文件，我可以直接做）。
+**已落地**：不新增文件，改为同文件表驱动——`encArgs` 入参快照 + `encHandlers map[string]func(encArgs)`（26 个子命令各登记一项），`runEncryption` 仅剩 flag 解析、查表执行与兜底帮助（约 25 行）。实跑抽查 `enc-md5`、`enc-base64`/`dec-base64`、`enc-aes-gcm`、`enc-rsa-gen`、`enc-bcrypt`、缺参、未知子命令，输出与改前逐字一致。
 
 ### D. 单引用微包是否合并
 
-`kitdate`（12 行，1 处引用）、`kitnetwork`（34 行，1 处）、`kitsnapshot`（140 行，1 处）、`kitexport`（212 行，1 处）。四者职责清晰、无重复逻辑，并包只能少 3 个目录，收益有限且会动宿主可见的 internal 边界，**我倾向保留**；除非你要「internal 目录数量收敛」。
+`kitdate`（12 行，1 处引用）、`kitnetwork`（34 行，1 处）、`kitsnapshot`（140 行，1 处）、`kitexport`（212 行，1 处）。四者职责清晰、无重复逻辑，并包只能少 3 个目录，收益有限且会动宿主可见的 internal 边界，**保留**。
 
 ### E. 子模块测试目录
 
-`http/morehttp_test.go`（85 行）、`shell/shell_test.go`（59 行）在各自模块的包目录里，而你的规则是「Go 测试统一放仓库根 `test/`」。三者（根/http/shell）是三个独立 module，`test/` 需各自建，属结构调整，待确认。主模块的 32 个测试文件已在单一 `pkg/unitTest` 包里，符合「测试集中、不散落各包」的精神。
+`http/morehttp_test.go`（85 行）、`shell/shell_test.go`（59 行）在各自模块的包目录里，而你的规则是「Go 测试统一放仓库根 `test/`」。三者（根/http/shell）是三个独立 module，`test/` 需各自建，属结构调整，**保留**——Go 惯例测试紧邻被测包。主模块的 32 个测试文件已在单一 `pkg/unitTest` 包里，符合「测试集中、不散落各包」的精神。
 
 ### F. `map[string]bool` 与 `map[string]struct{}` 混用
 
-生产代码 23 处 `map[string]bool`、5 处 `map[string]struct{}`。前者可读性更好、后者省内存；当前两种都在用，属风格不统一而非缺陷。若统一，建议**统一为 `struct{}`**（纯集合语义，`kitutility.UniqueNonEmpty` 内部已是该写法），改动 23 处纯声明 + 取值断言，零行为变化。
+**已落地**：全仓统一为 `map[string]struct{}`（含 20 处生产代码 + 4 处测试辅助，字面量集合 `TextExts`/`winReservedNames`/`categoryReservedColumns`/`dictReservedKeys`/`known` 一并改），成员判定改为 `_, ok := m[k]`；其中 3 处手写去重（`GetSysUserDtoMapByIds`、`getMenuIdsByRoleIds`、`BindUserOrgRoles` 的 userId 去重）直接改调 `kitutility.UniqueNonEmpty`，零行为变化。复核：全仓 `map[string]bool` 残留 0。
 
 ---
 

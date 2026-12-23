@@ -89,7 +89,7 @@ func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgD
 	if err := repo.Add(ctx, org); err != nil {
 		return fail(`新增组织失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysOrg, kitrepository.SysOrgDto](org)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysOrg, kitrepository.SysOrgDto](org))
 }
 
 /** 编辑组织：用 visited 集合防环，改编码时重查唯一 by:Leftyer dt:2024-08-06 */
@@ -167,7 +167,7 @@ func (s *SysOrgService) EditSysOrg(ctx context.Context, dto kitrepository.SysOrg
 	if err := repo.Edit(ctx, updateOrg); err != nil {
 		return fail(`编辑组织失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysOrg, kitrepository.SysOrgDto](updateOrg)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysOrg, kitrepository.SysOrgDto](updateOrg))
 }
 
 /** 删除组织：存在子节点则拒绝，删完清掉该组织的用户绑定 by:Leftyer dt:2024-08-06 */
@@ -197,7 +197,7 @@ func (s *SysOrgService) RemoveSysOrg(ctx context.Context, id string) kitutility.
 	if err := clearUserBindsByOrgs(ctx, []string{id}); err != nil {
 		return fail(`组织已删除，但清理用户组织绑定失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgDeleteOK}
+	return kitutility.OK(msgDeleteOK, nil)
 }
 
 /** 批量删除：一次 IN 查子节点，删完整批清掉用户绑定 by:Leftyer dt:2024-08-06 */
@@ -228,7 +228,7 @@ func (s *SysOrgService) BatchRemoveSysOrg(ctx context.Context, ids []string) kit
 	if err := clearUserBindsByOrgs(ctx, ids); err != nil {
 		return fail(`组织已删除，但清理用户组织绑定失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgBatchDeleteOK}
+	return kitutility.OK(msgBatchDeleteOK, nil)
 }
 
 /** 按 orgid IN 一次清掉 sys_user_org_role，避免删组织后用户仍挂着已删组织 by:Leftyer dt:2024-08-06 */
@@ -246,7 +246,7 @@ func GetDescendantOrgIds(ctx context.Context, rootOrgId string) ([]string, error
 	}
 	var result []string
 	queue := []string{rootOrgId}
-	seen := map[string]bool{rootOrgId: true}
+	seen := map[string]struct{}{rootOrgId: {}}
 
 	repo := kitrepository.SysOrgRepo(kitrepository.DBManager)
 	for len(queue) > 0 {
@@ -260,10 +260,10 @@ func GetDescendantOrgIds(ctx context.Context, rootOrgId string) ([]string, error
 			return nil, err
 		}
 		for _, org := range list {
-			if seen[org.Id] {
+			if _, visited := seen[org.Id]; visited {
 				continue
 			}
-			seen[org.Id] = true
+			seen[org.Id] = struct{}{}
 			queue = append(queue, org.Id)
 		}
 	}

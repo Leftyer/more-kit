@@ -212,7 +212,7 @@ func TestCategoryPageOrderStable(t *testing.T) {
 	withServiceDB(t)
 	kitSeedDynTable(t, ctx, `t_order`, 5)
 	svc := morekit.ManGlobalService()
-	seen := map[string]bool{}
+	seen := map[string]struct{}{}
 	for page := 1; page <= 5; page++ {
 		res := svc.GetList(ctx, `t_order`, page, 1, ``, ``)
 		if res.Code != 1 {
@@ -226,10 +226,10 @@ func TestCategoryPageOrderStable(t *testing.T) {
 		if id == `` {
 			t.Fatalf(`第 %d 页返回行缺少 id: %v`, page, list[0])
 		}
-		if seen[id] {
+		if _, dup := seen[id]; dup {
 			t.Fatalf(`翻页出现重复行 id=%s（排序不稳定）`, id)
 		}
-		seen[id] = true
+		seen[id] = struct{}{}
 	}
 	if len(seen) != 5 {
 		t.Fatalf(`五页应覆盖 5 行，实际 %d`, len(seen))

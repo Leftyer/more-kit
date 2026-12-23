@@ -58,16 +58,16 @@ func ParseProject(raw string) ([]FileEdits, error) {
 		return nil, fmt.Errorf(`修改单 edits 与 files 只能二选一`)
 	}
 	entries := make([]FileEdits, 0, len(document.Files))
-	seen := make(map[string]bool, len(document.Files))
+	seen := make(map[string]struct{}, len(document.Files))
 	for i, file := range document.Files {
 		if strings.TrimSpace(file.Path) == `` {
 			return nil, fmt.Errorf(`第 %d 个 files 条目缺少 path`, i+1)
 		}
 		key := strings.ToLower(filepath.Clean(file.Path))
-		if seen[key] {
+		if _, dup := seen[key]; dup {
 			return nil, fmt.Errorf(`第 %d 个 files 条目重复指向 %s`, i+1, file.Path)
 		}
-		seen[key] = true
+		seen[key] = struct{}{}
 		payload, err := json.Marshal(struct {
 			Edits []json.RawMessage `json:"edits"`
 		}{file.Edits})

@@ -182,15 +182,15 @@ func TestBatchRemoveSysUserRejectsMissing(t *testing.T) {
 }
 
 /** 取某用户当前全部绑定，返回 "org|role" 集合 by:Leftyer dt:2024-08-06 */
-func kitBindRows(t *testing.T, userId string) map[string]bool {
+func kitBindRows(t *testing.T, userId string) map[string]struct{} {
 	t.Helper()
 	list, err := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager).GetList(kitrepository.SystemContext(context.Background()), kitrepository.SysUserOrgRoleDto{UserId: userId})
 	if err != nil {
 		t.Fatalf(`查询绑定失败: %v`, err)
 	}
-	rows := make(map[string]bool, len(list))
+	rows := make(map[string]struct{}, len(list))
 	for _, uor := range list {
-		rows[uor.OrgId+`|`+uor.RoleId] = true
+		rows[uor.OrgId+`|`+uor.RoleId] = struct{}{}
 	}
 	return rows
 }
@@ -232,7 +232,9 @@ func TestBindUserOrgRolesReplacesAndDedupes(t *testing.T) {
 		t.Fatalf(`二轮绑定失败: %s`, res.Message)
 	}
 	rows := kitBindRows(t, `u1`)
-	if len(rows) != 2 || !rows[`o1|r1`] || !rows[`o1|r2`] {
+	_, hasR1 := rows[`o1|r1`]
+	_, hasR2 := rows[`o1|r2`]
+	if len(rows) != 2 || !hasR1 || !hasR2 {
 		t.Fatalf(`重绑结果错误: %v`, rows)
 	}
 	if res := svc.BindUserOrgRoles(ctx, `u1`, []string{`o1`}, []string{`r1`, `r2`}); res.Code != 1 {

@@ -150,14 +150,11 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 		return fmt.Errorf(`构建拉取模型 %s 的请求失败: %w`, name, err)
 	}
 	req.Header.Set(`Content-Type`, `application/json`)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := send(req, fmt.Sprintf(`拉取模型 %s 失败`, name))
 	if err != nil {
-		return fmt.Errorf(`拉取模型 %s 失败: %w`, name, err)
+		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != 200 {
-		return fmt.Errorf(`下载失败，HTTP 状态: %d`, resp.StatusCode)
-	}
 
 	dec := json.NewDecoder(resp.Body)
 	for {
@@ -198,14 +195,11 @@ func DeleteModel(ctx context.Context, baseURL, name string) error {
 		return fmt.Errorf(`构建删除模型 %s 的请求失败: %w`, name, err)
 	}
 	req.Header.Set(`Content-Type`, `application/json`)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := send(req, fmt.Sprintf(`删除模型 %s 失败`, name))
 	if err != nil {
-		return fmt.Errorf(`删除模型 %s 失败: %w`, name, err)
+		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != 200 {
-		return fmt.Errorf(`删除模型 %s 失败，HTTP 状态: %d`, name, resp.StatusCode)
-	}
 	var payload struct {
 		Error string `json:"error"`
 	}

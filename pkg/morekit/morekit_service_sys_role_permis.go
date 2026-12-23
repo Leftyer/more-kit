@@ -89,7 +89,7 @@ func (s *SysRolePermisService) GetSysRolePermisByRole(ctx context.Context, roleI
 	if err != nil {
 		return fail(`查询角色权限失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: kitmapper.MapperBatch[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](list)}
+	return kitutility.OK(msgQueryOK, kitmapper.MapperBatch[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](list))
 }
 
 /** 新增授权 by:Leftyer dt:2024-08-06 */
@@ -121,7 +121,7 @@ func (s *SysRolePermisService) AddSysRolePermis(ctx context.Context, dto kitrepo
 	if err := repo.Add(ctx, rp); err != nil {
 		return fail(`新增角色权限失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgCreateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](rp)}
+	return kitutility.OK(msgCreateOK, kitmapper.MapperSingle[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](rp))
 }
 
 /** 编辑授权：先取原记录再按字段合并 权限矩阵常只回传被改动的那一格，整行覆盖会把 roleid 清空成孤儿授权 by:Leftyer dt:2024-08-06 */
@@ -165,7 +165,7 @@ func (s *SysRolePermisService) EditSysRolePermis(ctx context.Context, dto kitrep
 	if err := repo.Edit(ctx, rp); err != nil {
 		return fail(`编辑失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgUpdateOK, Data: kitmapper.MapperSingle[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](rp)}
+	return kitutility.OK(msgUpdateOK, kitmapper.MapperSingle[*kitrepository.SysRolePermis, kitrepository.SysRolePermisDto](rp))
 }
 
 /** 删除授权 by:Leftyer dt:2024-08-06 */
@@ -238,7 +238,7 @@ func (s *SysRolePermisService) ReplaceRolePermis(ctx context.Context, roleId str
 	if err != nil {
 		return fail(`保存权限失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: `保存成功，共 ` + strconv.Itoa(len(entities)) + ` 条`}
+	return kitutility.OK(`保存成功，共 `+strconv.Itoa(len(entities))+` 条`, nil)
 }
 
 /** 资源类型-菜单，与前端 RESOURCE_TYPE.MENU 同值；按钮=2、数据=6 由前端写入，此处只用菜单 by:Leftyer dt:2024-08-06 */
@@ -265,9 +265,9 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	held := make(map[string]bool, len(granted))
+	held := make(map[string]struct{}, len(granted))
 	for _, g := range granted {
-		held[g.MenuId+`|`+g.ActionId] = true
+		held[g.MenuId+`|`+g.ActionId] = struct{}{}
 	}
 	viewId := ``
 	views, err := kitrepository.SysActionRepo(kitrepository.DBManager).GetList(ctx, kitrepository.SysActionDto{ActCodeIn: []string{actCodeView}})
@@ -287,10 +287,14 @@ func grantRoleMenus(ctx context.Context, roleId string) (int, error) {
 		if c.CategoryType == 1 {
 			actionId = ``
 		}
-		if c.Id == `` || held[c.Id+`|`+actionId] {
+		if c.Id == `` {
 			continue
 		}
-		held[c.Id+`|`+actionId] = true
+		key := c.Id + `|` + actionId
+		if _, has := held[key]; has {
+			continue
+		}
+		held[key] = struct{}{}
 		pending = append(pending, &kitrepository.SysRolePermis{RoleId: roleId, MenuId: c.Id, ActionId: actionId, ResourceType: resTypeMenu})
 	}
 	if len(pending) == 0 {
@@ -367,7 +371,7 @@ func (s *SysRolePermisService) GetCurrentPermis(ctx context.Context) kitutility.
 	if err != nil {
 		return fail(`读取当前权限失败：` + err.Error())
 	}
-	return kitutility.APIResult{Code: 1, Message: msgQueryOK, Data: items}
+	return kitutility.OK(msgQueryOK, items)
 }
 
 /** 升级回填只补管理角色的菜单授权：非管理角色默认零授权，避免回填把读权限放大到全体账号 by:Leftyer dt:2026-12-20 */
