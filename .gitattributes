@@ -1,2 +1,9 @@
-# Go 源码强制 LF
+# Go 源码与模块清单强制 LF：Windows 下 core.autocrlf 会让 gofmt / go mod tidy 的产物反复变脏，必须固化
 *.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
+*.sh text eol=lf
