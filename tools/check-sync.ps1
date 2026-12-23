@@ -11,6 +11,9 @@ check-sync.ps1 防漂移总闸：五宿主关键不变量 + 十一库薄壳契�
 param([switch]$SkipFront, [switch]$SkipTest, [switch]$IncludeLibs)
 
 $ErrorActionPreference = 'Stop'
+<# 硬性要求 pwsh 7+：本脚本无 BOM 且含中文，Windows PowerShell 5.1 会按 ANSI 解码直接 parse error，
+   在 5.1 上跑出来的红是假红（曾有人靠临时 BOM 副本绕过）；这里 fail-fast 指引用错工具 by:Leftyer dt:2026-12-23 #>
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'check-sync.ps1 需要 PowerShell 7+，请用：pwsh -NoProfile -File more-kit\tools\check-sync.ps1' }
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $repos = @('more-kit', 'more-api', 'more-web', 'more-empty', 'more-daily')
 <# L2 子库十仓 + L3 门户，薄壳契约同源 #>
@@ -643,6 +646,17 @@ foreach ($repo in $goTargets) {
     Check "$repo go build" ($LASTEXITCODE -eq 0) ($build | Select-Object -Last 3 | Out-String)
     $vet = Native { go vet $pkgs 2>&1 }
     Check "$repo go vet" ($LASTEXITCODE -eq 0) ($vet | Select-Object -Last 3 | Out-String)
+    <# 依赖清单可复现：go.mod/go.sum 的行尾或版本漂移在 build/vet 下完全不可见，只有 tidy -diff 能查出；
+       范围先只含五宿主 + 独立产品仓（more-stocker），-IncludeLibs 的 L2/L3 库暂不纳入，
+       避免历史漂移一次性全炸，观察一轮再扩 by:Leftyer dt:2026-12-23 #>
+    if ((@($repos) + $productRepos) -contains $repo) {
+        <# 必须 GOWORK=off：工作区模式会拿本地目录解析依赖，掩盖模块自身的 require 漂移 #>
+        $prevGowork = $env:GOWORK
+        $env:GOWORK = 'off'
+        $td = Native { go mod tidy -diff 2>&1 }
+        $env:GOWORK = $prevGowork
+        Check "$repo go mod tidy 可复现" ($LASTEXITCODE -eq 0) ($td | Select-Object -First 3 | Out-String)
+    }
     if (-not $SkipTest) {
         $t = Native { go test $pkgs -count=1 2>&1 }
         Check "$repo go test" ($LASTEXITCODE -eq 0) ($t | Select-String -Pattern '^(FAIL|---)' | Select-Object -Last 3 | Out-String)
@@ -650,6 +664,12 @@ foreach ($repo in $goTargets) {
 }
 foreach ($sub in @('http', 'shell')) {
     Set-Location (Join-Path $root "more-kit\$sub")
+    <# 子模块同样验依赖清单可复现；shell 的 more-kit 版本必须对齐当期 tag by:Leftyer dt:2026-12-23 #>
+    $prevGowork = $env:GOWORK
+    $env:GOWORK = 'off'
+    $subTidy = Native { go mod tidy -diff 2>&1 }
+    $env:GOWORK = $prevGowork
+    Check "more-kit/$sub go mod tidy 可复现" ($LASTEXITCODE -eq 0) ($subTidy | Select-Object -First 3 | Out-String)
     $t = Native { go test ./... -count=1 2>&1 }
     Check "more-kit/$sub go test" ($LASTEXITCODE -eq 0) ($t | Select-Object -Last 3 | Out-String)
 }

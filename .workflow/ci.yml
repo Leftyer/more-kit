@@ -43,11 +43,16 @@ stages:
           - go test -count=1 -cover -coverpkg=./... ./...
       - step: build@golang
         name: sub_shell
-        displayName: shell 子模块格式
+        displayName: shell 子模块格式与依赖
         dependsOn: sub_http
         golangVersion: '1.27'
         commands:
-          - test -z "$(gofmt -l shell)"
+          - cd shell
+          - export GOPROXY=https://goproxy.cn,direct GOSUMDB=off CGO_ENABLED=1
+          - test -z "$(gofmt -l .)"
+          # shell 依赖 gtk4/webkitgtk，Linux 侧不构建，只验依赖清单可复现：主模块每轮发布后
+          # shell/go.mod 必须对齐当期 tag，否则 tidy -diff 会红 by:Leftyer dt:2026-12-23
+          - GOWORK=off go mod tidy -diff
       - step: build@golang
         name: lint
         displayName: 静态检查 golangci-lint
