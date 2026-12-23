@@ -17,7 +17,7 @@ type SysRolePermis struct {
 	ResourceType int    `db:"resourcetype" json:"resourceType"`
 	ActionId     string `db:"actionid" json:"actionId"`
 	DataScope    int    `db:"datascope" json:"dataScope"`
-	Extensions   string `db:"extensions" json:"extensions"` /** JSON 不透明负载，仓储层不解析 */
+	Extensions   string `db:"extensions" json:"extensions"` /** JSON 不透明负载，仓储层不解析 by:Leftyer dt:2026-12-23 */
 }
 
 /** 查询模型：按 RoleId/ActionId/MenuId 批量取；无模糊匹配，矩阵只做精确匹配 by:Leftyer dt:2024-08-06 */

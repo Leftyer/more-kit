@@ -23,7 +23,7 @@ type SysRoleDto struct {
 	RoleCodeIn   []string `db:"-" json:"roleCodeIn,omitempty"`
 	RoleCodeLike string   `db:"-" json:"roleCodeLike,omitempty"`
 	RoleNameLike string   `db:"-" json:"roleNameLike,omitempty"`
-	IgnoreRoot   bool     `db:"-"` /** 非库字段，纯应用层过滤信号 */
+	IgnoreRoot   bool     `db:"-"` /** 非库字段，纯应用层过滤信号 by:Leftyer dt:2026-12-23 */
 }
 
 /** 查询包装：过滤字段用 omitempty 影子声明，绑定层生成为可选参数 IgnoreRoot 沿用 DTO 层字段名（不加标签），为 false 时不过滤根角色 by:Leftyer dt:2024-08-06 */

@@ -39,8 +39,8 @@ const TimeLayout = `2006-01-02 15:04:05`
 
 /** 全局库句柄单例，由宿主注入，仓储层内部从不自行构造 by:Leftyer dt:2024-08-06 */
 var (
-	DBManager   kitdb.DBer /** sqlite 句柄 */
-	PGDBManager kitdb.DBer /** postgresql 句柄 */
+	DBManager   kitdb.DBer /** sqlite 句柄 by:Leftyer dt:2026-12-23 */
+	PGDBManager kitdb.DBer /** postgresql 句柄 by:Leftyer dt:2026-12-23 */
 )
 
 /** 注入 sqlite 句柄，应用启动时调用一次 by:Leftyer dt:2024-08-06 */

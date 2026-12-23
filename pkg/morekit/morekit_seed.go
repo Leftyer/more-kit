@@ -166,7 +166,7 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 	}
 }
 
-/** 两个内置账号：超管 leftyer 与管理员 admin；sys_user.phone 为 NOT NULL UNIQUE，内置号用全 0 占位号（非真实号码），宿主绑定真实号码时覆盖 */
+/** 两个内置账号：超管 leftyer 与管理员 admin；sys_user.phone 为 NOT NULL UNIQUE，内置号用全 0 占位号（非真实号码），宿主绑定真实号码时覆盖 by:Leftyer dt:2026-12-23 */
 func seedUserSpecs() []string {
 	return []string{
 		fmt.Sprintf(`INSERT INTO sys_user (id, ctime, utime, isdeleted, remark, accountno, phone, accountpwd, avatar, isactive, accounttype, wkno) VALUES ('%s', '%s', '%s', 0, '超级管理员', 'leftyer', '00000000001', '%s', '', 1, 1, 'N0001') ON CONFLICT(id) DO NOTHING;`, seedUserRootID, seedTime, seedTime, seedPwdRoot),

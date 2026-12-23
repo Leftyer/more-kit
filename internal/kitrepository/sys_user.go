@@ -31,8 +31,8 @@ type SysUserDto struct {
 	RoleNames   []string    `db:"-" json:"roleNames,omitempty"`
 	Orgs        []string    `db:"-" json:"orgs,omitempty"`
 	OrgNames    []string    `db:"-" json:"orgNames,omitempty"`
-	IgnoreRoot  bool        `db:"-"`                  /** 纯应用层信号，与 SysRoleDto 对应 */
-	Protected   bool        `db:"-" json:"protected"` /** 保留账号标记：门面按 accounttype 与白名单算出，前端据此收起删除入口 */
+	IgnoreRoot  bool        `db:"-"`                  /** 纯应用层信号，与 SysRoleDto 对应 by:Leftyer dt:2026-12-23 */
+	Protected   bool        `db:"-" json:"protected"` /** 保留账号标记：门面按 accounttype 与白名单算出，前端据此收起删除入口 by:Leftyer dt:2026-12-23 */
 	OrgList     []SysOrgDto `db:"-" json:"orgList"`
 }
 
@@ -48,7 +48,7 @@ type SysUserQuery struct {
 	AccountType int         `db:"-" json:"accountType,omitempty"`
 	IgnoreRoot  bool        `db:"-" json:"IgnoreRoot,omitempty"`
 	OrgList     []SysOrgDto `db:"-" json:"orgList,omitempty"`
-	Protected   bool        `db:"-" json:"protected,omitempty"` /** 影子声明：入参不携带该标记，仅在出参带上 */
+	Protected   bool        `db:"-" json:"protected,omitempty"` /** 影子声明：入参不携带该标记，仅在出参带上 by:Leftyer dt:2026-12-23 */
 
 	LastLoginTime string `db:"-" json:"lastLoginTime,omitempty"`
 }

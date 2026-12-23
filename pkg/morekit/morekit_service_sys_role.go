@@ -13,7 +13,7 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
-/** ========================== 角色域 + 保留角色守卫 ========================== */
+/** ========================== 角色域 + 保留角色守卫 ========================== by:Leftyer dt:2026-12-23 */
 
 /** 角色域服务 by:Leftyer dt:2024-08-06 */
 type SysRoleService struct{}

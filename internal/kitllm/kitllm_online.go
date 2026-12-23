@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
 var (
@@ -65,15 +68,13 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, onlineMaxBodyBytes))
 
 	matches := onlineLibraryLink.FindAllStringSubmatch(string(body), -1)
-	var baseModels []string
-	seen := make(map[string]bool)
+	names := make([]string, 0, len(matches))
 	for _, m := range matches {
-		name := strings.TrimSpace(m[1])
-		if name != `` && !strings.Contains(name, `/`) && !strings.Contains(name, `:`) && !seen[name] {
-			seen[name] = true
-			baseModels = append(baseModels, name)
+		if name := strings.TrimSpace(m[1]); name != `` && !strings.Contains(name, `/`) && !strings.Contains(name, `:`) {
+			names = append(names, name)
 		}
 	}
+	baseModels := kitutility.UniqueNonEmpty(names, ``)
 
 	hasMore := len(baseModels) >= onlineModelLimit
 	if len(baseModels) > onlineModelLimit {
@@ -137,21 +138,14 @@ func GetOnlineModels(ctx context.Context, keyword string, sortBy string, page in
 	}
 	wg.Wait()
 
-	var uniqueModels []string
-	seenFinal := make(map[string]bool)
-	for _, m := range finalModels {
-		if !seenFinal[m] {
-			seenFinal[m] = true
-			uniqueModels = append(uniqueModels, m)
-		}
-	}
+	uniqueModels := kitutility.UniqueNonEmpty(finalModels, ``)
 	return &OnlineModelsResult{List: uniqueModels, HasMore: hasMore, Offline: false}, nil
 }
 
 /** 流式拉取模型，并通过回调上报原始字节进度 by:Leftyer dt:2024-08-06 */
 func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgress) error {
 	jsonBody, _ := json.Marshal(map[string]any{`name`: name, `stream`: true})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fmt.Sprintf(`%s/api/pull`, baseURL), bytes.NewBuffer(jsonBody))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(baseURL, `/`)+`/api/pull`, bytes.NewBuffer(jsonBody))
 	if err != nil {
 		return fmt.Errorf(`构建拉取模型 %s 的请求失败: %w`, name, err)
 	}
@@ -174,7 +168,7 @@ func PullModel(ctx context.Context, baseURL, name string, onProgress PullProgres
 			Error     string `json:"error"`
 		}
 		err := dec.Decode(&chunk)
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return nil
 		}
 		if err != nil {

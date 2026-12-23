@@ -20,12 +20,12 @@ const (
 
 /** 数据库连接配置 by:Leftyer dt:2024-08-06 */
 type DBConfig struct {
-	DBType      string /** 数据库类型：postgresql 或 sqlite */
-	ConnStr     string /** 连接串 */
-	DBName      string /** 数据库名，仅 sqlite 需要 */
-	Password    string /** 口令，仅 SQLite 加密时需要 */
-	MaxOpenConn int    /** 最大连接数 */
-	MaxIdleConn int    /** Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 */
+	DBType      string /** 数据库类型：postgresql 或 sqlite by:Leftyer dt:2026-12-23 */
+	ConnStr     string /** 连接串 by:Leftyer dt:2026-12-23 */
+	DBName      string /** 数据库名，仅 sqlite 需要 by:Leftyer dt:2026-12-23 */
+	Password    string /** 口令，仅 SQLite 加密时需要 by:Leftyer dt:2026-12-23 */
+	MaxOpenConn int    /** 最大连接数 by:Leftyer dt:2026-12-23 */
+	MaxIdleConn int    /** Maximum idle connections; PostgreSQL 由连接池托管，该字段不生效 by:Leftyer dt:2026-12-23 */
 }
 
 /** 数据库操作统一接口 by:Leftyer dt:2024-08-06 */

@@ -4,6 +4,8 @@ package kitrepository
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/Leftyer/more-kit/internal/kitdb"
@@ -86,18 +88,10 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 		}
 	}
 
-	toSlice := func(m map[string]struct{}) []string {
-		s := make([]string, 0, len(m))
-		for k := range m {
-			s = append(s, k)
-		}
-		return s
-	}
-
 	/** 用户信息 by:Leftyer dt:2024-08-06 */
 	userMap := make(map[string]SysUserDto)
 	if len(um) > 0 {
-		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: toSlice(um)}); err != nil {
+		if us, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: slices.Sorted(maps.Keys(um))}); err != nil {
 			Logger(`[SysUserOrgRoleEnrichInfo] 查用户失败: %v`, err)
 		} else {
 			for _, u := range us {
@@ -109,10 +103,10 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	/** 组织信息 by:Leftyer dt:2024-08-06 */
 	orgMap := make(map[string]SysOrgDto)
 	if len(om) > 0 {
-		if os, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: toSlice(om)}); err != nil {
+		if orgs, err := SysOrgRepo(DBManager).GetList(ctx, SysOrgDto{IdIn: slices.Sorted(maps.Keys(om))}); err != nil {
 			Logger(`[SysUserOrgRoleEnrichInfo] 查组织失败: %v`, err)
 		} else {
-			for _, o := range os {
+			for _, o := range orgs {
 				orgMap[o.Id] = kitmapper.MapperSingle[*SysOrg, SysOrgDto](o)
 			}
 		}
@@ -121,7 +115,7 @@ func SysUserOrgRoleEnrichInfo(ctx context.Context, list []*SysUserOrgRoleDto) {
 	/** 角色信息 by:Leftyer dt:2024-08-06 */
 	roleMap := make(map[string]SysRoleDto)
 	if len(rm) > 0 {
-		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: toSlice(rm)}); err != nil {
+		if rs, err := SysRoleRepo(DBManager).GetList(ctx, SysRoleDto{IdIn: slices.Sorted(maps.Keys(rm))}); err != nil {
 			Logger(`[SysUserOrgRoleEnrichInfo] 查角色失败: %v`, err)
 		} else {
 			for _, r := range rs {

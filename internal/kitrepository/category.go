@@ -53,7 +53,7 @@ func CategoryColumns(tag string) []ColumnMeta {
 	return CategoryColumnMap[tag]
 }
 
-/** ===================== 导出辅助（Excel/CSV/JSON/SQL 骨架） ===================== */
+/** ===================== 导出辅助（Excel/CSV/JSON/SQL 骨架） ===================== by:Leftyer dt:2026-12-23 */
 
 /** 取该 tag 前两个字符串列作为关键字检索列 by:Leftyer dt:2024-08-06 */
 func categoryKeywordColumns(tag string) []string {
@@ -109,7 +109,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 		page = 1
 	}
 	if pageSize <= 0 {
-		pageSize = 8 /** 默认第 1 页、每页 8 条 */
+		pageSize = 8 /** 默认第 1 页、每页 8 条 by:Leftyer dt:2026-12-23 */
 	}
 	if pageSize > categoryMaxPageSize {
 		pageSize = categoryMaxPageSize
@@ -159,7 +159,7 @@ func GetCategoryDataList(ctx context.Context, tag string, page, pageSize int, ke
 	return kitutility.APIResult{Code: 1, Message: `ok`, Data: map[string]any{`list`: list, `total`: total}}
 }
 
-/** ==================== 通用新增 ==================== */
+/** ==================== 通用新增 ==================== by:Leftyer dt:2026-12-23 */
 /** 建表幂等 + 工区隔离 + 按字段排序的位置参数 INSERT by:Leftyer dt:2024-08-06 */
 func AddCategoryData(ctx context.Context, tag string, data map[string]any, workspace string) kitutility.APIResult {
 	if fail, ok := categoryReady(); !ok {
@@ -446,7 +446,7 @@ func stripCategoryReserved(data map[string]any) map[string]any {
 	return clean
 }
 
-/** ==================== 通用编辑 ==================== */
+/** ==================== 通用编辑 ==================== by:Leftyer dt:2026-12-23 */
 /** 编辑分类数据：拼 SET 片段、刷新 utime、按工作空间限定范围，未命中行必须报错而不是假成功 by:Leftyer dt:2024-08-06 */
 func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, workspace string) kitutility.APIResult {
 	if fail, ok := categoryReady(); !ok {
@@ -493,7 +493,7 @@ func EditCategoryData(ctx context.Context, tag, id string, data map[string]any, 
 	return kitutility.APIResult{Code: 1, Message: `编辑成功`}
 }
 
-/** ==================== 通用删除（逻辑删除） ==================== */
+/** ==================== 通用删除（逻辑删除） ==================== by:Leftyer dt:2026-12-23 */
 /** 软删除，按工作空间限定范围，UPDATE 前先校验可见记录数 by:Leftyer dt:2024-08-06 */
 func RemoveCategoryData(ctx context.Context, tag string, ids []string, workspace string) kitutility.APIResult {
 	if fail, ok := categoryReady(); !ok {

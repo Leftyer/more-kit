@@ -137,18 +137,18 @@ func (s *BizApprovalService) BatchRemoveBizApproval(ctx context.Context, ids []s
 
 /** 审批运行时取值：approval_status 与 biz_status/biz_result_status 共用同一套语义 by:Leftyer dt:2024-08-06 */
 const (
-	approvalStatusRunning   = 1 /** 审批中 */
-	approvalStatusPass      = 2 /** 通过 */
-	approvalStatusReject    = 3 /** 拒绝 */
-	approvalStatusWithdrawn = 4 /** 撤销 */
+	approvalStatusRunning   = 1 /** 审批中 by:Leftyer dt:2026-12-23 */
+	approvalStatusPass      = 2 /** 通过 by:Leftyer dt:2026-12-23 */
+	approvalStatusReject    = 3 /** 拒绝 by:Leftyer dt:2026-12-23 */
+	approvalStatusWithdrawn = 4 /** 撤销 by:Leftyer dt:2026-12-23 */
 
-	taskStatusTodo = 1 /** 待办 */
-	taskStatusDone = 2 /** 已办 */
+	taskStatusTodo = 1 /** 待办 by:Leftyer dt:2026-12-23 */
+	taskStatusDone = 2 /** 已办 by:Leftyer dt:2026-12-23 */
 
-	approvalActionSubmit   = 1 /** 提交 */
-	approvalActionAgree    = 2 /** 同意 */
-	approvalActionReject   = 3 /** 拒绝 */
-	approvalActionWithdraw = 4 /** 撤销 */
+	approvalActionSubmit   = 1 /** 提交 by:Leftyer dt:2026-12-23 */
+	approvalActionAgree    = 2 /** 同意 by:Leftyer dt:2026-12-23 */
+	approvalActionReject   = 3 /** 拒绝 by:Leftyer dt:2026-12-23 */
+	approvalActionWithdraw = 4 /** 撤销 by:Leftyer dt:2026-12-23 */
 
 )
 

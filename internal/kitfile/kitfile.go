@@ -27,20 +27,20 @@ const (
 
 /** 上传行为配置 by:Leftyer dt:2024-08-06 */
 type FileConfig struct {
-	UploadRoot         string /** 最终存储根目录（必填） */
-	TempDir            string /** 临时目录，空则取 ${UploadRoot}/temp */
-	MaxSize            int64  /** 上传大小上限（字节），默认 15GB */
-	SmallFileThreshold int64  /** 小文件阈值（字节），默认 10MB */
-	UploadMode         int    /** 0 自动 1 强制小文件 2 强制大文件 */
+	UploadRoot         string /** 最终存储根目录（必填） by:Leftyer dt:2026-12-23 */
+	TempDir            string /** 临时目录，空则取 ${UploadRoot}/temp by:Leftyer dt:2026-12-23 */
+	MaxSize            int64  /** 上传大小上限（字节），默认 15GB by:Leftyer dt:2026-12-23 */
+	SmallFileThreshold int64  /** 小文件阈值（字节），默认 10MB by:Leftyer dt:2026-12-23 */
+	UploadMode         int    /** 0 自动 1 强制小文件 2 强制大文件 by:Leftyer dt:2026-12-23 */
 }
 
 /** 上传成功后的元信息 by:Leftyer dt:2024-08-06 */
 type UploadResult struct {
-	OriginName string  `json:"originName"` /** 客户端原始文件名 */
-	SavedName  string  `json:"savedName"`  /** 服务端存储文件名 */
-	SavePath   string  `json:"savePath"`   /** 相对 UploadRoot 的路径（含文件名） */
-	Size       int64   `json:"size"`       /** 文件大小（字节） */
-	Duration   float64 `json:"duration"`   /** 上传耗时（毫秒） */
+	OriginName string  `json:"originName"` /** 客户端原始文件名 by:Leftyer dt:2026-12-23 */
+	SavedName  string  `json:"savedName"`  /** 服务端存储文件名 by:Leftyer dt:2026-12-23 */
+	SavePath   string  `json:"savePath"`   /** 相对 UploadRoot 的路径（含文件名） by:Leftyer dt:2026-12-23 */
+	Size       int64   `json:"size"`       /** 文件大小（字节） by:Leftyer dt:2026-12-23 */
+	Duration   float64 `json:"duration"`   /** 上传耗时（毫秒） by:Leftyer dt:2026-12-23 */
 }
 
 /** 确保目录存在，缺失则创建；isClear=1 时先清空原有内容 by:Leftyer dt:2024-08-06 */

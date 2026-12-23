@@ -96,10 +96,8 @@ func (s *GlobalService) SyncCurrentUserInfo(ctx context.Context, model kitreposi
 	return kitutility.APIResult{Code: 1, Message: `同步成功`, Data: result}
 }
 
-/** 快捷构造失败结果（Code 为 0 的约定） by:Leftyer dt:2024-08-06 */
-func fail(message string) kitutility.APIResult {
-	return kitutility.APIResult{Code: 0, Message: message}
-}
+/** 快捷构造失败结果，收敛到 kitutility.Fail 单一实现（Code 为 0 的约定） by:Leftyer dt:2026-12-23 */
+func fail(message string) kitutility.APIResult { return kitutility.Fail(message) }
 
 /** --- 审计日志级别：1=调试 2=信息 3=警告 4=错误，见 Log --- by:Leftyer dt:2024-08-06 */
 func LogInfo(ctx context.Context, msg string, logType int, title ...string) {
@@ -211,8 +209,8 @@ func (s *GlobalService) GetColumns(ctx context.Context, tag string) kitutility.A
 	return kitutility.APIResult{Code: 1, Message: `ok`, Data: map[string]any{`columns`: cols}}
 }
 
-/** 内部 fail 的导出别名 by:Leftyer dt:2024-08-06 */
-func Fail(message string) kitutility.APIResult { return fail(message) }
+/** 内部 fail 的导出别名，最终仍落到 kitutility.Fail by:Leftyer dt:2026-12-23 */
+func Fail(message string) kitutility.APIResult { return kitutility.Fail(message) }
 
 /** 转调 kitrepository.CrudGetSingle 的公开封装 by:Leftyer dt:2024-08-06 */
 func CrudGetSingle[T any, D any, Q any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], query Q, name string, post ...func([]*D)) kitutility.APIResult {

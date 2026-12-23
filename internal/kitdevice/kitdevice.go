@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Leftyer/more-kit/internal/kitutility"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/disk"
 	"github.com/shirou/gopsutil/v3/host"
@@ -124,7 +125,7 @@ func GetIPList() []string {
 			}
 		}
 	}
-	return uniqueNonEmpty(ips)
+	return kitutility.UniqueNonEmpty(ips, ``)
 }
 
 /** 取本机有效网卡 MAC 地址；虚拟网卡会重复同一地址，去重后顺序稳定 by:Leftyer dt:2024-08-06 */
@@ -137,24 +138,7 @@ func GetMACList() []string {
 			}
 		}
 	}
-	return uniqueNonEmpty(macs)
-}
-
-/** 去掉空串并按首次出现顺序去重，设备列表直接下发给前端展示 by:Leftyer dt:2024-08-06 */
-func uniqueNonEmpty(values []string) []string {
-	seen := make(map[string]struct{}, len(values))
-	out := make([]string, 0, len(values))
-	for _, v := range values {
-		if v == `` {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
+	return kitutility.UniqueNonEmpty(macs, ``)
 }
 
 /** 取默认出口网卡 IP；完全离线时回退首个非环回 IPv4，避免返回空串 by:Leftyer dt:2024-08-06 */

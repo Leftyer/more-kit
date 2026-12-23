@@ -13,9 +13,9 @@ import (
 
 /** 宿主启动入参；空字段走包内默认值 by:Leftyer dt:2024-08-06 */
 type BootstrapConfig struct {
-	/** 库名，必填；十八罗汉仓统一取 domains.ProductName，禁止各宿主自定义 */
+	/** 库名，必填；十八罗汉仓统一取 domains.ProductName，禁止各宿主自定义 by:Leftyer dt:2026-12-23 */
 	DBName string
-	/** AppData 下的缓存子目录名，必填 */
+	/** AppData 下的缓存子目录名，必填 by:Leftyer dt:2026-12-23 */
 	CacheDirName string
 	/** sqlite 加密口令 by:Leftyer dt:2024-08-06 */
 	DBPassword string
@@ -33,23 +33,23 @@ type BootstrapConfig struct {
 	BootStateKey string
 	/** 菜单授权回填标记键，默认 rbac_menu_grant_v1 by:Leftyer dt:2024-08-06 */
 	RbacStateKey string
-	/** 建表并写种子；种子失败会阻断启动，nil 表示无表 */
+	/** 建表并写种子；种子失败会阻断启动，nil 表示无表 by:Leftyer dt:2026-12-23 */
 	InitData func(ctx context.Context, db DBer) error
-	/** 数据库类型：空或 sqlite 走本机 AppData 目录；postgresql 走连接串 */
+	/** 数据库类型：空或 sqlite 走本机 AppData 目录；postgresql 走连接串 by:Leftyer dt:2026-12-23 */
 	DBType string
-	/** 连接串，DBType=postgresql 时必填 */
+	/** 连接串，DBType=postgresql 时必填 by:Leftyer dt:2026-12-23 */
 	ConnStr string
 }
 
-/** 启动产物 */
+/** 启动产物 by:Leftyer dt:2026-12-23 */
 type BootstrapResult struct {
-	/** 已打开的数据库连接 */
+	/** 已打开的数据库连接 by:Leftyer dt:2026-12-23 */
 	DB DBer
-	/** 缓存目录绝对路径 */
+	/** 缓存目录绝对路径 by:Leftyer dt:2026-12-23 */
 	CachePath string
 }
 
-/** 启动流程里的固定键名与快照表名 */
+/** 启动流程里的固定键名与快照表名 by:Leftyer dt:2026-12-23 */
 const (
 	bootStateKeyDefault = `application_bootstrap`
 	rbacStateKeyDefault = `rbac_menu_grant_v1`
@@ -69,7 +69,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		SetManagerLogger(cfg.Logger)
 		RepositorySetLogger(cfg.Logger)
 	}
-	/** 库类型与初始化标记：同一台机器多产品各管一份种子，标记按库名分键 */
+	/** 库类型与初始化标记：同一台机器多产品各管一份种子，标记按库名分键 by:Leftyer dt:2026-12-23 */
 	isPG := cfg.DBType == DBTypePostgreSQL
 	if cfg.BootStateKey == `` {
 		cfg.BootStateKey = bootStateKeyDefault + `_` + cfg.DBName
@@ -124,7 +124,7 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 	}
 
 	SetDBManager(db)
-	/** 在线校验走 postgresql 句柄：PG 模式下本机库即在线的服务端库 */
+	/** 在线校验走 postgresql 句柄：PG 模式下本机库即在线的服务端库 by:Leftyer dt:2026-12-23 */
 	if isPG {
 		SetPGDBManager(db)
 	}
@@ -172,7 +172,7 @@ func openBootstrapDB(cfg BootstrapConfig, isPG bool, name, connStr, dir string) 
 	return DBCore(DBConfig{DBType: DBTypePostgreSQL, ConnStr: connStr, MaxOpenConn: 20, MaxIdleConn: 10})
 }
 
-/** 系统表名常量：种子、补齐、同步、重置多处引用，收敛后避免字面量漂移 */
+/** 系统表名常量：种子、补齐、同步、重置多处引用，收敛后避免字面量漂移 by:Leftyer dt:2026-12-23 */
 const (
 	tbSysUser        = `sys_user`
 	tbSysOrg         = `sys_org`
