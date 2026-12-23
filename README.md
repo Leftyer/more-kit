@@ -491,6 +491,20 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 ## 变更记录
 
+### v0.7.37 变更
+
+一轮纯结构治理，**导出符号、注释形态（`/** … by:Leftyer dt:… */`）、宿主调用面零改动**；六笔提交各自独立，全量门禁逐笔跑绿。
+
+| 位置 | 变更 | 宿主影响 |
+| ---- | ---- | ---- |
+| `.gitattributes` | LF 固化规则从 `*.go` 扩到 `go.mod`/`go.sum`/`yml`/`yaml`/`md`/`ps1`/`sh` 并补自身，消除跨机 `LF will be replaced by CRLF` 噪音 | 无 |
+| `internal/kitrepository/crud.go` | 六个 `EnrichInfo` 的操作人回填逻辑下沉为泛型 `enrichOperator[T]`（operator 取字段 + assign 写回 + 标签），删掉 `dedupNonEmpty` 转发；六个导出函数变一行转发 | 导出函数签名不变 |
+| 建表语句 | `cmd` 与 `pkg/unitTest` 里三份手写 DDL 副本（14 + 9 + 5 表）删除，统一走 `kitschema.SQL()` + `kitschema.ScopeSys`/`ScopeBiz`；`cmd` 的 `kitRepo[T,D]` 改成 `kitrepository.IBaseRepository[T,D]` 类型别名，防接口方法集漂移 | 内部收敛，无 API 变化 |
+| 单测播种 | `designer.sql` 的 `NOT NULL`/`UNIQUE` 比旧副本更严，补 `nextUserPhone()` 取号器与 `accountpwd` 播种值，不改回副本；`TestEditSysUserKeepsUnsetFields` 断言从写死号码改为跟随种子 | 只影响本仓测试 |
+| 死代码与语法 | 删零引用常量 `actCodeUpload`（全仓仅定义处引用）；`morekit_seed.go` 的 `sort.Strings` 换 `slices.Sort`；`SqlQuote` 注释纠正为「导出场景字面量转义、禁止用于 WHERE 构建」（原注释称已被参数化取代，与实际调用方 `kitexport` 不符） | 无 |
+| 服务门面样板 | 19 处 `func(items []*Dto) { XxxEnrichInfo(ctx, items) }` 闭包收口为 `enrichItems(ctx, XxxEnrichInfo)`；17 处查重样板收口为 `dupGuard`（新增/改键，13 处）与 `dupGuardSelf`（编辑排除自身，4 处），业务文案逐条原样保留、`校验list失败：` 文案单一来源 | 接口返回文案逐字不变 |
+| 结果 | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` 全绿；19 宿主仓 `go build ./...` 回归通过；累计 31 文件 **+182 / −480** | 无破坏性变更 |
+
 ### v0.7.36 变更
 
 RBAC 引擎下沉 `internal/kitauthz`：判定逻辑与两级缓存搬进内部包，`pkg/morekit` 只留同名转发入口，**导出符号与注释形态零改动**，宿主无需修改。

@@ -118,6 +118,20 @@ git push origin http/v0.3.0
 
 ## Changelog
 
+### v0.7.37
+
+A pure structural pass. **No exported symbol removed, no comment form changed (`/** … by:Leftyer dt:… */`), no host call site touched**; six independent commits, gates green after each.
+
+| Location | Change | Host impact |
+| ---- | ---- | ---- |
+| `.gitattributes` | LF pinning extended from `*.go` to `go.mod`/`go.sum`/`yml`/`yaml`/`md`/`ps1`/`sh` plus the file itself, silencing cross-machine `LF will be replaced by CRLF` | None |
+| `internal/kitrepository/crud.go` | Operator back-fill of six `EnrichInfo` functions moved into generic `enrichOperator[T]` (field getter + assign + tag); `dedupNonEmpty` forwarder deleted; the six exported functions become one-line forwarders | Exported signatures unchanged |
+| Schema | The three hand-maintained DDL copies in `cmd` and `pkg/unitTest` (14 + 9 + 5 tables) removed in favour of `kitschema.SQL()` with `kitschema.ScopeSys`/`ScopeBiz`; `cmd`'s `kitRepo[T,D]` becomes a type alias of `kitrepository.IBaseRepository[T,D]` so the method set cannot drift | Internal only |
+| Test seeding | `designer.sql` enforces stricter `NOT NULL`/`UNIQUE` than the old copies, so a `nextUserPhone()` allocator and seeded `accountpwd` were added instead of reverting; `TestEditSysUserKeepsUnsetFields` now compares against the seed value | Test-only |
+| Dead code and syntax | Zero-reference constant `actCodeUpload` removed; `sort.Strings` replaced by `slices.Sort` in `morekit_seed.go`; `SqlQuote` comment corrected to "export-side literal escaping, never for WHERE building" (the old text claimed it was superseded, but `kitexport` still calls it) | None |
+| Service boilerplate | 19 `func(items []*Dto) { XxxEnrichInfo(ctx, items) }` closures collapsed into `enrichItems(ctx, XxxEnrichInfo)`; 17 duplicate-check blocks collapsed into `dupGuard` (13 add/key-change sites) and `dupGuardSelf` (4 edit sites excluding self), every business message kept verbatim and `校验list失败：` now has a single source | Response text unchanged character for character |
+| Result | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` all green; `go build ./...` regression across 19 host repos passes; totals 31 files, **+182 / −480** | No breaking change |
+
 ### v0.7.36
 
 RBAC engine moved down to `internal/kitauthz`: the decision logic and both caches now live in the internal package while `pkg/morekit` keeps same-name forwarders. **No exported symbol removed, no comment form changed**, hosts need no edits.
