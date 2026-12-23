@@ -684,6 +684,9 @@ if (-not (Test-Path -LiteralPath $lintExe)) {
     Check 'golangci-lint 已安装' $false '缺工具：go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0'
 } else {
     $cfgText = ReadText $lintCfg
+    <# 上一轮被强杀会在 %TEMP% 留下空锁文件，无进程持有时删掉，否则本段会一直等锁 by:Leftyer dt:2026-12-23 #>
+    $lintLock = Join-Path $env:TEMP 'golangci-lint.lock'
+    if ((Test-Path -LiteralPath $lintLock) -and -not (Get-Process -Name 'golangci-lint' -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $lintLock -Force }
     foreach ($repo in $goTargets) {
         $lf = Join-Path $root "$repo\.golangci.yml"
         if (Test-Path -LiteralPath $lf) { Check "$repo .golangci.yml 与 more-kit 同源" ((ReadText $lf) -ceq $cfgText) '配置漂移，请直接复制 more-kit/.golangci.yml' }
