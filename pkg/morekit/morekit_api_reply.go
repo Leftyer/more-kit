@@ -3,6 +3,10 @@
 package morekit
 
 import (
+	"context"
+	"errors"
+	"fmt"
+
 	"github.com/Leftyer/more-kit/internal/kitrepository"
 )
 
@@ -30,3 +34,34 @@ const (
 	entityApprovalTask     = `审批任务`
 	entitySysLog           = `日志`
 )
+
+/** enrich 闭包适配：CrudGet* 的列表选项只要 func([]*T)，context 在此注入，各服务门面不再各写一份同形闭包 by:Leftyer dt:2026-12-23 */
+func enrichItems[T any](ctx context.Context, enrich func(context.Context, []*T)) func([]*T) {
+	return func(items []*T) { enrich(ctx, items) }
+}
+
+/** 查重预检：同键列表查询失败统一转「校验list失败」，命中即返回业务文案；新增与编辑改键共用 by:Leftyer dt:2026-12-23 */
+func dupGuard[T any, Q any](ctx context.Context, get func(context.Context, Q) ([]*T, error), query Q, msg string) error {
+	list, err := get(ctx, query)
+	if err != nil {
+		return fmt.Errorf(`校验list失败：%w`, err)
+	}
+	if len(list) > 0 {
+		return errors.New(msg)
+	}
+	return nil
+}
+
+/** 编辑查重：同键记录中除自身之外仍存在即报重复，idOf 取记录主键 by:Leftyer dt:2026-12-23 */
+func dupGuardSelf[T any, Q any](ctx context.Context, get func(context.Context, Q) ([]*T, error), query Q, idOf func(*T) string, selfId, msg string) error {
+	list, err := get(ctx, query)
+	if err != nil {
+		return fmt.Errorf(`校验list失败：%w`, err)
+	}
+	for _, item := range list {
+		if idOf(item) != selfId {
+			return errors.New(msg)
+		}
+	}
+	return nil
+}

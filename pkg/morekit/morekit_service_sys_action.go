@@ -87,12 +87,8 @@ func (s *SysActionService) AddSysAction(ctx context.Context, dto kitrepository.S
 	}
 	repo := kitrepository.SysActionRepo(kitrepository.DBManager)
 
-	list, err := repo.GetList(ctx, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	if len(list) > 0 {
-		return fail(`同资源类型及同分组下，操作编码已存在，不能重复添加`)
+	if err := dupGuard(ctx, repo.GetList, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType}, `同资源类型及同分组下，操作编码已存在，不能重复添加`); err != nil {
+		return fail(err.Error())
 	}
 
 	group, err := repo.GetList(ctx, kitrepository.SysActionDto{GroupType: dto.GroupType, ResourceType: dto.ResourceType})
@@ -158,12 +154,8 @@ func (s *SysActionService) EditSysAction(ctx context.Context, dto kitrepository.
 	}
 
 	if dto.ActCode != oldAct.ActCode || dto.ResourceType != oldAct.ResourceType || dto.GroupType != oldAct.GroupType {
-		list, err := repo.GetList(ctx, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType})
-		if err != nil {
-			return fail(`校验list失败：` + err.Error())
-		}
-		if len(list) > 0 {
-			return fail(`同资源类型及同分组下，操作编码已存在，不能重复`)
+		if err := dupGuard(ctx, repo.GetList, kitrepository.SysActionDto{ActCode: dto.ActCode, ResourceType: dto.ResourceType, GroupType: dto.GroupType}, `同资源类型及同分组下，操作编码已存在，不能重复`); err != nil {
+			return fail(err.Error())
 		}
 	}
 

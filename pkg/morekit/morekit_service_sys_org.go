@@ -58,12 +58,8 @@ func (s *SysOrgService) AddSysOrg(ctx context.Context, dto kitrepository.SysOrgD
 
 	repo := kitrepository.SysOrgRepo(kitrepository.DBManager)
 
-	list, err := repo.GetList(ctx, kitrepository.SysOrgDto{OrgCode: dto.OrgCode})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	if len(list) > 0 {
-		return fail(`组织编码已存在，不能重复添加`)
+	if err := dupGuard(ctx, repo.GetList, kitrepository.SysOrgDto{OrgCode: dto.OrgCode}, `组织编码已存在，不能重复添加`); err != nil {
+		return fail(err.Error())
 	}
 
 	if dto.ParentId != `` {

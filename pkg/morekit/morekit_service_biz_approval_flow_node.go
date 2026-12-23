@@ -23,9 +23,7 @@ func ManBizApprovalFlowNodeService() *BizApprovalFlowNodeService {
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeSingle(ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetSingle(ctx, repo, query, entityApprovalFlowNode,
-		func(items []*kitrepository.BizApprovalFlowNodeDto) {
-			kitrepository.BizApprovalFlowNodeEnrichInfo(ctx, items)
-		})
+		enrichItems(ctx, kitrepository.BizApprovalFlowNodeEnrichInfo))
 }
 
 /** 列表查询，按 sort_order 升序（库里是历史下划线列名） by:Leftyer dt:2024-08-06 */
@@ -33,9 +31,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeList(ctx context.Cont
 	return kitrepository.CrudGetList(
 		ctx, kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager), query,
 		entityApprovalFlowNode, `sort_order`, orderAsc,
-		func(items []*kitrepository.BizApprovalFlowNodeDto) {
-			kitrepository.BizApprovalFlowNodeEnrichInfo(ctx, items)
-		},
+		enrichItems(ctx, kitrepository.BizApprovalFlowNodeEnrichInfo),
 	)
 }
 
@@ -48,9 +44,7 @@ func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodeCount(ctx context.Con
 func (s *BizApprovalFlowNodeService) GetBizApprovalFlowNodePage(ctx context.Context, query kitrepository.BizApprovalFlowNodeQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetPage(ctx, repo, query, entityApprovalFlowNode,
-		func(items []*kitrepository.BizApprovalFlowNodeDto) {
-			kitrepository.BizApprovalFlowNodeEnrichInfo(ctx, items)
-		})
+		enrichItems(ctx, kitrepository.BizApprovalFlowNodeEnrichInfo))
 }
 
 /** 新增节点：流程号与节点号组合查重，排序号自增，校验节点类型 2 by:Leftyer dt:2024-08-06 */
@@ -87,12 +81,8 @@ func (s *BizApprovalFlowNodeService) AddBizApprovalFlowNode(ctx context.Context,
 	}
 
 	repo := kitrepository.BizApprovalFlowNodeRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	if len(list) > 0 {
-		return fail(`该审批链下已存在相同节点标识，不能重复添加`)
+	if err := dupGuard(ctx, repo.GetList, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId}, `该审批链下已存在相同节点标识，不能重复添加`); err != nil {
+		return fail(err.Error())
 	}
 
 	dto.SortOrder = 1
@@ -172,14 +162,8 @@ func (s *BizApprovalFlowNodeService) EditBizApprovalFlowNode(ctx context.Context
 		}
 	}
 
-	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	for _, e := range list {
-		if e.Id != dto.Id {
-			return fail(`该审批链下已存在相同节点标识，不能重复`)
-		}
+	if err := dupGuardSelf(ctx, repo.GetList, kitrepository.BizApprovalFlowNodeDto{FlowId: dto.FlowId, NodeId: dto.NodeId}, func(e *kitrepository.BizApprovalFlowNode) string { return e.Id }, dto.Id, `该审批链下已存在相同节点标识，不能重复`); err != nil {
+		return fail(err.Error())
 	}
 
 	node := kitmapper.MapperSingle[kitrepository.BizApprovalFlowNodeDto, *kitrepository.BizApprovalFlowNode](dto)

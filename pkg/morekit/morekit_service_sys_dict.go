@@ -66,12 +66,8 @@ func (s *SysDictService) AddSysDict(ctx context.Context, dto kitrepository.SysDi
 	}
 	repo := kitrepository.SysDictRepo(kitrepository.DBManager)
 
-	list, err := repo.GetList(ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	if len(list) > 0 {
-		return fail(`同类型下字典键已存在，不能重复添加`)
+	if err := dupGuard(ctx, repo.GetList, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType}, `同类型下字典键已存在，不能重复添加`); err != nil {
+		return fail(err.Error())
 	}
 
 	dto.SortOrder = 1
@@ -127,12 +123,8 @@ func (s *SysDictService) EditSysDict(ctx context.Context, dto kitrepository.SysD
 	}
 
 	if dto.Dickey != oldDict.Dickey || dto.DicType != oldDict.DicType {
-		list, err := repo.GetList(ctx, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType})
-		if err != nil {
-			return fail(`校验list失败：` + err.Error())
-		}
-		if len(list) > 0 {
-			return fail(`同类型下字典键已存在，不能重复`)
+		if err := dupGuard(ctx, repo.GetList, kitrepository.SysDictDto{Dickey: dto.Dickey, DicType: dto.DicType}, `同类型下字典键已存在，不能重复`); err != nil {
+			return fail(err.Error())
 		}
 	}
 

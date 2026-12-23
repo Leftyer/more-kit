@@ -69,7 +69,7 @@ func (s *SysLogService) GetSysLogSingle(ctx context.Context, query kitrepository
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetSingle(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,
-		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.SysLogEnrichInfo))
 }
 
 /** 全量列表，附操作人信息；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
@@ -78,7 +78,7 @@ func (s *SysLogService) GetSysLogList(ctx context.Context, query kitrepository.S
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetList(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog, ``, ``,
-		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.SysLogEnrichInfo))
 }
 
 /** 只查总数；需 LogInfoView|VIEW by:Leftyer dt:2024-08-06 */
@@ -95,7 +95,7 @@ func (s *SysLogService) GetSysLogPage(ctx context.Context, query kitrepository.S
 		return fail(err.Error())
 	}
 	return kitrepository.CrudGetPage(ctx, kitrepository.SysLogRepo(kitrepository.DBManager), query, entitySysLog,
-		func(items []*kitrepository.SysLogDto) { kitrepository.SysLogEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.SysLogEnrichInfo))
 }
 
 /** 绑定层唯一写入入口：只接受系统上下文，桌面端经 Wails 绑定伪造审计记录一律拒绝，服务端内部写走 addSysLog by:Leftyer dt:2024-08-06 */

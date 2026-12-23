@@ -28,13 +28,13 @@ func ManBizApprovalService() *BizApprovalService {
 /** 单条查询，查完由 BizApprovalEnrichInfo 补关联信息 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalService) GetBizApprovalSingle(ctx context.Context, query kitrepository.BizApprovalQuery) kitutility.APIResult {
 	return kitrepository.CrudGetSingle(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, `审批信息`,
-		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.BizApprovalEnrichInfo))
 }
 
 /** 全量列表，附关联信息 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalService) GetBizApprovalList(ctx context.Context, query kitrepository.BizApprovalQuery) kitutility.APIResult {
 	return kitrepository.CrudGetList(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, `审批信息`, ``, ``,
-		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.BizApprovalEnrichInfo))
 }
 
 /** 只查总数 by:Leftyer dt:2024-08-06 */
@@ -45,7 +45,7 @@ func (s *BizApprovalService) GetBizApprovalCount(ctx context.Context, query kitr
 /** 分页列表，附关联信息 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalService) GetBizApprovalPage(ctx context.Context, query kitrepository.BizApprovalQuery) kitutility.APIResult {
 	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalRepo(kitrepository.DBManager), query, `审批信息`,
-		func(items []*kitrepository.BizApprovalDto) { kitrepository.BizApprovalEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.BizApprovalEnrichInfo))
 }
 
 /** 新增审批：业务号与流程号组合唯一，操作人自动写入 by:Leftyer dt:2024-08-06 */
@@ -61,12 +61,8 @@ func (s *BizApprovalService) AddBizApproval(ctx context.Context, dto kitreposito
 	}
 
 	repo := kitrepository.BizApprovalRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	if len(list) > 0 {
-		return fail(`该业务下同一审批链已存在审批信息，不能重复添加`)
+	if err := dupGuard(ctx, repo.GetList, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId}, `该业务下同一审批链已存在审批信息，不能重复添加`); err != nil {
+		return fail(err.Error())
 	}
 
 	approval := kitmapper.MapperSingle[kitrepository.BizApprovalDto, *kitrepository.BizApproval](dto)
@@ -118,14 +114,8 @@ func (s *BizApprovalService) EditBizApproval(ctx context.Context, dto kitreposit
 	}
 
 	/** 回填后键值恒等于旧记录，故查重必须无条件执行并排除自身 by:Leftyer dt:2024-08-06 */
-	list, err := repo.GetList(ctx, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	for _, e := range list {
-		if e.Id != dto.Id {
-			return fail(`该业务下同一审批链已存在审批信息，不能重复添加`)
-		}
+	if err := dupGuardSelf(ctx, repo.GetList, kitrepository.BizApprovalDto{BizId: dto.BizId, FlowId: dto.FlowId}, func(e *kitrepository.BizApproval) string { return e.Id }, dto.Id, `该业务下同一审批链已存在审批信息，不能重复添加`); err != nil {
+		return fail(err.Error())
 	}
 
 	approval := kitmapper.MapperSingle[kitrepository.BizApprovalDto, *kitrepository.BizApproval](dto)
@@ -353,7 +343,7 @@ func (s *BizApprovalService) GetMyApprovalTaskPage(ctx context.Context, query ki
 		query.TaskStatus = taskStatusTodo
 	}
 	return kitrepository.CrudGetPage(ctx, kitrepository.BizApprovalTaskRepo(kitrepository.DBManager), query, `审批任务`,
-		func(items []*kitrepository.BizApprovalTaskDto) { kitrepository.BizApprovalTaskEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.BizApprovalTaskEnrichInfo))
 }
 
 /** 按业务号取审批全貌：实例、流程节点、待办与流转记录 by:Leftyer dt:2024-08-06 */

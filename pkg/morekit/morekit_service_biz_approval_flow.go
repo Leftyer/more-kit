@@ -26,14 +26,14 @@ func ManBizApprovalFlowService() *BizApprovalFlowService {
 func (s *BizApprovalFlowService) GetBizApprovalFlowSingle(ctx context.Context, query kitrepository.BizApprovalFlowQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetSingle(ctx, repo, query, entityApprovalFlow,
-		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.BizApprovalFlowEnrichInfo))
 }
 
 /** 列表查询 by:Leftyer dt:2024-08-06 */
 func (s *BizApprovalFlowService) GetBizApprovalFlowList(ctx context.Context, query kitrepository.BizApprovalFlowQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetList(ctx, repo, query, entityApprovalFlow, ``, ``,
-		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.BizApprovalFlowEnrichInfo))
 }
 
 /** 只查总数 by:Leftyer dt:2024-08-06 */
@@ -46,7 +46,7 @@ func (s *BizApprovalFlowService) GetBizApprovalFlowCount(ctx context.Context, qu
 func (s *BizApprovalFlowService) GetBizApprovalFlowPage(ctx context.Context, query kitrepository.BizApprovalFlowQuery) kitutility.APIResult {
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
 	return kitrepository.CrudGetPage(ctx, repo, query, entityApprovalFlow,
-		func(items []*kitrepository.BizApprovalFlowDto) { kitrepository.BizApprovalFlowEnrichInfo(ctx, items) })
+		enrichItems(ctx, kitrepository.BizApprovalFlowEnrichInfo))
 }
 
 /** 新增流程：流程名与组织组合唯一，自动写入操作人 by:Leftyer dt:2024-08-06 */
@@ -68,12 +68,8 @@ func (s *BizApprovalFlowService) AddBizApprovalFlow(ctx context.Context, dto kit
 	}
 
 	repo := kitrepository.BizApprovalFlowRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId})
-	if err != nil {
-		return fail(`校验list失败：` + err.Error())
-	}
-	if len(list) > 0 {
-		return fail(`该组织下已存在同名审批链，不能重复添加`)
+	if err := dupGuard(ctx, repo.GetList, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId}, `该组织下已存在同名审批链，不能重复添加`); err != nil {
+		return fail(err.Error())
 	}
 
 	flow := kitmapper.MapperSingle[kitrepository.BizApprovalFlowDto, *kitrepository.BizApprovalFlow](dto)
@@ -119,12 +115,8 @@ func (s *BizApprovalFlowService) EditBizApprovalFlow(ctx context.Context, dto ki
 	}
 
 	if dto.FlowName != oldFlow.FlowName || dto.OrgId != oldFlow.OrgId {
-		list, err := repo.GetList(ctx, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId})
-		if err != nil {
-			return fail(`校验list失败：` + err.Error())
-		}
-		if len(list) > 0 {
-			return fail(`该组织下已存在同名审批链，不能重复`)
+		if err := dupGuard(ctx, repo.GetList, kitrepository.BizApprovalFlowDto{FlowName: dto.FlowName, OrgId: dto.OrgId}, `该组织下已存在同名审批链，不能重复`); err != nil {
+			return fail(err.Error())
 		}
 	}
 
