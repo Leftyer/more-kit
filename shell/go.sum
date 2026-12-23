@@ -1,7 +1,5 @@
-github.com/Leftyer/more-kit v0.7.34 h1:IN/G4E2/txZfKbCMDlF/Cvx11yqly0udoHmQUhPiLNY=
-github.com/Leftyer/more-kit v0.7.34/go.mod h1:UJSeeAWgVBLVu7slkFOUJpPckobKTqt1ieTIzNKu9QY=
-github.com/Leftyer/more-kit v0.7.37 h1:QFrTaGt6NDc4KyQs4PwA6eQbkkiWGnSJdRcebcKP9vI=
-github.com/Leftyer/more-kit v0.7.37/go.mod h1:UJSeeAWgVBLVu7slkFOUJpPckobKTqt1ieTIzNKu9QY=
+github.com/Leftyer/more-kit v0.7.38 h1:Es9YEX99MY0DMJf+vtCR0ndxMbXGb9p97RwcOAT+k7E=
+github.com/Leftyer/more-kit v0.7.38/go.mod h1:UJSeeAWgVBLVu7slkFOUJpPckobKTqt1ieTIzNKu9QY=
 github.com/coder/websocket v1.8.17 h1:nA5x7JVYEZI8GU0EG97skw9fhLA7pmsODOSM8En1JdU=
 github.com/coder/websocket v1.8.17/go.mod h1:slZlZ2RCpBuY7SoXP2ua+STdhFHqyi8S9HbNrP06H18=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
