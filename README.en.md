@@ -120,7 +120,7 @@ git push origin http/v0.3.0
 
 ### v0.7.37
 
-A pure structural pass. **No exported symbol removed, no comment form changed (`/** … by:Leftyer dt:… */`), no host call site touched**; six independent commits, gates green after each.
+A pure structural pass. **No exported symbol removed, no comment form changed (`/** … by:Leftyer dt:… */`), no host call site touched**; shipped as five feature commits (G0–G4) plus two closing commits (style, docs), gates green after each.
 
 | Location | Change | Host impact |
 | ---- | ---- | ---- |
@@ -130,7 +130,20 @@ A pure structural pass. **No exported symbol removed, no comment form changed (`
 | Test seeding | `designer.sql` enforces stricter `NOT NULL`/`UNIQUE` than the old copies, so a `nextUserPhone()` allocator and seeded `accountpwd` were added instead of reverting; `TestEditSysUserKeepsUnsetFields` now compares against the seed value | Test-only |
 | Dead code and syntax | Zero-reference constant `actCodeUpload` removed; `sort.Strings` replaced by `slices.Sort` in `morekit_seed.go`; `SqlQuote` comment corrected to "export-side literal escaping, never for WHERE building" (the old text claimed it was superseded, but `kitexport` still calls it) | None |
 | Service boilerplate | 19 `func(items []*Dto) { XxxEnrichInfo(ctx, items) }` closures collapsed into `enrichItems(ctx, XxxEnrichInfo)`; 17 duplicate-check blocks collapsed into `dupGuard` (13 add/key-change sites) and `dupGuardSelf` (4 edit sites excluding self), every business message kept verbatim and `校验list失败：` now has a single source | Response text unchanged character for character |
-| Result | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` all green; `go build ./...` regression across 19 host repos passes; totals 31 files, **+182 / −480** | No breaking change |
+| Result | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` all green; `go build ./...` regression across 19 host repos passes (`gdfkit/build/ios` has no `main` on Windows because of `//go:build ios` — a pre-existing platform difference, identical on both machines); totals **7 commits / 33 files +209 −479** (G0–G4 alone: 31 files +182 −480; `24f1810` style and `d990b08` docs are the closers) | No breaking change |
+
+> Line-count basis (`9772f8d` tree): 25,271 physical lines = 20,860 code + 2,505 blank + 1,906 comment; 22,766 non-blank. State the basis when quoting size.
+
+### v0.7.38
+
+Continuation of the v0.7.37 pass. **No exported symbol, comment form or host call site touched**; three commits, gates green after each.
+
+| Location | Change | Host impact |
+| ---- | ---- | ---- |
+| `pkg/morekit/morekit_sys_helper.go` | New generic `removeByQuery[T,D]`: list by query → collect primary keys → `BatchRemove`, skipping the delete on an empty list; the five inline copies in `clearRolePermisByActions`/`clearRolePermisByMenus`/`clearUserBindsByOrgs`/`clearUserBindsByUsers`/`clearRoleAssets` collapse to one call each (`clearRoleAssets` from five blocks to two calls) | Internal only |
+| Service `else` cleanup | 9 `return`-then-`else`/`else if` sites flattened into sequential checks (`sys_category` 4, `sys_org` 2, `sys_user` 1, `kitfile.IsFolderExist` 1, `kitllm` pull-progress frame 1); `BatchRemoveSysUser` now fills `rootSet` and `found` in a single pass | Response messages unchanged |
+| `shell/go.mod` | Main-module dependency aligned from `v0.7.34` to `v0.7.37` (two releases behind); `go build`/`go vet` pass with `GOWORK=off` | Submodule builds against the current main module |
+| Result | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` all green; `go build ./...` regression across 19 host repos passes (`gdfkit/build/ios` same pre-existing platform difference); totals **4 commits / 12 files +95 −109** (README wording calibration included) | No breaking change |
 
 ### v0.7.36
 

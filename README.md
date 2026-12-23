@@ -493,7 +493,7 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 
 ### v0.7.37 变更
 
-一轮纯结构治理，**导出符号、注释形态（`/** … by:Leftyer dt:… */`）、宿主调用面零改动**；六笔提交各自独立，全量门禁逐笔跑绿。
+一轮纯结构治理，**导出符号、注释形态（`/** … by:Leftyer dt:… */`）、宿主调用面零改动**；按 G0–G4 五笔功能提交 + 两笔收尾（style、docs）推进，全量门禁逐笔跑绿。
 
 | 位置 | 变更 | 宿主影响 |
 | ---- | ---- | ---- |
@@ -503,7 +503,20 @@ go mod graph | grep -Ei 'wails|gin-gonic|gofiber|labstack'
 | 单测播种 | `designer.sql` 的 `NOT NULL`/`UNIQUE` 比旧副本更严，补 `nextUserPhone()` 取号器与 `accountpwd` 播种值，不改回副本；`TestEditSysUserKeepsUnsetFields` 断言从写死号码改为跟随种子 | 只影响本仓测试 |
 | 死代码与语法 | 删零引用常量 `actCodeUpload`（全仓仅定义处引用）；`morekit_seed.go` 的 `sort.Strings` 换 `slices.Sort`；`SqlQuote` 注释纠正为「导出场景字面量转义、禁止用于 WHERE 构建」（原注释称已被参数化取代，与实际调用方 `kitexport` 不符） | 无 |
 | 服务门面样板 | 19 处 `func(items []*Dto) { XxxEnrichInfo(ctx, items) }` 闭包收口为 `enrichItems(ctx, XxxEnrichInfo)`；17 处查重样板收口为 `dupGuard`（新增/改键，13 处）与 `dupGuardSelf`（编辑排除自身，4 处），业务文案逐条原样保留、`校验list失败：` 文案单一来源 | 接口返回文案逐字不变 |
-| 结果 | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` 全绿；19 宿主仓 `go build ./...` 回归通过；累计 31 文件 **+182 / −480** | 无破坏性变更 |
+| 结果 | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` 全绿；19 宿主仓 `go build ./...` 回归通过（`gdfkit/build/ios` 因 `//go:build ios` 在 Windows 下无 `main`，属既有平台差异，两台机器一致）；累计 **7 笔提交 / 33 文件 +209 −479**（其中 G0–G4 为 31 文件 +182 −480，`24f1810` style 与 `d990b08` docs 为收尾） | 无破坏性变更 |
+
+> 行数口径（`9772f8d` 树）：物理行 25,271 = 有效代码行 20,860 + 空行 2,505 + 注释行 1,906；非空行 22,766。引用规模时请标明口径，避免对不上。
+
+### v0.7.38 变更
+
+承接 v0.7.37 的结构治理，**导出符号、注释形态、宿主调用面依旧零改动**；三笔提交，全量门禁逐笔跑绿。
+
+| 位置 | 变更 | 宿主影响 |
+| ---- | ---- | ---- |
+| `pkg/morekit/morekit_sys_helper.go` | 新增泛型 `removeByQuery[T,D]`：按查询取列表 → 收主键 → `BatchRemove`，空列表不调删除；`clearRolePermisByActions`/`clearRolePermisByMenus`/`clearUserBindsByOrgs`/`clearUserBindsByUsers`/`clearRoleAssets` 五份内联副本各缩为一行调用（`clearRoleAssets` 由五段缩为两次调用） | 内部收敛，无 API 变化 |
+| 服务层 `else` 收口 | 9 处 `return` 后接 `else`/`else if` 拆为顺序判断（`sys_category` 4、`sys_org` 2、`sys_user` 1、`kitfile.IsFolderExist` 1、`kitllm` 拉取进度帧 1），`BatchRemoveSysUser` 的 `rootSet` 与 `found` 两轮遍历合一 | 返回文案逐条不变 |
+| `shell/go.mod` | 主模块依赖由 `v0.7.34` 对齐到 `v0.7.37`（落后两个版本），`GOWORK=off` 下 `go build`/`go vet` 通过 | 子模块构建与主模块同版 |
+| 结果 | `go build`/`go vet`/`gofmt -s -l`/`go test`/`golangci-lint`/`check-sync.ps1` 全绿；19 宿主仓 `go build ./...` 回归通过（`gdfkit/build/ios` 同前，既有平台差异）；累计 **4 笔提交 / 12 文件 +95 −109**（含本次 README 口径校准） | 无破坏性变更 |
 
 ### v0.7.36 变更
 
