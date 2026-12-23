@@ -17,7 +17,7 @@ func TestGetSysUserDtoMapByIdsEmpty(t *testing.T) {
 	withServiceDB(t)
 	ctx := kitrepository.SystemContext(context.Background())
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
-	user := &kitrepository.SysUser{AccountNo: `u_dedup`, IsActive: 1, AccountType: 2}
+	user := &kitrepository.SysUser{AccountNo: `u_dedup`, Phone: nextUserPhone(), IsActive: 1, AccountType: 2}
 	if err := repo.Add(ctx, user); err != nil {
 		t.Fatalf(`写入用户失败: %v`, err)
 	}

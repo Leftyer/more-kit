@@ -253,7 +253,7 @@ func kitSeedManyUser(t *testing.T, db morekit.DBer, n int) []string {
 	ids := make([]string, n)
 	for i := range n {
 		ids[i] = fmt.Sprintf(`U%05d`, i)
-		if _, err := db.Exec(ctx, `INSERT INTO sys_user (id,ctime,utime,isdeleted,accountno,isactive,accounttype) VALUES ($1,$2,$3,0,$4,1,2)`, ids[i], `2024-08-06 00:00:00`, `2024-08-06 00:00:00`, fmt.Sprintf(`acc%05d`, i)); err != nil {
+		if _, err := db.Exec(ctx, `INSERT INTO sys_user (id,ctime,utime,isdeleted,accountno,phone,accountpwd,isactive,accounttype) VALUES ($1,$2,$3,0,$4,$5,$6,1,2)`, ids[i], `2024-08-06 00:00:00`, `2024-08-06 00:00:00`, fmt.Sprintf(`acc%05d`, i), fmt.Sprintf(`137%08d`, i), `x`); err != nil {
 			t.Fatalf(`播种用户失败: %v`, err)
 		}
 	}

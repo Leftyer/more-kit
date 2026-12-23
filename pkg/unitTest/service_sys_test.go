@@ -99,7 +99,7 @@ func TestSyncCurrentUserInfoRejectsMissingUser(t *testing.T) {
 	if res.Code != 0 {
 		t.Fatalf(`不存在的用户应同步失败，实际 code=%v`, res.Code)
 	}
-	user := &kitrepository.SysUser{AccountNo: `leftyer`, AccountType: 1, IsActive: 1}
+	user := &kitrepository.SysUser{AccountNo: `leftyer`, Phone: nextUserPhone(), AccountType: 1, IsActive: 1}
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(ctx, user); err != nil {
 		t.Fatalf(`写入用户失败: %v`, err)
 	}

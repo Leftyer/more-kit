@@ -263,8 +263,8 @@ func TestRemoveSysUserProtectsRootByAccountType(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	repo := kitrepository.SysUserRepo(kitrepository.DBManager)
-	root := &kitrepository.SysUser{AccountNo: `root_dynamic`, IsActive: 1, AccountType: 1}
-	normal := &kitrepository.SysUser{AccountNo: `normal_user`, IsActive: 1, AccountType: 2}
+	root := &kitrepository.SysUser{AccountNo: `root_dynamic`, Phone: nextUserPhone(), IsActive: 1, AccountType: 1}
+	normal := &kitrepository.SysUser{AccountNo: `normal_user`, Phone: nextUserPhone(), IsActive: 1, AccountType: 2}
 	for _, u := range []*kitrepository.SysUser{root, normal} {
 		if err := repo.Add(ctx, u); err != nil {
 			t.Fatalf(`写入用户失败: %v`, err)

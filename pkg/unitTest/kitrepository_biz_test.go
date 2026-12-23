@@ -5,43 +5,19 @@ package unitTest
 import (
 	"context"
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitschema"
 	"github.com/Leftyer/more-kit/internal/kitutility"
 	"github.com/Leftyer/more-kit/pkg/morekit"
+	"strings"
 )
 
 /** 审批仓储用例使用的固定业务单号 by:Leftyer dt:2024-08-06 */
 const bizFixtureID = `biz1`
 
 /** 5 张审批仓储表 DDL（列与模型 db 标签保持一致）by:Leftyer dt:2024-08-06 */
-const kitRepoBizSchema = `CREATE TABLE IF NOT EXISTS biz_approval (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT,
-  approval_type INTEGER, approval_status INTEGER, biz_status INTEGER, biz_result_status INTEGER, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_flow (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  flow_name TEXT, org_id TEXT, biz_type INTEGER, flow_type INTEGER, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_flow_node (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  flow_id TEXT, node_name TEXT, node_id TEXT, node_type INTEGER, sort_order INTEGER,
-  approver_type INTEGER, org_ids TEXT, user_ids TEXT, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_record (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER,
-  approval_action INTEGER, approval_comment TEXT, delegate_to_id TEXT, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_task (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  approval_id TEXT, biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT,
-  approval_status INTEGER, task_status INTEGER, task_done_time TEXT, operator TEXT
-);
-`
 
 /** 创建临时 SQLite 并建 5 张审批仓储表 by:Leftyer dt:2024-08-06 */
 func newKitRepoBizDB(t *testing.T) morekit.DBer {
@@ -53,7 +29,7 @@ func newKitRepoBizDB(t *testing.T) morekit.DBer {
 		t.Fatalf(`DBCore init fail: %v`, err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if err := execKitRepoSchema(db, kitRepoBizSchema); err != nil {
+	if err := execKitSchema(db, kitschema.ScopeBiz); err != nil {
 		t.Fatalf(`%v`, err)
 	}
 	return db
@@ -230,7 +206,7 @@ func TestKitRepositoryBizApprovalTask(t *testing.T) {
 func withBizServiceDB(t *testing.T) morekit.DBer {
 	t.Helper()
 	db := newKitRepoBizDB(t)
-	if err := execKitRepoSchema(db, kitRepoSysSchema); err != nil {
+	if err := execKitSchema(db, kitschema.ScopeSys); err != nil {
 		t.Fatalf(`建系统表失败: %v`, err)
 	}
 	previous := kitrepository.DBManager
@@ -244,8 +220,8 @@ func seedApproverFixture(t *testing.T, db morekit.DBer, approverType int, orgIds
 	t.Helper()
 	ctx := kitrepository.SystemContext(context.Background())
 	userRepo := kitrepository.SysUserRepo(db)
-	inOrg := &kitrepository.SysUser{AccountNo: `in_org`, IsActive: 1, AccountType: 2}
-	explicit := &kitrepository.SysUser{AccountNo: `explicit`, IsActive: 1, AccountType: 2}
+	inOrg := &kitrepository.SysUser{AccountNo: `in_org`, Phone: nextUserPhone(), IsActive: 1, AccountType: 2}
+	explicit := &kitrepository.SysUser{AccountNo: `explicit`, Phone: nextUserPhone(), IsActive: 1, AccountType: 2}
 	for _, u := range []*kitrepository.SysUser{inOrg, explicit} {
 		if err := userRepo.Add(ctx, u); err != nil {
 			t.Fatalf(`写入用户失败: %v`, err)

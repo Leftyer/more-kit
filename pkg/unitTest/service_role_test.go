@@ -417,7 +417,7 @@ func TestUpPwdKeepsCurrentUserSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`生成口令失败: %v`, err)
 	}
-	user := &kitrepository.SysUser{AccountNo: `pwd-user`, AccountPwd: hash, AccountType: 2}
+	user := &kitrepository.SysUser{AccountNo: `pwd-user`, Phone: nextUserPhone(), AccountPwd: hash, AccountType: 2}
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(sysCtx, user); err != nil {
 		t.Fatalf(`写入用户失败: %v`, err)
 	}

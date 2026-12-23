@@ -9,103 +9,31 @@ import (
 	"os"
 	"reflect"
 	"strconv"
-	"strings"
 
 	"github.com/Leftyer/more-kit/internal/kitrepository"
-	"github.com/Leftyer/more-kit/internal/kitutility"
+	"github.com/Leftyer/more-kit/internal/kitschema"
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
-/** 所有 kitRepository 实例共用的通用 CRUD 方法 by:Leftyer dt:2024-08-06 */
-type kitRepo[T any, D any] interface {
-	Add(ctx context.Context, model *T) error
-	Edit(ctx context.Context, model *T) error
-	Remove(ctx context.Context, id string) error
-	BatchRemove(ctx context.Context, ids []string) error
-	GetSingle(ctx context.Context, dto D) (*T, error)
-	GetList(ctx context.Context, dto D) ([]*T, error)
-	GetCount(ctx context.Context, dto D) (int64, error)
-	GetPage(ctx context.Context, dto D) (kitutility.PageResult[T], error)
-}
+/** 所有 kitRepository 实例共用的通用 CRUD 方法，直接复用仓储契约，避免 demo 与仓储层方法集漂移 by:Leftyer dt:2026-12-23 */
+type kitRepo[T any, D any] = kitrepository.IBaseRepository[T, D]
 
-/** kitRepoSchema: 仓库表的DDL；列顺序与SELECT *扫描时的结构匹配 by:Leftyer dt:2024-08-06 */
+/** demo 固定取值 by:Leftyer dt:2024-08-06 */
 const (
 	demoOperator = `u001`
 	demoBizID    = `biz1`
 )
 
-const kitRepoSchema = `CREATE TABLE IF NOT EXISTS sys_dict (
-id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  dickey TEXT, dicval TEXT, dictype INTEGER, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_user (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  accountno TEXT, phone TEXT, accountpwd TEXT, avatar TEXT, isactive INTEGER, accounttype INTEGER, wkno TEXT
-);
-CREATE TABLE IF NOT EXISTS sys_log (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  logtitle TEXT, logdescription TEXT, operator TEXT, loglevel INTEGER, logtype INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_role (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  rolecode TEXT, rolename TEXT, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_org (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  orgcode TEXT, orgname TEXT, orglevel INTEGER, parentid TEXT, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_action (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  actcode TEXT, actname TEXT, resourcetype INTEGER, bitflag INTEGER, grouptype INTEGER, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_role_permis (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  roleid TEXT, menuid TEXT, resourcetype INTEGER, actionid TEXT, datascope INTEGER, extensions TEXT
-);
-CREATE TABLE IF NOT EXISTS sys_user_org_role (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  userid TEXT, orgid TEXT, roleid TEXT
-);
-CREATE TABLE IF NOT EXISTS sys_category (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  title TEXT, icon TEXT, tag TEXT, categorytype INTEGER, categorystatus INTEGER, sortorder INTEGER, parentid TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_flow (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  flow_name TEXT, org_id TEXT, biz_type INTEGER, flow_type INTEGER, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_flow_node (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  flow_id TEXT, node_name TEXT, node_id TEXT, node_type INTEGER, sort_order INTEGER,
-  approver_type INTEGER, org_ids TEXT, user_ids TEXT, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_record (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT, approval_status INTEGER,
-  approval_action INTEGER, approval_comment TEXT, delegate_to_id TEXT, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  biz_id TEXT, org_id TEXT, role_id TEXT, flow_id TEXT, current_node_id TEXT,
-  approval_type INTEGER, approval_status INTEGER, biz_status INTEGER, biz_result_status INTEGER, operator TEXT
-);
-CREATE TABLE IF NOT EXISTS biz_approval_task (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  approval_id TEXT, biz_id TEXT, org_id TEXT, role_id TEXT, node_id TEXT, approver TEXT,
-  approval_status INTEGER, task_status INTEGER, task_done_time TEXT, operator TEXT
-);
-`
-
-/** 按分号分割 DDL 并逐条执行语句 by:Leftyer dt:2024-08-06 */
-func execKitRepoSchema(db morekit.DBer, schema string) error {
+/** 建表统一取 kitschema 单一来源，不再维护手写副本 by:Leftyer dt:2026-12-23 */
+func execKitSchema(db morekit.DBer) error {
+	queries, err := kitschema.SQL()
+	if err != nil {
+		return err
+	}
 	ctx := context.Background()
-	for stmt := range strings.SplitSeq(schema, `;`) {
-		stmt = strings.TrimSpace(stmt)
-		if stmt == `` {
-			continue
-		}
-		if _, err := db.Exec(ctx, stmt); err != nil {
-			return fmt.Errorf(`执行 kitrepo 建表语句 %s: %w`, strings.SplitN(stmt, "\n", 2)[0], err)
+	for _, q := range queries {
+		if _, err := db.Exec(ctx, q); err != nil {
+			return fmt.Errorf(`执行 kitrepo 建表语句: %w`, err)
 		}
 	}
 	return nil
@@ -130,7 +58,7 @@ func kitRepoDemo(fs *flag.FlagSet) int {
 	}
 	defer func() { _ = db.Close() }()
 
-	if err := execKitRepoSchema(db, kitRepoSchema); err != nil {
+	if err := execKitSchema(db); err != nil {
 		fmt.Println(`create table err:`, err)
 		return 1
 	}

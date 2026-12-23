@@ -17,7 +17,7 @@ import (
 /** 写入一个账号并返回实体 by:Leftyer dt:2024-08-06 */
 func kitSeedUser(t *testing.T, accountNo string) *kitrepository.SysUser {
 	t.Helper()
-	user := &kitrepository.SysUser{AccountNo: accountNo, Phone: `13800000000`, AccountPwd: `x`, IsActive: 1, AccountType: 2}
+	user := &kitrepository.SysUser{AccountNo: accountNo, Phone: nextUserPhone(), AccountPwd: `x`, IsActive: 1, AccountType: 2}
 	if err := kitrepository.SysUserRepo(kitrepository.DBManager).Add(kitrepository.SystemContext(context.Background()), user); err != nil {
 		t.Fatalf(`写入用户失败: %v`, err)
 	}
@@ -47,7 +47,7 @@ func TestEditSysUserKeepsUnsetFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf(`回读失败: %v`, err)
 	}
-	if got.AccountNo != `leftyer2` || got.Phone != `13800000000` || got.WkNo != `WK-1` || got.Avatar != `/Avatar/a.png` || got.Remark != `备注` || got.AccountType != 2 {
+	if got.AccountNo != `leftyer2` || got.Phone != user.Phone || got.WkNo != `WK-1` || got.Avatar != `/Avatar/a.png` || got.Remark != `备注` || got.AccountType != 2 {
 		t.Fatalf(`未提交字段被清空: %+v`, got)
 	}
 }
@@ -119,7 +119,7 @@ func TestAddSysUserRejectsBlankAccount(t *testing.T) {
 	ctx := kitrepository.SystemContext(context.Background())
 	withServiceDB(t)
 	svc := morekit.ManSysUserService()
-	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `   `, Phone: `13800000000`, AccountPwd: `x`, AccountType: 2}); res.Code != 0 || res.Message != `账号不能为空` {
+	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `   `, Phone: nextUserPhone(), AccountPwd: `x`, AccountType: 2}); res.Code != 0 || res.Message != `账号不能为空` {
 		t.Fatalf(`空白账号应被拒，实际 code=%v msg=%s`, res.Code, res.Message)
 	}
 	if res := svc.AddSysUser(ctx, kitrepository.SysUserDto{AccountNo: `blank01`, Phone: `  `, AccountPwd: `x`, AccountType: 2}); res.Code != 0 || res.Message != `手机号不能为空` {

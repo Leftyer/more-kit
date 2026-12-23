@@ -6,10 +6,11 @@ import (
 	"context"
 	"fmt"
 	"reflect"
-	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Leftyer/more-kit/internal/kitrepository"
+	"github.com/Leftyer/more-kit/internal/kitschema"
 	"github.com/Leftyer/more-kit/pkg/morekit"
 )
 
@@ -24,54 +25,21 @@ const (
 	repoBenchTable = `bench`
 )
 
-/** 九张系统表建表语句，列顺序与模型结构体一致 by:Leftyer dt:2024-08-06 */
-const kitRepoSysSchema = `CREATE TABLE IF NOT EXISTS sys_dict (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  dickey TEXT, dicval TEXT, dictype INTEGER, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_user (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  accountno TEXT, phone TEXT, accountpwd TEXT, avatar TEXT, isactive INTEGER, accounttype INTEGER, wkno TEXT
-);
-CREATE TABLE IF NOT EXISTS sys_log (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  logtitle TEXT, logdescription TEXT, operator TEXT, loglevel INTEGER, logtype INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_role (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  rolecode TEXT, rolename TEXT, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_org (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  orgcode TEXT, orgname TEXT, orglevel INTEGER, parentid TEXT, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_action (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  actcode TEXT, actname TEXT, resourcetype INTEGER, bitflag INTEGER, grouptype INTEGER, sortorder INTEGER
-);
-CREATE TABLE IF NOT EXISTS sys_role_permis (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  roleid TEXT, menuid TEXT, resourcetype INTEGER, actionid TEXT, datascope INTEGER, extensions TEXT
-);
-CREATE TABLE IF NOT EXISTS sys_user_org_role (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  userid TEXT, orgid TEXT, roleid TEXT
-);
-CREATE TABLE IF NOT EXISTS sys_category (
-  id TEXT PRIMARY KEY, ctime TEXT, utime TEXT, isdeleted INTEGER, remark TEXT,
-  title TEXT, icon TEXT, tag TEXT, categorytype INTEGER, categorystatus INTEGER, sortorder INTEGER, parentid TEXT
-);
-`
+/** 测试用户手机号取号器：designer.sql 对 sys_user.phone 要求 NOT NULL + UNIQUE，同一库多次播种必须各不相同 by:Leftyer dt:2026-12-23 */
+var userPhoneSeq atomic.Int64
 
-/** 按分号切分建表语句后逐条执行（Go1.21 strings.SplitSeq） by:Leftyer dt:2024-08-06 */
-func execKitRepoSchema(db morekit.DBer, schema string) error {
+/** 返回一个进程内自增的合法手机号 by:Leftyer dt:2026-12-23 */
+func nextUserPhone() string { return fmt.Sprintf(`139%08d`, userPhoneSeq.Add(1)) }
+
+/** 建表统一取 kitschema 单一来源，测试不再维护手写 DDL 副本 by:Leftyer dt:2026-12-23 */
+func execKitSchema(db morekit.DBer, scopes ...string) error {
+	queries, err := kitschema.SQL(scopes...)
+	if err != nil {
+		return err
+	}
 	ctx := kitrepository.SystemContext(context.Background())
-	for stmt := range strings.SplitSeq(schema, `;`) {
-		stmt = strings.TrimSpace(stmt)
-		if stmt == `` {
-			continue
-		}
-		if _, err := db.Exec(ctx, stmt); err != nil {
+	for _, q := range queries {
+		if _, err := db.Exec(ctx, q); err != nil {
 			return fmt.Errorf(`create table fail: %w`, err)
 		}
 	}
@@ -88,7 +56,7 @@ func newKitRepoSysDB(t *testing.T) morekit.DBer {
 		t.Fatalf(`DBCore init fail: %v`, err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if err := execKitRepoSchema(db, kitRepoSysSchema); err != nil {
+	if err := execKitSchema(db, kitschema.ScopeSys); err != nil {
 		t.Fatalf(`%v`, err)
 	}
 	return db
@@ -505,7 +473,7 @@ func BenchmarkKitRepositorySysDict(b *testing.B) {
 	db, _ := morekit.DBCore(cfg)
 	defer func() { _ = db.Close() }()
 	ctx := kitrepository.SystemContext(context.Background())
-	if err := execKitRepoSchema(db, kitRepoSysSchema); err != nil {
+	if err := execKitSchema(db, kitschema.ScopeSys); err != nil {
 		b.Fatalf(`%v`, err)
 	}
 	repo := kitrepository.SysDictRepo(db)
