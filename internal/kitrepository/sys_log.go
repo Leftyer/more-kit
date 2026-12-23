@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitmapper"
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
@@ -79,29 +78,5 @@ func buildSysLogWhere(dto SysLogDto, sb *strings.Builder) ([]any, error) {
 
 /** 列表查出后补齐操作人信息 操作人先去重再批量查：整页 500 条同几个人时不会把参数个数顶穿 sqlite 的单语句上限 by:Leftyer dt:2024-08-06 */
 func SysLogEnrichInfo(ctx context.Context, list []*SysLogDto) {
-	if len(list) == 0 {
-		return
-	}
-	raw := make([]string, 0, len(list))
-	for _, v := range list {
-		raw = append(raw, v.Operator)
-	}
-	ids := dedupNonEmpty(raw)
-	if len(ids) == 0 {
-		return
-	}
-	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
-	if err != nil {
-		Logger(`[repository_SysLog][SysLogEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
-		return
-	}
-	m := make(map[string]SysUserDto, len(users))
-	for _, u := range users {
-		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
-	}
-	for _, v := range list {
-		if u, ok := m[v.Operator]; ok {
-			v.OperatorInfo = u
-		}
-	}
+	enrichOperator(ctx, list, func(v *SysLogDto) string { return v.Operator }, func(v *SysLogDto, u SysUserDto) { v.OperatorInfo = u }, `SysLog`)
 }

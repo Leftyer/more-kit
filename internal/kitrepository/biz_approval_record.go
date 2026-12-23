@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitmapper"
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
@@ -86,29 +85,5 @@ func buildBizApprovalRecordWhere(dto BizApprovalRecordDto, sb *strings.Builder) 
 
 /** 经用户仓储补齐审批记录列表的操作人信息 by:Leftyer dt:2024-08-06 */
 func BizApprovalRecordEnrichInfo(ctx context.Context, list []*BizApprovalRecordDto) {
-	if len(list) == 0 {
-		return
-	}
-	raw := make([]string, 0, len(list))
-	for _, v := range list {
-		raw = append(raw, v.Operator)
-	}
-	ids := dedupNonEmpty(raw)
-	if len(ids) == 0 {
-		return
-	}
-	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
-	if err != nil {
-		Logger(`[repository_BizApprovalRecord][BizApprovalRecordEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
-		return
-	}
-	m := make(map[string]SysUserDto, len(users))
-	for _, u := range users {
-		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
-	}
-	for _, v := range list {
-		if u, ok := m[v.Operator]; ok {
-			v.OperatorInfo = u
-		}
-	}
+	enrichOperator(ctx, list, func(v *BizApprovalRecordDto) string { return v.Operator }, func(v *BizApprovalRecordDto, u SysUserDto) { v.OperatorInfo = u }, `BizApprovalRecord`)
 }

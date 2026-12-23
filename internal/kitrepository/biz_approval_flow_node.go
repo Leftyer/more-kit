@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/Leftyer/more-kit/internal/kitdb"
-	"github.com/Leftyer/more-kit/internal/kitmapper"
 	"github.com/Leftyer/more-kit/internal/kitutility"
 )
 
@@ -78,29 +77,5 @@ func buildBizApprovalFlowNodeWhere(dto BizApprovalFlowNodeDto, sb *strings.Build
 
 /** 经用户仓储补齐节点列表的操作人信息 by:Leftyer dt:2024-08-06 */
 func BizApprovalFlowNodeEnrichInfo(ctx context.Context, list []*BizApprovalFlowNodeDto) {
-	if len(list) == 0 {
-		return
-	}
-	raw := make([]string, 0, len(list))
-	for _, v := range list {
-		raw = append(raw, v.Operator)
-	}
-	ids := dedupNonEmpty(raw)
-	if len(ids) == 0 {
-		return
-	}
-	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
-	if err != nil {
-		Logger(`[repository_BizApprovalFlowNode][BizApprovalFlowNodeEnrichInfo][ERROR] 批量查询用户失败: %v`, err)
-		return
-	}
-	m := make(map[string]SysUserDto, len(users))
-	for _, u := range users {
-		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
-	}
-	for _, v := range list {
-		if u, ok := m[v.Operator]; ok {
-			v.OperatorInfo = u
-		}
-	}
+	enrichOperator(ctx, list, func(v *BizApprovalFlowNodeDto) string { return v.Operator }, func(v *BizApprovalFlowNodeDto, u SysUserDto) { v.OperatorInfo = u }, `BizApprovalFlowNode`)
 }

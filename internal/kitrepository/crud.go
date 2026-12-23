@@ -185,5 +185,31 @@ func setSort(dto any, field, typ string) {
 	}
 }
 
-/** 过滤空串并按首次出现顺序去重，供各 EnrichInfo 批量补齐前收集 id；整页审计/审批列表常是同几个人，不去重会让占位符个数顶穿 sqlite 单语句参数上限 by:Leftyer dt:2026-12-22 */
-func dedupNonEmpty(ids []string) []string { return kitutility.UniqueNonEmpty(ids, ``) }
+/** 列表操作人补齐的唯一实现（6 个 XxxEnrichInfo 均转发至此）：操作人先去重再批量查用户，整页 500 条同几个人时不会把占位符个数顶穿 sqlite 单语句参数上限；查询失败只记日志、不阻断列表返回 by:Leftyer dt:2026-12-23 */
+func enrichOperator[T any](ctx context.Context, list []*T, operator func(*T) string, assign func(*T, SysUserDto), tag string) {
+	if len(list) == 0 {
+		return
+	}
+	raw := make([]string, 0, len(list))
+	for _, v := range list {
+		raw = append(raw, operator(v))
+	}
+	ids := kitutility.UniqueNonEmpty(raw, ``)
+	if len(ids) == 0 {
+		return
+	}
+	users, err := SysUserRepo(DBManager).GetList(ctx, SysUserDto{IdIn: ids})
+	if err != nil {
+		Logger(`[repository_%s][enrichOperator][ERROR] 批量查询用户失败: %v`, tag, err)
+		return
+	}
+	m := make(map[string]SysUserDto, len(users))
+	for _, u := range users {
+		m[u.Id] = kitmapper.MapperSingle[*SysUser, SysUserDto](u)
+	}
+	for _, v := range list {
+		if u, ok := m[operator(v)]; ok {
+			assign(v, u)
+		}
+	}
+}
