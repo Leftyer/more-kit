@@ -407,17 +407,5 @@ func clearUserBindsByUsers(ctx context.Context, userIds []string) error {
 	if len(userIds) == 0 {
 		return nil
 	}
-	repo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.SysUserOrgRoleDto{UserIdIn: userIds})
-	if err != nil {
-		return err
-	}
-	ids := make([]string, 0, len(list))
-	for _, uor := range list {
-		ids = append(ids, uor.Id)
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	return repo.BatchRemove(ctx, ids)
+	return removeByQuery(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), kitrepository.SysUserOrgRoleDto{UserIdIn: userIds}, func(uor *kitrepository.SysUserOrgRole) string { return uor.Id })
 }

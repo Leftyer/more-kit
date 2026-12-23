@@ -215,17 +215,5 @@ func clearRolePermisByActions(ctx context.Context, actionIds []string) error {
 	if len(actionIds) == 0 {
 		return nil
 	}
-	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{ActionIdIn: actionIds})
-	if err != nil {
-		return err
-	}
-	ids := make([]string, 0, len(list))
-	for _, rp := range list {
-		ids = append(ids, rp.Id)
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	return repo.BatchRemove(ctx, ids)
+	return removeByQuery(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), kitrepository.SysRolePermisDto{ActionIdIn: actionIds}, func(rp *kitrepository.SysRolePermis) string { return rp.Id })
 }

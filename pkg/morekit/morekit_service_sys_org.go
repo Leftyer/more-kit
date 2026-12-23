@@ -232,19 +232,7 @@ func clearUserBindsByOrgs(ctx context.Context, orgIds []string) error {
 	if len(orgIds) == 0 {
 		return nil
 	}
-	repo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.SysUserOrgRoleDto{OrgIdIn: orgIds})
-	if err != nil {
-		return err
-	}
-	ids := make([]string, 0, len(list))
-	for _, uor := range list {
-		ids = append(ids, uor.Id)
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	return repo.BatchRemove(ctx, ids)
+	return removeByQuery(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), kitrepository.SysUserOrgRoleDto{OrgIdIn: orgIds}, func(uor *kitrepository.SysUserOrgRole) string { return uor.Id })
 }
 
 /** 广度优先遍历子树，含根节点；用 seen 防脏数据成环时死循环 by:Leftyer dt:2024-08-06 */

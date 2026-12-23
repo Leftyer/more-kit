@@ -254,32 +254,8 @@ func clearRoleAssets(ctx context.Context, roleIds []string) error {
 	if len(roleIds) == 0 {
 		return nil
 	}
-	permisRepo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
-	permisList, err := permisRepo.GetList(ctx, kitrepository.SysRolePermisDto{RoleIdIn: roleIds})
-	if err != nil {
+	if err := removeByQuery(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), kitrepository.SysRolePermisDto{RoleIdIn: roleIds}, func(rp *kitrepository.SysRolePermis) string { return rp.Id }); err != nil {
 		return err
 	}
-	permisIds := make([]string, 0, len(permisList))
-	for _, rp := range permisList {
-		permisIds = append(permisIds, rp.Id)
-	}
-	if len(permisIds) > 0 {
-		if err := permisRepo.BatchRemove(ctx, permisIds); err != nil {
-			return err
-		}
-	}
-
-	bindRepo := kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager)
-	bindList, err := bindRepo.GetList(ctx, kitrepository.SysUserOrgRoleDto{RoleIdIn: roleIds})
-	if err != nil {
-		return err
-	}
-	bindIds := make([]string, 0, len(bindList))
-	for _, uor := range bindList {
-		bindIds = append(bindIds, uor.Id)
-	}
-	if len(bindIds) == 0 {
-		return nil
-	}
-	return bindRepo.BatchRemove(ctx, bindIds)
+	return removeByQuery(ctx, kitrepository.SysUserOrgRoleRepo(kitrepository.DBManager), kitrepository.SysUserOrgRoleDto{RoleIdIn: roleIds}, func(uor *kitrepository.SysUserOrgRole) string { return uor.Id })
 }

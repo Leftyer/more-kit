@@ -23,19 +23,7 @@ func clearRolePermisByMenus(ctx context.Context, menuIds []string) error {
 	if len(menuIds) == 0 {
 		return nil
 	}
-	repo := kitrepository.SysRolePermisRepo(kitrepository.DBManager)
-	list, err := repo.GetList(ctx, kitrepository.SysRolePermisDto{MenuIdIn: menuIds})
-	if err != nil {
-		return err
-	}
-	ids := make([]string, 0, len(list))
-	for _, rp := range list {
-		ids = append(ids, rp.Id)
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	return repo.BatchRemove(ctx, ids)
+	return removeByQuery(ctx, kitrepository.SysRolePermisRepo(kitrepository.DBManager), kitrepository.SysRolePermisDto{MenuIdIn: menuIds}, func(rp *kitrepository.SysRolePermis) string { return rp.Id })
 }
 
 /** 构造函数 by:Leftyer dt:2024-08-06 */

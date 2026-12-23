@@ -10,6 +10,22 @@ import (
 	"github.com/Leftyer/more-kit/internal/kitrepository"
 )
 
+/** 按查询批量删除：先按条件取列表再 BatchRemove，空列表直接跳过；5 个 clear* 子记录清理共用同一实现 by:Leftyer dt:2026-12-23 */
+func removeByQuery[T any, D any](ctx context.Context, repo kitrepository.IBaseRepository[T, D], query D, idOf func(*T) string) error {
+	list, err := repo.GetList(ctx, query)
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(list))
+	for _, item := range list {
+		ids = append(ids, idOf(item))
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return repo.BatchRemove(ctx, ids)
+}
+
 /** 启动期读字典值：调用方必须显式传入 db（sqlite 或 PG） 放在这一层是为了让宿主 main.go 不必直接导入 kitrepository by:Leftyer dt:2024-08-06 */
 func GetSysDictValue(ctx context.Context, db DBer, key string) (string, error) {
 	if key == `` {
