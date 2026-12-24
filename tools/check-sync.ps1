@@ -83,6 +83,19 @@ if ((ReadText $probeReadme) -notmatch '发布顺序') {
     exit 1
 }
 
+Write-Host "`n[0] 环境前置（换机器首次跑就要对上，缺一项必红）" -ForegroundColor Cyan
+<# 私有模块规则必须同时覆盖两个远端域名：GONOPROXY 少写 github 时 go get -u 会落到公共代理，
+   代理取不到新提交即回报 invalid version；GONOSUMDB 少写 github 则卡在 sumdb 校验 by:Leftyer dt:2026-12-24 #>
+$goNoProxy = @((Native { & go env GONOPROXY }) -split ',')
+$goNoSumdb = @((Native { & go env GONOSUMDB }) -split ',')
+Check 'go env 私有模块跳过代理（gitee + github）' (($goNoProxy -contains 'gitee.com/Leftyer/*') -and ($goNoProxy -contains 'github.com/Leftyer/*')) ($goNoProxy -join ',')
+Check 'go env 私有模块跳过 sumdb（gitee + github）' (($goNoSumdb -contains 'gitee.com/Leftyer/*') -and ($goNoSumdb -contains 'github.com/Leftyer/*')) ($goNoSumdb -join ',')
+<# 这些仓的 main.go 写 go:embed all:frontend/dist：目录不存在 go build 直接失败，
+   产物不入库但目录必须留占位，否则新机器检出后连编译都过不去 #>
+foreach ($repo in @('more-empty', 'more-daily', 'more-stocker', 'more', 'more-artint', 'more-book', 'more-business', 'more-coder', 'more-confucianism', 'more-education', 'more-language', 'more-project', 'more-resource', 'more-tool', 'gdfkit')) {
+    Check "$repo dist 占位入库" (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\dist\.gitkeep")) 'frontend/dist/.gitkeep 缺失，检出后 go build 必红'
+}
+
 Write-Host "`n[1] 硬编码日期哨兵（2024-08-06 之外的新日期不得出现；署名 dt: 属注释元数据，豁免）" -ForegroundColor Cyan
 foreach ($repo in @($repos) + $portalRepos + $productRepos) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $repo))) { Check "$repo 仓库存在" $false '目录缺失'; continue }
