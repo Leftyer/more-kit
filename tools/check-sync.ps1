@@ -58,6 +58,19 @@ function Native([scriptblock]$cmd) {
     $ErrorActionPreference = 'Continue'
     try { & $cmd } finally { $ErrorActionPreference = $prev }
 }
+<# 绑定自愈：wails3 生成的 bindings 不入库（母本 .gitignore 即如此），新机器检出后目录为空，
+   tsc 必红。这里在跑前端门禁前按需生成一次，使同一份代码在任何机器上首次跑也全绿 by:Leftyer dt:2026-12-24 #>
+function Ensure-Bindings([string]$repo) {
+    $dir = Join-Path $root "$repo\frontend\bindings"
+    if (Test-Path -LiteralPath $dir) { return $true }
+    $wails = Join-Path $env:USERPROFILE 'go\bin\wails3.exe'
+    if (-not (Test-Path -LiteralPath $wails)) { $wails = 'wails3' }
+    $prevWork = $env:GOWORK
+    $env:GOWORK = 'off'
+    Push-Location (Join-Path $root $repo)
+    try { Native { & $wails generate bindings -clean -ts *> $null } | Out-Null; $code = $LASTEXITCODE } finally { Pop-Location; $env:GOWORK = $prevWork }
+    return ($code -eq 0 -and (Test-Path -LiteralPath $dir))
+}
 
 # 读取自检：中文读不出来就直接停，避免后续断言静默误判
 $probeReadme = Join-Path $root 'more-empty\README.md'
@@ -485,7 +498,10 @@ Check '注册表被 Go 侧真实消费' ($registryConsumers.Count -gt 0) 'domain
 Check 'ListModules 服务已定义' ((ReadText (Join-Path $root 'more\managers\manager.go')) -match 'func \(s \*DefaultService\) ListModules\(') 'manager.go 缺 ListModules，门户取不到模块级元数据'
 Check '门户启动校验注册表' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'ListModules\(\)') 'App.tsx 未消费 ListModules，模块级元数据没有运行期校验'
 Check '路由元数组可被外部复用' ((ReadText (Join-Path $portalSrc 'router\index.tsx')) -match 'export const routeMetaList') 'routeMetaList 未导出，注册表校验无法比对页面路径'
-Check '注册表绑定已生成' ((ReadText (Join-Path $portalSrc '..\bindings\github.com\Leftyer\more\managers\defaultservice.ts')) -match 'export function ListModules\(') 'bindings 缺 ListModules，先跑 wails3 generate bindings -clean -ts'
+$null = Ensure-Bindings 'more'
+$portalBinding = Join-Path $portalSrc '..\bindings\github.com\Leftyer\more\managers\defaultservice.ts'
+$portalBindingText = if (Test-Path -LiteralPath $portalBinding) { ReadText $portalBinding } else { '' }
+Check '注册表绑定已生成' ($portalBindingText -match 'export function ListModules\(') 'bindings 缺 ListModules，先跑 wails3 generate bindings -clean -ts'
 
 Write-Host "`n[4e] 页签状态同源（globalState ↔ 门户页面）" -ForegroundColor Cyan
 <# 页签状态同源：门户曾私藏一份 globalTabs，与 @leftyer/ui 的 globalState 各养一套，关tab语义会分叉。
@@ -784,6 +800,7 @@ if (-not $SkipFront) {
     Write-Host "`n[6] 前端门禁" -ForegroundColor Cyan
     <# 子库 lint 依赖各自 eslint 配置，未统一前只跑 tsc 与 vite build #>
     foreach ($repo in @('more-web', 'more-empty', 'more-daily')) {
+        $null = Ensure-Bindings $repo
         Set-Location (Join-Path $root "$repo\frontend")
         $tsc = Native { npx tsc --noEmit 2>&1 }
         Check "$repo tsc" ($LASTEXITCODE -eq 0) ($tsc | Select-Object -First 3 | Out-String)
@@ -794,6 +811,7 @@ if (-not $SkipFront) {
     }
     if ($IncludeLibs) {
         foreach ($repo in @($portalRepos) + $productRepos) {
+            $null = Ensure-Bindings $repo
             Set-Location (Join-Path $root "$repo\frontend")
             $tsc = Native { npx tsc --noEmit 2>&1 }
             Check "$repo tsc" ($LASTEXITCODE -eq 0) ($tsc | Select-Object -First 3 | Out-String)
