@@ -479,9 +479,9 @@ Check '门户注册共享传输实现' ((ReadText (Join-Path $portalSrc 'App.tsx
 <# 注册表运行期接线：离线对账只能防「改了源忘记重跑生成器」，管不到「注册表登记了但门户取不到」。
    domains.Modules 必须被 Go 侧真实消费并经 ListModules 暴露，门户启动时比对其与真实页面集合，
    这条链路是阶段 2 注册表真源目标的运行期一半，缺任何一段都只是一份静态清单。 #>
-$domainGoFiles = @(Get-ChildItem -Path (Join-Path $root 'more\domains') -Recurse -Filter *.go | Where-Object { $_.Name -ne 'modules.go' })
-$registryConsumers = @($domainGoFiles | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match 'domains\.Modules' })
-Check '注册表被 Go 侧真实消费' ($registryConsumers.Count -gt 0) 'domains.Modules 在 domains 包外零消费，注册表仍只是静态数据'
+$portalGoFiles = @(Get-ChildItem -Path (Join-Path $root 'more') -Recurse -Filter *.go | Where-Object { $_.Name -ne 'modules.go' -and $_.FullName -notmatch '\\node_modules\\|\\moreTemplate\\' })
+$registryConsumers = @($portalGoFiles | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match 'domains\.Modules' })
+Check '注册表被 Go 侧真实消费' ($registryConsumers.Count -gt 0) 'domains.Modules 在门户 Go 侧零消费，注册表仍只是静态数据'
 Check 'ListModules 服务已定义' ((ReadText (Join-Path $root 'more\managers\manager.go')) -match 'func \(s \*DefaultService\) ListModules\(') 'manager.go 缺 ListModules，门户取不到模块级元数据'
 Check '门户启动校验注册表' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'ListModules\(\)') 'App.tsx 未消费 ListModules，模块级元数据没有运行期校验'
 Check '路由元数组可被外部复用' ((ReadText (Join-Path $portalSrc 'router\index.tsx')) -match 'export const routeMetaList') 'routeMetaList 未导出，注册表校验无法比对页面路径'
