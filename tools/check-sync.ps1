@@ -241,7 +241,6 @@ Check 'more-ui 视觉令牌存在' (Test-Path (Join-Path $root 'more-ui\src\toke
 Write-Host "`n[4b] 下沉与依赖不变量" -ForegroundColor Cyan
 foreach ($repo in @('more-empty', 'more-daily')) {
     $mgrPath = Join-Path $root "$repo\managers\manager.go"
-    if (-not (Test-Path -LiteralPath $mgrPath)) { $mgrPath = Join-Path $root "$repo\domains\managers\manager.go" }
     $mgr = ReadText $mgrPath
     $mgOk = $mgr -match 'moreshell\.' -and $mgr -notmatch 'GetScreen\(\)|dialog\.AddFilter|PromptForSingleSelection'
     Check "$repo 窗体逻辑走 moreshell" $mgOk 'manager.go 又内联了窗体或对话框逻辑'
@@ -483,10 +482,10 @@ Check '门户注册共享传输实现' ((ReadText (Join-Path $portalSrc 'App.tsx
 $domainGoFiles = @(Get-ChildItem -Path (Join-Path $root 'more\domains') -Recurse -Filter *.go | Where-Object { $_.Name -ne 'modules.go' })
 $registryConsumers = @($domainGoFiles | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match 'domains\.Modules' })
 Check '注册表被 Go 侧真实消费' ($registryConsumers.Count -gt 0) 'domains.Modules 在 domains 包外零消费，注册表仍只是静态数据'
-Check 'ListModules 服务已定义' ((ReadText (Join-Path $root 'more\domains\managers\manager.go')) -match 'func \(s \*DefaultService\) ListModules\(') 'manager.go 缺 ListModules，门户取不到模块级元数据'
+Check 'ListModules 服务已定义' ((ReadText (Join-Path $root 'more\managers\manager.go')) -match 'func \(s \*DefaultService\) ListModules\(') 'manager.go 缺 ListModules，门户取不到模块级元数据'
 Check '门户启动校验注册表' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'ListModules\(\)') 'App.tsx 未消费 ListModules，模块级元数据没有运行期校验'
 Check '路由元数组可被外部复用' ((ReadText (Join-Path $portalSrc 'router\index.tsx')) -match 'export const routeMetaList') 'routeMetaList 未导出，注册表校验无法比对页面路径'
-Check '注册表绑定已生成' ((ReadText (Join-Path $portalSrc '..\bindings\github.com\Leftyer\more\domains\managers\defaultservice.ts')) -match 'export function ListModules\(') 'bindings 缺 ListModules，先跑 wails3 generate bindings -clean -ts'
+Check '注册表绑定已生成' ((ReadText (Join-Path $portalSrc '..\bindings\github.com\Leftyer\more\managers\defaultservice.ts')) -match 'export function ListModules\(') 'bindings 缺 ListModules，先跑 wails3 generate bindings -clean -ts'
 
 Write-Host "`n[4e] 页签状态同源（globalState ↔ 门户页面）" -ForegroundColor Cyan
 <# 页签状态同源：门户曾私藏一份 globalTabs，与 @leftyer/ui 的 globalState 各养一套，关tab语义会分叉。
@@ -537,7 +536,7 @@ Check '10 包均导出 Workspace 入口' ($wsMissing.Count -eq 0) "缺 Workspace
 <# 模块导航静态化后，领域包不再读 sys_category，种子里的模块子项若与包内 tag 不符即为脏数据。
    book 的种子曾是废弃页面的残留（有声听书/词典翻译/格式转换/书单推荐/导入导出/设置），
    这里做双向对账：种子 tag 必须能在包内找到，废弃页面 tag 不得复活 by:Leftyer dt:2026-12-15 #>
-$bookSeedText = ReadText (Join-Path $root 'more\domains\repositories\repository_InitDB.go')
+$bookSeedText = ReadText (Join-Path $root 'more\repositories\repository_InitDB.go')
 $bookSeedStart = $bookSeedText.IndexOf('func InitDBDataSysCategoryMoreBook(')
 $bookSeedNext = $bookSeedText.IndexOf("`nfunc ", $bookSeedStart + 10)
 $bookSeedSeg = if ($bookSeedNext -gt 0) { $bookSeedText.Substring($bookSeedStart, $bookSeedNext - $bookSeedStart) } else { $bookSeedText.Substring($bookSeedStart) }
@@ -615,7 +614,6 @@ $singleHosts = @('more', 'more-empty', 'more-daily', 'more-stocker') + $libRepos
 $dualLeft = @()
 foreach ($repo in $singleHosts) {
     $f = Join-Path $root "$repo\repositories\repository.go"
-    if (-not (Test-Path -LiteralPath $f)) { $f = Join-Path $root "$repo\domains\repositories\repository.go" }
     $d = Join-Path $root "$repo\domains\domains.go"
     if (-not (Test-Path -LiteralPath $d)) { $d = Join-Path $root "$repo\domains\domain.go" }
     if (-not (Test-Path -LiteralPath $f)) { $dualLeft += "$repo 无 repository.go"; continue }
