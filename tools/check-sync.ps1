@@ -58,11 +58,11 @@ function Native([scriptblock]$cmd) {
     $ErrorActionPreference = 'Continue'
     try { & $cmd } finally { $ErrorActionPreference = $prev }
 }
-<# 绑定自愈：wails3 生成的 bindings 不入库（母本 .gitignore 即如此），新机器检出后目录为空，
-   tsc 必红。这里在跑前端门禁前按需生成一次，使同一份代码在任何机器上首次跑也全绿 by:Leftyer dt:2026-12-24 #>
+<# 绑定自愈：wails3 生成的 bindings 不入库（母本 .gitignore 即如此），新机器检出后目录为空或停留在旧布局，
+   tsc 必红。这里在跑前端门禁前重生成一次，使同一份代码在任何机器上首次跑也全绿 by:Leftyer dt:2026-12-24 #>
 function Ensure-Bindings([string]$repo) {
+    <# 一律重生成：bindings 的结构跟随 Go 包路径，检查存在与否挡不住旧布局残留（换机器检出旧目录即误绿） #>
     $dir = Join-Path $root "$repo\frontend\bindings"
-    if (Test-Path -LiteralPath $dir) { return $true }
     $wails = Join-Path $env:USERPROFILE 'go\bin\wails3.exe'
     if (-not (Test-Path -LiteralPath $wails)) { $wails = 'wails3' }
     $prevWork = $env:GOWORK
