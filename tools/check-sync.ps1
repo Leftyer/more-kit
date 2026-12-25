@@ -435,6 +435,13 @@ foreach ($repo in $libRepos) {
     $missingViews = @('UserInfoView', 'RoleInfoView', 'OrgInfoView', 'MenuInfoView', 'ActionInfoView', 'DictInfoView', 'LogInfoView' | Where-Object { $settingText -notmatch $_ })
     Check "$repo 设置注册表键对齐种子" ($missingViews.Count -eq 0) "缺键：$($missingViews -join ',')"
 }
+<# 域库装配：每个域库的 Bootstrap 都会把 kit 全局库句柄改成自己，装完必须还给主库，
+   否则页头产品名读工具库字典、首页九宫格读工具分类。 #>
+$portalRepo = ReadText (Join-Path $root 'more\repositories\repository.go')
+Check 'more 域库装配后归还主库' ($portalRepo -match 'initDomainConfigs\(\)' -and $portalRepo -match 'morekit\.SetDBManager\(domains\.DBManager\)') '缺 SetDBManager(domains.DBManager)，页头产品名会被最后一个域库顶掉'
+<# 旧版设置导航：InitData 只跑一次，旧库必须每次启动清掉 tag=moreUser 系七条，否则左侧导航新旧两套并存。 #>
+$portalInit = ReadText (Join-Path $root 'more\repositories\repository_InitDB.go')
+Check 'more 旧版设置导航启动期清理' ($portalInit -match 'func PruneLegacySettingNav\(' -and $portalRepo -match 'PruneLegacySettingNav\(context\.Background\(\), domains\.DBManager\)') '旧库左侧设置导航会重复成十四项'
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
 if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
 $webMod = ReadText (Join-Path $root 'more-web\go.mod')
