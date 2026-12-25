@@ -98,6 +98,20 @@ foreach ($repo in @('more-empty', 'more-daily', 'more-stocker', 'more', 'more-ar
     Check "$repo public 占位随构建复制" (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\public\.gitkeep")) 'frontend/public/.gitkeep 缺失，构建后 dist 占位被删、换机器再跑必脏'
 }
 
+Write-Host "`n[0b] Windows 构建默认开启 CGO（本地库是 SQLCipher，关掉 cgo 编出的是 stub，起进程就 FATAL）" -ForegroundColor Cyan
+<# wails3 官方模板把 CGO_ENABLED 默认写成 0，本项目打开库要换钥，只有 cgo 版驱动才能工作；
+   默认 0 时 wails3 dev/build 都能编译成功，但运行时报 "go-sqlite3 requires cgo to work. This is a stub"
+   然后 [FATAL] 初始化失败，表现就是"双击起不来" by:Leftyer dt:2026-12-25 #>
+foreach ($repo in @('more-empty', 'more-daily', 'more-stocker', 'more', 'more-artint', 'more-book', 'more-business', 'more-coder', 'more-confucianism', 'more-education', 'more-language', 'more-project', 'more-resource', 'more-tool', 'gdfkit')) {
+    $t = ReadText (Join-Path $root "$repo\build\windows\Taskfile.yml")
+    Check "$repo windows 构建默认 CGO=1" (($t -match 'CGO_ENABLED: .?\{\{\.CGO_ENABLED \| default "1"\}\}') -and ($t -notmatch 'CGO_ENABLED \| default "0"')) '模板默认 CGO=0，编出的 exe 打开 SQLCipher 必报 stub'
+}
+<# 脚手架模板同源，不修则生成的新仓一并中招 #>
+foreach ($tpl in @('more\moreTemplate\goTmpl\wails3\basic\build\windows\Taskfile.yml', 'more\moreTemplate\goTmpl\wails3\base\build\windows\Taskfile.yml')) {
+    $t = ReadText (Join-Path $root $tpl)
+    Check "模板 $tpl 默认 CGO=1" (($t -match 'CGO_ENABLED: .?\{\{\.CGO_ENABLED \| default "1"\}\}') -and ($t -notmatch 'CGO_ENABLED \| default "0"')) '模板默认 CGO=0，新仓一并中招'
+}
+
 Write-Host "`n[1] 硬编码日期哨兵（2024-08-06 之外的新日期不得出现；署名 dt: 属注释元数据，豁免）" -ForegroundColor Cyan
 foreach ($repo in @($repos) + $portalRepos + $productRepos) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $repo))) { Check "$repo 仓库存在" $false '目录缺失'; continue }
