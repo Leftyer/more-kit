@@ -94,6 +94,8 @@ Check 'go env 私有模块跳过 sumdb（gitee + github）' (($goNoSumdb -contai
    产物不入库但目录必须留占位，否则新机器检出后连编译都过不去 #>
 foreach ($repo in @('more-empty', 'more-daily', 'more-stocker', 'more', 'more-artint', 'more-book', 'more-business', 'more-coder', 'more-confucianism', 'more-education', 'more-language', 'more-project', 'more-resource', 'more-tool', 'gdfkit')) {
     Check "$repo dist 占位入库" (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\dist\.gitkeep")) 'frontend/dist/.gitkeep 缺失，检出后 go build 必红'
+    <# vite build 会清空 outDir，只有 public 下的占位会随产物一起复制回 dist；缺了它每次构建后工作区都会多出一条删除记录 #>
+    Check "$repo public 占位随构建复制" (Test-Path -LiteralPath (Join-Path $root "$repo\frontend\public\.gitkeep")) 'frontend/public/.gitkeep 缺失，构建后 dist 占位被删、换机器再跑必脏'
 }
 
 Write-Host "`n[1] 硬编码日期哨兵（2024-08-06 之外的新日期不得出现；署名 dt: 属注释元数据，豁免）" -ForegroundColor Cyan
