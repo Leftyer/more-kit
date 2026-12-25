@@ -527,6 +527,8 @@ Check '门户注册共享传输实现' ((ReadText (Join-Path $portalSrc 'App.tsx
    离线静态断言兜住它们，避免再出现「本机能跑、新机器起不来」。 #>
 $moreInit = ReadText (Join-Path $root 'more\repositories\repository.go')
 Check '门户设备指纹取自 kit' ($moreInit -match 'domains\.DeviceId = morekit\.DeviceGetId\(\)') 'DeviceId 未赋值，InitConfig 会直接报「获取设备ID失败」并退出'
+<# more-stocker 与门户同一套 InitConfig 写法，判空在先；漏赋值时构建照样过，双击即 FATAL by:Leftyer dt:2026-12-25 #>
+Check 'more-stocker 设备指纹取自 kit' ((ReadText (Join-Path $root 'more-stocker\repositories\repository.go')) -match 'domains\.DeviceId = morekit\.DeviceGetId\(\)') 'more-stocker 的 InitConfig 判空在先，不赋值直接「获取设备ID失败」'
 $moreInitDB = ReadText (Join-Path $root 'more\repositories\repository_InitDB.go')
 Check '门户种子 SQL 前缀不多左括号' ($moreInitDB -match 'parentid\) VALUES \x60') 'categoryInsert 末尾带左括号，与调用方拼出双括号，SQLite 报 near "ON"'
 Check '门户设置页默认落首项' ((ReadText (Join-Path $root 'more\frontend\src\pages\MoreSettingView\MoreSettingView.tsx')) -match 'openSettingTab\(sideItems\[0\]\)') '门户进入设置不再自动打开首个设置项'
