@@ -413,6 +413,11 @@ foreach ($repo in $libRepos) {
     }
     $styleOk = ($styleText -match 'ViewStyle as kitViewStyle') -and ($styleText -match '\.\.\.kitViewStyle') -and ($revived.Count -eq 0) -and ($styleLines -le 230)
     Check "$repo 共有样式复用 more-ui" $styleOk "展开缺=$(-not ($styleText -match '\.\.\.kitViewStyle')) 复活键=$($revived -join ',') 行数=$styleLines"
+    <# 设置页落点：侧栏数据上提到 Home 后，点「设置」直接渲染首个设置项，空态只留给「后端没有设置项」。 #>
+    Check "$repo 设置页默认落首项" ($homeText -match 'useSettingItems' -and $homeText -match 'items=\{settingItems\}') '设置页又回到空态兜底，用户点设置只看得到空白'
+    <# 注册表键与 kit 种子的七页 tag 同名，键名一漂移整片设置页就是「页面不存在」。 #>
+    $missingViews = @('UserInfoView', 'RoleInfoView', 'OrgInfoView', 'MenuInfoView', 'ActionInfoView', 'DictInfoView', 'LogInfoView' | Where-Object { $settingText -notmatch $_ })
+    Check "$repo 设置注册表键对齐种子" ($missingViews.Count -eq 0) "缺键：$($missingViews -join ',')"
 }
 $git = (Get-Command git -ErrorAction SilentlyContinue).Source
 if (-not $git -and (Test-Path 'C:\Program Files\Git\cmd\git.exe')) { $git = 'C:\Program Files\Git\cmd\git.exe' }
@@ -501,6 +506,14 @@ $portalCopies = @('components\UserInfoPlugin.tsx', 'components\UpPwdPlugin.tsx',
 $rebuilt = @($portalCopies | Where-Object { Test-Path -LiteralPath (Join-Path $portalSrc $_) })
 Check '门户不重建个人中心与组织上下文副本' ($rebuilt.Count -eq 0) "已下沉到 @leftyer/ui，勿重建：$($rebuilt -join ', ')"
 Check '门户注册共享传输实现' ((ReadText (Join-Path $portalSrc 'App.tsx')) -match 'configureTransport\(') 'App.tsx 未调用 configureTransport，共享视图取不到后端'
+
+<# 门户启动三处硬伤都只在「换台机器实跑」时暴露：设备指纹没赋值、种子 SQL 拼出双括号、设置页停在空态。
+   离线静态断言兜住它们，避免再出现「本机能跑、新机器起不来」。 #>
+$moreInit = ReadText (Join-Path $root 'more\repositories\repository.go')
+Check '门户设备指纹取自 kit' ($moreInit -match 'domains\.DeviceId = morekit\.DeviceGetId\(\)') 'DeviceId 未赋值，InitConfig 会直接报「获取设备ID失败」并退出'
+$moreInitDB = ReadText (Join-Path $root 'more\repositories\repository_InitDB.go')
+Check '门户种子 SQL 前缀不多左括号' ($moreInitDB -match 'parentid\) VALUES \x60') 'categoryInsert 末尾带左括号，与调用方拼出双括号，SQLite 报 near "ON"'
+Check '门户设置页默认落首项' ((ReadText (Join-Path $root 'more\frontend\src\pages\MoreSettingView\MoreSettingView.tsx')) -match 'openSettingTab\(sideItems\[0\]\)') '门户进入设置不再自动打开首个设置项'
 
 <# 注册表运行期接线：离线对账只能防「改了源忘记重跑生成器」，管不到「注册表登记了但门户取不到」。
    domains.Modules 必须被 Go 侧真实消费并经 ListModules 暴露，门户启动时比对其与真实页面集合，
