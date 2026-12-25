@@ -39,6 +39,8 @@ type BootstrapConfig struct {
 	DBType string
 	/** 连接串，DBType=postgresql 时必填 by:Leftyer dt:2026-12-23 */
 	ConnStr string
+	/** 产品名，非空时每次启动校正 sys_dict 的 PRODUCTNAME，旧库残留的历史名不会再顶掉页头 by:Leftyer dt:2026-12-25 */
+	ProductName string
 }
 
 /** 启动产物 by:Leftyer dt:2026-12-23 */
@@ -111,6 +113,12 @@ func Bootstrap(cfg BootstrapConfig) (*BootstrapResult, error) {
 		logBootstrap(cfg.Logger, `[DB][UpVersion] 未提供版本号，跳过版本同步`)
 	} else if err := DBUpVersion(context.Background(), db, cfg.Version); err != nil {
 		logBootstrap(cfg.Logger, `[DB][UpVersion] 同步版本号失败: %v`, err)
+	}
+	/** 产品名以代码为准：初始化只跑一次，旧库里残留的历史名必须每次启动校正，前端页头才不会一直显示旧名 by:Leftyer dt:2026-12-25 */
+	if name := strings.TrimSpace(cfg.ProductName); name != `` {
+		if err := SyncProductName(bootCtx, db, name); err != nil {
+			logBootstrap(cfg.Logger, `[DB][SyncProductName] 校正产品名失败: %v`, err)
+		}
 	}
 
 	/** 审批开关以 sys_dict 的 approval_enabled 为准：启动期读一次，运行期由字典写入触发重载 by:Leftyer dt:2024-08-06 */
@@ -206,4 +214,10 @@ func logBootstrap(fn func(format string, args ...any), format string, args ...an
 	if fn != nil {
 		fn(format, args...)
 	}
+}
+
+/** 产品名字典同步：dickey=PRODUCTNAME 每次启动写回代码里的值，库表未建由调用方决定是否忽略 by:Leftyer dt:2026-12-25 */
+func SyncProductName(ctx context.Context, db DBer, name string) error {
+	esc := strings.ReplaceAll(strings.TrimSpace(name), `'`, `''`)
+	return DBExecSQL(ctx, db, `SyncProductName`, fmt.Sprintf(`UPDATE sys_dict SET dicval = '%s' WHERE dickey = 'PRODUCTNAME' AND dicval <> '%s';`, esc, esc))
 }

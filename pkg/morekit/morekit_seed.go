@@ -141,8 +141,6 @@ func seedSpecs(conf SeedConfig) map[string][]string {
 	dicts := []string{fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '审批功能开关：1 开启 0 关闭，改完即时生效', 'approval_enabled', '0', 1, 0) ON CONFLICT(id) DO NOTHING;`, seedApprovalSwID, seedTime, seedTime), fmt.Sprintf(`UPDATE sys_dict SET remark = '审批功能开关：1 开启 0 关闭，改完即时生效' WHERE id = '%s' AND remark <> '审批功能开关：1 开启 0 关闭，改完即时生效';`, seedApprovalSwID)}
 	if name := strings.TrimSpace(conf.ProductName); name != `` {
 		dicts = append(dicts, fmt.Sprintf(`INSERT INTO sys_dict (id, ctime, utime, isdeleted, remark, dickey, dicval, dictype, sortorder) VALUES ('%s', '%s', '%s', 0, '产品名称，前端页头与标题取值', 'PRODUCTNAME', '%s', 1, 1) ON CONFLICT(id) DO NOTHING;`, seedProductNameID, seedTime, seedTime, name))
-		/** 产品名唯一来源是代码里的 domains.ProductName：旧库残留的旧值按 dickey 纠正，前端页头才不会一直显示历史名 by:Leftyer dt:2026-12-25 */
-		dicts = append(dicts, fmt.Sprintf(`UPDATE sys_dict SET dicval = '%s', utime = '%s' WHERE dickey = 'PRODUCTNAME' AND dicval <> '%s';`, name, seedTime, name))
 	}
 	if conf.ApprovalMenus {
 		return map[string][]string{
