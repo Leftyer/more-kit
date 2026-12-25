@@ -3,7 +3,7 @@ module github.com/Leftyer/more-kit
 go 1.27
 
 require (
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.0
 	github.com/jinzhu/copier v0.4.0
 	github.com/shirou/gopsutil/v3 v3.24.5
 	github.com/thinkgos/go-sqlcipher v0.2.1
